@@ -11,3 +11,4 @@
 * [0003 Pin next-intl to 4.4.x](0003-pin-next-intl-4-4.md)
 * [0004 Supabase as database provider](0004-supabase-as-database-provider.md)
 * [0005 Drizzle as ORM](0005-drizzle-as-orm.md)
+* [0006 Supabase Auth and role model](0006-supabase-auth-and-role-model.md)
