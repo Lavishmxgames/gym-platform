@@ -1,0 +1,58 @@
+# Contributing / Contribuir
+
+## Hard rules / Reglas obligatorias
+
+* Never add a co-author line, a signature or any mention of an AI tool to commits, PRs, issues, comments or reviews
+* Nunca agregar coautor, firma ni mencion a una herramienta de IA en commits, PRs, issues, comentarios o reviews
+* Enforced by the local hook in `.githooks/` and by the Policy workflow in CI
+* Se hace cumplir con el hook local en `.githooks/` y con el workflow Policy en CI
+
+## Writing style / Estilo de escritura
+
+* Polite, human, clear, short and concise
+* Amable, humano, claro, corto y conciso
+* Bullet points with `*`, never `-` and never long paragraphs
+* Vinetas con `*`, nunca `-` y nunca parrafos largos
+* No dashes as punctuation, no emojis, no exclamation marks, no decorative symbols
+* Sin guiones como puntuacion, sin emojis, sin signos de exclamacion, sin simbolos decorativos
+* Spanish first, then English
+
+## Commits
+
+* Language: English
+* Format: Conventional Commits, for example `feat(web): add workout log`
+* Types: feat, fix, docs, chore, refactor, test, ci, perf, build
+* One logical change per commit
+* Short subject, up to 72 characters, imperative mood
+
+## Branches
+
+* `feat/short-name`, `fix/short-name`, `chore/short-name`, `docs/short-name`
+* `main` is protected: changes only through pull requests
+
+## Pull requests
+
+* Title in English, Conventional Commits format
+* Body is bilingual: `## Resumen` first, then `## Summary`
+* Link the issue with `Closes #n`
+* Squash merge, CI must be green
+
+## Reviews and comments / Reviews y comentarios
+
+* Every review comment is written in Spanish first, then in English
+* Cada comentario de review se escribe primero en espanol y luego en ingles
+* Example:
+
+```
+ES
+* Gracias por el cambio. Podrias validar este campo antes de guardarlo?
+
+EN
+* Thanks for the change. Could you validate this field before saving it?
+```
+
+## Issues and labels
+
+* Use the templates, one per type
+* Labels: `type:`, `area:`, `priority:`, `phase:`
+* Every issue belongs to a milestone that matches a roadmap phase

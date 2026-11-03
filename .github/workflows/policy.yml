@@ -1,0 +1,50 @@
+name: Policy
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: No AI attribution in commits, title or body
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pattern='co-authored-by|claude|anthropic|generated with|🤖'
+          fail=0
+          if printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | grep -qiE "$pattern"; then
+            echo "PR title or body contains a forbidden attribution."
+            fail=1
+          fi
+          if git log "$BASE_SHA..$HEAD_SHA" --format=%B | grep -qiE "$pattern"; then
+            echo "A commit message contains a forbidden attribution."
+            fail=1
+          fi
+          exit $fail
+
+      - name: Conventional PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "$PR_TITLE" | grep -qE '^(feat|fix|docs|chore|refactor|test|ci|perf|build)(\([a-z0-9-]+\))?: .{3,}' \
+            || { echo "Use Conventional Commits in the PR title."; exit 1; }
+
+      - name: Bilingual PR body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          echo "$PR_BODY" | grep -q '## Resumen' || { echo "Missing section: Resumen"; exit 1; }
+          echo "$PR_BODY" | grep -q '## Summary' || { echo "Missing section: Summary"; exit 1; }

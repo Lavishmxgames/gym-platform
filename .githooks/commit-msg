@@ -1,0 +1,19 @@
+#!/bin/sh
+# Blocks any AI attribution in commit messages. Policy: see CONTRIBUTING.md
+
+msg_file="$1"
+
+if grep -qiE 'co-authored-by|claude|anthropic|generated with|🤖' "$msg_file"; then
+  echo "Commit rejected: remove any co-author line or AI attribution."
+  echo "Commit rechazado: quita cualquier coautor o mencion a una IA."
+  exit 1
+fi
+
+first_line=$(head -n 1 "$msg_file")
+if ! echo "$first_line" | grep -qE '^(feat|fix|docs|chore|refactor|test|ci|perf|build)(\([a-z0-9-]+\))?: .{3,}'; then
+  echo "Commit rejected: use Conventional Commits, for example: feat(web): add workout log"
+  echo "Commit rechazado: usa Conventional Commits, por ejemplo: feat(web): add workout log"
+  exit 1
+fi
+
+exit 0

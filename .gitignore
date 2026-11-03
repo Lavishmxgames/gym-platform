@@ -1,0 +1,25 @@
+# Personal reference material (health data), never commit
+Ejemplo referencia/
+
+# Dependencies and builds
+node_modules/
+.next/
+dist/
+build/
+.turbo/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local tooling
+.claude/settings.local.json
+*.log

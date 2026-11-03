@@ -1,0 +1,21 @@
+name: Task / Tarea
+description: Technical task or chore / Tarea tecnica
+labels: ["type: chore"]
+body:
+  - type: textarea
+    id: es
+    attributes:
+      label: Descripcion (ES)
+    validations:
+      required: true
+  - type: textarea
+    id: en
+    attributes:
+      label: Description (EN)
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done / Definicion de terminado
+      placeholder: "* [ ] ..."

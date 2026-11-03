@@ -1,0 +1,34 @@
+name: Bug / Error
+description: Report a problem / Reportar un problema
+labels: ["type: bug"]
+body:
+  - type: textarea
+    id: es
+    attributes:
+      label: Que paso (ES)
+      description: Pasos para reproducirlo, resultado esperado y resultado real
+    validations:
+      required: true
+  - type: textarea
+    id: en
+    attributes:
+      label: What happened (EN)
+      description: Steps to reproduce, expected and actual result
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment / Entorno
+      placeholder: "Browser, OS, device"
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity / Severidad
+      options:
+        - "Low / Baja"
+        - "Medium / Media"
+        - "High / Alta"
+        - "Security / Seguridad"
+    validations:
+      required: true
