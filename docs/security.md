@@ -52,7 +52,7 @@
 ## Rules for contributors
 
 * Never log health data or tokens
-* The service role key is server only and never has the `NEXT_PUBLIC_` prefix
+* The secret key (the old service role key) is server only and never has the `NEXT_PUBLIC_` prefix
 * Every new table with personal data ships with row level security and a policy test in the same PR
 * Validate every input with zod, schemas live in `packages/shared`
 * Report a vulnerability privately to the repository owner, do not open a public issue
