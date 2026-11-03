@@ -53,6 +53,15 @@ EN
 * Thanks for the change. Could you validate this field before saving it?
 ```
 
+## Security routine / Rutina de seguridad
+
+* Every day, security news and advisories for our stack are reviewed: Next.js, npm, Supabase, GitHub Actions, authentication and health data
+* Cada dia se revisan noticias y avisos de seguridad de nuestro stack: Next.js, npm, Supabase, GitHub Actions, autenticacion y datos de salud
+* Each review is logged in the Notion page "Boletin de ciberseguridad" with sources and concrete actions
+* Actions that need code become issues labeled `type: security`
+* GitHub Actions are pinned to a full commit SHA with the version in a comment
+* New dependency versions wait 24 hours before being installed
+
 ## Issues and labels
 
 * Use the templates, one per type

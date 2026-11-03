@@ -14,7 +14,10 @@
 * Dependency audit at high severity on every pull request, push to main and weekly
 * Dependabot for npm and GitHub Actions
 * pnpm denies dependency install scripts by default
+* pnpm ignores package versions published in the last 24 hours
+* GitHub Actions are pinned to full commit SHAs, workflows use least privilege tokens
 * Commits and PRs are checked by the Policy workflow
+* Daily security review logged in Notion, see the page "Boletin de ciberseguridad"
 
 ## Not available on the current plan
 
@@ -29,6 +32,10 @@
 * Rate limiting on authentication and write endpoints when the API exists
 * Account export and deletion
 * Consent screen before sharing data with a coach
+* First migration revokes default grants from `anon` and `authenticated`, enables RLS on every table and adds an event trigger that blocks tables without RLS
+* Policy tests that try to read data of another person
+* Supabase Security Advisor run before every deploy
+* Incident response and breach notification plan, health apps can fall under the FTC Health Breach Notification Rule
 
 ## Rules for contributors
 

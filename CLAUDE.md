@@ -9,6 +9,9 @@ Read `CONTRIBUTING.md` before any change. It is binding for every agent.
 * Commits in English, Conventional Commits
 * PR body and every review comment: Spanish first, then English
 * Polite, human, clear, short, with bullet points using `*`, no dashes as punctuation
+* Daily rule: review cybersecurity news and advisories for our stack, log them in the Notion page "Boletin de ciberseguridad", open issues for the actions
+* Pin GitHub Actions to a full commit SHA, never trust a floating tag
+* Never rely only on middleware or proxy to authorize, enforce access in the database with row level security
 
 ## Product context
 
