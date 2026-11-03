@@ -1,0 +1,15 @@
+{
+  "Metadata": {
+    "title": "Gym Platform",
+    "description": "Entrenamiento y nutricion con rutinas adaptativas"
+  },
+  "Home": {
+    "title": "Gym Platform",
+    "phase": "Fase 0"
+  },
+  "LocaleSwitcher": {
+    "label": "Idioma",
+    "es": "Espanol",
+    "en": "Ingles"
+  }
+}

@@ -8,3 +8,4 @@
 
 * [0001 Monorepo](0001-monorepo.md)
 * [0002 Web first, mobile later](0002-web-first-mobile-later.md)
+* [0003 Pin next-intl to 4.4.x](0003-pin-next-intl-4-4.md)

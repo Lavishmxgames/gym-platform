@@ -1,0 +1,15 @@
+{
+  "Metadata": {
+    "title": "Gym Platform",
+    "description": "Training and nutrition with adaptive routines"
+  },
+  "Home": {
+    "title": "Gym Platform",
+    "phase": "Phase 0"
+  },
+  "LocaleSwitcher": {
+    "label": "Language",
+    "es": "Spanish",
+    "en": "English"
+  }
+}
