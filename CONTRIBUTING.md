@@ -32,10 +32,12 @@
 
 ## Pull requests
 
-* Title in English, Conventional Commits format
+* Title format: `type(scope): English title - titulo en espanol`
+* No number needed in the title, GitHub adds `(#N)` at the end when squashing
 * Body is bilingual: `## Resumen` first, then `## Summary`
 * Link the issue with `Closes #n`
 * Squash merge, CI must be green
+* With many commits, the squash body explains the change in bullet points, it comes from the PR body
 
 ## Reviews and comments / Reviews y comentarios
 
