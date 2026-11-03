@@ -15,7 +15,11 @@
 * Prescribed data and performed data never share a table
 * Prescribed load is stored as a percent of 1RM, the kilograms are computed on read
 * Performed data stores the real kilograms, so history never changes when a 1RM changes
-* Units are stored in kilograms and kilometers, conversion happens in the interface
+* Weights are stored in kilograms as the total load, the bar included, with three decimals
+* Each person chooses kg or lb in their profile, switching converts every weight on screen
+* When a weight is typed, the typed value and unit are stored too, so 135 lb is shown as 135 lb and never as 135.01 lb
+* Distances are stored in kilometers, conversion happens in the interface
+* Bars are data, not constants: the person can set the real weight of their own bar, for example a trap bar
 * Dates that belong to a day are `date` columns in the time zone of the person, instants are `timestamptz`
 * Every table with personal data has `user_id` and row level security
 * Deleting an account deletes all its data
@@ -39,6 +43,9 @@ erDiagram
   exercises ||--o{ workout_exercises : prescribed
   exercises ||--o{ one_rep_maxes : measured
   exercises ||--o{ set_logs : performed
+  bars ||--o{ exercises : "default for"
+  bars ||--o{ set_logs : "used in"
+  profiles ||--o{ bars : "customizes"
   programs ||--o{ program_phases : has
   programs ||--o{ program_weeks : has
   programs ||--o{ goals : targets
@@ -59,12 +66,13 @@ erDiagram
 
 ### Identity and access
 
-* `profiles`: id (same as auth user), role (`user`, `coach`, `admin`), display_name, locale (`es`, `en`), unit_system, height_cm, birth_date, sex, timezone, created_at
+* `profiles`: id (same as auth user), role (`user`, `coach`, `admin`), display_name, locale (`es`, `en`), weight_unit (`kg`, `lb`), distance_unit (`km`, `mi`), height_cm, birth_date, sex, timezone, created_at
 * `coach_clients`: id, coach_id, client_id, status (`pending`, `accepted`, `revoked`), scopes (`training`, `nutrition`, `body_metrics`, `health_samples`), requested_at, responded_at
 
 ### Exercise library
 
-* `exercises`: id, slug, category (`strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`), primary_muscles, equipment, animation_path, is_public, created_by
+* `exercises`: id, slug, category (`strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`), primary_muscles, equipment, default_bar_id (nullable), animation_path, is_public, created_by
+* `bars`: id, user_id (null for system bars), name, weight_kg, notes, system bars include the olympic bar of 20 kg, the women olympic bar of 15 kg, the EZ bar and the trap bar, a person can create or override their own because real weights vary, for example a trap bar between 20 and 30 kg
 * `exercise_translations`: exercise_id, locale, name, description, cues, unique on exercise_id and locale
 
 ### Prescribed
@@ -74,16 +82,16 @@ erDiagram
 * `program_weeks`: id, program_id, phase_id, week_number, starts_on, target_run_km, notes
 * `workouts`: id, program_week_id, weekday, title, kind (`gym`, `run`, `rest`, `mobility`)
 * `workout_sections`: id, workout_id, position, label (`A`, `B`, `C`), kind (`warmup`, `plyometric`, `strength`, `core`, `sprint`, `neck`, `mobility`), duration_minutes
-* `workout_exercises`: id, section_id, exercise_id, position, sets, reps_min, reps_max, load_type (`percent_1rm`, `fixed_kg`, `bodyweight`, `rpe`), percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes
+* `workout_exercises`: id, section_id, exercise_id, position, sets, reps_min, reps_max, load_type (`percent_1rm`, `fixed_kg`, `bodyweight`, `rpe`), percent_1rm, fixed_kg (total, bar included), target_rpe, rest_seconds, tempo, notes
 * `run_plans`: workout_id, distance_km, zone (`z1`, `z2`, `z3`), kind (`walk`, `easy`, `long`, `intervals`)
-* `one_rep_maxes`: id, user_id, exercise_id, value_kg, measured_on, source (`test`, `estimated`, `manual`), the latest row per exercise is the current one
+* `one_rep_maxes`: id, user_id, exercise_id, value_kg (total, bar included), entered_value, entered_unit, bar_id, measured_on, source (`test`, `estimated`, `manual`), the latest row per exercise is the current one
 * `goals`: id, user_id, program_id, metric, baseline, target, unit
 * `test_results`: id, user_id, program_id, metric, value, unit, measured_on, stage (`start`, `end`, `other`)
 
 ### Performed
 
 * `workout_logs`: id, user_id, workout_id (nullable for free sessions), performed_on, started_at, ended_at, perceived_effort, notes
-* `set_logs`: id, workout_log_id, workout_exercise_id (nullable), exercise_id, set_number, reps, load_kg, rpe, completed
+* `set_logs`: id, workout_log_id, workout_exercise_id (nullable), exercise_id, set_number, reps, load_kg (total, bar included), bar_id (nullable), bar_kg (snapshot, zero for dumbbells and machines), entered_value, entered_unit (`kg`, `lb`), rpe, completed, the plates per side are computed as (load_kg minus bar_kg) divided by two
 * `run_logs`: id, user_id, workout_id (nullable), performed_on, distance_km, duration_seconds, avg_heart_rate, source (`manual`, `health`)
 * `body_metrics`: id, user_id, measured_on, weight_kg, body_fat_percent, source
 
@@ -105,6 +113,7 @@ erDiagram
 * Day with sections A to F: `workouts` and `workout_sections`
 * 5x5 at 85 percent: `workout_exercises` with `load_type = percent_1rm`
 * 1RM table that recalculates the plan: `one_rep_maxes`
+* All kg are total weight with the bar included, and the trap bar weight must be checked: `bars` and `set_logs.bar_kg`
 * Weekly kilometers and zone 2 runs: `program_weeks.target_run_km` and `run_plans`
 * Objectives such as a strength target for a lift: `goals`
 * Baseline and final test battery: `test_results`
