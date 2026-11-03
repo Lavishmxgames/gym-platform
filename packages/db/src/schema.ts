@@ -1,0 +1,470 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { authUsers } from "drizzle-orm/supabase";
+
+// ---------- helpers ----------
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const kg = (name: string) => numeric(name, { precision: 7, scale: 3, mode: "number" });
+const grams = (name: string) => numeric(name, { precision: 8, scale: 2, mode: "number" });
+
+// ---------- enums ----------
+
+export const roleEnum = pgEnum("role", ["user", "coach", "admin"]);
+export const localeEnum = pgEnum("locale", ["es", "en"]);
+export const weightUnitEnum = pgEnum("weight_unit", ["kg", "lb"]);
+export const distanceUnitEnum = pgEnum("distance_unit", ["km", "mi"]);
+export const coachLinkStatusEnum = pgEnum("coach_link_status", ["pending", "accepted", "revoked"]);
+export const coachScopeEnum = pgEnum("coach_scope", [
+  "training",
+  "nutrition",
+  "body_metrics",
+  "health_samples",
+]);
+export const exerciseCategoryEnum = pgEnum("exercise_category", [
+  "strength",
+  "plyometric",
+  "sprint",
+  "core",
+  "mobility",
+  "neck",
+  "conditioning",
+]);
+export const programStatusEnum = pgEnum("program_status", ["draft", "active", "finished"]);
+export const programOriginEnum = pgEnum("program_origin", ["manual", "coach", "ai"]);
+export const phaseKindEnum = pgEnum("phase_kind", [
+  "strength",
+  "deload",
+  "power",
+  "peak",
+  "test",
+  "holiday",
+  "custom",
+]);
+export const workoutKindEnum = pgEnum("workout_kind", ["gym", "run", "rest", "mobility"]);
+export const sectionKindEnum = pgEnum("section_kind", [
+  "warmup",
+  "plyometric",
+  "strength",
+  "core",
+  "sprint",
+  "neck",
+  "mobility",
+]);
+export const loadTypeEnum = pgEnum("load_type", ["percent_1rm", "fixed_kg", "bodyweight", "rpe"]);
+export const runZoneEnum = pgEnum("run_zone", ["z1", "z2", "z3"]);
+export const runKindEnum = pgEnum("run_kind", ["walk", "easy", "long", "intervals"]);
+export const oneRepMaxSourceEnum = pgEnum("one_rep_max_source", ["test", "estimated", "manual"]);
+export const testStageEnum = pgEnum("test_stage", ["start", "end", "other"]);
+export const mealEnum = pgEnum("meal", ["breakfast", "lunch", "dinner", "snack"]);
+export const foodSourceEnum = pgEnum("food_source", ["open_food_facts", "usda", "custom"]);
+export const nutritionSourceEnum = pgEnum("nutrition_source", ["manual", "coach", "ai"]);
+export const planRevisionStatusEnum = pgEnum("plan_revision_status", [
+  "proposed",
+  "accepted",
+  "rejected",
+]);
+export const healthSourceEnum = pgEnum("health_source", ["apple_health", "health_connect"]);
+export const dataSourceEnum = pgEnum("data_source", ["manual", "health"]);
+
+// ---------- identity and access ----------
+
+export const profiles = pgTable("profiles", {
+  id: uuid("id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  role: roleEnum("role").notNull().default("user"),
+  displayName: text("display_name"),
+  locale: localeEnum("locale").notNull().default("es"),
+  weightUnit: weightUnitEnum("weight_unit").notNull().default("kg"),
+  distanceUnit: distanceUnitEnum("distance_unit").notNull().default("km"),
+  heightCm: numeric("height_cm", { precision: 5, scale: 1, mode: "number" }),
+  birthDate: date("birth_date"),
+  sex: text("sex"),
+  timezone: text("timezone").notNull().default("UTC"),
+  createdAt: createdAt(),
+});
+
+export const coachClients = pgTable(
+  "coach_clients",
+  {
+    id: id(),
+    coachId: uuid("coach_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    status: coachLinkStatusEnum("status").notNull().default("pending"),
+    scopes: coachScopeEnum("scopes").array().notNull().default(sql`'{}'`),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+  },
+  (t) => [unique("coach_clients_pair").on(t.coachId, t.clientId), index("coach_clients_client").on(t.clientId)],
+);
+
+// ---------- exercise library ----------
+
+export const bars = pgTable("bars", {
+  id: id(),
+  userId: uuid("user_id").references(() => profiles.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  weightKg: kg("weight_kg").notNull(),
+  notes: text("notes"),
+  createdAt: createdAt(),
+});
+
+// Public exercises have no owner. Private ones belong to a person and go away with the account.
+export const exercises = pgTable(
+  "exercises",
+  {
+    id: id(),
+    slug: text("slug").notNull(),
+    category: exerciseCategoryEnum("category").notNull(),
+    primaryMuscles: text("primary_muscles").array().notNull().default(sql`'{}'`),
+    equipment: text("equipment"),
+    defaultBarId: uuid("default_bar_id").references(() => bars.id, { onDelete: "set null" }),
+    animationPath: text("animation_path"),
+    isPublic: boolean("is_public").notNull().default(false),
+    createdBy: uuid("created_by").references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // A private slug never collides with someone else's, so it cannot be probed or squatted
+    unique("exercises_slug_per_owner").on(t.createdBy, t.slug),
+    uniqueIndex("exercises_slug_public").on(t.slug).where(sql`${t.isPublic}`),
+  ],
+);
+
+export const exerciseTranslations = pgTable(
+  "exercise_translations",
+  {
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    locale: localeEnum("locale").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+    cues: text("cues"),
+  },
+  (t) => [unique("exercise_translations_unique").on(t.exerciseId, t.locale)],
+);
+
+// ---------- prescribed ----------
+
+export const programs = pgTable(
+  "programs",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    // Deleting a coach must never delete the programs of their clients
+    createdBy: uuid("created_by").references(() => profiles.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    goal: text("goal"),
+    startsOn: date("starts_on"),
+    endsOn: date("ends_on"),
+    status: programStatusEnum("status").notNull().default("draft"),
+    origin: programOriginEnum("origin").notNull().default("manual"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("programs_user").on(t.userId)],
+);
+
+export const programPhases = pgTable("program_phases", {
+  id: id(),
+  programId: uuid("program_id")
+    .notNull()
+    .references(() => programs.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  kind: phaseKindEnum("kind").notNull(),
+  firstWeek: smallint("first_week").notNull(),
+  lastWeek: smallint("last_week").notNull(),
+});
+
+export const programWeeks = pgTable(
+  "program_weeks",
+  {
+    id: id(),
+    programId: uuid("program_id")
+      .notNull()
+      .references(() => programs.id, { onDelete: "cascade" }),
+    phaseId: uuid("phase_id").references(() => programPhases.id, { onDelete: "set null" }),
+    weekNumber: smallint("week_number").notNull(),
+    startsOn: date("starts_on"),
+    targetRunKm: numeric("target_run_km", { precision: 5, scale: 1, mode: "number" }),
+    notes: text("notes"),
+  },
+  (t) => [unique("program_weeks_unique").on(t.programId, t.weekNumber)],
+);
+
+export const workouts = pgTable("workouts", {
+  id: id(),
+  programWeekId: uuid("program_week_id")
+    .notNull()
+    .references(() => programWeeks.id, { onDelete: "cascade" }),
+  weekday: smallint("weekday").notNull(),
+  title: text("title").notNull(),
+  kind: workoutKindEnum("kind").notNull().default("gym"),
+});
+
+export const workoutSections = pgTable("workout_sections", {
+  id: id(),
+  workoutId: uuid("workout_id")
+    .notNull()
+    .references(() => workouts.id, { onDelete: "cascade" }),
+  position: smallint("position").notNull(),
+  label: text("label").notNull(),
+  kind: sectionKindEnum("kind").notNull(),
+  durationMinutes: smallint("duration_minutes"),
+});
+
+export const workoutExercises = pgTable("workout_exercises", {
+  id: id(),
+  sectionId: uuid("section_id")
+    .notNull()
+    .references(() => workoutSections.id, { onDelete: "cascade" }),
+  // A prescription line goes away with the exercise it uses, so a coach can delete their account
+  exerciseId: uuid("exercise_id")
+    .notNull()
+    .references(() => exercises.id, { onDelete: "cascade" }),
+  position: smallint("position").notNull(),
+  sets: smallint("sets"),
+  repsMin: smallint("reps_min"),
+  repsMax: smallint("reps_max"),
+  loadType: loadTypeEnum("load_type").notNull().default("bodyweight"),
+  percent1rm: numeric("percent_1rm", { precision: 5, scale: 2, mode: "number" }),
+  fixedKg: kg("fixed_kg"),
+  targetRpe: numeric("target_rpe", { precision: 3, scale: 1, mode: "number" }),
+  restSeconds: smallint("rest_seconds"),
+  tempo: text("tempo"),
+  notes: text("notes"),
+});
+
+export const runPlans = pgTable("run_plans", {
+  workoutId: uuid("workout_id")
+    .primaryKey()
+    .references(() => workouts.id, { onDelete: "cascade" }),
+  distanceKm: numeric("distance_km", { precision: 5, scale: 2, mode: "number" }),
+  zone: runZoneEnum("zone"),
+  kind: runKindEnum("kind").notNull().default("easy"),
+});
+
+export const oneRepMaxes = pgTable(
+  "one_rep_maxes",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    valueKg: kg("value_kg").notNull(),
+    enteredValue: kg("entered_value"),
+    enteredUnit: weightUnitEnum("entered_unit"),
+    barId: uuid("bar_id").references(() => bars.id, { onDelete: "set null" }),
+    measuredOn: date("measured_on").notNull(),
+    source: oneRepMaxSourceEnum("source").notNull().default("manual"),
+  },
+  (t) => [index("one_rep_maxes_lookup").on(t.userId, t.exerciseId, t.measuredOn)],
+);
+
+export const goals = pgTable("goals", {
+  id: id(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  programId: uuid("program_id").references(() => programs.id, { onDelete: "cascade" }),
+  metric: text("metric").notNull(),
+  baseline: numeric("baseline", { mode: "number" }),
+  target: numeric("target", { mode: "number" }).notNull(),
+  unit: text("unit").notNull(),
+});
+
+export const testResults = pgTable("test_results", {
+  id: id(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  programId: uuid("program_id").references(() => programs.id, { onDelete: "cascade" }),
+  metric: text("metric").notNull(),
+  value: numeric("value", { mode: "number" }).notNull(),
+  unit: text("unit").notNull(),
+  measuredOn: date("measured_on").notNull(),
+  stage: testStageEnum("stage").notNull().default("other"),
+});
+
+// ---------- performed ----------
+
+export const workoutLogs = pgTable(
+  "workout_logs",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    workoutId: uuid("workout_id").references(() => workouts.id, { onDelete: "set null" }),
+    performedOn: date("performed_on").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    perceivedEffort: smallint("perceived_effort"),
+    notes: text("notes"),
+  },
+  (t) => [index("workout_logs_user_date").on(t.userId, t.performedOn)],
+);
+
+export const setLogs = pgTable("set_logs", {
+  id: id(),
+  workoutLogId: uuid("workout_log_id")
+    .notNull()
+    .references(() => workoutLogs.id, { onDelete: "cascade" }),
+  workoutExerciseId: uuid("workout_exercise_id").references(() => workoutExercises.id, {
+    onDelete: "set null",
+  }),
+  exerciseId: uuid("exercise_id")
+    .notNull()
+    .references(() => exercises.id, { onDelete: "no action" }),
+  setNumber: smallint("set_number").notNull(),
+  reps: smallint("reps"),
+  loadKg: kg("load_kg"),
+  barId: uuid("bar_id").references(() => bars.id, { onDelete: "set null" }),
+  barKg: kg("bar_kg"),
+  enteredValue: kg("entered_value"),
+  enteredUnit: weightUnitEnum("entered_unit"),
+  rpe: numeric("rpe", { precision: 3, scale: 1, mode: "number" }),
+  completed: boolean("completed").notNull().default(true),
+});
+
+export const runLogs = pgTable(
+  "run_logs",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    workoutId: uuid("workout_id").references(() => workouts.id, { onDelete: "set null" }),
+    performedOn: date("performed_on").notNull(),
+    distanceKm: numeric("distance_km", { precision: 6, scale: 2, mode: "number" }),
+    durationSeconds: integer("duration_seconds"),
+    avgHeartRate: smallint("avg_heart_rate"),
+    source: dataSourceEnum("source").notNull().default("manual"),
+  },
+  (t) => [index("run_logs_user_date").on(t.userId, t.performedOn)],
+);
+
+export const bodyMetrics = pgTable(
+  "body_metrics",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    measuredOn: date("measured_on").notNull(),
+    weightKg: kg("weight_kg"),
+    bodyFatPercent: numeric("body_fat_percent", { precision: 4, scale: 1, mode: "number" }),
+    source: dataSourceEnum("source").notNull().default("manual"),
+  },
+  (t) => [index("body_metrics_user_date").on(t.userId, t.measuredOn)],
+);
+
+// ---------- nutrition ----------
+
+export const foods = pgTable(
+  "foods",
+  {
+    id: id(),
+    source: foodSourceEnum("source").notNull(),
+    externalId: text("external_id"),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    kcalPer100g: grams("kcal_per_100g").notNull(),
+    proteinG: grams("protein_g").notNull().default(0),
+    carbsG: grams("carbs_g").notNull().default(0),
+    fatG: grams("fat_g").notNull().default(0),
+    createdBy: uuid("created_by").references(() => profiles.id, { onDelete: "cascade" }),
+  },
+  // Custom foods are private, so only shared sources need a unique external id
+  (t) => [uniqueIndex("foods_external").on(t.source, t.externalId).where(sql`${t.source} <> 'custom'`)],
+);
+
+export const foodLogs = pgTable(
+  "food_logs",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    loggedOn: date("logged_on").notNull(),
+    meal: mealEnum("meal").notNull(),
+    foodId: uuid("food_id").references(() => foods.id, { onDelete: "set null" }),
+    grams: grams("grams").notNull(),
+    kcal: grams("kcal").notNull(),
+    proteinG: grams("protein_g").notNull().default(0),
+    carbsG: grams("carbs_g").notNull().default(0),
+    fatG: grams("fat_g").notNull().default(0),
+  },
+  (t) => [index("food_logs_user_date").on(t.userId, t.loggedOn)],
+);
+
+export const nutritionTargets = pgTable("nutrition_targets", {
+  id: id(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  validFrom: date("valid_from").notNull(),
+  kcal: grams("kcal").notNull(),
+  proteinG: grams("protein_g"),
+  carbsG: grams("carbs_g"),
+  fatG: grams("fat_g"),
+  source: nutritionSourceEnum("source").notNull().default("manual"),
+});
+
+// ---------- adaptation and health integration ----------
+
+export const planRevisions = pgTable("plan_revisions", {
+  id: id(),
+  programId: uuid("program_id")
+    .notNull()
+    .references(() => programs.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+  inputSummary: jsonb("input_summary"),
+  proposal: jsonb("proposal"),
+  model: text("model"),
+  status: planRevisionStatusEnum("status").notNull().default("proposed"),
+});
+
+export const healthSamples = pgTable(
+  "health_samples",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    value: numeric("value", { mode: "number" }).notNull(),
+    unit: text("unit").notNull(),
+    startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+    endAt: timestamp("end_at", { withTimezone: true }),
+    source: healthSourceEnum("source").notNull(),
+    externalId: text("external_id").notNull(),
+  },
+  (t) => [unique("health_samples_external").on(t.userId, t.source, t.externalId)],
+);

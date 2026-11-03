@@ -19,6 +19,21 @@
 * Commits and PRs are checked by the Policy workflow
 * Daily security review logged in Notion, see the page "Boletin de ciberseguridad"
 
+## Row level security
+
+* Implemented in `packages/db/drizzle/0001_rls_policies.sql` and tested against a real PostgreSQL in memory
+* Tables are closed by default, every grant is explicit and by column where needed
+* Tests cover owners, coaches with and without consent, revocation, demoted coaches, admins, anonymous visitors, references to rows of others, forged provenance and account deletion
+* An independent review of the first migration found five important issues, all fixed with a failing test first, see `packages/db/src/review-findings.test.ts`
+* See `packages/db/README.md` for how access works
+
+## Known audit findings, reviewed 2026-11-04
+
+* `next-intl` below 4.9.2, not exploitable with our configuration, see ADR 0003
+* `esbuild` through `drizzle-kit`, affects only a development server that we never run
+* `minimatch` through `eslint`, development tooling only, no untrusted glob patterns
+* The audit gate fails on high severity, moderate findings must be reviewed here
+
 ## Not available on the current plan
 
 * GitHub native secret scanning and push protection need a paid plan for private repositories, gitleaks covers the gap
@@ -27,13 +42,10 @@
 ## Planned
 
 * Content Security Policy with nonces, tracked as its own issue because it needs care with Next.js scripts
-* Row level security on every table with personal data, written with the first migration (see ADR 0006 and the data model)
-* Policy tests for owner, coach with and without consent, and admin
 * Rate limiting on authentication and write endpoints when the API exists
 * Account export and deletion
 * Consent screen before sharing data with a coach
-* First migration revokes default grants from `anon` and `authenticated`, enables RLS on every table and adds an event trigger that blocks tables without RLS
-* Policy tests that try to read data of another person
+* Apply the migrations to a real Supabase project and check them with the Security Advisor, the tests use a stand in for Supabase
 * Supabase Security Advisor run before every deploy
 * Incident response and breach notification plan, health apps can fall under the FTC Health Breach Notification Rule
 

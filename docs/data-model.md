@@ -71,13 +71,13 @@ erDiagram
 
 ### Exercise library
 
-* `exercises`: id, slug, category (`strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`), primary_muscles, equipment, default_bar_id (nullable), animation_path, is_public, created_by
+* `exercises`: id, slug, category (`strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`), primary_muscles, equipment, default_bar_id (nullable), animation_path, is_public, created_by (empty for public exercises, private ones are unique per owner and slug)
 * `bars`: id, user_id (null for system bars), name, weight_kg, notes, system bars include the olympic bar of 20 kg, the women olympic bar of 15 kg, the EZ bar and the trap bar, a person can create or override their own because real weights vary, for example a trap bar between 20 and 30 kg
 * `exercise_translations`: exercise_id, locale, name, description, cues, unique on exercise_id and locale
 
 ### Prescribed
 
-* `programs`: id, user_id (the athlete), created_by (self or coach), name, goal, starts_on, ends_on, status (`draft`, `active`, `finished`), origin (`manual`, `coach`, `ai`)
+* `programs`: id, user_id (the athlete), created_by (self or coach, empty if that coach deleted their account), name, goal, starts_on, ends_on, status (`draft`, `active`, `finished`), origin (`manual`, `coach`, `ai`)
 * `program_phases`: id, program_id, name, kind (`strength`, `deload`, `power`, `peak`, `test`, `holiday`, `custom`), first_week, last_week
 * `program_weeks`: id, program_id, phase_id, week_number, starts_on, target_run_km, notes
 * `workouts`: id, program_week_id, weekday, title, kind (`gym`, `run`, `rest`, `mobility`)

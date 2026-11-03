@@ -29,4 +29,12 @@
 
 * Easier: builds work on Windows, Linux and macOS
 * Harder: newer next-intl features are unavailable
+* Harder: the pin leaves known advisories open, reviewed on 2026-11-04 and not exploitable with our configuration
 * Reverse if: next-intl drops the hard `@swc/core` dependency, or the Windows policy changes
+
+## Known advisories on 4.4.0
+
+* GHSA-8f24-v5vv-gm5j, open redirect in the middleware, only when `localePrefix` is `as-needed`. We use the default `always`, so it does not apply
+* GHSA-4c35-wcg5-mm9h, prototype pollution, only with `experimental.messages.precompile`. We do not use it
+* Rule: never switch `localePrefix` to `as-needed` or enable `messages.precompile` while pinned below 4.9.2
+* Revisit: when the main machine can load `@swc/core`, develop in WSL or a container, or upstream drops the dependency, then upgrade to a patched version
