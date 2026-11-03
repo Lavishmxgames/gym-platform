@@ -1,0 +1,117 @@
+# Data model v1
+
+* Status: proposed, becomes accepted after the first migration lands
+* Derived from the reference training block (phases, weeks, sessions with sections, percent of 1RM, RPE, runs, tests)
+* Database: Supabase PostgreSQL, ORM: Drizzle (ADR 0004 and 0005), access rules: ADR 0006
+
+## Resumen
+
+* El modelo separa lo prescrito (programas y sesiones planificadas) de lo realizado (registros)
+* Las cargas prescritas se guardan como porcentaje del 1RM y se calculan al leer, asi cambiar un 1RM recalcula todo el plan
+* Toda tabla con datos personales tiene `user_id` y politicas de seguridad por fila
+
+## Principles
+
+* Prescribed data and performed data never share a table
+* Prescribed load is stored as a percent of 1RM, the kilograms are computed on read
+* Performed data stores the real kilograms, so history never changes when a 1RM changes
+* Units are stored in kilograms and kilometers, conversion happens in the interface
+* Dates that belong to a day are `date` columns in the time zone of the person, instants are `timestamptz`
+* Every table with personal data has `user_id` and row level security
+* Deleting an account deletes all its data
+* Translations of exercise content live in their own table, one row per locale
+
+## Diagram
+
+```mermaid
+erDiagram
+  profiles ||--o{ coach_clients : "coach or client"
+  profiles ||--o{ programs : owns
+  profiles ||--o{ one_rep_maxes : has
+  profiles ||--o{ workout_logs : performs
+  profiles ||--o{ run_logs : performs
+  profiles ||--o{ body_metrics : measures
+  profiles ||--o{ food_logs : eats
+  profiles ||--o{ nutrition_targets : has
+  profiles ||--o{ health_samples : syncs
+  profiles ||--o{ goals : sets
+  exercises ||--o{ exercise_translations : "named in"
+  exercises ||--o{ workout_exercises : prescribed
+  exercises ||--o{ one_rep_maxes : measured
+  exercises ||--o{ set_logs : performed
+  programs ||--o{ program_phases : has
+  programs ||--o{ program_weeks : has
+  programs ||--o{ goals : targets
+  programs ||--o{ test_results : tests
+  programs ||--o{ plan_revisions : adapts
+  program_phases ||--o{ program_weeks : groups
+  program_weeks ||--o{ workouts : plans
+  workouts ||--o{ workout_sections : "split in"
+  workouts ||--o| run_plans : "may be"
+  workout_sections ||--o{ workout_exercises : contains
+  workouts ||--o{ workout_logs : "performed as"
+  workout_logs ||--o{ set_logs : records
+  workout_exercises ||--o{ set_logs : "compared with"
+  foods ||--o{ food_logs : used
+```
+
+## Tables
+
+### Identity and access
+
+* `profiles`: id (same as auth user), role (`user`, `coach`, `admin`), display_name, locale (`es`, `en`), unit_system, height_cm, birth_date, sex, timezone, created_at
+* `coach_clients`: id, coach_id, client_id, status (`pending`, `accepted`, `revoked`), scopes (`training`, `nutrition`, `body_metrics`, `health_samples`), requested_at, responded_at
+
+### Exercise library
+
+* `exercises`: id, slug, category (`strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`), primary_muscles, equipment, animation_path, is_public, created_by
+* `exercise_translations`: exercise_id, locale, name, description, cues, unique on exercise_id and locale
+
+### Prescribed
+
+* `programs`: id, user_id (the athlete), created_by (self or coach), name, goal, starts_on, ends_on, status (`draft`, `active`, `finished`), origin (`manual`, `coach`, `ai`)
+* `program_phases`: id, program_id, name, kind (`strength`, `deload`, `power`, `peak`, `test`, `holiday`, `custom`), first_week, last_week
+* `program_weeks`: id, program_id, phase_id, week_number, starts_on, target_run_km, notes
+* `workouts`: id, program_week_id, weekday, title, kind (`gym`, `run`, `rest`, `mobility`)
+* `workout_sections`: id, workout_id, position, label (`A`, `B`, `C`), kind (`warmup`, `plyometric`, `strength`, `core`, `sprint`, `neck`, `mobility`), duration_minutes
+* `workout_exercises`: id, section_id, exercise_id, position, sets, reps_min, reps_max, load_type (`percent_1rm`, `fixed_kg`, `bodyweight`, `rpe`), percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes
+* `run_plans`: workout_id, distance_km, zone (`z1`, `z2`, `z3`), kind (`walk`, `easy`, `long`, `intervals`)
+* `one_rep_maxes`: id, user_id, exercise_id, value_kg, measured_on, source (`test`, `estimated`, `manual`), the latest row per exercise is the current one
+* `goals`: id, user_id, program_id, metric, baseline, target, unit
+* `test_results`: id, user_id, program_id, metric, value, unit, measured_on, stage (`start`, `end`, `other`)
+
+### Performed
+
+* `workout_logs`: id, user_id, workout_id (nullable for free sessions), performed_on, started_at, ended_at, perceived_effort, notes
+* `set_logs`: id, workout_log_id, workout_exercise_id (nullable), exercise_id, set_number, reps, load_kg, rpe, completed
+* `run_logs`: id, user_id, workout_id (nullable), performed_on, distance_km, duration_seconds, avg_heart_rate, source (`manual`, `health`)
+* `body_metrics`: id, user_id, measured_on, weight_kg, body_fat_percent, source
+
+### Nutrition
+
+* `foods`: id, source (`open_food_facts`, `usda`, `custom`), external_id, name, brand, kcal_per_100g, protein_g, carbs_g, fat_g, created_by
+* `food_logs`: id, user_id, logged_on, meal (`breakfast`, `lunch`, `dinner`, `snack`), food_id, grams, kcal, protein_g, carbs_g, fat_g, values are a snapshot so history stays stable
+* `nutrition_targets`: id, user_id, valid_from, kcal, protein_g, carbs_g, fat_g, source (`manual`, `coach`, `ai`)
+
+### Adaptation and health integration
+
+* `plan_revisions`: id, program_id, created_at, input_summary (jsonb), proposal (jsonb), model, status (`proposed`, `accepted`, `rejected`), the history lets us audit and improve the adaptation
+* `health_samples`: id, user_id, type, value, unit, start_at, end_at, source (`apple_health`, `health_connect`), external_id, unique on user_id, source and external_id, used from phase 5
+
+## How the reference plan maps
+
+* Block with dates and 13 weeks: `programs` and `program_weeks`
+* Phases (strength, deload, power, peak, test): `program_phases`
+* Day with sections A to F: `workouts` and `workout_sections`
+* 5x5 at 85 percent: `workout_exercises` with `load_type = percent_1rm`
+* 1RM table that recalculates the plan: `one_rep_maxes`
+* Weekly kilometers and zone 2 runs: `program_weeks.target_run_km` and `run_plans`
+* Objectives such as a strength target for a lift: `goals`
+* Baseline and final test battery: `test_results`
+* Excel log with automatic reads: `workout_logs`, `set_logs`, `run_logs`, `food_logs`
+
+## Open questions
+
+* Rep ranges for timed or distance work, for example 6x40 m or 60 s holds, may need a `unit` column on `workout_exercises`
+* Supersets and circuits may need a `group_key` on `workout_exercises`
+* Whether coach templates are `programs` with a flag or their own table, decide in the coach phase
