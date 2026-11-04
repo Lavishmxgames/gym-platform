@@ -41,7 +41,8 @@
     "signedInAs": "Sesión iniciada como",
     "settings": "Ajustes",
     "workouts": "Entrenamientos",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "maxes": "Máximos"
   },
   "Log": {
     "title": "Entrenamientos",
@@ -86,6 +87,41 @@
     },
     "finishedNotice": "Entrenamiento terminado",
     "unknownExercise": "Ejercicio desconocido"
+  },
+  "Maxes": {
+    "title": "Una repetición máxima",
+    "intro": "Tu mejor repetición única en cada ejercicio. Las cargas por porcentaje se calculan desde ella y se redondean a los discos",
+    "currentTitle": "Máximos actuales",
+    "empty": "Todavía no has registrado ningún máximo",
+    "roundedNote": "Redondeado al disco más cercano",
+    "addTitle": "Registrar un máximo",
+    "date": "Fecha",
+    "source": "Tipo",
+    "sources": {
+      "test": "Probado",
+      "manual": "Escrito a mano",
+      "estimated": "Estimado"
+    },
+    "add": "Guardar máximo",
+    "estimateTitle": "Estimar desde una serie",
+    "estimateHelp": "Introduce una serie de hasta {max} repeticiones. La estimación se guarda como estimación, no como prueba",
+    "estimateResult": "Máximo estimado: {weight}",
+    "saveEstimate": "Guardar estimación",
+    "saved": "Máximo guardado",
+    "historyTitle": "Historial",
+    "delete": "Quitar",
+    "deleteMax": "Quitar este máximo",
+    "back": "Volver",
+    "unknownExercise": "Ejercicio desconocido",
+    "errors": {
+      "invalid_input": "Revisa los datos del máximo",
+      "weight_below_bar": "El peso total no puede ser menor que el peso de la barra",
+      "future_date": "La fecha no puede ser futura",
+      "not_estimable": "Un máximo solo se puede estimar desde una serie de 1 a 12 repeticiones",
+      "save_failed": "No se pudo guardar el máximo. Inténtalo de nuevo",
+      "unavailable": "El servicio no está disponible ahora. Inténtalo en unos minutos",
+      "delete_failed": "No se pudo quitar el máximo. Inténtalo de nuevo"
+    }
   },
   "Settings": {
     "title": "Ajustes",

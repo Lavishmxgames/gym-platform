@@ -1,0 +1,4 @@
+ALTER TABLE "one_rep_maxes" ADD COLUMN "created_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
+ALTER TABLE "one_rep_maxes" ADD CONSTRAINT "one_rep_maxes_value_range" CHECK ("one_rep_maxes"."value_kg" > 0 AND "one_rep_maxes"."value_kg" <= 2000);--> statement-breakpoint
+ALTER TABLE "one_rep_maxes" ADD CONSTRAINT "one_rep_maxes_entered_positive" CHECK ("one_rep_maxes"."entered_value" IS NULL OR "one_rep_maxes"."entered_value" > 0);--> statement-breakpoint
+ALTER TABLE "one_rep_maxes" ADD CONSTRAINT "one_rep_maxes_entered_pair" CHECK (("one_rep_maxes"."entered_value" IS NULL) = ("one_rep_maxes"."entered_unit" IS NULL));

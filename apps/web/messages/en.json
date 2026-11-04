@@ -41,7 +41,8 @@
     "signedInAs": "Signed in as",
     "settings": "Settings",
     "workouts": "Workouts",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "maxes": "One rep max"
   },
   "Log": {
     "title": "Workouts",
@@ -86,6 +87,41 @@
     },
     "finishedNotice": "Workout finished",
     "unknownExercise": "Unknown exercise"
+  },
+  "Maxes": {
+    "title": "One rep max",
+    "intro": "Your best single for each lift. Loads by percent are calculated from it and rounded to the plates",
+    "currentTitle": "Current maxes",
+    "empty": "You have not recorded any max yet",
+    "roundedNote": "Rounded to the nearest plate step",
+    "addTitle": "Record a max",
+    "date": "Date",
+    "source": "Type",
+    "sources": {
+      "test": "Tested",
+      "manual": "Typed by hand",
+      "estimated": "Estimated"
+    },
+    "add": "Save max",
+    "estimateTitle": "Estimate from a set",
+    "estimateHelp": "Enter a set of up to {max} reps. The estimate is saved as an estimate, not as a test",
+    "estimateResult": "Estimated max: {weight}",
+    "saveEstimate": "Save estimate",
+    "saved": "Max saved",
+    "historyTitle": "History",
+    "delete": "Remove",
+    "deleteMax": "Remove this max",
+    "back": "Back",
+    "unknownExercise": "Unknown exercise",
+    "errors": {
+      "invalid_input": "Check the details of the max",
+      "weight_below_bar": "The total weight cannot be lower than the weight of the bar",
+      "future_date": "The date cannot be in the future",
+      "not_estimable": "A max can only be estimated from a set of 1 to 12 reps",
+      "save_failed": "The max could not be saved. Try again",
+      "unavailable": "The service is not available right now. Try again in a few minutes",
+      "delete_failed": "The max could not be removed. Try again"
+    }
   },
   "Settings": {
     "title": "Settings",

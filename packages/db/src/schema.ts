@@ -292,8 +292,16 @@ export const oneRepMaxes = pgTable(
     barId: uuid("bar_id").references(() => bars.id, { onDelete: "set null" }),
     measuredOn: date("measured_on").notNull(),
     source: oneRepMaxSourceEnum("source").notNull().default("manual"),
+    // Breaks the tie when two maximums of an exercise share a day: the one saved last is the current one
+    createdAt: createdAt(),
   },
-  (t) => [index("one_rep_maxes_lookup").on(t.userId, t.exerciseId, t.measuredOn)],
+  (t) => [
+    index("one_rep_maxes_lookup").on(t.userId, t.exerciseId, t.measuredOn),
+    check("one_rep_maxes_value_range", sql`${t.valueKg} > 0 AND ${t.valueKg} <= 2000`),
+    check("one_rep_maxes_entered_positive", sql`${t.enteredValue} IS NULL OR ${t.enteredValue} > 0`),
+    // A typed value and its unit come together, an estimate has neither
+    check("one_rep_maxes_entered_pair", sql`(${t.enteredValue} IS NULL) = (${t.enteredUnit} IS NULL)`),
+  ],
 );
 
 export const goals = pgTable("goals", {
