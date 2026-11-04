@@ -9,6 +9,7 @@
 
 * Security headers on every route: nosniff, frame deny, referrer policy, permissions policy, HSTS
 * `X-Powered-By` header removed
+* Content Security Policy with a nonce per request, report only until `CSP_ENFORCE=true`, see ADR 0008
 * `.env.example` documents variables, real values are never committed and `.env*` is ignored
 * Secret scanning with gitleaks on every pull request, push to main and weekly
 * Dependency audit at high severity on every pull request, push to main and weekly
@@ -43,7 +44,6 @@
 
 ## Planned
 
-* Content Security Policy with nonces, tracked as its own issue because it needs care with Next.js scripts
 * Rate limiting on authentication and write endpoints when the API exists
 * Account export and deletion
 * Consent screen before sharing data with a coach

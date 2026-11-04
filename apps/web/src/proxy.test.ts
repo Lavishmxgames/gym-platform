@@ -101,3 +101,66 @@ describe("proxy matcher", () => {
     }
   });
 });
+
+describe("proxy content security policy", () => {
+  afterEach(() => {
+    delete process.env.CSP_ENFORCE;
+  });
+
+  it("reports only by default and gives the page the same nonce", async () => {
+    const response = await proxy(requestWithOldToken("/es/app"));
+    const policy = response.headers.get("content-security-policy-report-only");
+    expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/]+=*'/);
+    expect(response.headers.get("content-security-policy")).toBeNull();
+    expect(response.headers.get("x-middleware-request-content-security-policy-report-only")).toBe(policy);
+  });
+
+  it("enforces when CSP_ENFORCE is true", async () => {
+    process.env.CSP_ENFORCE = "true";
+    const response = await proxy(requestWithOldToken("/es/app"));
+    expect(response.headers.get("content-security-policy")).toContain("script-src");
+    expect(response.headers.get("content-security-policy-report-only")).toBeNull();
+  });
+
+  it("uses a new nonce on every request", async () => {
+    const a = (await proxy(requestWithOldToken("/es/app"))).headers.get("content-security-policy-report-only");
+    const b = (await proxy(requestWithOldToken("/es/app"))).headers.get("content-security-policy-report-only");
+    expect(a).not.toBe(b);
+  });
+
+  it("ignores a policy sent by the client", async () => {
+    const request = new NextRequest("http://localhost:3000/es/app", {
+      headers: { "content-security-policy-report-only": "script-src 'nonce-FORGED'" },
+    });
+    const response = await proxy(request);
+    expect(response.headers.get("content-security-policy-report-only")).not.toContain("FORGED");
+    expect(response.headers.get("x-middleware-request-content-security-policy-report-only")).not.toContain("FORGED");
+  });
+
+  it("ignores the opposite header sent by the client", async () => {
+    const request = new NextRequest("http://localhost:3000/es/app", {
+      headers: { "content-security-policy": "script-src 'nonce-FORGED'" },
+    });
+    const response = await proxy(request);
+    expect(response.headers.get("x-middleware-request-content-security-policy")).toBeNull();
+    expect(response.headers.get("x-middleware-request-content-security-policy-report-only")).not.toContain("FORGED");
+  });
+
+  it("sends the policy on a redirect to the localized path", async () => {
+    const response = await proxy(requestWithOldToken("/"));
+    expect(response.headers.get("location")).toContain("/es");
+    expect(response.headers.get("content-security-policy-report-only")).toContain("script-src");
+  });
+
+  it("keeps the refreshed cookie on the request the page sees, with the policy header added", async () => {
+    const response = await proxy(requestWithOldToken("/es/app"));
+    expect(response.headers.get("x-middleware-request-cookie")).toContain("NEW-TOKEN");
+    expect(response.headers.get("x-middleware-request-content-security-policy-report-only")).toContain("nonce-");
+  });
+
+  it("puts the nonce on the request header when enforcing", async () => {
+    process.env.CSP_ENFORCE = "true";
+    const response = await proxy(requestWithOldToken("/es/app"));
+    expect(response.headers.get("x-middleware-request-content-security-policy")).toContain("nonce-");
+  });
+});

@@ -50,7 +50,7 @@
 * Open sign ups are on. For the pilot, turn them off and invite the people from the Supabase dashboard
 * `getClaims()` verifies the token locally, so a copied access token keeps working until it expires, one hour by default, even after sign out. That is acceptable for the pilot. For sensitive changes use `getUser()` and keep the token lifetime short
 * A second sign up for the same address within a minute can answer "too many requests" for an unconfirmed account and succeed for a confirmed one. It leaks only whether the account is confirmed, to be checked against the real project
-* There is no Content Security Policy yet, so an injected script is not blocked from running, only from reading the cookies
+* The Content Security Policy is in report only mode until `CSP_ENFORCE=true` is set, so an injected script is not blocked yet, only kept from reading the cookies. See ADR 0008
 
 ## Not done yet
 
