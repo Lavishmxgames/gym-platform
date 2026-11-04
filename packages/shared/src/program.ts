@@ -25,6 +25,17 @@ export const programInputSchema = z.object({
 });
 export type ProgramInput = z.infer<typeof programInputSchema>;
 
+export const prescriptionMeasures = ["reps", "seconds", "meters"] as const;
+export type PrescriptionMeasure = (typeof prescriptionMeasures)[number];
+export const loadRules = ["total", "per_dumbbell", "combined", "added_to_bodyweight", "sled"] as const;
+export type LoadRule = (typeof loadRules)[number];
+export const phaseKinds = ["strength", "deload", "power", "peak", "test", "holiday", "custom"] as const;
+export type PhaseKind = (typeof phaseKinds)[number];
+export const sectionKinds = ["warmup", "plyometric", "strength", "core", "sprint", "neck", "mobility"] as const;
+export type SectionKind = (typeof sectionKinds)[number];
+export const workoutKinds = ["gym", "run", "rest", "mobility"] as const;
+export type WorkoutKind = (typeof workoutKinds)[number];
+
 export type PlannedExercise = {
   slug: string;
   position: number;
@@ -36,12 +47,16 @@ export type PlannedExercise = {
   fixedKg: number | null;
   targetRpe: number | null;
   restSeconds: number;
+  // What reps count, per side and how the load is read. Missing keeps the database defaults (reps, both sides, total)
+  measure?: PrescriptionMeasure;
+  perSide?: boolean;
+  loadRule?: LoadRule;
 };
 
 export type PlannedSection = {
   position: number;
   label: string;
-  kind: "warmup" | "strength" | "core" | "mobility";
+  kind: SectionKind;
   durationMinutes: number | null;
   exercises: PlannedExercise[];
 };
@@ -49,14 +64,21 @@ export type PlannedSection = {
 export type PlannedWorkout = {
   weekday: number;
   title: string;
-  kind: "gym" | "rest";
+  kind: WorkoutKind;
   sections: PlannedSection[];
 };
 
-export type PlannedWeek = { weekNumber: number; phaseIndex: number; notes: string | null; workouts: PlannedWorkout[] };
+export type PlannedWeek = {
+  weekNumber: number;
+  phaseIndex: number;
+  notes: string | null;
+  // Core work level of the week, 1 to 10. Missing means the program does not use it
+  coreLevel?: number | null;
+  workouts: PlannedWorkout[];
+};
 
 export type ProgramPlan = {
-  phases: { name: string; kind: "strength" | "deload"; firstWeek: number; lastWeek: number }[];
+  phases: { name: string; kind: PhaseKind; firstWeek: number; lastWeek: number }[];
   weeks: PlannedWeek[];
 };
 
@@ -242,6 +264,7 @@ export function programPlanPayload(plan: ProgramPlan, exerciseIds: ReadonlyMap<s
       week_number: week.weekNumber,
       phase_index: plan.phases.length > 0 ? week.phaseIndex : null,
       notes: week.notes,
+      ...(week.coreLevel != null ? { core_level: week.coreLevel } : {}),
       workouts: week.workouts.map((workout) => ({
         weekday: workout.weekday,
         title: workout.title,
@@ -265,6 +288,9 @@ export function programPlanPayload(plan: ProgramPlan, exerciseIds: ReadonlyMap<s
               fixed_kg: line.fixedKg,
               target_rpe: line.targetRpe,
               rest_seconds: line.restSeconds,
+              ...(line.measure !== undefined ? { measure: line.measure } : {}),
+              ...(line.perSide !== undefined ? { per_side: line.perSide } : {}),
+              ...(line.loadRule !== undefined ? { load_rule: line.loadRule } : {}),
             };
           }),
         })),

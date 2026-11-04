@@ -21,6 +21,46 @@
 * The function runs as the person (SECURITY INVOKER), so row level security, the checks and the caps apply to every row. The owner is always the caller, the origin is always manual and the creator the same person. Nothing in the form or in the plan can change that
 * An answer that never arrives leaves the question of whether the program exists, the list shows the truth, the person does not have to retry blindly
 
+## Importing a program from a file
+
+### Resumen
+
+* Un archivo JSON describe un programa de varias semanas: la estructura de cada sesion se escribe una vez y la progresion es una tabla con una fila por semana
+* El importador valida el archivo con zod, lo expande a fases, semanas, sesiones, secciones y prescripciones, y lo carga con `create_program` en la cuenta de quien lo ejecuta
+* La carga queda como porcentaje del 1RM, nunca se calcula un peso en kilos al importar
+* El repositorio solo lleva el formato, el importador y un ejemplo ficticio. Los archivos reales viven en `programs-private/`, ignorada por git
+
+### Summary
+
+* The format is `programImportSchema` in `packages/shared/src/program-import.ts`, strict (unknown keys are refused) and versioned (`version: 1`)
+* `weeks` is the length of the program (1 to 60, the example has 13). `phases` is optional, and when present it covers every week in order with no gap or overlap
+* `sessions` is one list of sessions (weekday 1 to 7, one session per weekday), each with sections and exercises. The exercise is a slug of the library, a `loadType`, and optionally `measure` (reps, seconds, meters), `perSide` and `loadRule`
+* `progressions` holds the tables (names without spaces at the edges). Each exercise names one with `progression`. A table has one step per week: `sets`, `reps` (a number or `[min, max]`), the load for its type (`percent1rm`, `fixedKg` or `rpe`) and optional `restSeconds`. A `null` step means the exercise is not done that week
+* `coreLevels` (1 to 10) and `weekNotes` have one entry per week and are optional
+* The values follow the database ranges and caps (percent above 0 up to 120, sets 1 to 100, reps up to 200, 3600 seconds or 2000 meters, 14 sessions per week, 12 sections per session, 30 lines per section), so a file that passes the schema does not hit a cap by surprise
+* `expandProgramImport(file)` returns the plan that `programPlanPayload` turns into the payload of `create_program`
+* `importProgram(db, file)` validates, looks up the exercises of the library visible to the person (an unknown one stops everything; when a private slug equals a public one, the own exercise of the person always wins), checks the 200000 byte limit of the plan (counted in bytes as an early estimate, the database check is the authoritative one) and calls `create_program`. The connection must act as the owner: the function uses the signed in person, so the owner, the origin and row level security are not decided by the file
+
+### Where personal data lives
+
+* Weights, 1RM, body weight and the real plan of a person go only in a local file inside `programs-private/`, which `.gitignore` excludes. The format has no field for a body weight or a 1RM, and `docs/examples/program-import.example.json` is fictional
+* Never commit a real file, never paste its numbers in an issue, a PR or a log. The test `program-import.test.ts` fails if the ignore entry disappears
+* The load is stored as a percent. The kilograms come from the one rep max that the person records in the app, as for any other program
+
+### Migration 0013
+
+* `create_program` reads the optional keys `measure`, `per_side` and `load_rule` on each line and `core_level` on each week. Without them the column defaults apply, so the plans the app sends today build the same. Same signature and grants, still SECURITY INVOKER
+* Not applied to gym-dev yet. Rollback: create the function again with the body of migration 0011
+
+### Using it
+
+```ts
+// db is a connection that already acts as the owner (request.jwt.claims with its id, role authenticated)
+const result = await importProgram(db, JSON.parse(readFileSync("programs-private/my-plan.json", "utf8")));
+```
+
+* Tests: `packages/shared/src/program-import.test.ts` (schema, expansion, example) and `packages/db/src/program-import.test.ts` (real function on PostgreSQL: owner, measures, caps, all or nothing, other people's exercises)
+
 ## Rules this code follows
 
 * Queries that start from a program name the owner (`user_id`): a coach with consent can read the programs of a client, and those must not be listed as the coach's own. Queries below a program use its already checked id and row level security
@@ -49,4 +89,5 @@
 * A percent line shows its weight with the current max of the exercise, not the max of the day the program was made
 * The template text is stored in the language of the moment it was created and stays fixed if the person changes language
 * Not covered by tests on a running app: the pages read from Supabase, they need a real session to be checked by eye
-* Migrations 0010 and 0011 are not applied to gym-dev yet
+* Migrations 0010, 0011, 0012 and 0013 are not applied to gym-dev yet
+* There is no command line yet to run the importer, it is a function. Recording the 1RM from the file is not done, the person enters it in the app

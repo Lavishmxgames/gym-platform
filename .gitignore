@@ -1,6 +1,9 @@
 # Personal reference material (health data), never commit
 Ejemplo referencia/
 
+# Real program files to import (weights, percents of a real plan), local only, never commit
+programs-private/
+
 # Dependencies and builds
 node_modules/
 .next/

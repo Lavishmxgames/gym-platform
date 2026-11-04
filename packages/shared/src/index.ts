@@ -5,3 +5,4 @@ export * from "./roles";
 export * from "./strength";
 export * from "./weight";
 export * from "./workout";
+export * from "./program-import";

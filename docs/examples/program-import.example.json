@@ -1,0 +1,1056 @@
+{
+  "version": 1,
+  "name": "Example 13 week block",
+  "goal": "Fictional example to show the format. Not a recommendation.",
+  "weeks": 13,
+  "phases": [
+    {
+      "name": "Build 1",
+      "kind": "strength",
+      "firstWeek": 1,
+      "lastWeek": 4
+    },
+    {
+      "name": "Deload 1",
+      "kind": "deload",
+      "firstWeek": 5,
+      "lastWeek": 5
+    },
+    {
+      "name": "Build 2",
+      "kind": "strength",
+      "firstWeek": 6,
+      "lastWeek": 8
+    },
+    {
+      "name": "Deload 2",
+      "kind": "deload",
+      "firstWeek": 9,
+      "lastWeek": 9
+    },
+    {
+      "name": "Build 3",
+      "kind": "strength",
+      "firstWeek": 10,
+      "lastWeek": 12
+    },
+    {
+      "name": "Deload 3",
+      "kind": "deload",
+      "firstWeek": 13,
+      "lastWeek": 13
+    }
+  ],
+  "coreLevels": [
+    2,
+    2,
+    3,
+    3,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    8,
+    8,
+    9
+  ],
+  "weekNotes": [
+    null,
+    null,
+    null,
+    null,
+    "Deload week: lighter loads, same movement",
+    null,
+    null,
+    null,
+    "Deload week: lighter loads, same movement",
+    null,
+    null,
+    null,
+    "Deload week: lighter loads, same movement"
+  ],
+  "sessions": [
+    {
+      "weekday": 1,
+      "title": "Session A: legs and push",
+      "sections": [
+        {
+          "label": "Warm up",
+          "kind": "warmup",
+          "durationMinutes": 10,
+          "exercises": []
+        },
+        {
+          "label": "Main work",
+          "kind": "strength",
+          "durationMinutes": 45,
+          "exercises": [
+            {
+              "exercise": "back-squat",
+              "loadType": "percent_1rm",
+              "progression": "squat"
+            },
+            {
+              "exercise": "bench-press",
+              "loadType": "percent_1rm",
+              "progression": "bench"
+            },
+            {
+              "exercise": "bulgarian-split-squat",
+              "loadType": "rpe",
+              "perSide": true,
+              "loadRule": "per_dumbbell",
+              "progression": "split-squat"
+            }
+          ]
+        },
+        {
+          "label": "Core",
+          "kind": "core",
+          "durationMinutes": 10,
+          "exercises": [
+            {
+              "exercise": "plank",
+              "loadType": "bodyweight",
+              "measure": "seconds",
+              "progression": "plank"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 3,
+      "title": "Session B: posterior chain and pull",
+      "sections": [
+        {
+          "label": "Warm up",
+          "kind": "warmup",
+          "durationMinutes": 10,
+          "exercises": []
+        },
+        {
+          "label": "Main work",
+          "kind": "strength",
+          "durationMinutes": 45,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "loadType": "percent_1rm",
+              "progression": "deadlift"
+            },
+            {
+              "exercise": "overhead-press",
+              "loadType": "percent_1rm",
+              "progression": "press"
+            },
+            {
+              "exercise": "pull-up",
+              "loadType": "bodyweight",
+              "progression": "pull-up"
+            }
+          ]
+        },
+        {
+          "label": "Carry",
+          "kind": "strength",
+          "durationMinutes": 10,
+          "exercises": [
+            {
+              "exercise": "farmer-walk",
+              "loadType": "fixed_kg",
+              "measure": "meters",
+              "loadRule": "combined",
+              "progression": "carry"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 5,
+      "title": "Session C: full body",
+      "sections": [
+        {
+          "label": "Warm up",
+          "kind": "warmup",
+          "durationMinutes": 10,
+          "exercises": []
+        },
+        {
+          "label": "Main work",
+          "kind": "strength",
+          "durationMinutes": 45,
+          "exercises": [
+            {
+              "exercise": "front-squat",
+              "loadType": "percent_1rm",
+              "progression": "front-squat"
+            },
+            {
+              "exercise": "barbell-row",
+              "loadType": "rpe",
+              "progression": "row"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "progressions": {
+    "squat": [
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 70,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 72.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 75,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 77.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 60,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 80,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 82.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 85,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 60,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 87.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 90,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 92.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 60,
+        "restSeconds": 180
+      }
+    ],
+    "bench": [
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 70,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 72.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 75,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 77.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 60,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 80,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 82.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 85,
+        "restSeconds": 150
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 60,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 87.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 90,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 92.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 60,
+        "restSeconds": 150
+      }
+    ],
+    "deadlift": [
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 72.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 75,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 77.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 80,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 4,
+        "percent1rm": 62.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 82.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 85,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 87.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 4,
+        "percent1rm": 62.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 90,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 92.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 4,
+        "percent1rm": 95,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 4,
+        "percent1rm": 62.5,
+        "restSeconds": 180
+      }
+    ],
+    "press": [
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 65,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 67.5,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 70,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 72.5,
+        "restSeconds": 120
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 55,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 75,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 77.5,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 80,
+        "restSeconds": 120
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 55,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 82.5,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 85,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 87.5,
+        "restSeconds": 120
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 55,
+        "restSeconds": 120
+      }
+    ],
+    "front-squat": [
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 62.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 65,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 67.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 70,
+        "restSeconds": 150
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 52.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 72.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 75,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 77.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 52.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 80,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 82.5,
+        "restSeconds": 150
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 85,
+        "restSeconds": 150
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 52.5,
+        "restSeconds": 150
+      }
+    ],
+    "split-squat": [
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 2,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 7,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 2,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 7,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 2,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 7,
+        "restSeconds": 90
+      }
+    ],
+    "row": [
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 2,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 7,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 2,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 7,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 3,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 8,
+        "restSeconds": 90
+      },
+      {
+        "sets": 2,
+        "reps": [
+          8,
+          10
+        ],
+        "rpe": 7,
+        "restSeconds": 90
+      }
+    ],
+    "plank": [
+      {
+        "sets": 3,
+        "reps": 30
+      },
+      {
+        "sets": 3,
+        "reps": 30
+      },
+      {
+        "sets": 3,
+        "reps": 35
+      },
+      {
+        "sets": 3,
+        "reps": 35
+      },
+      {
+        "sets": 3,
+        "reps": 40
+      },
+      {
+        "sets": 3,
+        "reps": 40
+      },
+      {
+        "sets": 3,
+        "reps": 45
+      },
+      {
+        "sets": 3,
+        "reps": 45
+      },
+      {
+        "sets": 3,
+        "reps": 50
+      },
+      {
+        "sets": 3,
+        "reps": 50
+      },
+      {
+        "sets": 3,
+        "reps": 55
+      },
+      {
+        "sets": 3,
+        "reps": 55
+      },
+      {
+        "sets": 3,
+        "reps": 60
+      }
+    ],
+    "pull-up": [
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 3,
+        "reps": [
+          5,
+          8
+        ]
+      }
+    ],
+    "carry": [
+      {
+        "sets": 3,
+        "reps": 20,
+        "fixedKg": 20
+      },
+      {
+        "sets": 3,
+        "reps": 22,
+        "fixedKg": 21
+      },
+      {
+        "sets": 3,
+        "reps": 24,
+        "fixedKg": 22
+      },
+      {
+        "sets": 3,
+        "reps": 26,
+        "fixedKg": 23
+      },
+      {
+        "sets": 3,
+        "reps": 28,
+        "fixedKg": 24
+      },
+      {
+        "sets": 3,
+        "reps": 30,
+        "fixedKg": 25
+      },
+      {
+        "sets": 3,
+        "reps": 32,
+        "fixedKg": 26
+      },
+      {
+        "sets": 3,
+        "reps": 34,
+        "fixedKg": 27
+      },
+      {
+        "sets": 3,
+        "reps": 36,
+        "fixedKg": 28
+      },
+      {
+        "sets": 3,
+        "reps": 38,
+        "fixedKg": 29
+      },
+      {
+        "sets": 3,
+        "reps": 40,
+        "fixedKg": 30
+      },
+      {
+        "sets": 3,
+        "reps": 42,
+        "fixedKg": 31
+      },
+      {
+        "sets": 3,
+        "reps": 44,
+        "fixedKg": 32
+      }
+    ]
+  }
+}
