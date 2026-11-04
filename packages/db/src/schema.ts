@@ -75,6 +75,8 @@ export const sectionKindEnum = pgEnum("section_kind", [
   "mobility",
 ]);
 export const loadTypeEnum = pgEnum("load_type", ["percent_1rm", "fixed_kg", "bodyweight", "rpe"]);
+export const measureEnum = pgEnum("prescription_measure", ["reps", "seconds", "meters"]);
+export const loadRuleEnum = pgEnum("load_rule", ["total", "per_dumbbell", "combined", "added_to_bodyweight", "sled"]);
 export const runZoneEnum = pgEnum("run_zone", ["z1", "z2", "z3"]);
 export const runKindEnum = pgEnum("run_kind", ["walk", "easy", "long", "intervals"]);
 export const oneRepMaxSourceEnum = pgEnum("one_rep_max_source", ["test", "estimated", "manual"]);
@@ -250,10 +252,14 @@ export const programWeeks = pgTable(
     weekNumber: smallint("week_number").notNull(),
     startsOn: date("starts_on"),
     targetRunKm: numeric("target_run_km", { precision: 5, scale: 1, mode: "number" }),
+    // Core work level of the week, 1 (lightest) to 10, null when the program does not use it
+    coreLevel: smallint("core_level"),
     notes: text("notes"),
   },
   (t) => [
     maxChars("program_weeks_notes_len", t.notes, 1000),
+    check("program_weeks_core_level_range", sql`${t.coreLevel} IS NULL OR ${t.coreLevel} BETWEEN 1 AND 10`),
+    check("program_weeks_run_km_range", sql`${t.targetRunKm} IS NULL OR (${t.targetRunKm} >= 0 AND ${t.targetRunKm} <= 500)`),
     check("program_weeks_number_range", sql`${t.weekNumber} BETWEEN 1 AND 60`),
     unique("program_weeks_unique").on(t.programId, t.weekNumber)],
 );
@@ -297,6 +303,12 @@ export const workoutExercises = pgTable("workout_exercises", {
   sets: smallint("sets"),
   repsMin: smallint("reps_min"),
   repsMax: smallint("reps_max"),
+  // What reps_min and reps_max count: repetitions, seconds or meters
+  measure: measureEnum("measure").notNull().default("reps"),
+  // The prescription is for each side, for example a split squat or a one arm row
+  perSide: boolean("per_side").notNull().default(false),
+  // How the load is read: total, for each dumbbell, both dumbbells added (farmer walk), added to body weight, or sled load
+  loadRule: loadRuleEnum("load_rule").notNull().default("total"),
   loadType: loadTypeEnum("load_type").notNull().default("bodyweight"),
   percent1rm: numeric("percent_1rm", { precision: 5, scale: 2, mode: "number" }),
   fixedKg: kg("fixed_kg"),
@@ -310,7 +322,8 @@ export const workoutExercises = pgTable("workout_exercises", {
     // A percent of zero or above 120 cannot be turned into a load, the page would fail on it
     check("workout_exercises_percent_range", sql`${t.percent1rm} IS NULL OR (${t.percent1rm} > 0 AND ${t.percent1rm} <= 120)`),
     check("workout_exercises_sets_range", sql`${t.sets} IS NULL OR ${t.sets} BETWEEN 1 AND 100`),
-    check("workout_exercises_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND 200) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND 200) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
+    // The ceiling depends on the measure: 200 reps, one hour, or two kilometers
+    check("workout_exercises_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
     check("workout_exercises_fixed_kg_range", sql`${t.fixedKg} IS NULL OR (${t.fixedKg} >= 0 AND ${t.fixedKg} <= 2000)`),
     check("workout_exercises_rpe_range", sql`${t.targetRpe} IS NULL OR ${t.targetRpe} BETWEEN 1 AND 10`),
     check("workout_exercises_rest_range", sql`${t.restSeconds} IS NULL OR ${t.restSeconds} BETWEEN 0 AND 7200`),

@@ -79,10 +79,10 @@ erDiagram
 
 * `programs`: id, user_id (the athlete), created_by (self or coach, empty if that coach deleted their account), name, goal, starts_on, ends_on, status (`draft`, `active`, `finished`), origin (`manual`, `coach`, `ai`)
 * `program_phases`: id, program_id, name, kind (`strength`, `deload`, `power`, `peak`, `test`, `holiday`, `custom`), first_week, last_week
-* `program_weeks`: id, program_id, phase_id, week_number, starts_on, target_run_km, notes
+* `program_weeks`: id, program_id, phase_id, week_number, starts_on, target_run_km (0 to 500), core_level (1 to 10, optional), notes
 * `workouts`: id, program_week_id, weekday, title, kind (`gym`, `run`, `rest`, `mobility`)
 * `workout_sections`: id, workout_id, position, label (`A`, `B`, `C`), kind (`warmup`, `plyometric`, `strength`, `core`, `sprint`, `neck`, `mobility`), duration_minutes
-* `workout_exercises`: id, section_id, exercise_id, position, sets, reps_min, reps_max, load_type (`percent_1rm`, `fixed_kg`, `bodyweight`, `rpe`), percent_1rm, fixed_kg (total, bar included), target_rpe, rest_seconds, tempo, notes
+* `workout_exercises`: id, section_id, exercise_id, position, sets, reps_min, reps_max (the amount, counted in `measure`), measure (`reps`, `seconds`, `meters`), per_side, load_rule (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`), load_type (`percent_1rm`, `fixed_kg`, `bodyweight`, `rpe`), percent_1rm, fixed_kg (total, bar included), target_rpe, rest_seconds, tempo, notes
 * `run_plans`: workout_id, distance_km, zone (`z1`, `z2`, `z3`), kind (`walk`, `easy`, `long`, `intervals`)
 * `one_rep_maxes`: id, user_id, exercise_id, value_kg (total, bar included), entered_value, entered_unit, bar_id, measured_on, source (`test`, `estimated`, `manual`), the latest row per exercise is the current one
 * `goals`: id, user_id, program_id, metric, baseline, target, unit
@@ -115,12 +115,14 @@ erDiagram
 * 1RM table that recalculates the plan: `one_rep_maxes`
 * All kg are total weight with the bar included, and the trap bar weight must be checked: `bars` and `set_logs.bar_kg`
 * Weekly kilometers and zone 2 runs: `program_weeks.target_run_km` and `run_plans`
+* Timed or distance work (60 s holds, 6x40 m), each side, and the load rule (per dumbbell, farmer walk as a sum, added to body weight, loaded sled): `measure`, `per_side` and `load_rule` on `workout_exercises`
+* Core level of the week: `program_weeks.core_level`
 * Objectives such as a strength target for a lift: `goals`
 * Baseline and final test battery: `test_results`
 * Excel log with automatic reads: `workout_logs`, `set_logs`, `run_logs`, `food_logs`
 
 ## Open questions
 
-* Rep ranges for timed or distance work, for example 6x40 m or 60 s holds, may need a `unit` column on `workout_exercises`
+* The ceiling of `reps_min` and `reps_max` depends on `measure`: 200 reps, 3600 seconds or 2000 meters
 * Supersets and circuits may need a `group_key` on `workout_exercises`
 * Whether coach templates are `programs` with a flag or their own table, decide in the coach phase

@@ -1,0 +1,10 @@
+CREATE TYPE "public"."load_rule" AS ENUM('total', 'per_dumbbell', 'combined', 'added_to_bodyweight', 'sled');--> statement-breakpoint
+CREATE TYPE "public"."prescription_measure" AS ENUM('reps', 'seconds', 'meters');--> statement-breakpoint
+ALTER TABLE "workout_exercises" DROP CONSTRAINT "workout_exercises_reps_range";--> statement-breakpoint
+ALTER TABLE "program_weeks" ADD COLUMN "core_level" smallint;--> statement-breakpoint
+ALTER TABLE "workout_exercises" ADD COLUMN "measure" "prescription_measure" DEFAULT 'reps' NOT NULL;--> statement-breakpoint
+ALTER TABLE "workout_exercises" ADD COLUMN "per_side" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "workout_exercises" ADD COLUMN "load_rule" "load_rule" DEFAULT 'total' NOT NULL;--> statement-breakpoint
+ALTER TABLE "program_weeks" ADD CONSTRAINT "program_weeks_core_level_range" CHECK ("program_weeks"."core_level" IS NULL OR "program_weeks"."core_level" BETWEEN 1 AND 10);--> statement-breakpoint
+ALTER TABLE "program_weeks" ADD CONSTRAINT "program_weeks_run_km_range" CHECK ("program_weeks"."target_run_km" IS NULL OR ("program_weeks"."target_run_km" >= 0 AND "program_weeks"."target_run_km" <= 500));--> statement-breakpoint
+ALTER TABLE "workout_exercises" ADD CONSTRAINT "workout_exercises_reps_range" CHECK (("workout_exercises"."reps_min" IS NULL OR "workout_exercises"."reps_min" BETWEEN 1 AND (CASE "workout_exercises"."measure" WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND ("workout_exercises"."reps_max" IS NULL OR "workout_exercises"."reps_max" BETWEEN 1 AND (CASE "workout_exercises"."measure" WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND ("workout_exercises"."reps_min" IS NULL OR "workout_exercises"."reps_max" IS NULL OR "workout_exercises"."reps_min" <= "workout_exercises"."reps_max"));
