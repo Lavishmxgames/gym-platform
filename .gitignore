@@ -27,3 +27,7 @@ Thumbs.db
 # Next.js
 next-env.d.ts
 *.tsbuildinfo
+
+# Third party agent skills are instructions for agents, review them before sharing them with the team
+.agents/
+skills-lock.json
