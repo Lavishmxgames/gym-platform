@@ -1,0 +1,53 @@
+import { weightUnitSchema } from "@gym/shared";
+import { z } from "zod";
+
+// Shapes of what the database returns for the workout screens. They are checked on the way in, so a change
+// in a table shows up as an error here and not as a wrong number on the screen.
+
+const numeric = z.coerce.number();
+
+export const exerciseRowSchema = z.object({
+  id: z.uuid(),
+  slug: z.string(),
+  category: z.string(),
+  default_bar_id: z.uuid().nullable(),
+  exercise_translations: z.array(z.object({ locale: z.string(), name: z.string() })),
+});
+export type ExerciseRow = z.infer<typeof exerciseRowSchema>;
+
+export const barRowSchema = z.object({ id: z.uuid(), name: z.string(), weight_kg: numeric });
+export type BarRow = z.infer<typeof barRowSchema>;
+
+export const setRowSchema = z.object({
+  id: z.uuid(),
+  exercise_id: z.uuid(),
+  set_number: z.number().int(),
+  reps: z.number().int().nullable(),
+  load_kg: numeric.nullable(),
+  bar_kg: numeric.nullable(),
+  entered_value: numeric.nullable(),
+  entered_unit: weightUnitSchema.nullable(),
+  rpe: numeric.nullable(),
+});
+export type SetRow = z.infer<typeof setRowSchema>;
+
+export const workoutLogRowSchema = z.object({
+  id: z.uuid(),
+  performed_on: z.string(),
+  started_at: z.string().nullable(),
+  ended_at: z.string().nullable(),
+});
+export type WorkoutLogRow = z.infer<typeof workoutLogRowSchema>;
+
+export const workoutListRowSchema = workoutLogRowSchema.extend({ set_logs: z.array(z.object({ id: z.uuid() })) });
+
+/** Name of an exercise in the language of the person, English when that translation is missing. */
+export function exerciseName(exercise: ExerciseRow, locale: string): string {
+  const translations = exercise.exercise_translations;
+  return translations.find((t) => t.locale === locale)?.name ?? translations.find((t) => t.locale === "en")?.name ?? exercise.slug;
+}
+
+/** Parses the rows a query returned, dropping nothing silently: a bad row is an error. */
+export function parseRows<T>(schema: z.ZodType<T>, data: unknown): T[] {
+  return z.array(schema).parse(data ?? []);
+}

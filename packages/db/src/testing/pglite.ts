@@ -41,11 +41,12 @@ export function migrationFiles(): string[] {
 }
 
 /** A fresh in memory PostgreSQL with every migration applied, connected as a superuser. */
-export async function createTestDb(options: { migrate?: boolean } = {}): Promise<PGlite> {
+export async function createTestDb(options: { migrate?: boolean; migrations?: number } = {}): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(supabaseShim);
   if (options.migrate === false) return db;
-  for (const file of migrationFiles()) {
+  // `migrations` applies only the first N files, to show what a database looked like before a migration
+  for (const file of migrationFiles().slice(0, options.migrations)) {
     await db.exec(readFileSync(file, "utf8"));
   }
   return db;

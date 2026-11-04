@@ -40,16 +40,69 @@
     "title": "Your space",
     "signedInAs": "Signed in as",
     "settings": "Settings",
+    "workouts": "Workouts",
     "signOut": "Sign out"
+  },
+  "Log": {
+    "title": "Workouts",
+    "start": "Start workout",
+    "empty": "You have not logged any workout yet",
+    "setCount": "{count, plural, one {# set} other {# sets}}",
+    "inProgress": "in progress",
+    "back": "Back",
+    "noSets": "No sets yet. Add the first one below",
+    "exercise": "Exercise",
+    "bar": "Bar",
+    "noBar": "No bar (dumbbells or machine)",
+    "reps": "Reps",
+    "weight": "Total weight",
+    "unit": "Unit",
+    "rpe": "Effort (RPE, optional)",
+    "platesPerSide": "Plates per side: {weight}",
+    "addSet": "Add set",
+    "saved": "Set saved",
+    "withBar": "bar {weight}",
+    "delete": "Remove",
+    "deleteSet": "Remove this set",
+    "finish": "Finish workout",
+    "categories": {
+      "strength": "Strength",
+      "plyometric": "Plyometrics",
+      "sprint": "Speed",
+      "core": "Core",
+      "mobility": "Mobility",
+      "neck": "Neck",
+      "conditioning": "Conditioning"
+    },
+    "errors": {
+      "invalid_input": "Check the details of the set",
+      "weight_below_bar": "The total weight cannot be lower than the weight of the bar",
+      "save_failed": "The set could not be saved. Try again",
+      "unavailable": "The service is not available right now. Try again in a few minutes",
+      "start_failed": "The workout could not be started. Try again",
+      "workout_finished": "This workout is already finished, sets can no longer be added",
+      "delete_failed": "The set could not be removed. Try again",
+      "finish_failed": "The workout could not be finished. Try again"
+    },
+    "finishedNotice": "Workout finished",
+    "unknownExercise": "Unknown exercise"
   },
   "Settings": {
     "title": "Settings",
     "displayName": "Name",
     "language": "Language",
-    "languages": { "es": "Spanish", "en": "English" },
+    "languages": {
+      "es": "Spanish",
+      "en": "English"
+    },
     "weightUnit": "Weight unit",
     "distanceUnit": "Distance unit",
-    "units": { "kg": "Kilograms (kg)", "lb": "Pounds (lb)", "km": "Kilometers (km)", "mi": "Miles (mi)" },
+    "units": {
+      "kg": "Kilograms (kg)",
+      "lb": "Pounds (lb)",
+      "km": "Kilometers (km)",
+      "mi": "Miles (mi)"
+    },
     "timeZone": "Time zone",
     "save": "Save",
     "saved": "Changes saved",
@@ -60,5 +113,10 @@
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "load_failed": "Your settings could not be loaded. Try again"
     }
+  },
+  "ErrorPage": {
+    "title": "We could not load this page",
+    "body": "It may be a temporary problem with the service. Your data has not been lost. Try again in a few seconds",
+    "retry": "Try again"
   }
 }

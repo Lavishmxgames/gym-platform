@@ -32,6 +32,9 @@ export default async function PrivateHomePage({ params }: Props) {
         </p>
       ) : null}
       <nav className="flex items-center gap-4 text-sm">
+        <Link href="/app/log" className="underline">
+          {t("workouts")}
+        </Link>
         <Link href="/app/settings" className="underline">
           {t("settings")}
         </Link>

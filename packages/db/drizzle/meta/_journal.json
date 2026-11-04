@@ -43,6 +43,13 @@
       "when": 1793755077582,
       "tag": "0005_seed_exercise_library",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793778305938,
+      "tag": "0006_workout_log_limits",
+      "breakpoints": true
     }
   ]
 }

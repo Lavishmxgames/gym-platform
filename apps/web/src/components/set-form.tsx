@@ -1,0 +1,122 @@
+"use client";
+
+import { displayWeight, formatWeight, fromKg, plateLoadPerSideKg, toKg, type WeightUnit } from "@gym/shared";
+import { useTranslations } from "next-intl";
+import { useActionState, useState } from "react";
+import { addSetAction, type SetState } from "@/app/actions/workouts";
+
+export type ExerciseOption = { id: string; name: string; category: string; defaultBarId: string | null };
+export type BarOption = { id: string; name: string; weightKg: number };
+
+type Props = {
+  workoutLogId: string;
+  exercises: ExerciseOption[];
+  bars: BarOption[];
+  unit: WeightUnit;
+};
+
+export function SetForm({ workoutLogId, exercises, bars, unit }: Props) {
+  const t = useTranslations("Log");
+  const [state, formAction, pending] = useActionState<SetState, FormData>(addSetAction, {});
+  const [exerciseId, setExerciseId] = useState(exercises[0]?.id ?? "");
+  const [barId, setBarId] = useState(exercises[0]?.defaultBarId ?? "");
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>(unit);
+  const [weight, setWeight] = useState("");
+
+  const bar = bars.find((candidate) => candidate.id === barId) ?? null;
+  const typed = Number(weight);
+  const totalKg = weight.trim() !== "" && Number.isFinite(typed) && typed > 0 ? toKg(typed, weightUnit) : null;
+  const plates = bar && totalKg !== null && totalKg >= bar.weightKg ? plateLoadPerSideKg(totalKg, bar.weightKg) : null;
+  const belowBar = bar !== null && totalKg !== null && totalKg < bar.weightKg;
+
+  const categories = [...new Set(exercises.map((exercise) => exercise.category))];
+  const field = "rounded border border-neutral-300 px-3 py-2";
+
+  function chooseExercise(id: string) {
+    setExerciseId(id);
+    // Each exercise brings its usual bar, the person can still change it
+    setBarId(exercises.find((exercise) => exercise.id === id)?.defaultBarId ?? "");
+  }
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4" noValidate>
+      <input type="hidden" name="workoutLogId" value={workoutLogId} />
+
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t("exercise")}</span>
+        <select name="exerciseId" value={exerciseId} onChange={(event) => chooseExercise(event.target.value)} className={field}>
+          {categories.map((category) => (
+            <optgroup key={category} label={t(`categories.${category}`)}>
+              {exercises
+                .filter((exercise) => exercise.category === category)
+                .map((exercise) => (
+                  <option key={exercise.id} value={exercise.id}>
+                    {exercise.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t("bar")}</span>
+        <select name="barId" value={barId} onChange={(event) => setBarId(event.target.value)} className={field}>
+          <option value="">{t("noBar")}</option>
+          {bars.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name} ({formatWeight(displayWeight(option.weightKg, weightUnit), weightUnit)})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="grid grid-cols-3 gap-3">
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t("reps")}</span>
+          <input name="reps" type="number" inputMode="numeric" min={1} max={200} step={1} required className={field} />
+        </label>
+        <label className="col-span-1 flex flex-col gap-1 text-sm">
+          <span>{t("weight")}</span>
+          <input
+            name="weightValue"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={2000}
+            step="any"
+            required
+            value={weight}
+            onChange={(event) => setWeight(event.target.value)}
+            className={field}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t("unit")}</span>
+          <select name="weightUnit" value={weightUnit} onChange={(event) => setWeightUnit(event.target.value as WeightUnit)} className={field}>
+            <option value="kg">kg</option>
+            <option value="lb">lb</option>
+          </select>
+        </label>
+      </div>
+
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t("rpe")}</span>
+        <input name="rpe" type="number" inputMode="decimal" min={1} max={10} step={0.5} className={field} />
+      </label>
+
+      <div aria-live="polite" className="min-h-5 text-sm">
+        {plates !== null ? (
+          <p className="text-neutral-600">{t("platesPerSide", { weight: formatWeight(fromKg(plates, weightUnit), weightUnit) })}</p>
+        ) : null}
+        {belowBar ? <p className="text-red-700">{t("errors.weight_below_bar")}</p> : null}
+        {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
+        {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
+      </div>
+
+      <button type="submit" disabled={pending} className="rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+        {t("addSet")}
+      </button>
+    </form>
+  );
+}

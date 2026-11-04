@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -132,7 +133,10 @@ export const bars = pgTable(
     createdAt: createdAt(),
   },
   // System bars have no owner, a name identifies each one so the seed can be run again safely
-  (t) => [uniqueIndex("bars_system_name").on(t.name).where(sql`${t.userId} IS NULL`)],
+  (t) => [
+    uniqueIndex("bars_system_name").on(t.name).where(sql`${t.userId} IS NULL`),
+    check("bars_weight_range", sql`${t.weightKg} > 0 AND ${t.weightKg} <= 100`),
+  ],
 );
 
 // Public exercises have no owner. Private ones belong to a person and go away with the account.
@@ -333,30 +337,50 @@ export const workoutLogs = pgTable(
     perceivedEffort: smallint("perceived_effort"),
     notes: text("notes"),
   },
-  (t) => [index("workout_logs_user_date").on(t.userId, t.performedOn)],
+  (t) => [
+    index("workout_logs_user_date").on(t.userId, t.performedOn),
+    check("workout_logs_effort_range", sql`${t.perceivedEffort} IS NULL OR (${t.perceivedEffort} BETWEEN 1 AND 10)`),
+    check("workout_logs_end_after_start", sql`${t.endedAt} IS NULL OR ${t.startedAt} IS NULL OR ${t.endedAt} >= ${t.startedAt}`),
+  ],
 );
 
-export const setLogs = pgTable("set_logs", {
-  id: id(),
-  workoutLogId: uuid("workout_log_id")
-    .notNull()
-    .references(() => workoutLogs.id, { onDelete: "cascade" }),
-  workoutExerciseId: uuid("workout_exercise_id").references(() => workoutExercises.id, {
-    onDelete: "set null",
-  }),
-  exerciseId: uuid("exercise_id")
-    .notNull()
-    .references(() => exercises.id, { onDelete: "no action" }),
-  setNumber: smallint("set_number").notNull(),
-  reps: smallint("reps"),
-  loadKg: kg("load_kg"),
-  barId: uuid("bar_id").references(() => bars.id, { onDelete: "set null" }),
-  barKg: kg("bar_kg"),
-  enteredValue: kg("entered_value"),
-  enteredUnit: weightUnitEnum("entered_unit"),
-  rpe: numeric("rpe", { precision: 3, scale: 1, mode: "number" }),
-  completed: boolean("completed").notNull().default(true),
-});
+// The limits live in the database too, not only in the app: a person can call the API with their own token
+export const setLogs = pgTable(
+  "set_logs",
+  {
+    id: id(),
+    workoutLogId: uuid("workout_log_id")
+      .notNull()
+      .references(() => workoutLogs.id, { onDelete: "cascade" }),
+    workoutExerciseId: uuid("workout_exercise_id").references(() => workoutExercises.id, {
+      onDelete: "set null",
+    }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "no action" }),
+    setNumber: smallint("set_number").notNull(),
+    reps: smallint("reps"),
+    loadKg: kg("load_kg"),
+    barId: uuid("bar_id").references(() => bars.id, { onDelete: "set null" }),
+    barKg: kg("bar_kg"),
+    enteredValue: kg("entered_value"),
+    enteredUnit: weightUnitEnum("entered_unit"),
+    rpe: numeric("rpe", { precision: 3, scale: 1, mode: "number" }),
+    completed: boolean("completed").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Two sets of the same exercise in a workout can never share a number
+    unique("set_logs_number_unique").on(t.workoutLogId, t.exerciseId, t.setNumber),
+    check("set_logs_set_number_positive", sql`${t.setNumber} > 0`),
+    check("set_logs_reps_range", sql`${t.reps} IS NULL OR (${t.reps} BETWEEN 1 AND 200)`),
+    check("set_logs_load_range", sql`${t.loadKg} IS NULL OR (${t.loadKg} >= 0 AND ${t.loadKg} <= 2000)`),
+    check("set_logs_bar_range", sql`${t.barKg} IS NULL OR (${t.barKg} >= 0 AND ${t.barKg} <= 100)`),
+    check("set_logs_load_covers_bar", sql`${t.loadKg} IS NULL OR ${t.barKg} IS NULL OR ${t.loadKg} >= ${t.barKg}`),
+    check("set_logs_rpe_range", sql`${t.rpe} IS NULL OR (${t.rpe} BETWEEN 1 AND 10)`),
+    check("set_logs_entered_positive", sql`${t.enteredValue} IS NULL OR ${t.enteredValue} > 0`),
+  ],
+);
 
 export const runLogs = pgTable(
   "run_logs",
