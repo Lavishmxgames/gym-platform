@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.14",
+    "@gym/shared": "workspace:*",
     "drizzle-kit": "^0.31.11",
     "vitest": "^5.1.0"
   }

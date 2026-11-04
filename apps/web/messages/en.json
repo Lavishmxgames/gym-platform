@@ -39,6 +39,26 @@
   "PrivateHome": {
     "title": "Your space",
     "signedInAs": "Signed in as",
+    "settings": "Settings",
     "signOut": "Sign out"
+  },
+  "Settings": {
+    "title": "Settings",
+    "displayName": "Name",
+    "language": "Language",
+    "languages": { "es": "Spanish", "en": "English" },
+    "weightUnit": "Weight unit",
+    "distanceUnit": "Distance unit",
+    "units": { "kg": "Kilograms (kg)", "lb": "Pounds (lb)", "km": "Kilometers (km)", "mi": "Miles (mi)" },
+    "timeZone": "Time zone",
+    "save": "Save",
+    "saved": "Changes saved",
+    "back": "Back",
+    "errors": {
+      "invalid_input": "Check the details. The name allows up to 60 characters",
+      "save_failed": "The changes could not be saved. Try again",
+      "unavailable": "The service is not available right now. Try again in a few minutes",
+      "load_failed": "Your settings could not be loaded. Try again"
+    }
   }
 }

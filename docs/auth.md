@@ -14,6 +14,15 @@
 * `src/app/auth/callback/route.ts` receives the link from the confirmation email and exchanges the one time code for a session
 * `src/app/[locale]/app/page.tsx` is the private area. It identifies the person with `getClaims()`, which validates the token, and redirects to login when there is none
 
+## Profile settings
+
+* `src/app/[locale]/app/settings/page.tsx` shows the language, the weight and distance units, the time zone and the name. The row comes back through row level security, so only the own one
+* `src/app/actions/profile.ts` saves them. The person is confirmed with `getUser()`, which asks Supabase, and not only with the claims of the token, because it is a write
+* The update is filtered by the own id and sends only the five columns in `PROFILE_SETTINGS_COLUMNS`. The role and the identity are never sent, even if the form carries them
+* The database lets a person update only some columns. `packages/db/src/app-contract.test.ts` fails if the app ever writes a column the policies do not allow
+* Row level security hides rows that are not yours instead of failing, so an update that returns no row is reported as not saved
+* A change of language moves to the same screen in the new language, because the language is part of the address
+
 ## Rules this code follows
 
 * Sign in answers with the same message for a wrong email and a wrong password

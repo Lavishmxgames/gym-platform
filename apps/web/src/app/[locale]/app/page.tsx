@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { signOutAction } from "@/app/actions/auth";
-import { redirect } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -31,11 +31,16 @@ export default async function PrivateHomePage({ params }: Props) {
           {t("signedInAs")} {email}
         </p>
       ) : null}
-      <form action={signOutAction}>
-        <button type="submit" className="rounded border border-neutral-300 px-4 py-2">
-          {t("signOut")}
-        </button>
-      </form>
+      <nav className="flex items-center gap-4 text-sm">
+        <Link href="/app/settings" className="underline">
+          {t("settings")}
+        </Link>
+        <form action={signOutAction}>
+          <button type="submit" className="rounded border border-neutral-300 px-4 py-2">
+            {t("signOut")}
+          </button>
+        </form>
+      </nav>
     </main>
   );
 }
