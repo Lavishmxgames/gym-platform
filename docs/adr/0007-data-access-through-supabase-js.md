@@ -27,6 +27,8 @@
 * Use Drizzle only in `packages/db` for migrations and tests, and in trusted server jobs that act without a person, such as account erasure, and only with the secret key or the database URL on the server
 * The service or secret key never reaches the browser and is not used in request handlers that act for a person
 * On the server, identify the person with `getClaims()` or `getUser()` and never trust data read from `getSession()` alone
+* `getClaims()` checks the token locally, so a copied access token stays valid until it expires even after sign out. Use `getUser()` for sensitive changes and keep the token lifetime short
+* Session cookies are httpOnly because the browser never talks to Supabase directly. A browser client would need a new decision
 * The proxy only refreshes the session cookie, it does not authorize anything. Authorization is the database
 * Validate every input with zod schemas from `packages/shared` before it reaches the client library
 * Types come from the Drizzle schema (`$inferSelect`) and responses are parsed with zod where the shape matters, revisit generated types if the Supabase CLI becomes usable on the main machine

@@ -1,0 +1,47 @@
+import { z } from "zod";
+
+/** Between 10 and 72 characters. 72 is the limit of bcrypt, which Supabase uses for passwords. */
+export const PASSWORD_MIN_LENGTH = 10;
+export const PASSWORD_MAX_LENGTH = 72;
+
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+
+/** Length in bytes of the UTF-8 form of a text, bcrypt counts bytes and not characters. */
+export function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (const character of text) {
+    const code = character.codePointAt(0) ?? 0;
+    bytes += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
+  }
+  return bytes;
+}
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH)
+  .max(PASSWORD_MAX_LENGTH)
+  .refine((password) => utf8ByteLength(password) <= PASSWORD_MAX_LENGTH, "password is longer than 72 bytes");
+
+export const credentialsSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+});
+
+export type Credentials = z.infer<typeof credentialsSchema>;
+
+/**
+ * Returns a path that stays on this site, or the fallback.
+ * A redirect target that comes from a query string must never send people to another host.
+ * Rejects absolute URLs, scheme relative `//host`, backslashes and control characters.
+ */
+export function safeRedirectPath(input: unknown, fallback: string): string {
+  if (typeof input !== "string") return fallback;
+  if (!input.startsWith("/")) return fallback;
+  if (input.startsWith("//")) return fallback;
+  for (const character of input) {
+    const code = character.codePointAt(0) ?? 0;
+    // Control characters are stripped by URL parsers, which can turn "/\t/host" into "//host"
+    if (code <= 0x1f || code === 0x7f || character === "\\") return fallback;
+  }
+  return input;
+}

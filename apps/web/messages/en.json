@@ -5,11 +5,40 @@
   },
   "Home": {
     "title": "Gym Platform",
-    "phase": "Phase 0"
+    "phase": "Phase 0",
+    "login": "Sign in",
+    "signup": "Create account"
   },
   "LocaleSwitcher": {
     "label": "Language",
     "es": "Spanish",
     "en": "English"
+  },
+  "Auth": {
+    "loginTitle": "Sign in",
+    "signupTitle": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "Between {min} and {max} characters",
+    "loginSubmit": "Sign in",
+    "signupSubmit": "Create account",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "errors": {
+      "invalid_input": "Check the email and the password. The password needs at least 10 characters",
+      "invalid_credentials": "Wrong email or password",
+      "signup_failed": "The account could not be created. Check the details and try again",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again",
+      "unavailable": "The service is not available right now. Try again in a few minutes",
+      "callback": "The link is not valid, has expired or was opened in a different browser. Open it in the same browser where you signed up, or sign in"
+    },
+    "notices": {
+      "check_email": "If the email is valid, we sent you a link to confirm your account"
+    }
+  },
+  "PrivateHome": {
+    "title": "Your space",
+    "signedInAs": "Signed in as",
+    "signOut": "Sign out"
   }
 }

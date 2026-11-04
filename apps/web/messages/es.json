@@ -1,15 +1,44 @@
 {
   "Metadata": {
     "title": "Gym Platform",
-    "description": "Entrenamiento y nutricion con rutinas adaptativas"
+    "description": "Entrenamiento y nutrición con rutinas adaptativas"
   },
   "Home": {
     "title": "Gym Platform",
-    "phase": "Fase 0"
+    "phase": "Fase 0",
+    "login": "Iniciar sesión",
+    "signup": "Crear cuenta"
   },
   "LocaleSwitcher": {
     "label": "Idioma",
-    "es": "Espanol",
-    "en": "Ingles"
+    "es": "Español",
+    "en": "Inglés"
+  },
+  "Auth": {
+    "loginTitle": "Iniciar sesión",
+    "signupTitle": "Crear cuenta",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "passwordHint": "Entre {min} y {max} caracteres",
+    "loginSubmit": "Entrar",
+    "signupSubmit": "Crear cuenta",
+    "noAccount": "¿Aún no tienes cuenta?",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "errors": {
+      "invalid_input": "Revisa el correo y la contraseña. La contraseña necesita al menos 10 caracteres",
+      "invalid_credentials": "Correo o contraseña incorrectos",
+      "signup_failed": "No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo",
+      "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar",
+      "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
+      "callback": "El enlace no es válido, ya caducó o lo abriste en otro navegador. Ábrelo en el mismo navegador donde te registraste, o inicia sesión"
+    },
+    "notices": {
+      "check_email": "Si el correo es válido, te enviamos un enlace para confirmar tu cuenta"
+    }
+  },
+  "PrivateHome": {
+    "title": "Tu espacio",
+    "signedInAs": "Sesión iniciada como",
+    "signOut": "Cerrar sesión"
   }
 }

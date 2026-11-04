@@ -1,0 +1,122 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  signInWithPassword: vi.fn(),
+  signUp: vi.fn(),
+  signOut: vi.fn(),
+  redirect: vi.fn(),
+  request: { headers: new Headers() },
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { signInWithPassword: mocks.signInWithPassword, signUp: mocks.signUp, signOut: mocks.signOut },
+  }),
+}));
+vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
+vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
+
+import { signInAction, signOutAction, signUpAction } from "./auth";
+
+const { signInWithPassword, signUp, signOut, redirect } = mocks;
+
+const form = (values: Record<string, string>) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(values)) data.set(key, value);
+  return data;
+};
+const good = { email: "alice@example.com", password: "a-long-password" };
+
+beforeEach(() => {
+  for (const mock of [signInWithPassword, signUp, signOut, redirect]) mock.mockReset();
+  mocks.request.headers = new Headers({ origin: "https://app.example", host: "app.example" });
+});
+
+describe("sign in", () => {
+  it("rejects invalid input without calling Supabase", async () => {
+    expect(await signInAction({}, form({ email: "nope", password: "x" }))).toEqual({ error: "invalid_input" });
+    expect(await signInAction({}, new FormData())).toEqual({ error: "invalid_input" });
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("goes to the private area in the current language on success", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
+  });
+
+  it("gives the same answer for any rejected sign in", async () => {
+    signInWithPassword.mockResolvedValue({ error: { status: 400, message: "Invalid login credentials" } });
+    const wrongPassword = await signInAction({}, form(good));
+    signInWithPassword.mockResolvedValue({ error: { status: 400, message: "User not found" } });
+    const unknownEmail = await signInAction({}, form(good));
+    expect(wrongPassword).toEqual({ error: "invalid_credentials" });
+    expect(unknownEmail).toEqual(wrongPassword);
+  });
+
+  it("tells apart limits and outages from wrong credentials", async () => {
+    signInWithPassword.mockResolvedValue({ error: { status: 429 } });
+    expect(await signInAction({}, form(good))).toEqual({ error: "rate_limited" });
+    signInWithPassword.mockResolvedValue({ error: { status: 503 } });
+    expect(await signInAction({}, form(good))).toEqual({ error: "unavailable" });
+    signInWithPassword.mockResolvedValue({ error: { message: "fetch failed" } });
+    expect(await signInAction({}, form(good))).toEqual({ error: "unavailable" });
+  });
+
+  it("normalizes the email before sending it", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    await signInAction({}, form({ email: "  Alice@Example.COM ", password: "a-long-password" }));
+    expect(signInWithPassword).toHaveBeenCalledWith({ email: "alice@example.com", password: "a-long-password" });
+  });
+});
+
+describe("sign up", () => {
+  it("rejects short passwords and passwords longer than 72 bytes", async () => {
+    expect(await signUpAction({}, form({ email: "a@b.co", password: "short" }))).toEqual({ error: "invalid_input" });
+    expect(await signUpAction({}, form({ email: "a@b.co", password: "é".repeat(40) }))).toEqual({ error: "invalid_input" });
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("answers the same for a new and an existing email", async () => {
+    signUp.mockResolvedValue({ data: { user: { id: "new" } }, error: null });
+    const created = await signUpAction({}, form(good));
+    signUp.mockResolvedValue({ data: { user: { id: "obfuscated" } }, error: null });
+    const existing = await signUpAction({}, form(good));
+    expect(created).toEqual({ notice: "check_email" });
+    expect(existing).toEqual(created);
+  });
+
+  it("sends the confirmation link back to the same site, in the current language", async () => {
+    signUp.mockResolvedValue({ error: null });
+    await signUpAction({}, form(good));
+    expect(signUp.mock.calls[0]?.[0].options.emailRedirectTo).toBe("https://app.example/auth/callback?next=%2Fen%2Fapp");
+  });
+
+  it("does not use a forged or missing origin", async () => {
+    signUp.mockResolvedValue({ error: null });
+    mocks.request.headers = new Headers({ origin: "https://evil.example", host: "app.example" });
+    await signUpAction({}, form(good));
+    mocks.request.headers = new Headers({ host: "app.example" });
+    await signUpAction({}, form(good));
+    for (const call of signUp.mock.calls) expect(call[0].options).toEqual({});
+  });
+
+  it("tells apart limits, outages and rejected requests", async () => {
+    signUp.mockResolvedValue({ error: { status: 429 } });
+    expect(await signUpAction({}, form(good))).toEqual({ error: "rate_limited" });
+    signUp.mockResolvedValue({ error: { status: 500 } });
+    expect(await signUpAction({}, form(good))).toEqual({ error: "unavailable" });
+    signUp.mockResolvedValue({ error: { status: 422 } });
+    expect(await signUpAction({}, form(good))).toEqual({ error: "signup_failed" });
+  });
+});
+
+describe("sign out", () => {
+  it("ends the session and goes to the home page", async () => {
+    signOut.mockResolvedValue({ error: null });
+    await signOutAction();
+    expect(signOut).toHaveBeenCalled();
+    expect(redirect).toHaveBeenCalledWith({ href: "/", locale: "en" });
+  });
+});
