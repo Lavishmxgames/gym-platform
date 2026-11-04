@@ -26,6 +26,11 @@ const supabaseShim = `
   $$;
   GRANT USAGE ON SCHEMA auth TO anon, authenticated;
   GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+
+  -- Supabase adds this helper when "Enable automatic RLS" is checked. Like on the real
+  -- project it starts with the default PUBLIC execute grant, which a migration must remove.
+  CREATE FUNCTION public.rls_auto_enable() RETURNS void
+  LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;
 `;
 
 export function migrationFiles(): string[] {
@@ -36,9 +41,10 @@ export function migrationFiles(): string[] {
 }
 
 /** A fresh in memory PostgreSQL with every migration applied, connected as a superuser. */
-export async function createTestDb(): Promise<PGlite> {
+export async function createTestDb(options: { migrate?: boolean } = {}): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(supabaseShim);
+  if (options.migrate === false) return db;
   for (const file of migrationFiles()) {
     await db.exec(readFileSync(file, "utf8"));
   }

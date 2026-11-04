@@ -15,6 +15,13 @@
       "when": 1793749427930,
       "tag": "0001_rls_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793751762928,
+      "tag": "0002_lock_down_supabase_helpers",
+      "breakpoints": true
     }
   ]
 }

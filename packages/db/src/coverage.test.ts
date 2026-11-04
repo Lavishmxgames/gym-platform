@@ -161,6 +161,26 @@ describe("anonymous visitors and the helper schema", () => {
   });
 });
 
+describe("helpers that Supabase adds in public", () => {
+  const canRun = async (database: PGlite, role: string) =>
+    (
+      await database.query<{ ok: boolean }>(
+        `SELECT has_function_privilege('${role}', 'public.rls_auto_enable()', 'EXECUTE') AS ok`,
+      )
+    ).rows[0]?.ok;
+
+  it("starts open to anonymous visitors, which is the problem found on the real project", async () => {
+    const bare = await createTestDb({ migrate: false });
+    expect(await canRun(bare, "anon")).toBe(true);
+    await bare.close();
+  });
+
+  it("is closed to anon and authenticated after the migrations", async () => {
+    expect(await canRun(db, "anon")).toBe(false);
+    expect(await canRun(db, "authenticated")).toBe(false);
+  });
+});
+
 describe("safety net", () => {
   it("also covers tables created with CREATE TABLE AS", async () => {
     await db.exec("CREATE TABLE public.copied AS SELECT 1 AS x");

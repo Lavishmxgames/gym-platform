@@ -13,6 +13,14 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * `pnpm test` runs the policy tests, no database or Docker needed
 * `pnpm db:generate` creates a migration from changes in `src/schema.ts`
 * `pnpm exec drizzle-kit generate --custom --name=my_change` creates an empty SQL migration for policies and functions
+* `pnpm db:migrate` applies the migrations to the database in `DATABASE_URL`, read from `packages/db/.env.local`
+
+## Applying migrations
+
+* Use the Supabase Session pooler connection string, it works on IPv4 networks
+* The password never goes in the chat, in an issue or in a commit, only in `.env.local`
+* Run the tests first, then migrate, then check the result against the real project
+* A migration that already ran is never edited, fix forward with a new one
 
 ## Rules
 
@@ -39,6 +47,16 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * Nutrition targets made by a coach and programs made by a coach cannot be forged by the person, provenance is enforced by policies
 * Helper functions are not callable by `anon`, lookups return nothing unless the caller may read the program, and the `app` schema must never be exposed through the API
 * Account erasure is `DELETE FROM auth.users`, run by a trusted server. A trigger clears the workout logs first so the cascades never block the deletion
+
+## Validated on a real Supabase project
+
+* On 2026-11-04 the three migrations were applied to the development project and checked from the inside and from the outside
+* 24 tables, all with row level security, and `anon` holds no privilege on any table
+* `authenticated` holds only the grants in the migration, with column level updates on `profiles`, `programs` and `coach_clients`
+* The `app` schema is not exposed through the Data API, only `public` and `graphql_public` are
+* A behaviour test ran in a transaction that was rolled back: signup trigger, owner reads, privilege escalation, writes for others, coach consent and anonymous access
+* A table created later gets row level security from both our trigger and the Supabase one, and no table privilege for the API roles
+* Found on the real project and fixed in migration 0002: `public.rls_auto_enable()`, added by Supabase for automatic RLS, was callable by `anon`. Any function Supabase or an extension adds to `public` must be checked for `EXECUTE` grants
 
 ## Known limits
 

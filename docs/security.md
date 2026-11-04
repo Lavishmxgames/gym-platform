@@ -25,6 +25,8 @@
 * Tables are closed by default, every grant is explicit and by column where needed
 * Tests cover owners, coaches with and without consent, revocation, demoted coaches, admins, anonymous visitors, references to rows of others, forged provenance and account deletion
 * An independent review of the first migration found five important issues, all fixed with a failing test first, see `packages/db/src/review-findings.test.ts`
+* Validated on the real development project on 2026-11-04, including a behaviour test rolled back at the end, see `packages/db/README.md`
+* The real project showed something the simulation could not: a Supabase helper function in `public` was callable by anonymous visitors, closed by migration 0002
 * See `packages/db/README.md` for how access works
 
 ## Known audit findings, reviewed 2026-11-04
@@ -45,7 +47,7 @@
 * Rate limiting on authentication and write endpoints when the API exists
 * Account export and deletion
 * Consent screen before sharing data with a coach
-* Apply the migrations to a real Supabase project and check them with the Security Advisor, the tests use a stand in for Supabase
+* Run the Supabase Security Advisor in the dashboard and fix what it reports
 * Supabase Security Advisor run before every deploy
 * Incident response and breach notification plan, health apps can fall under the FTC Health Breach Notification Rule
 
