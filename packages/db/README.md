@@ -58,6 +58,14 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * A table created later gets row level security from both our trigger and the Supabase one, and no table privilege for the API roles
 * Found on the real project and fixed in migration 0002: `public.rls_auto_enable()`, added by Supabase for automatic RLS, was callable by `anon`. Any function Supabase or an extension adds to `public` must be checked for `EXECUTE` grants
 
+## Advisor results
+
+* Security Advisor on the development project: 0 errors, 0 warnings, 0 suggestions
+* Performance Advisor reported 12 warnings for multiple permissive policies and 25 foreign keys without an index, fixed in migration 0003 and verified again on the real project
+* `src/performance.test.ts` repeats both lints in CI, so a new table with an overlapping policy or an unindexed foreign key fails the build
+* The remaining suggestions are about indexes that were never used, which is expected on a database without traffic and is reviewed once there is real use
+* Write policies are one per action, never `FOR ALL`, because a `FOR ALL` policy also applies to reads and doubles the work next to the `SELECT` policy
+
 ## Known limits
 
 * Training scope also exposes goals, test results, run heart rate and plan revisions, review what they may contain before adding free text fields
