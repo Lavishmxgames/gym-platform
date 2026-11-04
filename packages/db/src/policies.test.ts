@@ -46,7 +46,7 @@ beforeAll(async () => {
       ('${carol}', '${bob}', 'pending', '{training,nutrition}');
 
     INSERT INTO public.bars (id, user_id, name, weight_kg) VALUES
-      ('${barSystem}', NULL, 'Olympic bar', 20),
+      ('${barSystem}', NULL, 'Test system bar', 20),
       ('${barAlice}', '${alice}', 'My trap bar', 27.5);
 
     INSERT INTO public.exercises (id, slug, category, is_public, created_by) VALUES
@@ -336,7 +336,7 @@ describe("admins", () => {
     expect(links.rows.length).toBeGreaterThan(0);
 
     await asUser(db, root, () =>
-      db.exec(`INSERT INTO public.exercises (slug, category, is_public) VALUES ('deadlift', 'strength', true)`),
+      db.exec(`INSERT INTO public.exercises (slug, category, is_public) VALUES ('admin-added-exercise', 'strength', true)`),
     );
   });
 });
@@ -368,11 +368,14 @@ describe("library", () => {
   });
 
   it("shares system bars and keeps custom bars private", async () => {
-    const aliceBars = await asUser(db, alice, () => db.query("SELECT name FROM public.bars ORDER BY name"));
-    expect(aliceBars.rows.map((r) => (r as { name: string }).name)).toEqual(["My trap bar", "Olympic bar"]);
+    const names = async (userId: string) =>
+      (await asUser(db, userId, () => db.query("SELECT name FROM public.bars"))).rows.map((r) => (r as { name: string }).name);
 
-    const bobBars = await asUser(db, bob, () => db.query("SELECT name FROM public.bars"));
-    expect(bobBars.rows.map((r) => (r as { name: string }).name)).toEqual(["Olympic bar"]);
+    // Everyone sees the system bars, the seeded ones and the one of this test, the custom bar only its owner
+    expect(await names(alice)).toEqual(expect.arrayContaining(["Test system bar", "Olympic bar", "My trap bar"]));
+    const bobSees = await names(bob);
+    expect(bobSees).toEqual(expect.arrayContaining(["Test system bar", "Olympic bar"]));
+    expect(bobSees).not.toContain("My trap bar");
 
     const edit = await asUser(db, bob, () =>
       db.query(`UPDATE public.bars SET weight_kg = 1 WHERE id = '${barSystem}' RETURNING id`),

@@ -58,6 +58,12 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * A table created later gets row level security from both our trigger and the Supabase one, and no table privilege for the API roles
 * Found on the real project and fixed in migration 0002: `public.rls_auto_enable()`, added by Supabase for automatic RLS, was callable by `anon`. Any function Supabase or an extension adds to `public` must be checked for `EXECUTE` grants
 
+## Seed data
+
+* Migration 0005 loads the public exercise library and the system bars, see `docs/exercise-library.md`
+* It can run again without creating duplicates, and `src/seed.test.ts` checks that, the coverage of the reference plan, the translations and who can change what
+* Test data must use names of its own, the seed already owns names such as `Olympic bar` and slugs such as `deadlift`
+
 ## Advisor results
 
 * Security Advisor on the development project: 0 errors, 0 warnings, 0 suggestions

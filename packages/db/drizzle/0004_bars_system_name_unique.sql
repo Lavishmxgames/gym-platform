@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "bars_system_name" ON "bars" USING btree ("name") WHERE "bars"."user_id" IS NULL;

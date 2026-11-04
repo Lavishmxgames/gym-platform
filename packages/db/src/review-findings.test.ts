@@ -79,10 +79,10 @@ describe("finding 3: slugs leak existence and can be squatted", () => {
 
   it("does not let a private slug block a public one", async () => {
     await asUser(db, bob, () =>
-      db.exec(`INSERT INTO public.exercises (slug, category, created_by) VALUES ('deadlift', 'strength', '${bob}')`),
+      db.exec(`INSERT INTO public.exercises (slug, category, created_by) VALUES ('same-slug-test', 'strength', '${bob}')`),
     );
     await asUser(db, root, () =>
-      db.exec(`INSERT INTO public.exercises (slug, category, is_public) VALUES ('deadlift', 'strength', true)`),
+      db.exec(`INSERT INTO public.exercises (slug, category, is_public) VALUES ('same-slug-test', 'strength', true)`),
     );
   });
 });

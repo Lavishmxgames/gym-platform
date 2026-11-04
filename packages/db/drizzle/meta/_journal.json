@@ -29,6 +29,20 @@
       "when": 1793752279393,
       "tag": "0003_performance_advisor_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793755076767,
+      "tag": "0004_bars_system_name_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793755077582,
+      "tag": "0005_seed_exercise_library",
+      "breakpoints": true
     }
   ]
 }

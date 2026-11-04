@@ -121,14 +121,19 @@ export const coachClients = pgTable(
 
 // ---------- exercise library ----------
 
-export const bars = pgTable("bars", {
-  id: id(),
-  userId: uuid("user_id").references(() => profiles.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  weightKg: kg("weight_kg").notNull(),
-  notes: text("notes"),
-  createdAt: createdAt(),
-});
+export const bars = pgTable(
+  "bars",
+  {
+    id: id(),
+    userId: uuid("user_id").references(() => profiles.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    weightKg: kg("weight_kg").notNull(),
+    notes: text("notes"),
+    createdAt: createdAt(),
+  },
+  // System bars have no owner, a name identifies each one so the seed can be run again safely
+  (t) => [uniqueIndex("bars_system_name").on(t.name).where(sql`${t.userId} IS NULL`)],
+);
 
 // Public exercises have no owner. Private ones belong to a person and go away with the account.
 export const exercises = pgTable(
