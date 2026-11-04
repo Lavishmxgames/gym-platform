@@ -163,4 +163,14 @@ describe("proxy content security policy", () => {
     const response = await proxy(requestWithOldToken("/es/app"));
     expect(response.headers.get("x-middleware-request-content-security-policy")).toContain("nonce-");
   });
+
+  it("ignores a forged report only header when enforcing", async () => {
+    process.env.CSP_ENFORCE = "true";
+    const request = new NextRequest("http://localhost:3000/es/app", {
+      headers: { "content-security-policy-report-only": "script-src 'nonce-FORGED'" },
+    });
+    const response = await proxy(request);
+    expect(response.headers.get("x-middleware-request-content-security-policy-report-only")).toBeNull();
+    expect(response.headers.get("x-middleware-request-content-security-policy")).not.toContain("FORGED");
+  });
 });

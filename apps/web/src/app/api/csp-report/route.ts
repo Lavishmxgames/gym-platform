@@ -12,7 +12,9 @@ let windowStart = 0;
 let logged = 0;
 
 function allowLog(now = Date.now()): boolean {
-  if (now - windowStart >= 60_000) {
+  // A clock that goes backwards also starts a new window
+  if (now < windowStart || now - windowStart >= 60_000) {
+    if (logged > MAX_LOGS_PER_MINUTE) console.warn("csp reports suppressed", logged - MAX_LOGS_PER_MINUTE);
     windowStart = now;
     logged = 0;
   }
@@ -25,9 +27,10 @@ function cleanUri(value: unknown): string {
   if (typeof value !== "string") return "";
   const [base = ""] = value.split(/[?#]/);
   return base
-    .slice(0, 200)
+    .replace(/\/\/[^/@]*@/, "//")
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ":id")
-    .replace(/\/\d+(?=\/|$)/g, "/:id");
+    .replace(/\/\d+(?=\/|$)/g, "/:id")
+    .slice(0, 200);
 }
 
 async function readLimited(request: Request): Promise<string | null> {
@@ -51,7 +54,13 @@ async function readLimited(request: Request): Promise<string | null> {
 export async function POST(request: Request) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES) return new Response(null, { status: 413 });
 
-  const text = await readLimited(request);
+  let text: string | null;
+  try {
+    text = await readLimited(request);
+  } catch {
+    // The client dropped the connection while sending
+    return new Response(null, { status: 400 });
+  }
   if (text === null) return new Response(null, { status: 413 });
 
   try {
@@ -61,7 +70,7 @@ export async function POST(request: Request) {
     for (const field of FIELDS) {
       const value = report[field];
       summary[field] = field.endsWith("directive")
-        ? typeof value === "string" && DIRECTIVE.test(value.split(" ")[0] ?? "") ? value.slice(0, 80) : ""
+        ? typeof value === "string" && DIRECTIVE.test(value.split(" ")[0] ?? "") ? (value.split(" ")[0] ?? "") : ""
         : cleanUri(value);
     }
     const disposition = report["disposition"];

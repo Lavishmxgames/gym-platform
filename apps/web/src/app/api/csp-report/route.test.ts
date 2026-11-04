@@ -1,10 +1,22 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { POST } from "./route";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as RouteModule from "./route";
+
+type Route = typeof RouteModule;
+
+// The route keeps a counter in module state, so every test loads a fresh copy
+let POST: Route["POST"];
+beforeEach(async () => {
+  vi.resetModules();
+  ({ POST } = await import("./route"));
+});
 
 const post = (body: string, headers: Record<string, string> = {}) =>
   POST(new Request("http://localhost:3000/api/csp-report", { method: "POST", body, headers }));
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 describe("csp report endpoint", () => {
   it("logs the known fields without the query string and answers 204", async () => {
@@ -75,5 +87,56 @@ describe("csp report endpoint", () => {
   it("ignores malformed input without failing", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect((await post("not json")).status).toBe(204);
+  });
+
+  it("logs only the first token of a directive", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await post(JSON.stringify({ "csp-report": { "violated-directive": "script-src <img src=x> /es/app/log/99" } }));
+    const logged = String(warn.mock.calls[0]?.[1]);
+    expect(logged).toContain('"violated-directive":"script-src"');
+    expect(logged).not.toContain("img");
+  });
+
+  it("masks an id that sits at the cut limit and strips credentials", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const uri = `http://user:pass@x.test/${"a".repeat(170)}/3f2b8c1e-1234-4abc-9def-0123456789ab`;
+    await post(JSON.stringify({ "csp-report": { "document-uri": uri } }));
+    const logged = String(warn.mock.calls[0]?.[1]);
+    expect(logged).not.toContain("3f2b8c1e");
+    expect(logged).not.toContain("pass");
+  });
+
+  it("starts a new window when the clock goes backwards and reports what was dropped", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T00:10:00Z"));
+    const report = JSON.stringify({ "csp-report": { "violated-directive": "script-src" } });
+    for (let i = 0; i < 35; i++) await post(report);
+    vi.setSystemTime(new Date("2030-01-01T00:00:00Z"));
+    await post(report);
+    vi.useRealTimers();
+    expect(warn.mock.calls.filter((c) => c[0] === "csp reports suppressed")).toEqual([["csp reports suppressed", 5]]);
+    expect(warn.mock.calls.filter((c) => c[0] === "csp violation").length).toBe(31);
+  });
+
+  it("answers 400 when the client aborts the stream", async () => {
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.error(new Error("aborted"));
+      },
+    });
+    const request = new Request("http://localhost:3000/api/csp-report", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+    expect((await POST(request)).status).toBe(400);
+  });
+
+  it("ignores a body that is null, an array or a non object report", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const body of ["null", "[]", '{"csp-report":"x"}', '{"csp-report":[1]}', ""]) {
+      expect((await post(body)).status).toBe(204);
+    }
   });
 });
