@@ -2,7 +2,7 @@ name: Policy
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled, milestoned, demilestoned]
 
 permissions:
   contents: read
@@ -56,3 +56,17 @@ jobs:
         run: |
           echo "$PR_BODY" | grep -q '## Resumen' || { echo "Missing section: Resumen"; exit 1; }
           echo "$PR_BODY" | grep -q '## Summary' || { echo "Missing section: Summary"; exit 1; }
+
+      - name: Labels and milestone inherited from the issue
+        if: github.actor != 'dependabot[bot]'
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          MILESTONE: ${{ github.event.pull_request.milestone.title }}
+        run: |
+          fail=0
+          for prefix in "type: " "area: " "phase: "; do
+            echo ",$LABELS" | grep -q ",$prefix" || { echo "Missing a label that starts with: $prefix"; fail=1; }
+          done
+          [ -n "$MILESTONE" ] || { echo "Missing milestone"; fail=1; }
+          [ "$fail" = 0 ] || echo "Copy the labels and the milestone from the issue the PR closes."
+          exit $fail

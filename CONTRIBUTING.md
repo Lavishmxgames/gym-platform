@@ -36,6 +36,8 @@
 * No number needed in the title, GitHub adds `(#N)` at the end when squashing
 * Body is bilingual: `## Resumen` first, then `## Summary`
 * Link the issue with `Closes #n`
+* Labels and milestone are copied from the issue the PR closes, the Policy workflow checks for a `type:`, an `area:` and a `phase:` label and a milestone
+* Use `status: needs review` while waiting for a review and `status: blocked` when it cannot move
 * Squash merge, CI must be green
 * With many commits, the squash body explains the change in bullet points, it comes from the PR body
 
@@ -65,5 +67,5 @@ EN
 ## Issues and labels
 
 * Use the templates, one per type
-* Labels: `type:`, `area:`, `priority:`, `phase:`
+* Labels: `type:`, `area:`, `priority:`, `phase:`, and `status:` when it applies
 * Every issue belongs to a milestone that matches a roadmap phase
