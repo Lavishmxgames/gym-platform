@@ -57,6 +57,20 @@
       "when": 1793779670830,
       "tag": "0007_one_rep_max_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793805244617,
+      "tag": "0008_text_and_json_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793805245890,
+      "tag": "0009_coach_request_limits",
+      "breakpoints": true
     }
   ]
 }

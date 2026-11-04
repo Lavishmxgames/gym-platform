@@ -14,3 +14,4 @@
 * [0006 Supabase Auth and role model](0006-supabase-auth-and-role-model.md)
 * [0007 Data access through supabase-js](0007-data-access-through-supabase-js.md)
 * [0008 Content Security Policy with nonces](0008-content-security-policy-with-nonces.md)
+* [0009 Training scope and database limits](0009-training-scope-and-database-limits.md)

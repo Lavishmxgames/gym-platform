@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -23,6 +24,11 @@ import { authUsers } from "drizzle-orm/supabase";
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const kg = (name: string) => numeric(name, { precision: 7, scale: 3, mode: "number" });
+/** Free text and json get a size limit in the database too, the API can be called without our app */
+const maxChars = (name: string, column: AnyPgColumn, limit: number) =>
+  check(name, sql`${column} IS NULL OR char_length(${column}) <= ${sql.raw(String(limit))}`);
+const maxBytes = (name: string, column: AnyPgColumn, limit: number) =>
+  check(name, sql`${column} IS NULL OR pg_column_size(${column}) <= ${sql.raw(String(limit))}`);
 const grams = (name: string) => numeric(name, { precision: 8, scale: 2, mode: "number" });
 
 // ---------- enums ----------
@@ -100,7 +106,11 @@ export const profiles = pgTable("profiles", {
   sex: text("sex"),
   timezone: text("timezone").notNull().default("UTC"),
   createdAt: createdAt(),
-});
+}, (t) => [
+    maxChars("profiles_display_name_len", t.displayName, 80),
+    maxChars("profiles_sex_len", t.sex, 20),
+    maxChars("profiles_timezone_len", t.timezone, 64),
+  ]);
 
 export const coachClients = pgTable(
   "coach_clients",
@@ -117,7 +127,12 @@ export const coachClients = pgTable(
     requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
     respondedAt: timestamp("responded_at", { withTimezone: true }),
   },
-  (t) => [unique("coach_clients_pair").on(t.coachId, t.clientId), index("coach_clients_client").on(t.clientId)],
+  (t) => [
+    unique("coach_clients_pair").on(t.coachId, t.clientId),
+    index("coach_clients_client").on(t.clientId),
+    // The person writes the scopes, so the list cannot grow without limit
+    check("coach_clients_scopes_count", sql`cardinality(${t.scopes}) <= 10`),
+  ],
 );
 
 // ---------- exercise library ----------
@@ -134,6 +149,8 @@ export const bars = pgTable(
   },
   // System bars have no owner, a name identifies each one so the seed can be run again safely
   (t) => [
+    maxChars("bars_name_len", t.name, 80),
+    maxChars("bars_notes_len", t.notes, 500),
     uniqueIndex("bars_system_name").on(t.name).where(sql`${t.userId} IS NULL`),
     check("bars_weight_range", sql`${t.weightKg} > 0 AND ${t.weightKg} <= 100`),
   ],
@@ -155,6 +172,11 @@ export const exercises = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    maxChars("exercises_slug_len", t.slug, 80),
+    check("exercises_muscles_count", sql`cardinality(${t.primaryMuscles}) <= 10`),
+    check("exercises_muscles_length", sql`char_length(array_to_string(${t.primaryMuscles}, ',')) <= 400`),
+    maxChars("exercises_equipment_len", t.equipment, 80),
+    maxChars("exercises_animation_path_len", t.animationPath, 200),
     // A private slug never collides with someone else's, so it cannot be probed or squatted
     unique("exercises_slug_per_owner").on(t.createdBy, t.slug),
     uniqueIndex("exercises_slug_public").on(t.slug).where(sql`${t.isPublic}`),
@@ -172,7 +194,11 @@ export const exerciseTranslations = pgTable(
     description: text("description"),
     cues: text("cues"),
   },
-  (t) => [unique("exercise_translations_unique").on(t.exerciseId, t.locale)],
+  (t) => [
+    maxChars("exercise_translations_name_len", t.name, 120),
+    maxChars("exercise_translations_description_len", t.description, 2000),
+    maxChars("exercise_translations_cues_len", t.cues, 2000),
+    unique("exercise_translations_unique").on(t.exerciseId, t.locale)],
 );
 
 // ---------- prescribed ----------
@@ -194,7 +220,10 @@ export const programs = pgTable(
     origin: programOriginEnum("origin").notNull().default("manual"),
     createdAt: createdAt(),
   },
-  (t) => [index("programs_user").on(t.userId)],
+  (t) => [
+    maxChars("programs_name_len", t.name, 120),
+    maxChars("programs_goal_len", t.goal, 500),
+    index("programs_user").on(t.userId)],
 );
 
 export const programPhases = pgTable("program_phases", {
@@ -206,7 +235,9 @@ export const programPhases = pgTable("program_phases", {
   kind: phaseKindEnum("kind").notNull(),
   firstWeek: smallint("first_week").notNull(),
   lastWeek: smallint("last_week").notNull(),
-});
+}, (t) => [
+    maxChars("program_phases_name_len", t.name, 120),
+  ]);
 
 export const programWeeks = pgTable(
   "program_weeks",
@@ -221,7 +252,9 @@ export const programWeeks = pgTable(
     targetRunKm: numeric("target_run_km", { precision: 5, scale: 1, mode: "number" }),
     notes: text("notes"),
   },
-  (t) => [unique("program_weeks_unique").on(t.programId, t.weekNumber)],
+  (t) => [
+    maxChars("program_weeks_notes_len", t.notes, 1000),
+    unique("program_weeks_unique").on(t.programId, t.weekNumber)],
 );
 
 export const workouts = pgTable("workouts", {
@@ -232,7 +265,9 @@ export const workouts = pgTable("workouts", {
   weekday: smallint("weekday").notNull(),
   title: text("title").notNull(),
   kind: workoutKindEnum("kind").notNull().default("gym"),
-});
+}, (t) => [
+    maxChars("workouts_title_len", t.title, 120),
+  ]);
 
 export const workoutSections = pgTable("workout_sections", {
   id: id(),
@@ -243,7 +278,9 @@ export const workoutSections = pgTable("workout_sections", {
   label: text("label").notNull(),
   kind: sectionKindEnum("kind").notNull(),
   durationMinutes: smallint("duration_minutes"),
-});
+}, (t) => [
+    maxChars("workout_sections_label_len", t.label, 120),
+  ]);
 
 export const workoutExercises = pgTable("workout_exercises", {
   id: id(),
@@ -265,7 +302,10 @@ export const workoutExercises = pgTable("workout_exercises", {
   restSeconds: smallint("rest_seconds"),
   tempo: text("tempo"),
   notes: text("notes"),
-});
+}, (t) => [
+    maxChars("workout_exercises_tempo_len", t.tempo, 20),
+    maxChars("workout_exercises_notes_len", t.notes, 500),
+  ]);
 
 export const runPlans = pgTable("run_plans", {
   workoutId: uuid("workout_id")
@@ -314,7 +354,10 @@ export const goals = pgTable("goals", {
   baseline: numeric("baseline", { mode: "number" }),
   target: numeric("target", { mode: "number" }).notNull(),
   unit: text("unit").notNull(),
-});
+}, (t) => [
+    maxChars("goals_metric_len", t.metric, 60),
+    maxChars("goals_unit_len", t.unit, 20),
+  ]);
 
 export const testResults = pgTable("test_results", {
   id: id(),
@@ -327,7 +370,10 @@ export const testResults = pgTable("test_results", {
   unit: text("unit").notNull(),
   measuredOn: date("measured_on").notNull(),
   stage: testStageEnum("stage").notNull().default("other"),
-});
+}, (t) => [
+    maxChars("test_results_metric_len", t.metric, 60),
+    maxChars("test_results_unit_len", t.unit, 20),
+  ]);
 
 // ---------- performed ----------
 
@@ -346,6 +392,7 @@ export const workoutLogs = pgTable(
     notes: text("notes"),
   },
   (t) => [
+    maxChars("workout_logs_notes_len", t.notes, 1000),
     index("workout_logs_user_date").on(t.userId, t.performedOn),
     check("workout_logs_effort_range", sql`${t.perceivedEffort} IS NULL OR (${t.perceivedEffort} BETWEEN 1 AND 10)`),
     check("workout_logs_end_after_start", sql`${t.endedAt} IS NULL OR ${t.startedAt} IS NULL OR ${t.endedAt} >= ${t.startedAt}`),
@@ -439,7 +486,11 @@ export const foods = pgTable(
     createdBy: uuid("created_by").references(() => profiles.id, { onDelete: "cascade" }),
   },
   // Custom foods are private, so only shared sources need a unique external id
-  (t) => [uniqueIndex("foods_external").on(t.source, t.externalId).where(sql`${t.source} <> 'custom'`)],
+  (t) => [
+    maxChars("foods_external_id_len", t.externalId, 100),
+    maxChars("foods_name_len", t.name, 120),
+    maxChars("foods_brand_len", t.brand, 120),
+    uniqueIndex("foods_external").on(t.source, t.externalId).where(sql`${t.source} <> 'custom'`)],
 );
 
 export const foodLogs = pgTable(
@@ -486,7 +537,11 @@ export const planRevisions = pgTable("plan_revisions", {
   proposal: jsonb("proposal"),
   model: text("model"),
   status: planRevisionStatusEnum("status").notNull().default("proposed"),
-});
+}, (t) => [
+    maxChars("plan_revisions_model_len", t.model, 80),
+    maxBytes("plan_revisions_input_size", t.inputSummary, 65536),
+    maxBytes("plan_revisions_proposal_size", t.proposal, 262144),
+  ]);
 
 export const healthSamples = pgTable(
   "health_samples",
@@ -503,5 +558,9 @@ export const healthSamples = pgTable(
     source: healthSourceEnum("source").notNull(),
     externalId: text("external_id").notNull(),
   },
-  (t) => [unique("health_samples_external").on(t.userId, t.source, t.externalId)],
+  (t) => [
+    maxChars("health_samples_type_len", t.type, 60),
+    maxChars("health_samples_unit_len", t.unit, 20),
+    maxChars("health_samples_external_id_len", t.externalId, 100),
+    unique("health_samples_external").on(t.userId, t.source, t.externalId)],
 );
