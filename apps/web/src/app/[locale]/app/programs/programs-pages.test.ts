@@ -1,0 +1,149 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The pages read with the session of the person. Row level security also lets a coach with consent read the
+// programs of a client, so every query that starts from a program must name the owner itself.
+
+type Call = { method: string; args: unknown[] };
+
+const mocks = vi.hoisted(() => ({
+  getUser: vi.fn(),
+  redirect: vi.fn(),
+  notFound: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+  results: new Map<string, { data?: unknown; error?: unknown }[]>(),
+  recorded: [] as { table: string; calls: { method: string; args: unknown[] }[] }[],
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: mocks.getUser },
+    from: (table: string) => {
+      const calls: Call[] = [];
+      mocks.recorded.push({ table, calls });
+      const result = mocks.results.get(table)?.shift() ?? { data: [] };
+      const builder: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "order", "limit", "maybeSingle"]) {
+        builder[method] = (...args: unknown[]) => {
+          calls.push({ method, args });
+          return builder;
+        };
+      }
+      builder.then = (resolve: (value: unknown) => unknown) => resolve({ error: null, ...result });
+      return builder;
+    },
+  }),
+}));
+vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a" }));
+vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: () => undefined,
+  getTranslations: async () => (key: string) => key,
+}));
+vi.mock("@/components/program-form", () => ({ ProgramForm: () => null }));
+vi.mock("@/app/actions/programs", () => ({ deleteProgramAction: () => undefined }));
+
+import ProgramPage from "./[id]/page";
+import ProgramsPage from "./page";
+
+const user = "00000000-0000-4000-8000-0000000000a1";
+const foreign = "00000000-0000-4000-8000-0000000000f9";
+
+const eqCalls = (table: string) =>
+  mocks.recorded.filter((entry) => entry.table === table).flatMap((entry) => entry.calls.filter((call) => call.method === "eq").map((call) => call.args));
+
+beforeEach(() => {
+  mocks.recorded.length = 0;
+  mocks.results.clear();
+  mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: user } } });
+  mocks.redirect.mockReset();
+  mocks.notFound.mockClear();
+});
+
+describe("programs list", () => {
+  it("asks only for the programs of the signed in person", async () => {
+    await ProgramsPage({ params: Promise.resolve({ locale: "es" }), searchParams: Promise.resolve({}) });
+    expect(eqCalls("programs")).toContainEqual(["user_id", user]);
+  });
+
+  it("shows an error and not an empty list when the query fails", async () => {
+    mocks.results.set("programs", [{ error: { code: "57P01" } }]);
+    await expect(ProgramsPage({ params: Promise.resolve({ locale: "es" }), searchParams: Promise.resolve({}) })).rejects.toThrow(/unavailable/);
+  });
+
+  it("sends a person who is not signed in to the login", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null } });
+    await ProgramsPage({ params: Promise.resolve({ locale: "es" }), searchParams: Promise.resolve({}) });
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+    expect(mocks.recorded).toHaveLength(0);
+  });
+});
+
+describe("program detail", () => {
+  const open = (id: string, week?: string | string[]) =>
+    ProgramPage({ params: Promise.resolve({ locale: "es", id }), searchParams: Promise.resolve(week === undefined ? {} : { week }) });
+
+  it("answers 404 for the program of someone else and reads nothing else", async () => {
+    mocks.results.set("programs", [{ data: null }]);
+    await expect(open(foreign)).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(eqCalls("programs")).toEqual(expect.arrayContaining([["id", foreign], ["user_id", user]]));
+    expect(mocks.recorded.map((entry) => entry.table)).toEqual(["programs"]);
+  });
+
+  it("answers 404 for an id that is not a uuid without any query", async () => {
+    await expect(open("not-a-uuid")).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mocks.recorded).toHaveLength(0);
+  });
+
+  it("shows an empty week and not a server error when the week disappears between queries", async () => {
+    mocks.results.set("programs", [
+      { data: { id: foreign, name: "P", goal: null, status: "draft", origin: "manual", created_at: "2026-11-04T00:00:00Z" } },
+    ]);
+    mocks.results.set("program_weeks", [{ data: [{ week_number: 1, phase_id: null }] }, { data: null }]);
+    await expect(open(foreign, ["1", "2"])).resolves.toBeTruthy();
+  });
+
+  it("looks only for the exercises and maxes of the own person that the week uses", async () => {
+    const line = "00000000-0000-4000-8000-0000000000d1";
+    const exercise = "00000000-0000-4000-8000-0000000000e1";
+    mocks.results.set("programs", [
+      { data: { id: foreign, name: "P", goal: null, status: "draft", origin: "manual", created_at: "2026-11-04T00:00:00Z" } },
+    ]);
+    mocks.results.set("program_weeks", [
+      { data: [{ week_number: 1, phase_id: null }] },
+      {
+        data: {
+          id: line,
+          week_number: 1,
+          notes: null,
+          workouts: [
+            {
+              id: line,
+              weekday: 1,
+              title: "A",
+              kind: "gym",
+              workout_sections: [
+                {
+                  id: line,
+                  position: 1,
+                  label: "Main",
+                  kind: "strength",
+                  duration_minutes: null,
+                  workout_exercises: [
+                    { id: line, exercise_id: exercise, position: 1, sets: 4, reps_min: 5, reps_max: 5, load_type: "percent_1rm", percent_1rm: 0, fixed_kg: null, target_rpe: null, rest_seconds: null, tempo: null, notes: null },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]);
+    // A stored percent of zero must not break the page
+    await expect(open(foreign)).resolves.toBeTruthy();
+    const maxes = mocks.recorded.find((entry) => entry.table === "one_rep_maxes");
+    expect(maxes?.calls.filter((call) => call.method === "eq").map((call) => call.args)).toContainEqual(["user_id", user]);
+    expect(maxes?.calls.find((call) => call.method === "in")?.args).toEqual(["exercise_id", [exercise]]);
+    expect(mocks.recorded.find((entry) => entry.table === "exercises")?.calls.find((call) => call.method === "in")?.args).toEqual(["id", [exercise]]);
+  });
+});

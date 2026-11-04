@@ -7,3 +7,10 @@ export function formatDay(day: string, locale: string): string {
   if (Number.isNaN(date.getTime())) return day;
   return new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(date);
 }
+
+/** Name of a weekday numbered 1 for Monday to 7 for Sunday, in the language of the person. */
+export function weekdayName(weekday: number, locale: string): string {
+  // 1 January 2024 was a Monday
+  const date = new Date(Date.UTC(2024, 0, ((weekday - 1) % 7) + 1));
+  return new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(date);
+}

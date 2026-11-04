@@ -254,6 +254,7 @@ export const programWeeks = pgTable(
   },
   (t) => [
     maxChars("program_weeks_notes_len", t.notes, 1000),
+    check("program_weeks_number_range", sql`${t.weekNumber} BETWEEN 1 AND 60`),
     unique("program_weeks_unique").on(t.programId, t.weekNumber)],
 );
 
@@ -267,6 +268,7 @@ export const workouts = pgTable("workouts", {
   kind: workoutKindEnum("kind").notNull().default("gym"),
 }, (t) => [
     maxChars("workouts_title_len", t.title, 120),
+    check("workouts_weekday_range", sql`${t.weekday} BETWEEN 1 AND 7`),
   ]);
 
 export const workoutSections = pgTable("workout_sections", {
@@ -305,6 +307,13 @@ export const workoutExercises = pgTable("workout_exercises", {
 }, (t) => [
     maxChars("workout_exercises_tempo_len", t.tempo, 20),
     maxChars("workout_exercises_notes_len", t.notes, 500),
+    // A percent of zero or above 120 cannot be turned into a load, the page would fail on it
+    check("workout_exercises_percent_range", sql`${t.percent1rm} IS NULL OR (${t.percent1rm} > 0 AND ${t.percent1rm} <= 120)`),
+    check("workout_exercises_sets_range", sql`${t.sets} IS NULL OR ${t.sets} BETWEEN 1 AND 100`),
+    check("workout_exercises_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND 200) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND 200) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
+    check("workout_exercises_fixed_kg_range", sql`${t.fixedKg} IS NULL OR (${t.fixedKg} >= 0 AND ${t.fixedKg} <= 2000)`),
+    check("workout_exercises_rpe_range", sql`${t.targetRpe} IS NULL OR ${t.targetRpe} BETWEEN 1 AND 10`),
+    check("workout_exercises_rest_range", sql`${t.restSeconds} IS NULL OR ${t.restSeconds} BETWEEN 0 AND 7200`),
   ]);
 
 export const runPlans = pgTable("run_plans", {

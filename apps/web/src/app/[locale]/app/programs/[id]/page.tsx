@@ -1,0 +1,216 @@
+import { currentMaxes, formatWeight, prescribedLoadInUnit, profileRowSchema, type WeightUnit } from "@gym/shared";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { Link, redirect } from "@/i18n/navigation";
+import { weekdayName } from "@/lib/format";
+import { maxRowSchema } from "@/lib/maxes-data";
+import { phaseRowSchema, programRowSchema, weekNumberRowSchema, weekRowSchema, type LineRow, type WeekRow } from "@/lib/program-data";
+import { createClient } from "@/lib/supabase/server";
+import { exerciseName, exerciseRowSchema, parseRows, type ExerciseRow } from "@/lib/workout-data";
+
+type Props = {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ week?: string | string[] }>;
+};
+
+/**
+ * One program, week by week. This shows what is PRESCRIBED. What the person did is in the workout log and is
+ * never mixed in. Loads in percent are shown in the unit of the person from their current one rep max.
+ * The program is asked for first, with the owner in the query: someone else's id gives 404 and nothing else is read.
+ */
+export default async function ProgramPage({ params, searchParams }: Props) {
+  const { locale, id } = await params;
+  const { week } = await searchParams;
+  setRequestLocale(locale);
+  if (!z.uuid().safeParse(id).success) notFound();
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) {
+    redirect({ href: "/login", locale });
+    return null;
+  }
+
+  // Any failed query is an outage, "not found" or an empty week would hide it
+  const programResult = await supabase
+    .from("programs")
+    .select("id, name, goal, status, origin, created_at")
+    .eq("id", id)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  if (programResult.error) throw new Error("program unavailable");
+  const program = programRowSchema.safeParse(programResult.data);
+  if (!program.success) notFound();
+
+  const [phasesResult, weeksResult, profileResult] = await Promise.all([
+    supabase.from("program_phases").select("id, name, kind, first_week, last_week").eq("program_id", id).order("first_week"),
+    supabase.from("program_weeks").select("week_number, phase_id").eq("program_id", id).order("week_number"),
+    supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", auth.user.id).maybeSingle(),
+  ]);
+  for (const result of [phasesResult, weeksResult, profileResult]) {
+    if (result.error) throw new Error("program unavailable");
+  }
+
+  const phases = parseRows(phaseRowSchema, phasesResult.data);
+  const weekNumbers = parseRows(weekNumberRowSchema, weeksResult.data).map((row) => row.week_number);
+  const requested = Number(Array.isArray(week) ? week[0] : week);
+  const selected = weekNumbers.includes(requested) ? requested : weekNumbers[0];
+
+  let selectedWeek: WeekRow | null = null;
+  if (selected !== undefined) {
+    const weekResult = await supabase
+      .from("program_weeks")
+      .select(
+        "id, week_number, notes, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes)))",
+      )
+      .eq("program_id", id)
+      .eq("week_number", selected)
+      .maybeSingle();
+    if (weekResult.error) throw new Error("program unavailable");
+    // A week that was removed between the two queries shows as an empty week, not as a server error
+    const parsedWeek = weekRowSchema.safeParse(weekResult.data);
+    selectedWeek = parsedWeek.success ? parsedWeek.data : null;
+  }
+
+  // Only the exercises of this week, and the newest maximum of each one
+  const exerciseIds = [
+    ...new Set((selectedWeek?.workouts ?? []).flatMap((w) => w.workout_sections.flatMap((s) => s.workout_exercises.map((line) => line.exercise_id)))),
+  ];
+  let exercises: ExerciseRow[] = [];
+  let maxByExercise = new Map<string, { value_kg: number }>();
+  if (exerciseIds.length > 0) {
+    const [exercisesResult, maxesResult] = await Promise.all([
+      supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").in("id", exerciseIds),
+      supabase
+        .from("one_rep_maxes")
+        .select("id, exercise_id, value_kg, entered_value, entered_unit, bar_id, measured_on, source, created_at")
+        .eq("user_id", auth.user.id)
+        .in("exercise_id", exerciseIds)
+        .order("measured_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(500),
+    ]);
+    for (const result of [exercisesResult, maxesResult]) {
+      if (result.error) throw new Error("program unavailable");
+    }
+    exercises = parseRows(exerciseRowSchema, exercisesResult.data);
+    maxByExercise = currentMaxes(parseRows(maxRowSchema, maxesResult.data));
+  }
+
+  const profile = profileRowSchema.safeParse(profileResult.data);
+  const unit: WeightUnit = profile.success ? profile.data.weight_unit : "kg";
+  const t = await getTranslations("Programs");
+
+  const nameOf = (exerciseId: string) => {
+    const exercise = exercises.find((row) => row.id === exerciseId);
+    return exercise ? exerciseName(exercise, locale) : t("unknownExercise");
+  };
+
+  function prescription(line: LineRow): string {
+    const reps =
+      line.reps_min === null ? "" : line.reps_min === line.reps_max || line.reps_max === null ? `${line.reps_min}` : `${line.reps_min}-${line.reps_max}`;
+    const parts: string[] = [];
+    if (line.sets !== null && reps) parts.push(t("setsReps", { sets: line.sets, reps }));
+    if (line.load_type === "percent_1rm" && line.percent_1rm !== null) {
+      // A percent the database would refuse, or no recorded max, shows only the percent
+      const load = prescribedLoadInUnit(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit);
+      parts.push(
+        load === null
+          ? t("percentNoMax", { percent: line.percent_1rm })
+          : t("percentLoad", { percent: line.percent_1rm, weight: formatWeight(load, unit) }),
+      );
+    } else if (line.load_type === "fixed_kg" && line.fixed_kg !== null) {
+      const load = prescribedLoadInUnit(line, null, unit);
+      if (load !== null) parts.push(formatWeight(load, unit));
+    } else if (line.load_type === "rpe" && line.target_rpe !== null) {
+      parts.push(t("rpe", { rpe: line.target_rpe }));
+    } else if (line.load_type === "bodyweight") {
+      parts.push(t("bodyweight"));
+    }
+    if (line.rest_seconds !== null) parts.push(t("rest", { seconds: line.rest_seconds }));
+    return parts.join(" · ");
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
+      <h1 className="text-2xl font-semibold">{program.data.name}</h1>
+      <p className="text-sm text-neutral-600">
+        {t(`status.${program.data.status}`)}
+        {program.data.goal ? ` · ${program.data.goal}` : ""}
+      </p>
+      <p className="text-xs text-neutral-600">{t("prescribedNote")}</p>
+
+      {weekNumbers.length === 0 ? (
+        <p className="text-sm text-neutral-600">{t("noWeeks")}</p>
+      ) : (
+        <nav aria-label={t("weeks")} className="flex flex-wrap gap-2">
+          {weekNumbers.map((number) => (
+            <Link
+              key={number}
+              href={`/app/programs/${id}?week=${number}`}
+              aria-current={number === selected ? "page" : undefined}
+              className={`rounded border px-3 py-1 text-sm ${number === selected ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"}`}
+            >
+              {t("week", { number })}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {phases.length > 0 ? (
+        <ul className="flex flex-wrap gap-x-4 text-xs text-neutral-600">
+          {phases.map((phase) => (
+            <li key={phase.id}>
+              {phase.name}: {t("weekRange", { first: phase.first_week, last: phase.last_week })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {selectedWeek ? (
+        <section className="flex flex-col gap-4">
+          {selectedWeek.notes ? <p className="text-sm">{selectedWeek.notes}</p> : null}
+          {[...selectedWeek.workouts]
+            .sort((a, b) => a.weekday - b.weekday)
+            .map((workout) => (
+              <article key={workout.id} className="rounded border border-neutral-200 px-4 py-3">
+                <h2 className="font-medium">
+                  {weekdayName(workout.weekday, locale)}: {workout.title}
+                </h2>
+                {[...workout.workout_sections]
+                  .sort((a, b) => a.position - b.position)
+                  .map((section) => (
+                    <div key={section.id} className="mt-3">
+                      <h3 className="text-sm font-medium">
+                        {section.label}
+                        {section.duration_minutes !== null ? ` · ${t("minutes", { minutes: section.duration_minutes })}` : ""}
+                      </h3>
+                      <ul className="mt-1 flex flex-col gap-1 text-sm">
+                        {[...section.workout_exercises]
+                          .sort((a, b) => a.position - b.position)
+                          .map((line) => (
+                            <li key={line.id}>
+                              <span className="font-medium">{nameOf(line.exercise_id)}</span>
+                              <span className="text-neutral-700"> · {prescription(line)}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  ))}
+              </article>
+            ))}
+        </section>
+      ) : null}
+
+      <nav className="flex gap-4 text-sm">
+        <Link href="/app/maxes" className="underline">
+          {t("maxes")}
+        </Link>
+        <Link href="/app/programs" className="underline">
+          {t("back")}
+        </Link>
+      </nav>
+    </main>
+  );
+}

@@ -42,7 +42,8 @@
     "settings": "Ajustes",
     "workouts": "Entrenamientos",
     "signOut": "Cerrar sesión",
-    "maxes": "Máximos"
+    "maxes": "Máximos",
+    "programs": "Programas"
   },
   "Log": {
     "title": "Entrenamientos",
@@ -154,5 +155,54 @@
     "title": "No pudimos cargar esta página",
     "body": "Puede ser un problema temporal del servicio. Tus datos no se han perdido. Inténtalo de nuevo en unos segundos",
     "retry": "Reintentar"
+  },
+  "Programs": {
+    "title": "Programas",
+    "intro": "Tu plan de entrenamiento: lo que está prescrito, semana por semana",
+    "listTitle": "Tus programas",
+    "empty": "Todavía no tienes ningún programa",
+    "createTitle": "Crear un programa",
+    "name": "Nombre",
+    "goal": "Objetivo (opcional)",
+    "template": "Plantilla",
+    "templates": {
+      "full_body_3": "Cuerpo completo, 3 días, 4 semanas",
+      "blank": "Vacío"
+    },
+    "templateHelp": "La plantilla es un punto de partida genérico. Las cargas salen de tu 1RM, si no lo tienes se muestra solo el porcentaje",
+    "create": "Crear programa",
+    "delete": "Quitar",
+    "deleteProgram": "Quitar este programa",
+    "back": "Volver",
+    "maxes": "Tu 1RM",
+    "status": {
+      "draft": "Borrador",
+      "active": "Activo",
+      "finished": "Terminado"
+    },
+    "prescribedNote": "Esto es lo prescrito. Lo que haces en cada entrenamiento se registra aparte",
+    "noWeeks": "Este programa está vacío",
+    "weeks": "Semanas",
+    "week": "Semana {number}",
+    "weekRange": "semanas {first} a {last}",
+    "minutes": "{minutes} min",
+    "setsReps": "{sets} series de {reps}",
+    "percentLoad": "{percent}% del 1RM, {weight}",
+    "percentNoMax": "{percent}% del 1RM, registra tu 1RM para ver el peso",
+    "rpe": "esfuerzo {rpe}",
+    "bodyweight": "peso corporal",
+    "rest": "descanso {seconds} s",
+    "unknownExercise": "Ejercicio desconocido",
+    "errors": {
+      "invalid_input": "Revisa el nombre y los datos del programa",
+      "template_unavailable": "La plantilla no está disponible ahora mismo",
+      "limit_reached": "Ya tienes el máximo de programas. Quita alguno para crear otro",
+      "save_failed": "No se pudo crear el programa. Inténtalo de nuevo",
+      "unavailable": "El servicio no está disponible ahora mismo. Inténtalo de nuevo en unos minutos",
+      "delete_failed": "No se pudo quitar el programa. Inténtalo de nuevo"
+    },
+    "deleteProgramNamed": "Quitar el programa {name}",
+    "deleteWarning": "Se borra el programa y toda su prescripción. Tus entrenamientos registrados se conservan, pero ya no apuntan a este programa",
+    "confirmDelete": "Sí, quitar {name}"
   }
 }
