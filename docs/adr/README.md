@@ -12,3 +12,4 @@
 * [0004 Supabase as database provider](0004-supabase-as-database-provider.md)
 * [0005 Drizzle as ORM](0005-drizzle-as-orm.md)
 * [0006 Supabase Auth and role model](0006-supabase-auth-and-role-model.md)
+* [0007 Data access through supabase-js](0007-data-access-through-supabase-js.md)

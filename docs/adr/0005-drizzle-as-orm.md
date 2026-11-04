@@ -31,3 +31,7 @@
 * Easier: policies and schema reviewed together, no native binaries, small bundle
 * Harder: fewer ready made helpers than Prisma, younger ecosystem
 * Reverse if: the team grows and prefers Prisma tooling, the SQL migrations make a move possible
+
+## Update
+
+* ADR 0007 narrows the role of Drizzle: schema, migrations, tests and trusted server jobs. Requests made on behalf of a person go through supabase-js so row level security always applies
