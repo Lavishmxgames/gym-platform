@@ -50,7 +50,8 @@
     "signOut": "Cerrar sesión",
     "maxes": "Máximos",
     "programs": "Programas",
-    "account": "Cuenta"
+    "account": "Cuenta",
+    "checkIn": "Registro diario"
   },
   "Log": {
     "title": "Entrenamientos",
@@ -294,5 +295,81 @@
     },
     "currentPassword": "Tu contraseña actual",
     "passwordSavedOthersOpen": "Contraseña cambiada. No pudimos cerrar tus otras sesiones: si no las reconoces, cierra sesión en esos dispositivos"
+  },
+  "CheckIn": {
+    "title": "Registro diario",
+    "intro": "Unas respuestas rápidas sobre tu día. Todo es opcional y solo tú puedes verlo",
+    "noticeTitle": "Cuándo parar",
+    "notice": "Si te sientes mal, deja de entrenar y busca ayuda médica o los servicios de emergencia de tu zona",
+    "strongNotice": "Anotaste una molestia fuerte. Considera parar y hablar con un profesional de la salud",
+    "todayTitle": "Cómo fue hoy",
+    "editTitle": "Editar el registro de hoy",
+    "sleepHours": "Horas de sueño",
+    "sleepQuality": "Calidad del sueño",
+    "sessionEffort": "Esfuerzo de la sesión (1 a 10)",
+    "effortHelp": "1 es muy fácil y 10 es lo más duro que puedas imaginar",
+    "noAnswer": "Sin respuesta",
+    "quality": {
+      "1": "Muy mala",
+      "2": "Mala",
+      "3": "Regular",
+      "4": "Buena",
+      "5": "Muy buena"
+    },
+    "discomfortTitle": "Molestias",
+    "discomfortHelp": "Elige una intensidad de 1 (leve) a 10 (fuerte) para cada zona que te moleste",
+    "noDiscomfort": "Ninguna",
+    "zones": {
+      "neck": "Cuello",
+      "shoulder": "Hombro",
+      "elbow": "Codo",
+      "wrist": "Muñeca",
+      "upper_back": "Espalda alta",
+      "lower_back": "Espalda baja",
+      "hip": "Cadera",
+      "knee": "Rodilla",
+      "ankle": "Tobillo",
+      "foot": "Pie",
+      "other": "Otra"
+    },
+    "notes": "Notas",
+    "notesHelp": "Hasta {max} caracteres. No escribas nada que no quieras guardar",
+    "save": "Guardar registro",
+    "update": "Actualizar registro",
+    "saved": "Registro guardado",
+    "recentTitle": "Días recientes",
+    "empty": "Todavía no has guardado ningún registro",
+    "today": "hoy",
+    "delete": "Quitar",
+    "deleteDay": "Quitar el registro del {day}",
+    "back": "Volver",
+    "summary": {
+      "sleepHours": "Sueño: {hours} h",
+      "sleepQuality": "Calidad: {quality}",
+      "sessionEffort": "Esfuerzo: {effort}/10",
+      "discomfort": "{zone} {intensity}/10"
+    },
+    "errors": {
+      "invalid_input": "Revisa las respuestas. Da al menos una, horas de 0 a 24 y notas de hasta {max} caracteres",
+      "save_failed": "No se pudo guardar el registro. Inténtalo de nuevo",
+      "unavailable": "El servicio no está disponible ahora. Inténtalo en unos minutos",
+      "delete_failed": "No se pudo quitar el registro. Inténtalo de nuevo",
+      "day_changed": "El día cambió mientras rellenabas esto. Guárdalo en el día nuevo o recarga la página"
+    },
+    "dayInfo": "Este registro es de hoy en tu zona horaria ({zone})",
+    "timeZoneMissing": "Tu perfil no tiene una zona horaria válida, así que se usa UTC. Puedes cambiarla en Ajustes",
+    "confirmDelete": "¿Quitar el registro del {day}?",
+    "confirmYes": "Sí, quitar",
+    "confirmNo": "Conservarlo",
+    "fieldErrors": {
+      "sleep_step": "Las horas van en pasos de 0,1, por ejemplo 7,5",
+      "range": "Este valor está fuera del rango permitido",
+      "too_long": "Hasta {max} caracteres",
+      "control_chars": "Quita los caracteres de control del texto",
+      "duplicate_zone": "Una zona solo puede aparecer una vez",
+      "empty": "Responde al menos una pregunta",
+      "invalid": "Revisa este valor"
+    },
+    "saveUnderNewDay": "Guardar en {day}"
   }
 }

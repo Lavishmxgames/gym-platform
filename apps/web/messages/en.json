@@ -50,7 +50,8 @@
     "signOut": "Sign out",
     "maxes": "One rep max",
     "programs": "Programs",
-    "account": "Account"
+    "account": "Account",
+    "checkIn": "Daily check-in"
   },
   "Log": {
     "title": "Workouts",
@@ -294,5 +295,81 @@
     },
     "currentPassword": "Your current password",
     "passwordSavedOthersOpen": "Password changed. We could not sign out your other sessions: if you do not recognize them, sign out on those devices"
+  },
+  "CheckIn": {
+    "title": "Daily check-in",
+    "intro": "A few quick answers about your day. Everything is optional, only you can see it",
+    "noticeTitle": "When to stop",
+    "notice": "If you feel unwell, stop and seek medical help or local emergency services",
+    "strongNotice": "You noted a strong discomfort. Consider stopping and talking to a health professional",
+    "todayTitle": "How was today",
+    "editTitle": "Edit today's check-in",
+    "sleepHours": "Hours slept",
+    "sleepQuality": "Sleep quality",
+    "sessionEffort": "Effort of the session (1 to 10)",
+    "effortHelp": "1 is very easy and 10 is the hardest you can imagine",
+    "noAnswer": "No answer",
+    "quality": {
+      "1": "Very poor",
+      "2": "Poor",
+      "3": "Fair",
+      "4": "Good",
+      "5": "Very good"
+    },
+    "discomfortTitle": "Discomfort",
+    "discomfortHelp": "Choose an intensity from 1 (mild) to 10 (severe) for each zone that bothers you",
+    "noDiscomfort": "None",
+    "zones": {
+      "neck": "Neck",
+      "shoulder": "Shoulder",
+      "elbow": "Elbow",
+      "wrist": "Wrist",
+      "upper_back": "Upper back",
+      "lower_back": "Lower back",
+      "hip": "Hip",
+      "knee": "Knee",
+      "ankle": "Ankle",
+      "foot": "Foot",
+      "other": "Other"
+    },
+    "notes": "Notes",
+    "notesHelp": "Up to {max} characters. Do not write anything you would not want stored",
+    "save": "Save check-in",
+    "update": "Update check-in",
+    "saved": "Check-in saved",
+    "recentTitle": "Recent days",
+    "empty": "You have not saved any check-in yet",
+    "today": "today",
+    "delete": "Remove",
+    "deleteDay": "Remove the check-in of {day}",
+    "back": "Back",
+    "summary": {
+      "sleepHours": "Sleep: {hours} h",
+      "sleepQuality": "Quality: {quality}",
+      "sessionEffort": "Effort: {effort}/10",
+      "discomfort": "{zone} {intensity}/10"
+    },
+    "errors": {
+      "invalid_input": "Check the answers. Give at least one, hours from 0 to 24 and notes up to {max} characters",
+      "save_failed": "The check-in could not be saved. Try again",
+      "unavailable": "The service is not available right now. Try again in a few minutes",
+      "delete_failed": "The check-in could not be removed. Try again",
+      "day_changed": "The day changed while you were filling this in. Save it under the new day or reload the page"
+    },
+    "dayInfo": "This check-in is for today in your time zone ({zone})",
+    "timeZoneMissing": "Your profile has no valid time zone, so UTC is used. You can set it in Settings",
+    "confirmDelete": "Remove the check-in of {day}?",
+    "confirmYes": "Yes, remove",
+    "confirmNo": "Keep it",
+    "fieldErrors": {
+      "sleep_step": "Hours go in steps of 0.1, for example 7.5",
+      "range": "This value is outside the allowed range",
+      "too_long": "Up to {max} characters",
+      "control_chars": "Remove the control characters from the text",
+      "duplicate_zone": "A zone can only appear once",
+      "empty": "Answer at least one question",
+      "invalid": "Check this value"
+    },
+    "saveUnderNewDay": "Save under {day}"
   }
 }

@@ -35,6 +35,8 @@ erDiagram
   profiles ||--o{ workout_logs : performs
   profiles ||--o{ run_logs : performs
   profiles ||--o{ body_metrics : measures
+  profiles ||--o{ daily_check_ins : reports
+  daily_check_ins ||--o{ check_in_discomforts : lists
   profiles ||--o{ food_logs : eats
   profiles ||--o{ nutrition_targets : has
   profiles ||--o{ health_samples : syncs
@@ -94,6 +96,8 @@ erDiagram
 * `set_logs`: id, workout_log_id, workout_exercise_id (nullable), exercise_id, set_number, reps, load_kg (total, bar included), bar_id (nullable), bar_kg (snapshot, zero for dumbbells and machines), entered_value, entered_unit (`kg`, `lb`), measure (`reps`, `seconds`, `meters`, what `reps` counts, the same as the line it answers), rpe, completed, the plates per side are computed as (load_kg minus bar_kg) divided by two
 * `run_logs`: id, user_id, workout_id (nullable), performed_on, distance_km, duration_seconds, avg_heart_rate, source (`manual`, `health`)
 * `body_metrics`: id, user_id, measured_on, weight_kg, body_fat_percent, source
+* `daily_check_ins`: id, user_id, checked_on, sleep_hours, sleep_quality (1 to 5), session_effort (1 to 10), notes, created_at, unique on user_id and checked_on. Subjective data entered by the person, owner only, no coach scope, see ADR 0010 and `docs/check-in.md`
+* `check_in_discomforts`: check_in_id, zone, intensity (1 to 10), primary key on check_in_id and zone, the owner is the one of the check-in
 
 ### Nutrition
 

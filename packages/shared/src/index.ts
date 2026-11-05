@@ -7,3 +7,4 @@ export * from "./weight";
 export * from "./workout";
 export * from "./program-import";
 export * from "./planned";
+export * from "./check-in";

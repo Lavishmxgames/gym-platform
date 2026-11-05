@@ -10,6 +10,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -91,6 +92,19 @@ export const planRevisionStatusEnum = pgEnum("plan_revision_status", [
 ]);
 export const healthSourceEnum = pgEnum("health_source", ["apple_health", "health_connect"]);
 export const dataSourceEnum = pgEnum("data_source", ["manual", "health"]);
+export const discomfortZoneEnum = pgEnum("discomfort_zone", [
+  "neck",
+  "shoulder",
+  "elbow",
+  "wrist",
+  "upper_back",
+  "lower_back",
+  "hip",
+  "knee",
+  "ankle",
+  "foot",
+  "other",
+]);
 
 // ---------- identity and access ----------
 
@@ -494,6 +508,51 @@ export const bodyMetrics = pgTable(
     source: dataSourceEnum("source").notNull().default("manual"),
   },
   (t) => [index("body_metrics_user_date").on(t.userId, t.measuredOn)],
+);
+
+// Subjective data the person enters about a day. Not prescribed and not a workout log: sleep, how hard the
+// session felt and where it hurts. Owner only, a coach has no scope for it (docs/check-in.md)
+export const dailyCheckIns = pgTable(
+  "daily_check_ins",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    // The day in the time zone of the person
+    checkedOn: date("checked_on").notNull(),
+    sleepHours: numeric("sleep_hours", { precision: 3, scale: 1, mode: "number" }),
+    sleepQuality: smallint("sleep_quality"),
+    sessionEffort: smallint("session_effort"),
+    notes: text("notes"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // One row per person per day, a second save of the same day edits it
+    unique("daily_check_ins_one_per_day").on(t.userId, t.checkedOn),
+    check("daily_check_ins_day_range", sql`${t.checkedOn} >= DATE '2020-01-01'`),
+    check("daily_check_ins_sleep_hours_range", sql`${t.sleepHours} IS NULL OR (${t.sleepHours} BETWEEN 0 AND 24)`),
+    check("daily_check_ins_sleep_quality_range", sql`${t.sleepQuality} IS NULL OR (${t.sleepQuality} BETWEEN 1 AND 5)`),
+    check("daily_check_ins_effort_range", sql`${t.sessionEffort} IS NULL OR (${t.sessionEffort} BETWEEN 1 AND 10)`),
+    maxChars("daily_check_ins_notes_len", t.notes, 500),
+  ],
+);
+
+// At most one entry per zone and check-in, so a day holds at most as many as there are zones.
+// The owner comes from the check-in, there is no user_id here to forge
+export const checkInDiscomforts = pgTable(
+  "check_in_discomforts",
+  {
+    checkInId: uuid("check_in_id")
+      .notNull()
+      .references(() => dailyCheckIns.id, { onDelete: "cascade" }),
+    zone: discomfortZoneEnum("zone").notNull(),
+    intensity: smallint("intensity").notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "check_in_discomforts_pk", columns: [t.checkInId, t.zone] }),
+    check("check_in_discomforts_intensity_range", sql`${t.intensity} BETWEEN 1 AND 10`),
+  ],
 );
 
 // ---------- nutrition ----------
