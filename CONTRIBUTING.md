@@ -1,5 +1,10 @@
 # Contributing / Contribuir
 
+* This file is bilingual on purpose, one source of truth for both languages
+* Este archivo es bilingue a proposito, una sola fuente de verdad para los dos idiomas
+* Setup guide / Guia de arranque: [docs/setup.md](docs/setup.md)
+* README: [English](README.md), [Espanol](README.es.md)
+
 ## Hard rules / Reglas obligatorias
 
 * Never add a co-author line, a signature or any mention of an AI tool to commits, PRs, issues, comments or reviews
