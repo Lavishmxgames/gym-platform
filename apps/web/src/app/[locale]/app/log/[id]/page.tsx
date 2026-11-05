@@ -115,15 +115,15 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     snapshots = sortSnapshots(parsedSnapshots.data);
   }
 
-  // How many lines the session has in the program now, to tell a snapshot that does not match it. A removed program
-  // has none to count and the copy is all there is
-  let liveSessionLines = 0;
+  // The ids of the lines the session has in the program now, to tell a snapshot that does not match it. A removed
+  // program has none and the copy is all there is
+  let liveSessionLineIds: string[] = [];
   if (finished && snapshots.length > 0 && log.data.workout_id) {
     const countResult = await supabase.from("workout_sections").select("id, workout_exercises(id)").eq("workout_id", log.data.workout_id);
     if (countResult.error) throw new Error("workout unavailable");
     const parsedCount = z.array(z.object({ id: z.uuid(), workout_exercises: z.array(z.object({ id: z.uuid() })) })).safeParse(countResult.data ?? []);
     if (!parsedCount.success) throw new Error("workout plan unavailable");
-    liveSessionLines = parsedCount.data.reduce((total, section) => total + section.workout_exercises.length, 0);
+    liveSessionLineIds = parsedCount.data.flatMap((section) => section.workout_exercises.map((line) => line.id));
   }
 
   let plan: PlannedWorkoutRow | null = null;
@@ -161,8 +161,13 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       maxByExercise = currentMaxes(mergeMaxRows(parseRows(maxRowSchema, maxesResult.data), parseRows(maxRowSchema, correctionsResult.data)));
     }
   }
-  const liveLineCount = (plan?.workout_sections ?? []).reduce((total, section) => total + section.workout_exercises.length, 0);
-  const source = comparisonSource({ finished, snapshotLines: snapshots.length, liveLines: snapshots.length > 0 ? liveSessionLines : liveLineCount });
+  const livePlanLineIds = (plan?.workout_sections ?? []).flatMap((section) => section.workout_exercises.map((line) => line.id));
+  const source = comparisonSource({
+    finished,
+    snapshotLineIds: snapshots.map((snapshot) => snapshot.workout_exercise_id),
+    liveLineIds: snapshots.length > 0 ? liveSessionLineIds : livePlanLineIds,
+    performedLineIds: sets.flatMap((set) => (set.planned_line_id ? [set.planned_line_id] : [])),
+  });
   const fromSnapshot = source === "snapshot" || source === "partial";
   const lineIds = new Set(
     fromSnapshot

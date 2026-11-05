@@ -127,6 +127,13 @@
       "when": 1793908991203,
       "tag": "0017_one_rep_max_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793911150330,
+      "tag": "0018_stable_comparison_followup",
+      "breakpoints": true
     }
   ]
 }

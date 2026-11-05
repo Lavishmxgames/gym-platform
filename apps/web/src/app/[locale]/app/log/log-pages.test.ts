@@ -318,9 +318,9 @@ const snapshotRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const finishedAt = "2026-11-04T11:00:00Z";
-const sectionsOf = (lines: number) => ({ data: [{ id: section, workout_exercises: Array.from({ length: lines }, (_, i) => ({ id: id(300 + i) })) }] });
-const arrangeFinished = (options: { snapshots?: unknown[] | { error: unknown }; sets?: unknown[]; workoutId?: string | null; liveLines?: number } = {}) => {
-  mocks.results.set("workout_sections", [sectionsOf(options.liveLines ?? 1)]);
+const sectionsOf = (lineIds: string[]) => ({ data: [{ id: section, workout_exercises: lineIds.map((lineId) => ({ id: lineId })) }] });
+const arrangeFinished = (options: { snapshots?: unknown[] | { error: unknown }; sets?: unknown[]; workoutId?: string | null; liveLines?: string[] } = {}) => {
+  mocks.results.set("workout_sections", [sectionsOf(options.liveLines ?? [squatLine])]);
   arrange({ ...(options.sets ? { sets: options.sets } : {}), ...(options.workoutId !== undefined ? { workoutId: options.workoutId } : {}), endedAt: finishedAt });
   const snapshots = options.snapshots ?? [snapshotRow()];
   mocks.results.set("workout_log_prescriptions", [Array.isArray(snapshots) ? { data: snapshots } : snapshots]);
@@ -437,8 +437,18 @@ describe("workout page of a finished workout whose program changed or was delete
     expect(html).toContain("plank");
   });
 
-  it("shows a visible partial note when the snapshot has fewer or more lines than the session now", async () => {
-    arrangeFinished({ liveLines: 3 });
+  it("shows no partial note when a line was added to the program after the workout ended", async () => {
+    arrangeFinished({ liveLines: [squatLine, id(300), id(301)] });
+    expect(await render()).not.toContain("partialNote");
+  });
+
+  it("shows a partial note when a set answered a line the snapshot does not have", async () => {
+    arrangeFinished({ liveLines: [squatLine, plankLine], sets: [set(1, { load_kg: 92.5 }), set(2, { workout_exercise_id: plankLine, planned_line_id: plankLine, exercise_id: plank })] });
+    expect(await render()).toContain("partialNote");
+  });
+
+  it("shows a visible partial note when the snapshot holds a line the session no longer has, even with the same count", async () => {
+    arrangeFinished({ liveLines: [id(300)] });
     const html = await render();
     expect(html).toContain("partialNote");
     // The saved lines are still the ones compared
@@ -446,8 +456,8 @@ describe("workout page of a finished workout whose program changed or was delete
     expect(html).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
   });
 
-  it("shows no partial note when the lines match, and stops the page if the count cannot be read", async () => {
-    arrangeFinished({ liveLines: 1 });
+  it("shows no partial note when the lines match, and stops the page if the lines cannot be read", async () => {
+    arrangeFinished({ liveLines: [squatLine] });
     expect(await render()).not.toContain("partialNote");
     arrangeFinished();
     mocks.results.set("workout_sections", [{ error: { code: "57P01" } }]);

@@ -116,7 +116,7 @@
     "savedSession": "Planned session, saved when you finished",
     "savedNote": "This is the prescription as it was when you finished the workout. Changes to the program or to your 1RM after that do not move it",
     "legacyNote": "This workout was finished before the prescription was saved, so it is compared with the program as it is now. If the program or your 1RM changed since, the comparison may not match what was prescribed that day",
-    "partialNote": "The saved prescription does not have the same number of lines as the session has now. The program may have changed after you finished, or some lines were not saved. The lines that were saved are shown",
+    "partialNote": "The saved prescription does not match the lines the session has now. The program may have changed after you finished (for example, a line was deleted), or a line was not saved. The lines that were saved are shown",
     "prescribed": "Prescribed",
     "performed": "Performed",
     "noPrescription": "No target",

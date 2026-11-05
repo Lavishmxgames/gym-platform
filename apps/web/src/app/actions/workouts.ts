@@ -349,7 +349,8 @@ export async function finishWorkoutAction(formData: FormData): Promise<void> {
 
   const finished = await supabase.rpc("finish_workout", { p_log: logId.data });
   // 55000 is a workout that is already finished (a second tap, or another tab): the first end and the first snapshot
-  // stay as they were, and the person has what they wanted, so it is not an error
+  // stay as they were, and the person has what they wanted, so it is not an error. Since migration 0018 it means only
+  // that: "could not be finished" has its own code (55006) and is an error here like any other
   const alreadyFinished = finished.error?.code === ALREADY_FINISHED;
   if (!alreadyFinished && (finished.error || typeof finished.data !== "string")) {
     redirect({ href: `/app/log/${logId.data}?error=finish_failed`, locale });

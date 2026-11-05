@@ -381,6 +381,14 @@ describe("finishWorkoutAction", () => {
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=finish_failed`, locale: "es" });
   });
 
+  it("says so when the workout could not be finished (55006), it is not read as already finished", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "55006", message: "the workout could not be finished" } });
+    await finishWorkoutAction(form({ workoutLogId: ids.log }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=finish_failed`, locale: "es" });
+    expect(mocks.redirect).not.toHaveBeenCalledWith({ href: "/app/log", locale: "es" });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("says so when the database fails, and when the answer is not a date", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "57P01" } });
     await finishWorkoutAction(form({ workoutLogId: ids.log }));

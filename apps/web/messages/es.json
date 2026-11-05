@@ -116,7 +116,7 @@
     "savedSession": "Sesión planificada, guardada al terminar",
     "savedNote": "Esta es la prescripción tal como estaba cuando terminaste el entrenamiento. Los cambios del programa o de tu 1RM después no la mueven",
     "legacyNote": "Este entrenamiento se terminó antes de que se guardara la prescripción, así que se compara con el programa tal como está ahora. Si el programa o tu 1RM cambiaron desde entonces, la comparación puede no coincidir con lo prescrito ese día",
-    "partialNote": "La prescripción guardada no tiene el mismo número de líneas que la sesión tiene ahora. El programa pudo cambiar después de que terminaras, o algunas líneas no se guardaron. Se muestran las líneas que sí se guardaron",
+    "partialNote": "La prescripción guardada no coincide con las líneas que la sesión tiene ahora. El programa pudo cambiar después de que terminaras (por ejemplo, si se borró una línea), o alguna línea no se guardó. Se muestran las líneas que sí se guardaron",
     "prescribed": "Prescrito",
     "performed": "Realizado",
     "noPrescription": "Sin objetivo",

@@ -77,28 +77,39 @@ describe("compareSnapshot", () => {
 });
 
 describe("comparisonSource", () => {
+  const ids = (...names: string[]) => names;
+
   it("uses the snapshot of a finished workout, whatever the program says now", () => {
-    expect(comparisonSource({ finished: true, snapshotLines: 3, liveLines: 3 })).toBe("snapshot");
-    expect(comparisonSource({ finished: true, snapshotLines: 3, liveLines: 0 })).toBe("snapshot");
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a", "b", "c"), liveLineIds: ids("a", "b", "c") })).toBe("snapshot");
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a", "b", "c"), liveLineIds: [] })).toBe("snapshot");
   });
 
-  it("calls a snapshot partial when its lines do not match the lines of the session now", () => {
-    expect(comparisonSource({ finished: true, snapshotLines: 2, liveLines: 3 })).toBe("partial");
-    expect(comparisonSource({ finished: true, snapshotLines: 4, liveLines: 3 })).toBe("partial");
-    expect(comparisonSource({ finished: true, snapshotLines: 3, liveLines: 3 })).toBe("snapshot");
-    // An open workout is never partial
-    expect(comparisonSource({ finished: false, snapshotLines: 2, liveLines: 3 })).toBe("live");
+  it("does not call a complete snapshot partial because a line was added to the program afterwards", () => {
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a", "b"), liveLineIds: ids("a", "b", "c") })).toBe("snapshot");
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a", "b"), liveLineIds: ids("c", "b", "a", "d") })).toBe("snapshot");
   });
 
-  it("uses the live program only while the workout is open", () => {
-    expect(comparisonSource({ finished: false, snapshotLines: 0, liveLines: 3 })).toBe("live");
-    // An open workout never reads a snapshot, even if rows exist by hand
-    expect(comparisonSource({ finished: false, snapshotLines: 2, liveLines: 3 })).toBe("live");
+  it("calls a snapshot partial when it holds a line the session no longer has, even when the counts match", () => {
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a", "b", "c"), liveLineIds: ids("a", "b") })).toBe("partial");
+    // Same number of lines, a different set of lines
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a", "b"), liveLineIds: ids("a", "c") })).toBe("partial");
+  });
+
+  it("detects a snapshot that misses a row through the sets that answered it", () => {
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a"), liveLineIds: ids("a", "b"), performedLineIds: ids("a", "b") })).toBe("partial");
+    // Also when the program is gone, the sets still name the line
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a"), liveLineIds: [], performedLineIds: ids("b") })).toBe("partial");
+    expect(comparisonSource({ finished: true, snapshotLineIds: ids("a", "b"), liveLineIds: ids("a", "b"), performedLineIds: ids("a", "a", "b") })).toBe("snapshot");
+  });
+
+  it("never calls an open workout partial, and uses the live program only while it is open", () => {
+    expect(comparisonSource({ finished: false, snapshotLineIds: ids("a", "b"), liveLineIds: ids("a", "c") })).toBe("live");
+    expect(comparisonSource({ finished: false, snapshotLineIds: [], liveLineIds: ids("a") })).toBe("live");
   });
 
   it("flags a finished workout without a snapshot as legacy, and nothing to compare as none", () => {
-    expect(comparisonSource({ finished: true, snapshotLines: 0, liveLines: 3 })).toBe("legacy");
-    expect(comparisonSource({ finished: true, snapshotLines: 0, liveLines: 0 })).toBe("none");
-    expect(comparisonSource({ finished: false, snapshotLines: 0, liveLines: 0 })).toBe("none");
+    expect(comparisonSource({ finished: true, snapshotLineIds: [], liveLineIds: ids("a") })).toBe("legacy");
+    expect(comparisonSource({ finished: true, snapshotLineIds: [], liveLineIds: [] })).toBe("none");
+    expect(comparisonSource({ finished: false, snapshotLineIds: [], liveLineIds: [] })).toBe("none");
   });
 });

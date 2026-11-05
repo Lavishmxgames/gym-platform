@@ -52,8 +52,10 @@ export function compareSnapshot(snapshot: PrescriptionSnapshot, performed: reado
 /**
  * Where the prescription of a workout comes from:
  * * `snapshot`: finished, and the database saved the prescription
- * * `partial`: finished with a snapshot, but the session has a different number of lines now than the snapshot saved
- *   (the program changed, or rows are missing). The snapshot is still the one shown, with a visible note
+ * * `partial`: finished with a snapshot that does not match the session now, by the ids of the lines and not by their
+ *   number: the snapshot has a line the session no longer has (the program changed), or a set was logged against a
+ *   line the snapshot does not have (a row is missing). A line added to the program afterwards is not partial.
+ *   The snapshot is still the one shown, with a visible note
  * * `live`: still open, the program as it is now
  * * `legacy`: finished before snapshots existed (or ended without `finish_workout`) and the program still has lines,
  *   so the comparison is against the program as it is now and the screen must say it may have changed
@@ -61,12 +63,25 @@ export function compareSnapshot(snapshot: PrescriptionSnapshot, performed: reado
  */
 export type ComparisonSource = "snapshot" | "partial" | "live" | "legacy" | "none";
 
-/** `liveLines` is the number of lines of the session in the program as it is now, 0 when the program is gone. */
-export function comparisonSource(params: { finished: boolean; snapshotLines: number; liveLines: number }): ComparisonSource {
-  if (params.finished && params.snapshotLines > 0) {
-    // A removed program (no lines to count) is not a partial snapshot, the copy is all there is
-    return params.liveLines > 0 && params.liveLines !== params.snapshotLines ? "partial" : "snapshot";
+/**
+ * `snapshotLineIds` are the lines saved when the workout ended, `liveLineIds` the lines of the session in the program as
+ * it is now (empty when the program is gone), `performedLineIds` the line copies (`planned_line_id`) of the sets logged.
+ */
+export function comparisonSource(params: {
+  finished: boolean;
+  snapshotLineIds: readonly string[];
+  liveLineIds: readonly string[];
+  performedLineIds?: readonly string[];
+}): ComparisonSource {
+  const saved = new Set(params.snapshotLineIds);
+  if (params.finished && saved.size > 0) {
+    const live = new Set(params.liveLineIds);
+    // A removed program (no lines to read) is not partial by itself, the copy is all there is
+    const lostLine = live.size > 0 && params.snapshotLineIds.some((lineId) => !live.has(lineId));
+    // A set answered a line that the snapshot does not hold: the row was never saved, whatever the counts say
+    const missingRow = (params.performedLineIds ?? []).some((lineId) => !saved.has(lineId));
+    return lostLine || missingRow ? "partial" : "snapshot";
   }
-  if (params.liveLines === 0) return "none";
+  if (params.liveLineIds.length === 0) return "none";
   return params.finished ? "legacy" : "live";
 }

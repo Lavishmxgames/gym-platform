@@ -81,7 +81,7 @@ Issue #78, migration 0016.
 ### Summary
 
 * `public.finish_workout(p_log uuid)` is a SECURITY INVOKER function. In one transaction it checks that the workout is the caller's and still open, replaces any snapshot rows of the log, inserts one row per line of the session and sets `ended_at` to the time of the database. The only argument is the id, the lines, the percents and the 1RM are read by the database, no number comes from the browser
-* `finishWorkoutAction` calls it with `supabase.rpc("finish_workout", { p_log })`. A second finish is refused by the function (code 55000, the first end and the first snapshot stay) and the action treats that as done and goes back to the list, a workout of someone else does not exist for the caller (P0002), no session is refused (42501), anonymous visitors have no execute grant
+* `finishWorkoutAction` calls it with `supabase.rpc("finish_workout", { p_log })`. A second finish is refused by the function (code 55000, the first end and the first snapshot stay) and the action treats that as done and goes back to the list. Since migration 0018, "could not be finished" is code 55006, so 55000 only means already finished and 55006 is an error for the action. A workout of someone else does not exist for the caller (P0002), no session is refused (42501), anonymous visitors have no execute grant
 * `workout_log_prescriptions` has one row per `(workout_log_id, workout_exercise_id)`. There is no owner column, the owner is the one of the log. Row level security: select, insert and delete only for the owner of the log, a coach with the training scope reads nothing here even though they can read the log. Insert and delete only while the log is open, there is no update grant, so a finished workout cannot change
 * The browser may name a line and nothing else: `INSERT` is granted only on `(workout_log_id, workout_exercise_id)`, and the trigger `app.fill_log_prescription` fills every other column from the program, the profile unit and the 1RM, whatever was sent. The line must belong to the session of the log, a line of another session, of the program of someone else, or a free workout, is refused
 * The prescribed load is computed by `app.percent_load_kg(max, percent, unit)`, and a test compares it with `loadAtPercent` of packages/shared over a grid of percents and maxes in kg and lb. `fixed_kg` as it is. `percent_1rm`: the percent of the 1RM of the day `performed_on` (the latest `measured_on` on or before that day, the one saved last on a tie, then the larger id, a later 1RM never counts), rounded to plates of the unit of the person at the time of the finish (2.5 kg, or 5 lb, a tie goes up, three decimals), the same rule as `loadAtPercent`. No 1RM that day, a percent outside 0 to 120, or a result above 2000 kg leave the load null, so finishing never fails for it. Bodyweight and effort lines have no load
@@ -100,7 +100,9 @@ Issue #78, migration 0016.
 
 * Open workout: the program as it is now, the form starts from the live prescription. The snapshot table is not read
 * Finished with a snapshot: only the snapshot is read. The program and the 1RM of today are not, so a removed program still shows what was prescribed. The tolerance of the load comparison still depends on the unit of the person
-* Finished with a snapshot whose number of lines differs from the lines the session has now (the program changed, or rows are missing): the snapshot is still shown, with a visible partial note (`partial` in `comparisonSource`). A removed program has no lines to count and is not partial
+* Finished with a snapshot that does not match the session now, compared by the SET of line ids and not by the count (`partial` in `comparisonSource`): the snapshot holds a line the program no longer has (also when the counts are equal), or a set was logged against a line the snapshot does not have (a missing row). The snapshot is still shown, with a visible partial note. A line added to the program after the workout ended is not partial. A removed program has no lines to read and is not partial by itself
+* Deleting a line of the program, before or after the workout ended, also shows the partial note: the snapshot keeps the line, the session no longer has it
+* Known limit: a row missing from the snapshot is only seen when a set answered that line, a line with no sets that was never saved looks like a line added later
 * Finished without a snapshot (older, or ended by a direct update of `ended_at`): the live program with a visible note that it may not match what was prescribed that day
 * A free workout, or a session without lines: no comparison and no note
 
@@ -185,3 +187,13 @@ WHERE workout_id IS NOT NULL AND ended_at IS NOT NULL;
 * The form shows one generic message for invalid data and does not point to the field, an accessibility gap tracked in issue 55
 * The set form has no component test yet, issue 56
 * The screens were not tried by a person in a browser yet, they are covered by tests and by probing the running server
+
+## Follow up of the stable comparison
+
+Issue #93, migration 0018. Only functions change (CREATE OR REPLACE), no table, with one grant change: `app.percent_load_kg` is revoked from PUBLIC and anon (it had the default PUBLIC execute in 0016), `authenticated` keeps EXECUTE so the triggers of a signed in person work.
+
+* `app.set_log_snapshot` copies the rule and the side from the line only on INSERT or when `workout_exercise_id` really changes (IS DISTINCT FROM OLD). An update to the same link, or one that touches `load_rule` or `per_side`, keeps what is stored
+* If the line is not visible to the caller, an UPDATE keeps the stored values instead of writing NULL. An INSERT of a link that cannot be read stores the rule as unknown, as before
+* `public.finish_workout`: "could not be finished" is SQLSTATE 55006, 55000 stays "already finished". The previous app reads 55000 as done and any other code as a failure, so 55006 is a failure for it, which is right. Apply 0018 before the new app is deployed
+* `app.percent_load_kg` is PARALLEL SAFE. It is not STRICT on purpose: a NULL unit still answers in kilograms in the 0016 body, STRICT would return NULL
+* Rollback: CREATE OR REPLACE with the 0016 bodies, no data changes. Do not roll `finish_workout` back while the new app is deployed (it would read "could not be finished" as done, roll the app back first). Rolling `set_log_snapshot` back reintroduces the rewrite of the historical rule on any update. Migration 0018 is applied to gym-dev by the owner right before the PR is merged
