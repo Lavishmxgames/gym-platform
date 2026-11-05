@@ -41,7 +41,7 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
   const t = await getTranslations("Programs");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-neutral-600">{t("intro")}</p>
       {error === "delete_failed" ? <p className="text-sm text-red-700">{t("errors.delete_failed")}</p> : null}
@@ -55,7 +55,7 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
             {programs.map((program) => (
               <li key={program.id} className="flex items-center justify-between gap-2 rounded border border-neutral-200 px-4 py-3">
                 <div className="flex flex-col">
-                  <Link href={`/app/programs/${program.id}`} className="font-medium underline">
+                  <Link href={`/app/programs/${program.id}`} className="inline-flex min-h-11 items-center font-medium underline">
                     {program.name}
                   </Link>
                   <span className="text-xs text-neutral-600">
@@ -63,13 +63,13 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
                   </span>
                 </div>
                 <details className="text-xs">
-                  <summary className="cursor-pointer underline" aria-label={t("deleteProgramNamed", { name: program.name })}>
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center underline" aria-label={t("deleteProgramNamed", { name: program.name })}>
                     {t("delete")}
                   </summary>
                   <form action={deleteProgramAction} className="mt-2 flex flex-col gap-1">
                     <p>{t("deleteWarning")}</p>
                     <input type="hidden" name="programId" value={program.id} />
-                    <button type="submit" className="rounded border border-red-700 px-2 py-1 text-red-700">
+                    <button type="submit" className="min-h-11 rounded border border-red-700 px-3 py-2 text-red-700">
                       {t("confirmDelete", { name: program.name })}
                     </button>
                   </form>
@@ -85,7 +85,7 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
         <ProgramForm />
       </section>
 
-      <Link href="/app" className="text-sm underline">
+      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
         {t("back")}
       </Link>
     </main>

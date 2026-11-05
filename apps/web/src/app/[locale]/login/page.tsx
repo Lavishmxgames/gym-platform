@@ -14,16 +14,16 @@ export default async function LoginPage({ params, searchParams }: Props) {
   const t = await getTranslations("Auth");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("loginTitle")}</h1>
       {error === "callback" ? <p className="text-sm text-red-700">{t("errors.callback")}</p> : null}
       <AuthForm mode="login" />
-      <Link href="/forgot-password" className="text-sm underline">
+      <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm underline">
         {t("forgotLink")}
       </Link>
       <p className="text-sm text-neutral-600">
         {t("noAccount")}{" "}
-        <Link href="/signup" className="underline">
+        <Link href="/signup" className="inline-flex min-h-11 items-center underline">
           {t("signupTitle")}
         </Link>
       </p>

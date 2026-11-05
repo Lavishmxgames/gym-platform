@@ -42,11 +42,11 @@ export default async function LogPage({ params, searchParams }: Props) {
   const t = await getTranslations("Log");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
 
       <form action={startWorkoutAction}>
-        <button type="submit" className="rounded bg-neutral-900 px-4 py-2 text-white">
+        <button type="submit" className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white">
           {t("start")}
         </button>
       </form>
@@ -56,7 +56,7 @@ export default async function LogPage({ params, searchParams }: Props) {
           {error === "open_workout" && openId.success ? (
             <>
               {" "}
-              <Link href={`/app/log/${openId.data}`} className="underline">
+              <Link href={`/app/log/${openId.data}`} className="inline-flex min-h-11 items-center underline">
                 {t("openWorkoutLink")}
               </Link>
             </>
@@ -70,7 +70,7 @@ export default async function LogPage({ params, searchParams }: Props) {
         <ul className="flex flex-col gap-2">
           {logs.map((log) => (
             <li key={log.id}>
-              <Link href={`/app/log/${log.id}`} className="flex items-center justify-between rounded border border-neutral-200 px-4 py-3">
+              <Link href={`/app/log/${log.id}`} className="flex min-h-11 items-center justify-between rounded border border-neutral-200 px-4 py-3">
                 <span>{formatDay(log.performed_on, locale)}</span>
                 <span className="text-sm text-neutral-600">
                   {t("setCount", { count: log.set_logs.length })}
@@ -82,7 +82,7 @@ export default async function LogPage({ params, searchParams }: Props) {
         </ul>
       )}
 
-      <Link href="/app" className="text-sm underline">
+      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
         {t("back")}
       </Link>
     </main>

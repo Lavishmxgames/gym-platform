@@ -27,9 +27,9 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const t = await getTranslations("Account");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-8 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-8 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      {reset === "1" ? <p className="rounded border border-neutral-300 px-4 py-3 text-sm">{t("resetBanner")}</p> : null}
+      {reset === "1" ? <p className="rounded border border-neutral-500 px-4 py-3 text-sm">{t("resetBanner")}</p> : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{t("passwordTitle")}</h2>
@@ -42,7 +42,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
         <EmailForm current={data.user.email ?? null} />
       </section>
 
-      <Link href="/app" className="text-sm underline">
+      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
         {t("back")}
       </Link>
     </main>

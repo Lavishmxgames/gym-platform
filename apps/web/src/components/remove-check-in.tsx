@@ -12,7 +12,7 @@ export function RemoveCheckIn({ checkInId, dayLabel }: { checkInId: string; dayL
 
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className={`${touch} border-neutral-300`} aria-label={t("deleteDay", { day: dayLabel })}>
+      <button type="button" onClick={() => setAsking(true)} className={`${touch} border-neutral-500`} aria-label={t("deleteDay", { day: dayLabel })}>
         {t("delete")}
       </button>
     );
@@ -24,7 +24,7 @@ export function RemoveCheckIn({ checkInId, dayLabel }: { checkInId: string; dayL
       <button type="submit" className={`${touch} border-red-700 text-red-800`}>
         {t("confirmYes")}
       </button>
-      <button type="button" onClick={() => setAsking(false)} className={`${touch} border-neutral-300`} autoFocus>
+      <button type="button" onClick={() => setAsking(false)} className={`${touch} border-neutral-500`} autoFocus>
         {t("confirmNo")}
       </button>
     </form>

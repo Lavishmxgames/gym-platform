@@ -61,7 +61,7 @@ export default async function ProgressPage({ params }: Props) {
   const t = await getTranslations("Progress");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-neutral-700">{t("intro")}</p>
       {truncated ? <p className="text-sm text-neutral-700">{t("truncated", { limit: HISTORY_LIMIT })}</p> : null}
@@ -83,7 +83,7 @@ export default async function ProgressPage({ params }: Props) {
         </ul>
       )}
 
-      <Link href="/app" className="text-sm underline">
+      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
         {t("back")}
       </Link>
     </main>

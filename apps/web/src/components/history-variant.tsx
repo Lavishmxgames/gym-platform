@@ -139,7 +139,7 @@ export function HistoryVariant({ variant, unit, locale, index }: Props) {
         <div role="region" aria-labelledby={`${prefix}-sessions`} tabIndex={0} className="mt-1 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-neutral-300">
+              <tr className="border-b border-neutral-500">
                 <th scope="col" className="py-1 pr-3 font-medium">{t("columns.date")}</th>
                 <th scope="col" className="py-1 pr-3 font-medium">{t("columns.sets")}</th>
                 <th scope="col" className="py-1 pr-3 font-medium">{t("columns.bestSet")}</th>
@@ -169,7 +169,7 @@ export function HistoryVariant({ variant, unit, locale, index }: Props) {
         <div role="region" aria-label={t("allSetsRegion")} tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-neutral-300">
+              <tr className="border-b border-neutral-500">
                 <th scope="col" className="py-1 pr-3 font-medium">{t("columns.date")}</th>
                 <th scope="col" className="py-1 pr-3 font-medium">{t("columns.set")}</th>
                 <th scope="col" className="py-1 pr-3 font-medium">{t("columns.performed")}</th>

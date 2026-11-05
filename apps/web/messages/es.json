@@ -7,7 +7,8 @@
     "title": "Gym Platform",
     "phase": "Fase 0",
     "login": "Iniciar sesión",
-    "signup": "Crear cuenta"
+    "signup": "Crear cuenta",
+    "navLabel": "Acceso"
   },
   "LocaleSwitcher": {
     "label": "Idioma",
@@ -52,7 +53,8 @@
     "programs": "Programas",
     "account": "Cuenta",
     "checkIn": "Registro diario",
-    "progress": "Progreso"
+    "progress": "Progreso",
+    "navLabel": "Secciones"
   },
   "Log": {
     "title": "Entrenamientos",
@@ -265,7 +267,8 @@
     },
     "startSession": "Empezar este entrenamiento",
     "startSessionNamed": "Empezar el entrenamiento {title}",
-    "openWorkoutLink": "Ir al entrenamiento en curso"
+    "openWorkoutLink": "Ir al entrenamiento en curso",
+    "navLabel": "Enlaces del programa"
   },
   "Account": {
     "title": "Cuenta",
@@ -441,5 +444,8 @@
     "allSetsRegion": "Todas las series, de la más reciente a la más antigua",
     "setsCapped": "Se muestran {shown} de {total} series, las más recientes",
     "unknownRuleNote": "Estas series se registraron antes de que la app guardara cómo se lee la carga (total, por mancuerna, etc.) y no tienen línea de programa de la que tomarlo, así que no se sabe. No se calcula 1RM estimado ni volumen para ellas"
+  },
+  "Common": {
+    "skipToContent": "Saltar al contenido"
   }
 }

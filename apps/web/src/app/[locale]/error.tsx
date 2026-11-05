@@ -10,10 +10,10 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
   const t = useTranslations("ErrorPage");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-neutral-600">{t("body")}</p>
-      <button type="button" onClick={reset} className="self-start rounded bg-neutral-900 px-4 py-2 text-white">
+      <button type="button" onClick={reset} className="min-h-11 self-start rounded bg-neutral-900 px-4 py-2 text-white">
         {t("retry")}
       </button>
     </main>

@@ -71,11 +71,11 @@ export default async function CheckInPage({ params, searchParams }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-neutral-600">{t("intro")}</p>
 
-      <aside aria-labelledby="check-in-notice" className="rounded border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm">
+      <aside aria-labelledby="check-in-notice" className="rounded border border-neutral-500 bg-neutral-50 px-4 py-3 text-sm">
         <h2 id="check-in-notice" className="font-medium">
           {t("noticeTitle")}
         </h2>
@@ -136,7 +136,7 @@ export default async function CheckInPage({ params, searchParams }: Props) {
         )}
       </section>
 
-      <Link href="/app" className="text-sm underline">
+      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
         {t("back")}
       </Link>
     </main>

@@ -2,18 +2,18 @@
 
 import { displayWeight, estimateOneRepMaxKg, formatWeight, MAX_ESTIMATE_REPS, toKg, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { addMaxAction, saveEstimateAction, type MaxState } from "@/app/actions/maxes";
 import type { BarOption, ExerciseOption } from "@/components/set-form";
 
 type Props = { exercises: ExerciseOption[]; bars: BarOption[]; unit: WeightUnit; today: string };
 
-const field = "rounded border border-neutral-300 px-3 py-2";
+const field = "min-h-11 min-w-0 rounded border border-neutral-500 px-3 py-2 text-base";
 
-function Messages({ state }: { state: MaxState }) {
+function Messages({ state, id }: { state: MaxState; id: string }) {
   const t = useTranslations("Maxes");
   return (
-    <div aria-live="polite" className="min-h-5 text-sm">
+    <div id={id} aria-live="polite" className="min-h-5 text-sm">
       {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
       {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
     </div>
@@ -46,6 +46,8 @@ function ExerciseSelect({ exercises, value, onChange }: { exercises: ExerciseOpt
 export function MaxForms({ exercises, bars, unit, today }: Props) {
   const t = useTranslations("Maxes");
   const log = useTranslations("Log");
+  const addStatusId = useId();
+  const estimateStatusId = useId();
   const [addState, addAction, addPending] = useActionState<MaxState, FormData>(addMaxAction, {});
   const [estimateState, estimateAction, estimatePending] = useActionState<MaxState, FormData>(saveEstimateAction, {});
   const [addExercise, setAddExercise] = useState(exercises[0]?.id ?? "");
@@ -85,10 +87,10 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
             ))}
           </select>
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
             <span>{log("weight")}</span>
-            <input name="weightValue" type="number" inputMode="decimal" min={0} max={2000} step="any" required className={field} />
+            <input name="weightValue" autoComplete="off" aria-describedby={addStatusId} aria-invalid={addState.error ? true : undefined} type="number" inputMode="decimal" min={0} max={2000} step="any" required className={field} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span>{log("unit")}</span>
@@ -98,10 +100,10 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
             </select>
           </label>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
             <span>{t("date")}</span>
-            <input name="measuredOn" type="date" max={today} defaultValue={today} required className={field} />
+            <input name="measuredOn" autoComplete="off" type="date" max={today} defaultValue={today} required className={field} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span>{t("source")}</span>
@@ -111,8 +113,8 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
             </select>
           </label>
         </div>
-        <Messages state={addState} />
-        <button type="submit" disabled={addPending} className="rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+        <Messages state={addState} id={addStatusId} />
+        <button type="submit" disabled={addPending} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
           {t("add")}
         </button>
       </form>
@@ -122,13 +124,15 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
         <p className="text-sm text-neutral-600">{t("estimateHelp", { max: MAX_ESTIMATE_REPS })}</p>
         <ExerciseSelect exercises={exercises} value={estimateExercise} onChange={setEstimateExercise} />
         <input type="hidden" name="weightUnit" value={weightUnit} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
             <span>
               {log("weight")} ({weightUnit})
             </span>
             <input
-              name="weightValue"
+              name="weightValue" autoComplete="off"
+              aria-describedby={estimateStatusId}
+              aria-invalid={estimateState.error ? true : undefined}
               type="number"
               inputMode="decimal"
               min={0}
@@ -143,7 +147,9 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
           <label className="flex flex-col gap-1 text-sm">
             <span>{log("reps")}</span>
             <input
-              name="reps"
+              name="reps" autoComplete="off"
+              aria-describedby={estimateStatusId}
+              aria-invalid={estimateState.error ? true : undefined}
               type="number"
               inputMode="numeric"
               min={1}
@@ -159,8 +165,8 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
         <p aria-live="polite" className="min-h-5 text-sm text-neutral-600">
           {estimateKg !== null ? t("estimateResult", { weight: formatWeight(displayWeight(estimateKg, weightUnit), weightUnit) }) : null}
         </p>
-        <Messages state={estimateState} />
-        <button type="submit" disabled={estimatePending || estimateKg === null} className="rounded border border-neutral-900 px-4 py-2 disabled:opacity-60">
+        <Messages state={estimateState} id={estimateStatusId} />
+        <button type="submit" disabled={estimatePending || estimateKg === null} className="min-h-11 rounded border border-neutral-900 px-4 py-2 disabled:opacity-60">
           {t("saveEstimate")}
         </button>
       </form>

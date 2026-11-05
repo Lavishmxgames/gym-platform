@@ -260,7 +260,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
             }));
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{formatDay(log.data.performed_on, locale)}</h1>
       {finished ? <p className="text-sm text-neutral-600">{t("finishedNotice")}</p> : null}
       {errorKey ? <p className="text-sm text-red-700">{t(`errors.${errorKey}`)}</p> : null}
@@ -385,12 +385,12 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
         {finished ? null : (
           <form action={finishWorkoutAction}>
             <input type="hidden" name="workoutLogId" value={log.data.id} />
-            <button type="submit" className="rounded border border-neutral-300 px-4 py-2">
+            <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-2">
               {t("finish")}
             </button>
           </form>
         )}
-        <Link href="/app/log" className="underline">
+        <Link href="/app/log" className="inline-flex min-h-11 items-center underline">
           {t("back")}
         </Link>
       </div>

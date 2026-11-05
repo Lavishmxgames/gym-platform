@@ -22,7 +22,7 @@ export function ForgotPasswordForm() {
           maxLength={254}
           aria-describedby={statusId}
           aria-invalid={state.error === "invalid_input" ? true : undefined}
-          className="rounded border border-neutral-300 px-3 py-2"
+          className="min-h-11 rounded border border-neutral-500 px-3 py-2 text-base"
         />
       </label>
 
@@ -31,7 +31,7 @@ export function ForgotPasswordForm() {
         {state.notice ? <p className="text-green-800">{t(`notices.${state.notice}`)}</p> : null}
       </div>
 
-      <button type="submit" disabled={pending} className="rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <button type="submit" disabled={pending} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
         {t("forgotSubmit")}
       </button>
     </form>

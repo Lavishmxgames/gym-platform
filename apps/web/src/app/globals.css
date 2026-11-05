@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+/*
+ * Accessibility baseline, see docs/accessibility.md. Structural only, colours and type belong to the design system.
+ * The ring uses a colour with at least 3 to 1 against white, and an offset so it also shows around dark buttons.
+ */
+:root {
+  --focus-ring: #1d4ed8;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The target of the skip link is focused by script only, it is not a control, so it shows no ring */
+main:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -56,7 +56,7 @@ export default async function ExerciseProgressPage({ params }: Props) {
   const t = await getTranslations("Progress");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-8 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-8 p-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">{exerciseName(exercise.data, locale)}</h1>
         <p className="text-sm text-neutral-700">{t("unitNote", { unit })}</p>
@@ -70,7 +70,7 @@ export default async function ExerciseProgressPage({ params }: Props) {
         variants.map((variant, index) => <HistoryVariant key={variant.key} variant={variant} unit={unit} locale={locale} index={index} />)
       )}
 
-      <Link href="/app/progress" className="text-sm underline">
+      <Link href="/app/progress" className="inline-flex min-h-11 items-center text-sm underline">
         {t("backToList")}
       </Link>
     </main>

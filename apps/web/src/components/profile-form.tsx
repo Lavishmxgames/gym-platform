@@ -2,7 +2,7 @@
 
 import type { ProfileRow } from "@gym/shared";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { saveProfileAction, type ProfileState } from "@/app/actions/profile";
 
 type Props = { initial: ProfileRow; timeZones: string[]; saved: boolean };
@@ -10,7 +10,8 @@ type Props = { initial: ProfileRow; timeZones: string[]; saved: boolean };
 export function ProfileForm({ initial, timeZones, saved }: Props) {
   const t = useTranslations("Settings");
   const [state, formAction, pending] = useActionState<ProfileState, FormData>(saveProfileAction, {});
-  const select = "rounded border border-neutral-300 px-3 py-2";
+  const statusId = useId();
+  const select = "min-h-11 rounded border border-neutral-500 px-3 py-2 text-base";
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
@@ -22,6 +23,8 @@ export function ProfileForm({ initial, timeZones, saved }: Props) {
           defaultValue={initial.display_name ?? ""}
           maxLength={60}
           autoComplete="nickname"
+          aria-describedby={statusId}
+          aria-invalid={state.error ? true : undefined}
           className={select}
         />
       </label>
@@ -61,12 +64,12 @@ export function ProfileForm({ initial, timeZones, saved }: Props) {
         </select>
       </label>
 
-      <div aria-live="polite" className="min-h-5 text-sm">
+      <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
         {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
         {saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
       </div>
 
-      <button type="submit" disabled={pending} className="rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <button type="submit" disabled={pending} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
         {t("save")}
       </button>
     </form>

@@ -38,7 +38,7 @@ const focusOrder: [CheckInField, string][] = [
   ["notes", "notes"],
 ];
 
-const field = "min-h-11 rounded border border-neutral-300 px-3 py-2";
+const field = "min-h-11 min-w-0 rounded border border-neutral-500 px-3 py-2 text-base";
 const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 
 export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFallback }: Props) {
@@ -108,7 +108,7 @@ export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFa
           </label>
           <input
             id="sleepHours"
-            name="sleepHours"
+            name="sleepHours" autoComplete="off"
             type="number"
             inputMode="decimal"
             min={0}
@@ -209,13 +209,13 @@ export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFa
         </label>
         <textarea
           id="notes"
-          name="notes"
+          name="notes" autoComplete="off"
           rows={3}
           maxLength={notesMax}
           defaultValue={defaults?.notes ?? ""}
           aria-invalid={fieldErrors.notes ? true : undefined}
           aria-describedby={describe("notes", "notes-help")}
-          className="rounded border border-neutral-300 px-3 py-2"
+          className="min-h-11 rounded border border-neutral-500 px-3 py-2 text-base"
         />
         <span id="notes-help" className="text-xs text-neutral-600">
           {t("notesHelp", { max: notesMax })}

@@ -114,7 +114,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
   const prescription = (line: LineRow) => prescriptionText(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, t);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{program.data.name}</h1>
       <p className="text-sm text-neutral-600">
         {t(`status.${program.data.status}`)}
@@ -127,7 +127,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
           {startError === "open_workout" && openId.success ? (
             <>
               {" "}
-              <Link href={`/app/log/${openId.data}`} className="underline">
+              <Link href={`/app/log/${openId.data}`} className="inline-flex min-h-11 items-center underline">
                 {t("openWorkoutLink")}
               </Link>
             </>
@@ -144,7 +144,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
               key={number}
               href={`/app/programs/${id}?week=${number}`}
               aria-current={number === selected ? "page" : undefined}
-              className={`rounded border px-3 py-1 text-sm ${number === selected ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"}`}
+              className={`inline-flex min-h-11 items-center rounded border px-3 text-sm${number === selected ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-500"}`}
             >
               {t("week", { number })}
             </Link>
@@ -177,7 +177,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
                   <form action={startPlannedWorkoutAction} className="mt-2">
                     <input type="hidden" name="workoutId" value={workout.id} />
                     <input type="hidden" name="programId" value={id} />
-                    <button type="submit" className="rounded bg-neutral-900 px-3 py-2 text-sm text-white" aria-label={t("startSessionNamed", { title: workout.title })}>
+                    <button type="submit" className="min-h-11 rounded bg-neutral-900 px-3 py-2 text-sm text-white" aria-label={t("startSessionNamed", { title: workout.title })}>
                       {t("startSession")}
                     </button>
                   </form>
@@ -207,11 +207,11 @@ export default async function ProgramPage({ params, searchParams }: Props) {
         </section>
       ) : null}
 
-      <nav className="flex gap-4 text-sm">
-        <Link href="/app/maxes" className="underline">
+      <nav aria-label={t("navLabel")} className="flex flex-wrap gap-x-4 text-sm">
+        <Link href="/app/maxes" className="inline-flex min-h-11 items-center underline">
           {t("maxes")}
         </Link>
-        <Link href="/app/programs" className="underline">
+        <Link href="/app/programs" className="inline-flex min-h-11 items-center underline">
           {t("back")}
         </Link>
       </nav>

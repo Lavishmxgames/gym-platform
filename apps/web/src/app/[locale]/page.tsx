@@ -12,14 +12,14 @@ export default function HomePage({ params }: Props) {
   const t = useTranslations("Home");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-4 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-4 p-6">
       <h1 className="text-3xl font-semibold">{t("title")}</h1>
       <p className="text-neutral-600">{t("phase")}</p>
-      <nav className="flex gap-4 text-sm">
-        <Link href="/login" className="underline">
+      <nav aria-label={t("navLabel")} className="flex flex-wrap gap-x-4 text-sm">
+        <Link href="/login" className="inline-flex min-h-11 items-center underline">
           {t("login")}
         </Link>
-        <Link href="/signup" className="underline">
+        <Link href="/signup" className="inline-flex min-h-11 items-center underline">
           {t("signup")}
         </Link>
       </nav>

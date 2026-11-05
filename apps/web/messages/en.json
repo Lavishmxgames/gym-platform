@@ -7,7 +7,8 @@
     "title": "Gym Platform",
     "phase": "Phase 0",
     "login": "Sign in",
-    "signup": "Create account"
+    "signup": "Create account",
+    "navLabel": "Access"
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -52,7 +53,8 @@
     "programs": "Programs",
     "account": "Account",
     "checkIn": "Daily check-in",
-    "progress": "Progress"
+    "progress": "Progress",
+    "navLabel": "Sections"
   },
   "Log": {
     "title": "Workouts",
@@ -265,7 +267,8 @@
     },
     "startSession": "Start this workout",
     "startSessionNamed": "Start the workout {title}",
-    "openWorkoutLink": "Go to the workout in progress"
+    "openWorkoutLink": "Go to the workout in progress",
+    "navLabel": "Program links"
   },
   "Account": {
     "title": "Account",
@@ -441,5 +444,8 @@
     "allSetsRegion": "All sets, newest first",
     "setsCapped": "Showing {shown} of {total} sets, the most recent",
     "unknownRuleNote": "These sets were logged before the app saved how the load is read (total, per dumbbell, and so on) and they have no program line to take it from, so it is unknown. No estimated 1RM or volume is calculated for them"
+  },
+  "Common": {
+    "skipToContent": "Skip to content"
   }
 }

@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import { changeEmailAction, updatePasswordAction, type EmailState, type PasswordState } from "@/app/actions/account";
 
-const input = "rounded border border-neutral-300 px-3 py-2";
-const button = "rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60";
+const input = "min-h-11 rounded border border-neutral-500 px-3 py-2 text-base";
+const button = "min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60";
 
 export function PasswordForm() {
   const t = useTranslations("Account");

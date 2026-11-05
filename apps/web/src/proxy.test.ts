@@ -95,6 +95,17 @@ describe("proxy matcher", () => {
     }
   });
 
+  it("lets the manifest and the icons through without a session and without a locale redirect", () => {
+    // A dot in the path takes it out of the proxy, so there is no redirect, no cookie and no session refresh
+    for (const path of ["/manifest.webmanifest", "/es/manifest.webmanifest", "/en/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"]) {
+      expect(matcher.test(path), path).toBe(false);
+    }
+  });
+
+  it("still runs for the private home the app starts at", () => {
+    for (const path of ["/es/app", "/en/app"]) expect(matcher.test(path), path).toBe(true);
+  });
+
   it("does not skip routes that only start with the same letters", () => {
     for (const path of ["/authors", "/apple", "/authentic/page", "/apiary"]) {
       expect(matcher.test(path), path).toBe(true);

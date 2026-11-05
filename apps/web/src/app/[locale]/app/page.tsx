@@ -24,37 +24,37 @@ export default async function PrivateHomePage({ params }: Props) {
   const email = typeof data.claims.email === "string" ? data.claims.email : null;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-4 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-4 p-6">
       <h1 className="text-3xl font-semibold">{t("title")}</h1>
       {email ? (
         <p className="text-neutral-600">
           {t("signedInAs")} {email}
         </p>
       ) : null}
-      <nav className="flex items-center gap-4 text-sm">
-        <Link href="/app/programs" className="underline">
+      <nav aria-label={t("navLabel")} className="flex flex-wrap items-center gap-x-4 text-sm">
+        <Link href="/app/programs" className="inline-flex min-h-11 items-center underline">
           {t("programs")}
         </Link>
-        <Link href="/app/log" className="underline">
+        <Link href="/app/log" className="inline-flex min-h-11 items-center underline">
           {t("workouts")}
         </Link>
-        <Link href="/app/progress" className="underline">
+        <Link href="/app/progress" className="inline-flex min-h-11 items-center underline">
           {t("progress")}
         </Link>
-        <Link href="/app/check-in" className="underline">
+        <Link href="/app/check-in" className="inline-flex min-h-11 items-center underline">
           {t("checkIn")}
         </Link>
-        <Link href="/app/maxes" className="underline">
+        <Link href="/app/maxes" className="inline-flex min-h-11 items-center underline">
           {t("maxes")}
         </Link>
-        <Link href="/app/account" className="underline">
+        <Link href="/app/account" className="inline-flex min-h-11 items-center underline">
           {t("account")}
         </Link>
-        <Link href="/app/settings" className="underline">
+        <Link href="/app/settings" className="inline-flex min-h-11 items-center underline">
           {t("settings")}
         </Link>
         <form action={signOutAction}>
-          <button type="submit" className="rounded border border-neutral-300 px-4 py-2">
+          <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-2">
             {t("signOut")}
           </button>
         </form>

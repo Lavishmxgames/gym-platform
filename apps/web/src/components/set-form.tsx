@@ -2,7 +2,7 @@
 
 import { displayWeight, formatWeight, fromKg, MEASURE_CEILING, plateLoadPerSideKg, toKg, type PrescriptionMeasure, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
 
 export type ExerciseOption = { id: string; name: string; category: string; defaultBarId: string | null };
@@ -37,6 +37,7 @@ type Props = {
 export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
   const t = useTranslations("Log");
   const [state, formAction, pending] = useActionState<SetState, FormData>(addSetAction, {});
+  const statusId = useId();
   const [exerciseId, setExerciseId] = useState(line?.exerciseId ?? exercises[0]?.id ?? "");
   const [barId, setBarId] = useState(line ? line.barId : (exercises[0]?.defaultBarId ?? ""));
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(unit);
@@ -50,7 +51,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
   const belowBar = bar !== null && totalKg !== null && totalKg < bar.weightKg;
 
   const categories = [...new Set(exercises.map((exercise) => exercise.category))];
-  const field = "rounded border border-neutral-300 px-3 py-2";
+  const field = "min-h-11 min-w-0 rounded border border-neutral-500 px-3 py-2 text-base";
 
   function chooseExercise(id: string) {
     setExerciseId(id);
@@ -100,11 +101,11 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
         </select>
       </label>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
         <label className="flex flex-col gap-1 text-sm">
           <span>{t(`measures.${measure}`)}</span>
           <input
-            name="reps"
+            name="reps" aria-describedby={statusId} aria-invalid={state.error || belowBar ? true : undefined} autoComplete="off"
             type="number"
             inputMode="numeric"
             min={1}
@@ -118,7 +119,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
         <label className="col-span-1 flex flex-col gap-1 text-sm">
           <span>{t("weight")}</span>
           <input
-            name="weightValue"
+            name="weightValue" aria-describedby={statusId} aria-invalid={state.error || belowBar ? true : undefined} autoComplete="off"
             type="number"
             inputMode="decimal"
             min={0}
@@ -141,10 +142,10 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
 
       <label className="flex flex-col gap-1 text-sm">
         <span>{t("rpe")}</span>
-        <input name="rpe" type="number" inputMode="decimal" min={1} max={10} step={0.5} className={field} />
+        <input name="rpe" aria-describedby={statusId} aria-invalid={state.error || belowBar ? true : undefined} autoComplete="off" type="number" inputMode="decimal" min={1} max={10} step={0.5} className={field} />
       </label>
 
-      <div aria-live="polite" className="min-h-5 text-sm">
+      <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
         {plates !== null ? (
           <p className="text-neutral-600">{t("platesPerSide", { weight: formatWeight(fromKg(plates, weightUnit), weightUnit) })}</p>
         ) : null}
@@ -153,7 +154,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
         {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
       </div>
 
-      <button type="submit" disabled={pending} className="rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <button type="submit" disabled={pending} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
         {t("addSet")}
       </button>
     </form>

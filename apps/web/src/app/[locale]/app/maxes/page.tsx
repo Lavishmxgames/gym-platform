@@ -83,7 +83,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
   const current = [...currentMaxes(maxes).values()].sort((a, b) => nameOf(a.exercise_id).localeCompare(nameOf(b.exercise_id), locale));
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-neutral-600">{t("intro")}</p>
       {error === "delete_failed" ? <p className="text-sm text-red-700">{t("errors.delete_failed")}</p> : null}
@@ -95,7 +95,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
         ) : (
           current.map((max) => (
             <details key={max.id} className="rounded border border-neutral-200 px-4 py-3">
-              <summary className="flex cursor-pointer items-center justify-between gap-2">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2">
                 <span className="font-medium">{nameOf(max.exercise_id)}</span>
                 <span className="text-sm">
                   {weightText(max)} · {t(`sources.${max.source}`)}
@@ -132,7 +132,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
                 </span>
                 <form action={deleteMaxAction}>
                   <input type="hidden" name="maxId" value={max.id} />
-                  <button type="submit" className="text-xs underline" aria-label={t("deleteMax")}>
+                  <button type="submit" className="min-h-11 px-2 text-xs underline" aria-label={t("deleteMax")}>
                     {t("delete")}
                   </button>
                 </form>
@@ -142,7 +142,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
         </section>
       ) : null}
 
-      <Link href="/app" className="text-sm underline">
+      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
         {t("back")}
       </Link>
     </main>
