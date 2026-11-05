@@ -30,11 +30,17 @@
       "signup_failed": "The account could not be created. Check the details and try again",
       "rate_limited": "Too many attempts. Wait a few minutes and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
-      "callback": "The link is not valid, has expired or was opened in a different browser. Open it in the same browser where you signed up, or sign in"
+      "callback": "The link is not valid, has expired or you opened it in a different browser. Open it in the same browser where you asked for it, or sign in"
     },
     "notices": {
-      "check_email": "If the email is valid, we sent you a link to confirm your account"
-    }
+      "check_email": "If the email is valid, we sent you a link to confirm your account",
+      "reset_sent": "If the email has an account, we sent a link to choose a new password"
+    },
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Recover your password",
+    "forgotHelp": "Enter your email and, if it has an account, we will send a link to choose a new password. Open it in this same browser",
+    "forgotSubmit": "Send link",
+    "backToLogin": "Back to sign in"
   },
   "PrivateHome": {
     "title": "Your space",
@@ -43,7 +49,8 @@
     "workouts": "Workouts",
     "signOut": "Sign out",
     "maxes": "One rep max",
-    "programs": "Programs"
+    "programs": "Programs",
+    "account": "Account"
   },
   "Log": {
     "title": "Workouts",
@@ -204,5 +211,41 @@
     "deleteProgramNamed": "Remove the program {name}",
     "deleteWarning": "The program and all its prescription are deleted. Your logged workouts are kept, but no longer point to this program",
     "confirmDelete": "Yes, remove {name}"
+  },
+  "Account": {
+    "title": "Account",
+    "back": "Back",
+    "resetBanner": "Choose your new password",
+    "passwordTitle": "Password",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat the new password",
+    "passwordHint": "Between {min} and {max} characters",
+    "changePassword": "Change password",
+    "passwordSaved": "Password changed. We signed out your other sessions",
+    "emailTitle": "Email",
+    "emailHelp": "We will send a link to confirm the change. If your project asks for it, also to the current email: confirm from both",
+    "currentEmail": "Current email",
+    "newEmail": "New email",
+    "changeEmail": "Change email",
+    "passwordErrors": {
+      "invalid_input": "Check the password. It needs at least 10 characters and both must match",
+      "same_password": "The new password must be different from the current one",
+      "weak_password": "That password is too easy to guess. Choose another",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again",
+      "save_failed": "The password could not be changed. Try again",
+      "unavailable": "The service is not available right now. Try again in a few minutes"
+    },
+    "emailErrors": {
+      "invalid_input": "Check the email and enter your current password. The email must be valid and different from the current one",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again",
+      "save_failed": "The change could not be requested. Try again",
+      "unavailable": "The service is not available right now. Try again in a few minutes",
+      "wrong_password": "The current password is not correct"
+    },
+    "notices": {
+      "email_change_sent": "If the email is valid, we sent a link to confirm the change"
+    },
+    "currentPassword": "Your current password",
+    "passwordSavedOthersOpen": "Password changed. We could not sign out your other sessions: if you do not recognize them, sign out on those devices"
   }
 }

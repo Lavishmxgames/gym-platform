@@ -1,6 +1,6 @@
 "use server";
 
-import { credentialsSchema } from "@gym/shared";
+import { credentialsSchema, resetRequestSchema } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
@@ -9,10 +9,10 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
   error?: "invalid_input" | "invalid_credentials" | "signup_failed" | "rate_limited" | "unavailable";
-  notice?: "check_email";
+  notice?: "check_email" | "reset_sent";
 };
 
-type AuthFailure = { status?: number | undefined };
+type AuthFailure = { status?: number | undefined; code?: string | undefined };
 
 /**
  * Too many requests, an outage and a rejected request are different things for the person.
@@ -20,7 +20,8 @@ type AuthFailure = { status?: number | undefined };
  */
 function classify(error: AuthFailure, rejected: "invalid_credentials" | "signup_failed"): NonNullable<AuthState["error"]> {
   if (error.status === 429) return "rate_limited";
-  if (error.status === undefined || error.status >= 500) return "unavailable";
+  // A network failure comes with status 0 or with none, both mean the request did not get an answer
+  if (!error.status || error.status >= 500) return "unavailable";
   return rejected;
 }
 
@@ -65,6 +66,37 @@ export async function signUpAction(_previous: AuthState, formData: FormData): Pr
 
   if (error) return { error: classify(error, "signup_failed") };
   return { notice: "check_email" };
+}
+
+/**
+ * Sends the link to choose a new password. Answers the same whether or not the email has an account, so nobody can
+ * find out which emails exist. Only too many requests and an outage are told apart, they say nothing about the email.
+ * The link comes back through /auth/callback, which exchanges the code for a session and then opens the account page,
+ * where the new password is typed. The code only works in the browser that asked for it.
+ */
+export async function requestPasswordResetAction(_previous: AuthState, formData: FormData): Promise<AuthState> {
+  const parsed = resetRequestSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return { error: "invalid_input" };
+
+  const locale = await getLocale();
+  const origin = trustedOrigin(await headers());
+  // Without a trusted origin the link would land on the Site URL and never be exchanged, so nothing is sent
+  if (!origin) return { error: "unavailable" };
+  const next = encodeURIComponent(`/${locale}/app/account?reset=1`);
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/auth/callback?next=${next}`,
+  });
+  if (error) {
+    // Supabase limits one email per minute per address, and only for an address that has an account. Telling that
+    // limit apart would show which emails exist, so it gets the same answer as a sent link. The limit per
+    // client address says nothing about the email and is reported.
+    if (error.code === "over_email_send_rate_limit") return { notice: "reset_sent" };
+    const failure = classify(error, "signup_failed");
+    if (failure === "rate_limited" || failure === "unavailable") return { error: failure };
+  }
+  return { notice: "reset_sent" };
 }
 
 export async function signOutAction(): Promise<void> {

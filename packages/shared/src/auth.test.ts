@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { credentialsSchema, safeRedirectPath, utf8ByteLength } from "./auth";
+import { credentialsSchema, emailChangeSchema, newPasswordSchema, resetRequestSchema, safeRedirectPath, utf8ByteLength } from "./auth";
 
 describe("credentialsSchema", () => {
   it("accepts a valid email and a long enough password", () => {
@@ -71,5 +71,24 @@ describe("safeRedirectPath", () => {
     for (const value of [undefined, null, 42, {}, ["/es/app"]]) {
       expect(safeRedirectPath(value, fallback)).toBe(fallback);
     }
+  });
+});
+
+describe("password reset and email change", () => {
+  it("accepts a valid email for a reset and normalizes it", () => {
+    expect(resetRequestSchema.parse({ email: "  Alice@Example.COM " })).toEqual({ email: "alice@example.com" });
+    expect(resetRequestSchema.safeParse({ email: "nope" }).success).toBe(false);
+  });
+
+  it("needs the same new password twice and the rules of every password", () => {
+    expect(newPasswordSchema.safeParse({ password: "a-long-password", confirm: "a-long-password" }).success).toBe(true);
+    expect(newPasswordSchema.safeParse({ password: "a-long-password", confirm: "a-long-passwore" }).success).toBe(false);
+    expect(newPasswordSchema.safeParse({ password: "short", confirm: "short" }).success).toBe(false);
+    expect(newPasswordSchema.safeParse({ password: "é".repeat(37), confirm: "é".repeat(37) }).success).toBe(false);
+  });
+
+  it("validates the new email like any other email", () => {
+    expect(emailChangeSchema.safeParse({ email: "new@example.com" }).success).toBe(true);
+    expect(emailChangeSchema.safeParse({ email: "" }).success).toBe(false);
   });
 });

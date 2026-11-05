@@ -4,22 +4,28 @@ const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
   signOut: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
   redirect: vi.fn(),
   request: { headers: new Headers() },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { signInWithPassword: mocks.signInWithPassword, signUp: mocks.signUp, signOut: mocks.signOut },
+    auth: {
+      signInWithPassword: mocks.signInWithPassword,
+      signUp: mocks.signUp,
+      signOut: mocks.signOut,
+      resetPasswordForEmail: mocks.resetPasswordForEmail,
+    },
   }),
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
 vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
 
-import { signInAction, signOutAction, signUpAction } from "./auth";
+import { requestPasswordResetAction, signInAction, signOutAction, signUpAction } from "./auth";
 
-const { signInWithPassword, signUp, signOut, redirect } = mocks;
+const { signInWithPassword, signUp, signOut, redirect, resetPasswordForEmail } = mocks;
 
 const form = (values: Record<string, string>) => {
   const data = new FormData();
@@ -29,7 +35,7 @@ const form = (values: Record<string, string>) => {
 const good = { email: "alice@example.com", password: "a-long-password" };
 
 beforeEach(() => {
-  for (const mock of [signInWithPassword, signUp, signOut, redirect]) mock.mockReset();
+  for (const mock of [signInWithPassword, signUp, signOut, redirect, resetPasswordForEmail]) mock.mockReset();
   mocks.request.headers = new Headers({ origin: "https://app.example", host: "app.example" });
 });
 
@@ -120,3 +126,54 @@ describe("sign out", () => {
     expect(redirect).toHaveBeenCalledWith({ href: "/", locale: "en" });
   });
 });
+
+describe("password reset request", () => {
+  it("rejects invalid input without calling Supabase", async () => {
+    expect(await requestPasswordResetAction({}, form({ email: "nope" }))).toEqual({ error: "invalid_input" });
+    expect(await requestPasswordResetAction({}, new FormData())).toEqual({ error: "invalid_input" });
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends the link back through the callback, to the account page, in the current language", async () => {
+    resetPasswordForEmail.mockResolvedValue({ error: null });
+    expect(await requestPasswordResetAction({}, form({ email: " Alice@Example.com " }))).toEqual({ notice: "reset_sent" });
+    expect(resetPasswordForEmail).toHaveBeenCalledWith("alice@example.com", {
+      redirectTo: `https://app.example/auth/callback?next=${encodeURIComponent("/en/app/account?reset=1")}`,
+    });
+  });
+
+  it("answers the same when the email has no account or Supabase rejects it", async () => {
+    resetPasswordForEmail.mockResolvedValue({ error: { status: 400, message: "User not found" } });
+    expect(await requestPasswordResetAction({}, form({ email: "ghost@example.com" }))).toEqual({ notice: "reset_sent" });
+    resetPasswordForEmail.mockResolvedValue({ error: { status: 422, message: "anything" } });
+    expect(await requestPasswordResetAction({}, form({ email: "ghost@example.com" }))).toEqual({ notice: "reset_sent" });
+  });
+
+  it("tells too many requests and an outage apart, they say nothing about the email", async () => {
+    resetPasswordForEmail.mockResolvedValue({ error: { status: 429, message: "rate limit" } });
+    expect(await requestPasswordResetAction({}, form({ email: "a@example.com" }))).toEqual({ error: "rate_limited" });
+    resetPasswordForEmail.mockResolvedValue({ error: { status: 503, message: "down" } });
+    expect(await requestPasswordResetAction({}, form({ email: "a@example.com" }))).toEqual({ error: "unavailable" });
+    resetPasswordForEmail.mockResolvedValue({ error: { message: "network" } });
+    expect(await requestPasswordResetAction({}, form({ email: "a@example.com" }))).toEqual({ error: "unavailable" });
+  });
+
+  it("gives the limit of one email per minute the same answer as a sent link, it only applies to real accounts", async () => {
+    resetPasswordForEmail.mockResolvedValue({ error: { status: 429, code: "over_email_send_rate_limit", message: "email rate limit" } });
+    expect(await requestPasswordResetAction({}, form({ email: "real@example.com" }))).toEqual({ notice: "reset_sent" });
+    resetPasswordForEmail.mockResolvedValue({ error: { status: 429, code: "over_request_rate_limit", message: "too many requests" } });
+    expect(await requestPasswordResetAction({}, form({ email: "real@example.com" }))).toEqual({ error: "rate_limited" });
+  });
+
+  it("does not report a network failure with status 0 as a sent link", async () => {
+    resetPasswordForEmail.mockResolvedValue({ error: { status: 0, message: "fetch failed" } });
+    expect(await requestPasswordResetAction({}, form({ email: "a@example.com" }))).toEqual({ error: "unavailable" });
+  });
+
+  it("sends nothing when the origin cannot be trusted, the link would never be exchanged", async () => {
+    mocks.request.headers = new Headers({ origin: "https://evil.example", host: "app.example" });
+    expect(await requestPasswordResetAction({}, form({ email: "a@example.com" }))).toEqual({ error: "unavailable" });
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+});
+

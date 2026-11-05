@@ -41,6 +41,9 @@ export default async function PrivateHomePage({ params }: Props) {
         <Link href="/app/maxes" className="underline">
           {t("maxes")}
         </Link>
+        <Link href="/app/account" className="underline">
+          {t("account")}
+        </Link>
         <Link href="/app/settings" className="underline">
           {t("settings")}
         </Link>

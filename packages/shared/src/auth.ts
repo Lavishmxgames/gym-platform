@@ -45,3 +45,12 @@ export function safeRedirectPath(input: unknown, fallback: string): string {
   }
   return input;
 }
+
+export const resetRequestSchema = z.object({ email: emailSchema });
+
+/** A new password typed twice. The two must match, a typo would lock the person out. */
+export const newPasswordSchema = z
+  .object({ password: passwordSchema, confirm: z.string() })
+  .refine((value) => value.password === value.confirm, { path: ["confirm"], message: "the passwords do not match" });
+
+export const emailChangeSchema = z.object({ email: emailSchema });

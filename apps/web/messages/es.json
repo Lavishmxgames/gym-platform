@@ -30,11 +30,17 @@
       "signup_failed": "No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo",
       "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar",
       "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
-      "callback": "El enlace no es válido, ya caducó o lo abriste en otro navegador. Ábrelo en el mismo navegador donde te registraste, o inicia sesión"
+      "callback": "El enlace no es válido, ya caducó o lo abriste en otro navegador. Ábrelo en el mismo navegador donde lo pediste, o inicia sesión"
     },
     "notices": {
-      "check_email": "Si el correo es válido, te enviamos un enlace para confirmar tu cuenta"
-    }
+      "check_email": "Si el correo es válido, te enviamos un enlace para confirmar tu cuenta",
+      "reset_sent": "Si el correo tiene una cuenta, te enviamos un enlace para elegir una contraseña nueva"
+    },
+    "forgotLink": "¿Olvidaste tu contraseña?",
+    "forgotTitle": "Recuperar la contraseña",
+    "forgotHelp": "Escribe tu correo y, si tiene una cuenta, te enviaremos un enlace para elegir una contraseña nueva. Ábrelo en este mismo navegador",
+    "forgotSubmit": "Enviar enlace",
+    "backToLogin": "Volver a iniciar sesión"
   },
   "PrivateHome": {
     "title": "Tu espacio",
@@ -43,7 +49,8 @@
     "workouts": "Entrenamientos",
     "signOut": "Cerrar sesión",
     "maxes": "Máximos",
-    "programs": "Programas"
+    "programs": "Programas",
+    "account": "Cuenta"
   },
   "Log": {
     "title": "Entrenamientos",
@@ -204,5 +211,41 @@
     "deleteProgramNamed": "Quitar el programa {name}",
     "deleteWarning": "Se borra el programa y toda su prescripción. Tus entrenamientos registrados se conservan, pero ya no apuntan a este programa",
     "confirmDelete": "Sí, quitar {name}"
+  },
+  "Account": {
+    "title": "Cuenta",
+    "back": "Volver",
+    "resetBanner": "Elige tu contraseña nueva",
+    "passwordTitle": "Contraseña",
+    "newPassword": "Contraseña nueva",
+    "confirmPassword": "Repite la contraseña nueva",
+    "passwordHint": "Entre {min} y {max} caracteres",
+    "changePassword": "Cambiar contraseña",
+    "passwordSaved": "Contraseña cambiada. Cerramos tus otras sesiones",
+    "emailTitle": "Correo electrónico",
+    "emailHelp": "Te enviaremos un enlace para confirmar el cambio. Si tu proyecto lo pide, también al correo actual: confirma desde los dos",
+    "currentEmail": "Correo actual",
+    "newEmail": "Correo nuevo",
+    "changeEmail": "Cambiar correo",
+    "passwordErrors": {
+      "invalid_input": "Revisa la contraseña. Necesita al menos 10 caracteres y las dos deben ser iguales",
+      "same_password": "La contraseña nueva debe ser distinta de la actual",
+      "weak_password": "Esa contraseña es demasiado fácil de adivinar. Elige otra",
+      "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar",
+      "save_failed": "No se pudo cambiar la contraseña. Inténtalo de nuevo",
+      "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos"
+    },
+    "emailErrors": {
+      "invalid_input": "Revisa el correo y escribe tu contraseña actual. El correo debe ser válido y distinto del actual",
+      "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar",
+      "save_failed": "No se pudo pedir el cambio. Inténtalo de nuevo",
+      "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
+      "wrong_password": "La contraseña actual no es correcta"
+    },
+    "notices": {
+      "email_change_sent": "Si el correo es válido, te enviamos un enlace para confirmar el cambio"
+    },
+    "currentPassword": "Tu contraseña actual",
+    "passwordSavedOthersOpen": "Contraseña cambiada. No pudimos cerrar tus otras sesiones: si no las reconoces, cierra sesión en esos dispositivos"
   }
 }

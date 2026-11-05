@@ -10,9 +10,19 @@
 
 * `src/lib/supabase/server.ts` builds a client from the cookies of the request, every query then runs under row level security (ADR 0007)
 * `src/proxy.ts` refreshes the session first and localizes second. A refresh rotates the refresh token, so the page that renders next must receive the new cookies in the same request, and a test proves it. It never authorizes, a failure is logged and does not take the site down
-* `src/app/actions/auth.ts` holds the sign in, sign up and sign out server actions. Inputs are validated with `credentialsSchema` from `packages/shared`
+* `src/app/actions/auth.ts` holds the sign in, sign up, sign out and password reset request server actions. Inputs are validated with the schemas of `packages/shared`
 * `src/app/auth/callback/route.ts` receives the link from the confirmation email and exchanges the one time code for a session
 * `src/app/[locale]/app/page.tsx` is the private area. It identifies the person with `getClaims()`, which validates the token, and redirects to login when there is none
+
+## Password reset and email change
+
+* `/forgot-password` asks for an email and sends a link. The answer is the same whether or not the email has an account, including when Supabase limits the emails: that limit of one email per minute per address only applies to an address that exists, so showing it would show which emails exist. Only the limit per client address and an outage are told apart, they say nothing about the email
+* The link comes back through `/auth/callback`, which exchanges the one time code for a session and opens `/app/account?reset=1`, where the new password is typed twice. The code only works in the browser that asked for the link, a different browser sees the invalid link message. A second request overwrites the verifier of the first, so only the newest link works
+* `/app/account` also changes the email, and asks for the current password again, because the email decides who can recover the account and a stolen session alone must not be enough. A person who came through a reset sets a new password first. Supabase sends a confirmation link, and with secure email change on, also one to the old address. The answer is the same for an address that already has an account
+* `src/app/actions/account.ts` confirms the person with `getUser()`, changes the password with the same rules as sign up, and closes the other sessions afterwards. If that fails the person is told that the other sessions stay open
+* A network failure arrives with status 0 or none, both are reported as an outage, never as a sent link
+* If the origin of the request cannot be trusted nothing is sent: the link would land on the Site URL and never be exchanged. The origin check uses `x-forwarded-host`, Vercel sets that header itself, check it if the app moves to another host
+* The Supabase setup needs `/auth/callback` in the Redirect URLs, already there for sign up. Turn on Secure email change in the Email provider settings. Secure password change makes Supabase ask for a recent sign in, the app does not handle that answer yet, so leave it off until it does
 
 ## Profile settings
 
@@ -52,9 +62,15 @@
 * A second sign up for the same address within a minute can answer "too many requests" for an unconfirmed account and succeed for a confirmed one. It leaks only whether the account is confirmed, to be checked against the real project
 * The Content Security Policy is in report only mode until `CSP_ENFORCE=true` is set, so an injected script is not blocked yet, only kept from reading the cookies. See ADR 0008
 
+* A password change from the account page does not ask for the current password, because a person who came through a reset does not know it. A stolen session could change the password but not the email, which needs the current password. The app cannot yet tell a recovery session from a normal one, a later issue can use the authentication method of the token for that
+* Anyone can ask for reset emails for any address, one per minute per address. Together with sign up this can use up the hourly email quota of the project and block real sign ups, the fix is the CAPTCHA and the custom sender already tracked in an issue
+* Whether an address has an account can still show through a small difference in response time, on the reset request and on the email change, the branch with an account waits for the email to be sent. The reset needs no sign in, the email change needs a signed in person and their current password
+* Answering the one email per minute limit like a sent link also hides a project quota that ran out, a person may see "we sent a link" when nothing was sent
+* The current password asked for the email change can be guessed from a stolen session. The app has no counter of its own, only the limit per client address of Supabase, a counter per account is for a later issue
+* The reset link opened in another browser fails, and there is no code entry as a fallback
+
 ## Not done yet
 
-* Password reset and email change
 * Multi factor authentication and passkeys, both exist in Supabase
 * Rate limiting of our own on top of the one Supabase applies
 * An end to end test of the whole flow with a real inbox, today it is covered by unit tests with the session library replaced, and by probing the running server

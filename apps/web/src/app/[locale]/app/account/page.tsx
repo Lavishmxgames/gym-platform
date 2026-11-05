@@ -1,0 +1,50 @@
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { EmailForm, PasswordForm } from "@/components/account-forms";
+import { Link, redirect } from "@/i18n/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+type Props = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ reset?: string }>;
+};
+
+/**
+ * Credentials of the signed in person: a new password and a new email. The link of a password reset ends here with
+ * a session, so the person only has to type the new password. Changes are confirmed with getUser() in the actions.
+ */
+export default async function AccountPage({ params, searchParams }: Props) {
+  const { locale } = await params;
+  const { reset } = await searchParams;
+  setRequestLocale(locale);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) {
+    redirect({ href: "/login", locale });
+    return null;
+  }
+
+  const t = await getTranslations("Account");
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-8 p-6">
+      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      {reset === "1" ? <p className="rounded border border-neutral-300 px-4 py-3 text-sm">{t("resetBanner")}</p> : null}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">{t("passwordTitle")}</h2>
+        <PasswordForm />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">{t("emailTitle")}</h2>
+        <p className="text-xs text-neutral-600">{t("emailHelp")}</p>
+        <EmailForm current={data.user.email ?? null} />
+      </section>
+
+      <Link href="/app" className="text-sm underline">
+        {t("back")}
+      </Link>
+    </main>
+  );
+}

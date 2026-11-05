@@ -18,6 +18,9 @@ export default async function LoginPage({ params, searchParams }: Props) {
       <h1 className="text-2xl font-semibold">{t("loginTitle")}</h1>
       {error === "callback" ? <p className="text-sm text-red-700">{t("errors.callback")}</p> : null}
       <AuthForm mode="login" />
+      <Link href="/forgot-password" className="text-sm underline">
+        {t("forgotLink")}
+      </Link>
       <p className="text-sm text-neutral-600">
         {t("noAccount")}{" "}
         <Link href="/signup" className="underline">
