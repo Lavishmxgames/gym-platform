@@ -101,6 +101,10 @@ WHERE s.workout_exercise_id IS NOT NULL
 * `packages/shared/src/planned.test.ts` covers the comparison of sets against a line
 * `packages/db/src/planned-log.test.ts` proves in PostgreSQL that a forged `workout_id` or `workout_exercise_id`, a line of another session, exercise or measure, and a coach logging on a client program are refused
 
+## Progress
+
+* The history of each exercise, with records and charts, is in `docs/exercise-history.md`
+
 ## Known limits
 
 * A workout cannot be reopened after it is finished, and there is no way to edit a set, only to remove and add it again

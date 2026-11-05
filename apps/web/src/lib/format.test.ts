@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay } from "./format";
+import { formatDay, formatShortDay } from "./format";
 
 describe("formatDay", () => {
   it("formats a day in the language of the person", () => {
@@ -15,5 +15,13 @@ describe("formatDay", () => {
 
   it("returns the text unchanged when it is not a day", () => {
     expect(formatDay("not a day", "en")).toBe("not a day");
+  });
+});
+
+describe("formatShortDay", () => {
+  it("is short, in the language of the person and in the same day whatever the machine", () => {
+    expect(formatShortDay("2026-11-04", "en")).toBe("Nov 4, 2026");
+    expect(formatShortDay("2026-11-04", "es")).toContain("nov");
+    expect(formatShortDay("nope", "en")).toBe("nope");
   });
 });

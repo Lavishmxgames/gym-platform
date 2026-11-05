@@ -51,7 +51,8 @@
     "maxes": "One rep max",
     "programs": "Programs",
     "account": "Account",
-    "checkIn": "Daily check-in"
+    "checkIn": "Daily check-in",
+    "progress": "Progress"
   },
   "Log": {
     "title": "Workouts",
@@ -371,5 +372,68 @@
       "invalid": "Check this value"
     },
     "saveUnderNewDay": "Save under {day}"
+  },
+  "Progress": {
+    "title": "Progress",
+    "intro": "Pick an exercise to see how your performed sets, estimated 1RM and volume change over time",
+    "empty": "You have not logged any set yet. Your progress shows here after your first workout",
+    "emptyExercise": "No sets of this exercise yet",
+    "setCount": "{count, plural, one {# set} other {# sets}}",
+    "back": "Back",
+    "backToList": "All exercises",
+    "truncated": "Showing the most recent {limit} sets. Older sets are not included, so records and charts may miss earlier efforts",
+    "unitNote": "Weights are shown in {unit}",
+    "performedNote": "This is what you performed. The prescription of your program is not mixed in here",
+    "measures": {
+      "reps": "Repetitions",
+      "seconds": "Time",
+      "meters": "Distance"
+    },
+    "measureValue": {
+      "reps": "{value}",
+      "seconds": "{value} s",
+      "meters": "{value} m"
+    },
+    "perSide": "each side",
+    "loadRules": {
+      "total": "total",
+      "per_dumbbell": "per dumbbell",
+      "combined": "both dumbbells added",
+      "added_to_bodyweight": "added to body weight",
+      "sled": "sled load",
+      "unknown": "load rule unknown"
+    },
+    "bodyweightReps": "bodyweight × {value}",
+    "volumeValue": "{value} lifted",
+    "records": "Best sets",
+    "recordHeaviest": "Heaviest set",
+    "recordBest": "Best set",
+    "recordE1rm": "Best estimated 1RM",
+    "recordVolume": "Most volume in a day",
+    "series": {
+      "e1rm": "Estimated 1RM ({unit})",
+      "topLoad": "Heaviest set per day ({unit})",
+      "volume": "Volume per day, load times reps ({unit})",
+      "bestValue": "Best set per day ({unit})"
+    },
+    "summary": "{count} days. From {first} on {firstDay} to {last} on {lastDay}, change {change}. Lowest {min}, highest {max}",
+    "summaryOne": "One day: {value} on {day}",
+    "sessionsTitle": "By day, newest first",
+    "columns": {
+      "date": "Date",
+      "sets": "Sets",
+      "bestSet": "Best set",
+      "e1rm": "Estimated 1RM",
+      "volume": "Volume",
+      "set": "Set",
+      "performed": "Performed",
+      "rpe": "RPE"
+    },
+    "e1rmNote": "The estimated 1RM uses the Epley formula and only for 1 to 12 reps. It is an estimate, not a tested max",
+    "volumeNote": "Volume is load times reps added over the day",
+    "allSets": "All sets ({count})",
+    "allSetsRegion": "All sets, newest first",
+    "setsCapped": "Showing {shown} of {total} sets, the most recent",
+    "unknownRuleNote": "These sets have no program line, so how the load is read (total, per dumbbell, and so on) is unknown. No estimated 1RM or volume is calculated for them"
   }
 }

@@ -11,6 +11,7 @@
 * `X-Powered-By` header removed
 * Content Security Policy with a nonce per request, report only until `CSP_ENFORCE=true`, see ADR 0008
 * Daily check-ins (sleep, effort, discomfort) are owner only in the database, no coach scope, see ADR 0010 and `docs/check-in.md`
+* Exercise history and progress charts read performed sets with plain selects through row level security, no view and no function, see `docs/exercise-history.md`
 * Size limits on every free text and json column, and a cap on pending coach requests, enforced in the database, see ADR 0009
 * `.env.example` documents variables, real values are never committed and `.env*` is ignored
 * Secret scanning with gitleaks on every pull request, push to main and weekly

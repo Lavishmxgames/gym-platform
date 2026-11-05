@@ -51,7 +51,8 @@
     "maxes": "Máximos",
     "programs": "Programas",
     "account": "Cuenta",
-    "checkIn": "Registro diario"
+    "checkIn": "Registro diario",
+    "progress": "Progreso"
   },
   "Log": {
     "title": "Entrenamientos",
@@ -371,5 +372,68 @@
       "invalid": "Revisa este valor"
     },
     "saveUnderNewDay": "Guardar en {day}"
+  },
+  "Progress": {
+    "title": "Progreso",
+    "intro": "Elige un ejercicio para ver cómo cambian tus series realizadas, el 1RM estimado y el volumen con el tiempo",
+    "empty": "Todavía no has registrado ninguna serie. Tu progreso aparece aquí después de tu primer entrenamiento",
+    "emptyExercise": "Todavía no hay series de este ejercicio",
+    "setCount": "{count, plural, one {# serie} other {# series}}",
+    "back": "Volver",
+    "backToList": "Todos los ejercicios",
+    "truncated": "Se muestran las {limit} series más recientes. Las anteriores no están incluidas, así que los récords y los gráficos pueden omitir esfuerzos anteriores",
+    "unitNote": "Los pesos se muestran en {unit}",
+    "performedNote": "Esto es lo que realizaste. La prescripción de tu programa no se mezcla aquí",
+    "measures": {
+      "reps": "Repeticiones",
+      "seconds": "Tiempo",
+      "meters": "Distancia"
+    },
+    "measureValue": {
+      "reps": "{value}",
+      "seconds": "{value} s",
+      "meters": "{value} m"
+    },
+    "perSide": "por lado",
+    "loadRules": {
+      "total": "total",
+      "per_dumbbell": "por mancuerna",
+      "combined": "suma de ambas mancuernas",
+      "added_to_bodyweight": "sumado al peso corporal",
+      "sled": "carga del trineo",
+      "unknown": "regla de carga desconocida"
+    },
+    "bodyweightReps": "peso corporal × {value}",
+    "volumeValue": "{value} levantados",
+    "records": "Mejores series",
+    "recordHeaviest": "Serie más pesada",
+    "recordBest": "Mejor serie",
+    "recordE1rm": "Mejor 1RM estimado",
+    "recordVolume": "Mayor volumen en un día",
+    "series": {
+      "e1rm": "1RM estimado ({unit})",
+      "topLoad": "Serie más pesada por día ({unit})",
+      "volume": "Volumen por día, carga por repeticiones ({unit})",
+      "bestValue": "Mejor serie por día ({unit})"
+    },
+    "summary": "{count} días. De {first} el {firstDay} a {last} el {lastDay}, cambio {change}. Mínimo {min}, máximo {max}",
+    "summaryOne": "Un día: {value} el {day}",
+    "sessionsTitle": "Por día, del más reciente al más antiguo",
+    "columns": {
+      "date": "Fecha",
+      "sets": "Series",
+      "bestSet": "Mejor serie",
+      "e1rm": "1RM estimado",
+      "volume": "Volumen",
+      "set": "Serie",
+      "performed": "Realizado",
+      "rpe": "RPE"
+    },
+    "e1rmNote": "El 1RM estimado usa la fórmula de Epley y solo para 1 a 12 repeticiones. Es una estimación, no un máximo probado",
+    "volumeNote": "El volumen es la carga por las repeticiones sumadas en el día",
+    "allSets": "Todas las series ({count})",
+    "allSetsRegion": "Todas las series, de la más reciente a la más antigua",
+    "setsCapped": "Se muestran {shown} de {total} series, las más recientes",
+    "unknownRuleNote": "Estas series no tienen línea de programa, así que no se sabe cómo se lee la carga (total, por mancuerna, etc.). No se calcula 1RM estimado ni volumen para ellas"
   }
 }

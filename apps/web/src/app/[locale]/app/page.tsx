@@ -38,6 +38,9 @@ export default async function PrivateHomePage({ params }: Props) {
         <Link href="/app/log" className="underline">
           {t("workouts")}
         </Link>
+        <Link href="/app/progress" className="underline">
+          {t("progress")}
+        </Link>
         <Link href="/app/check-in" className="underline">
           {t("checkIn")}
         </Link>

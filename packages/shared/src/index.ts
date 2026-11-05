@@ -8,3 +8,5 @@ export * from "./workout";
 export * from "./program-import";
 export * from "./planned";
 export * from "./check-in";
+export * from "./chart";
+export * from "./history";
