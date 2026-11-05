@@ -370,9 +370,20 @@ export const oneRepMaxes = pgTable(
     source: oneRepMaxSourceEnum("source").notNull().default("manual"),
     // Breaks the tie when two maximums of an exercise share a day: the one saved last is the current one
     createdAt: createdAt(),
+    // The row this one replaces. The wrong row stays, the history keeps both and only the correction counts as the
+    // current max. The foreign key (corrects_id, user_id, exercise_id) is written in the migration, drizzle cannot
+    // express its ON DELETE SET NULL (corrects_id)
+    correctsId: uuid("corrects_id"),
   },
   (t) => [
     index("one_rep_maxes_lookup").on(t.userId, t.exerciseId, t.measuredOn),
+    // Target of the composite foreign key: a correction can only point to a row of the same person and exercise
+    unique("one_rep_maxes_owner_exercise_key").on(t.id, t.userId, t.exerciseId),
+    // A row is corrected once: the second correction of the same row is refused, so there is one current max.
+    // Rows with no correction have NULL here and never collide. It starts with the columns of the foreign key, so it
+    // also serves as its index
+    unique("one_rep_maxes_corrected_once").on(t.correctsId, t.userId, t.exerciseId),
+    check("one_rep_maxes_not_self", sql`${t.correctsId} IS NULL OR ${t.correctsId} <> ${t.id}`),
     check("one_rep_maxes_value_range", sql`${t.valueKg} > 0 AND ${t.valueKg} <= 2000`),
     check("one_rep_maxes_entered_positive", sql`${t.enteredValue} IS NULL OR ${t.enteredValue} > 0`),
     // A typed value and its unit come together, an estimate has neither

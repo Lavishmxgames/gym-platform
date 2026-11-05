@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PERCENTS,
   MAX_ESTIMATE_REPS,
+  buildCorrectionRecord,
   buildEstimatedMaxRecord,
   buildOneRepMaxRecord,
+  compareMaxesNewestFirst,
+  convertTypedWeight,
   currentMaxes,
+  oneRepMaxCorrectionSchema,
+  replacedIds,
   estimateOneRepMaxKg,
   isCalendarDay,
   loadAtPercent,
@@ -255,5 +260,123 @@ describe("currentMaxes", () => {
 
   it("is empty without rows", () => {
     expect(currentMaxes([]).size).toBe(0);
+  });
+
+  it("skips a row that a correction replaces, even when the wrong one was saved later", () => {
+    const wrong = { ...row("w", "squat", 200, "2026-11-01", "2026-11-01T10:00:00Z") };
+    const fixed = { ...row("f", "squat", 120, "2026-11-01", "2026-11-01T09:00:00Z"), corrects_id: "w" };
+    expect(currentMaxes([wrong, fixed]).get("squat")?.id).toBe("f");
+    expect(currentMaxes([fixed, wrong]).get("squat")?.id).toBe("f");
+  });
+
+  it("follows a chain of corrections to the last one", () => {
+    const a = row("a", "squat", 100, "2026-11-01", "2026-11-01T08:00:00Z");
+    const b = { ...row("b", "squat", 110, "2026-11-01", "2026-11-01T09:00:00Z"), corrects_id: "a" };
+    const c = { ...row("c", "squat", 120, "2026-11-01", "2026-11-01T10:00:00Z"), corrects_id: "b" };
+    expect(currentMaxes([a, b, c]).get("squat")?.id).toBe("c");
+    expect([...replacedIds([a, b, c])].sort()).toEqual(["a", "b"]);
+  });
+
+  it("keeps the older row current when the correction is gone", () => {
+    expect(currentMaxes([row("a", "squat", 100, "2026-11-01")]).get("squat")?.id).toBe("a");
+  });
+});
+
+describe("compareMaxesNewestFirst", () => {
+  const row = (id: string, day: string, created: string) => ({ id, exercise_id: "squat", value_kg: 100, measured_on: day, created_at: created });
+  const order = (rows: ReturnType<typeof row>[]) => [...rows].sort(compareMaxesNewestFirst).map((item) => item.id);
+
+  it("puts the latest day first, then the one saved last, then the larger id", () => {
+    expect(
+      order([
+        row("a", "2026-11-01", "2026-11-01T08:00:00Z"),
+        row("b", "2026-11-02", "2026-11-02T07:00:00Z"),
+        row("c", "2026-11-02", "2026-11-02T07:00:01Z"),
+        row("d", "2026-11-02", "2026-11-02T07:00:01Z"),
+      ]),
+    ).toEqual(["d", "c", "b", "a"]);
+  });
+
+  it("reads the timestamps of the database whatever their shape, down to the microsecond", () => {
+    const early = row("a", "2026-11-04", "2026-11-04T10:00:00.5+00:00");
+    const late = row("b", "2026-11-04", "2026-11-04T10:00:00.50001+00:00");
+    expect(order([early, late])).toEqual(["b", "a"]);
+    // Whole seconds are printed with no fraction, and an offset is another way to write the same instant
+    expect(order([row("a", "2026-11-04", "2026-11-04T10:00:00+00:00"), row("b", "2026-11-04", "2026-11-04 10:00:00.1+00")])).toEqual(["b", "a"]);
+    expect(order([row("a", "2026-11-04", "2026-11-04T12:00:00+02:00"), row("b", "2026-11-04", "2026-11-04T09:59:59Z")])).toEqual(["a", "b"]);
+  });
+
+  it("is the same whatever the order of the input and puts an unreadable time last", () => {
+    const rows = [row("a", "2026-11-04", "garbage"), row("b", "2026-11-04", "2026-11-04T10:00:00Z")];
+    expect(order(rows)).toEqual(["b", "a"]);
+    expect(order([...rows].reverse())).toEqual(["b", "a"]);
+  });
+
+  it("returns zero for the same row", () => {
+    const same = row("a", "2026-11-04", "2026-11-04T10:00:00Z");
+    expect(compareMaxesNewestFirst(same, same)).toBe(0);
+  });
+
+  it("keeps two saves of one day in two units, 80 kg and then 80 lb, as two rows with the last first", () => {
+    const kg = { ...row("a", "2026-11-04", "2026-11-04T09:00:00Z"), value_kg: 80 };
+    const lb = { ...row("b", "2026-11-04", "2026-11-04T09:05:00Z"), value_kg: 36.287 };
+    expect(currentMaxes([kg, lb]).get("squat")?.value_kg).toBe(36.287);
+    expect(order([kg, lb])).toEqual(["b", "a"]);
+  });
+});
+
+describe("convertTypedWeight", () => {
+  it("keeps one decimal and does not round to plates", () => {
+    expect(convertTypedWeight(80, "lb", "kg")).toBe(36.3);
+    expect(convertTypedWeight(80, "kg", "lb")).toBe(176.4);
+    expect(convertTypedWeight(135, "lb", "kg")).toBe(61.2);
+    expect(convertTypedWeight(225, "lb", "kg")).toBe(102.1);
+    expect(convertTypedWeight(100, "kg", "lb")).toBe(220.5);
+  });
+
+  it("does not turn a small valid weight into nothing", () => {
+    expect(convertTypedWeight(1, "lb", "kg")).toBe(0.5);
+    expect(convertTypedWeight(1, "kg", "lb")).toBe(2.2);
+  });
+
+  it("returns the same value when the unit does not change", () => {
+    expect(convertTypedWeight(87.3, "kg", "kg")).toBe(87.3);
+  });
+
+  it("returns null when there is nothing sensible to show", () => {
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, 0, -5, 2001]) expect(convertTypedWeight(value, "kg", "lb")).toBeNull();
+    expect(convertTypedWeight(1000, "kg", "lb")).toBeNull();
+  });
+});
+
+describe("correction of a max", () => {
+  const correctsId = "00000000-0000-4000-8000-000000000009";
+  const input = { exerciseId: ids.exercise, barId: ids.bar, weight: { value: 120, unit: "kg" }, measuredOn: "2026-11-04", source: "test", correctsId };
+
+  it("requires the id of the row it replaces", () => {
+    expect(oneRepMaxCorrectionSchema.safeParse(input).success).toBe(true);
+    expect(oneRepMaxCorrectionSchema.safeParse({ ...input, correctsId: "x" }).success).toBe(false);
+    expect(oneRepMaxCorrectionSchema.safeParse({ ...input, correctsId: undefined }).success).toBe(false);
+  });
+
+  it("builds the row like a new max plus corrects_id, with what was typed", () => {
+    const built = buildCorrectionRecord(oneRepMaxCorrectionSchema.parse({ ...input, weight: { value: 225, unit: "lb" } }), { weightKg: 20 });
+    expect(built).toEqual({
+      ok: true,
+      record: {
+        exercise_id: ids.exercise,
+        value_kg: 102.058,
+        entered_value: 225,
+        entered_unit: "lb",
+        bar_id: ids.bar,
+        measured_on: "2026-11-04",
+        source: "test",
+        corrects_id: correctsId,
+      },
+    });
+  });
+
+  it("refuses a weight below the bar", () => {
+    expect(buildCorrectionRecord(oneRepMaxCorrectionSchema.parse({ ...input, weight: { value: 15, unit: "kg" } }), { weightKg: 20 })).toEqual({ ok: false, error: "weight_below_bar" });
   });
 });

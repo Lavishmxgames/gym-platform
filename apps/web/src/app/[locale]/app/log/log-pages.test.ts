@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.recorded.push({ table, calls });
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "in", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "eq", "in", "not", "order", "limit", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ method, args });
           return builder;

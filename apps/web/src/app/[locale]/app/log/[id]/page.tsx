@@ -23,7 +23,7 @@ import { deleteSetAction, finishWorkoutAction } from "@/app/actions/workouts";
 import { SetForm, type PlannedLineOption } from "@/components/set-form";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay, weekdayName } from "@/lib/format";
-import { maxRowSchema } from "@/lib/maxes-data";
+import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { prescriptionText, repsText, snapshotText } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
 import { createClient } from "@/lib/supabase/server";
@@ -146,16 +146,19 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     }
     const lineExercises = [...new Set((plan?.workout_sections ?? []).flatMap((section) => section.workout_exercises.map((line) => line.exercise_id)))];
     if (lineExercises.length > 0) {
-      const maxesResult = await supabase
-        .from("one_rep_maxes")
-        .select("id, exercise_id, value_kg, entered_value, entered_unit, bar_id, measured_on, source, created_at")
-        .eq("user_id", auth.user.id)
-        .in("exercise_id", lineExercises)
-        .order("measured_on", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(500);
-      if (maxesResult.error) throw new Error("workout unavailable");
-      maxByExercise = currentMaxes(parseRows(maxRowSchema, maxesResult.data));
+      const [maxesResult, correctionsResult] = await Promise.all([
+        supabase
+          .from("one_rep_maxes")
+          .select(MAX_COLUMNS)
+          .eq("user_id", auth.user.id)
+          .in("exercise_id", lineExercises)
+          .order("measured_on", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(MAX_WINDOW),
+        correctionRows(supabase, auth.user.id, lineExercises),
+      ]);
+      if (maxesResult.error || correctionsResult.error) throw new Error("workout unavailable");
+      maxByExercise = currentMaxes(mergeMaxRows(parseRows(maxRowSchema, maxesResult.data), parseRows(maxRowSchema, correctionsResult.data)));
     }
   }
   const liveLineCount = (plan?.workout_sections ?? []).reduce((total, section) => total + section.workout_exercises.length, 0);

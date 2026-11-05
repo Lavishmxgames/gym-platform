@@ -165,8 +165,28 @@
       "not_estimable": "A max can only be estimated from a set of 1 to 12 reps",
       "save_failed": "The max could not be saved. Try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
-      "delete_failed": "The max could not be removed. Try again"
-    }
+      "delete_failed": "The max could not be removed. Try again",
+      "not_found": "That max was not found",
+      "already_corrected": "That max already has a correction. Correct the newest one",
+      "out_of_range": "The value is outside the allowed range: above 0 and up to 2000"
+    },
+    "convert": "Convert {value} to {unit}",
+    "convertHint": "Changing the unit does not change the number. Press convert to change it, or keep it as you typed it",
+    "converted": "Converted to {weight}, to one decimal",
+    "convertFailed": "That value cannot be converted. Check the number",
+    "estimateDisabledHint": "To save the estimate enter the weight and the reps (1 to {max})",
+    "historyOrder": "Newest first: by date, and on the same day the one saved last. The unit shown is the one you typed",
+    "currentBadge": "Current",
+    "correctionBadge": "Correction",
+    "replacedBadge": "Replaced by a correction",
+    "correct": "Correct",
+    "correctHelp": "Saves a new max that replaces this one. The previous one stays in the history",
+    "saveCorrection": "Save correction",
+    "corrected": "Correction saved",
+    "truncated": "The latest {count} maxes are shown. Older ones may be missing, so some exercises show no Current label and no Correct button",
+    "deleteMaxOf": "Remove the max of {exercise} from {day}",
+    "correctOf": "Correct the max of {exercise} from {day}",
+    "correctDateHint": "If you change the date to one before another max of the same exercise, the correction will not be the current max"
   },
   "Settings": {
     "title": "Settings",

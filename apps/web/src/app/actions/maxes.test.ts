@@ -34,7 +34,7 @@ vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "es" }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
-import { addMaxAction, deleteMaxAction, saveEstimateAction } from "./maxes";
+import { addMaxAction, correctMaxAction, deleteMaxAction, saveEstimateAction } from "./maxes";
 
 const ids = {
   user: "00000000-0000-4000-8000-0000000000a1",
@@ -215,6 +215,108 @@ describe("deleteMaxAction", () => {
 
   it("ignores an id that is not an id", async () => {
     await deleteMaxAction(form({ maxId: "all" }));
+    expect(mocks.recorded).toHaveLength(0);
+  });
+});
+
+describe("correctMaxAction", () => {
+  const correctForm = (overrides: Record<string, string> = {}) =>
+    form({ correctsId: ids.max, barId: ids.bar, weightValue: "120", weightUnit: "kg", measuredOn: "2026-11-04", source: "test", ...overrides });
+  const original = { data: { id: ids.max, exercise_id: ids.exercise } };
+  /** Reads in the order of the action: profile, the corrected row, a correction of it, the bar, the insert */
+  const happy = () => {
+    queue("profiles", profile);
+    queue("one_rep_maxes", original, { data: null }, {});
+    queue("bars", bar20);
+  };
+
+  it("inserts a new row that points at the wrong one and never updates or deletes anything", async () => {
+    happy();
+    expect(await correctMaxAction({}, correctForm({ weightValue: "225", weightUnit: "lb" }))).toEqual({ saved: true });
+    const [insert] = callsOn("one_rep_maxes", "insert");
+    expect(insert?.args[0]).toMatchObject({
+      user_id: ids.user,
+      exercise_id: ids.exercise,
+      corrects_id: ids.max,
+      value_kg: 102.058,
+      entered_value: 225,
+      entered_unit: "lb",
+      bar_id: ids.bar,
+      source: "test",
+    });
+    expect(callsOn("one_rep_maxes", "delete")).toHaveLength(0);
+    expect(mocks.recorded.flatMap((entry) => entry.calls.map((call) => call.method))).not.toContain("update");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/es/app/maxes");
+  });
+
+  it("reads the row it corrects with the owner filter, so a row of someone else is not found", async () => {
+    queue("profiles", profile);
+    queue("one_rep_maxes", { data: null });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "not_found" });
+    expect(callsOn("one_rep_maxes", "eq").slice(0, 2).map((call) => call.args)).toEqual([
+      ["id", ids.max],
+      ["user_id", ids.user],
+    ]);
+    expect(callsOn("one_rep_maxes", "insert")).toHaveLength(0);
+  });
+
+  it("takes the exercise from the corrected row and the owner from the session, never from the form", async () => {
+    happy();
+    await correctMaxAction({}, correctForm({ exerciseId: "00000000-0000-4000-8000-0000000000ff", userId: "00000000-0000-4000-8000-0000000000ff" }));
+    expect(callsOn("one_rep_maxes", "insert")[0]?.args[0]).toMatchObject({ user_id: ids.user, exercise_id: ids.exercise });
+  });
+
+  it("says so when the row is already corrected, before writing", async () => {
+    queue("profiles", profile);
+    queue("one_rep_maxes", original, { data: { id: "00000000-0000-4000-8000-0000000000f1" } });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "already_corrected" });
+    expect(callsOn("one_rep_maxes", "insert")).toHaveLength(0);
+  });
+
+  it("maps the rules of the database to clear messages, a race included", async () => {
+    happy();
+    queue("one_rep_maxes", original, { data: null }, { error: { code: "23505" } });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "already_corrected" });
+    happy();
+    queue("one_rep_maxes", original, { data: null }, { error: { code: "23503" } });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "not_found" });
+    happy();
+    queue("one_rep_maxes", original, { data: null }, { error: { code: "23514" } });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "out_of_range" });
+    happy();
+    queue("one_rep_maxes", original, { data: null }, { error: { message: "fetch failed" } });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "unavailable" });
+  });
+
+  it("treats a failed read as an outage, never as an empty answer", async () => {
+    queue("profiles", profile);
+    queue("one_rep_maxes", { error: { message: "fetch failed" } });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "unavailable" });
+    queue("profiles", profile);
+    queue("one_rep_maxes", original, { error: { message: "fetch failed" } });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "unavailable" });
+    queue("profiles", { error: { message: "fetch failed" } });
+    expect(await correctMaxAction({}, correctForm())).toEqual({ error: "unavailable" });
+  });
+
+  it("rejects invalid input, a future date and a weight below the bar", async () => {
+    expect(await correctMaxAction({}, correctForm({ correctsId: "x" }))).toEqual({ error: "invalid_input" });
+    for (const overrides of [{ weightValue: "" }, { weightValue: "0" }, { weightUnit: "stone" }, { measuredOn: "2026-02-31" }, { source: "estimated" }]) {
+      mocks.recorded.length = 0;
+      happy();
+      expect(await correctMaxAction({}, correctForm(overrides)), JSON.stringify(overrides)).toEqual({ error: "invalid_input" });
+      expect(callsOn("one_rep_maxes", "insert")).toHaveLength(0);
+    }
+    happy();
+    expect(await correctMaxAction({}, correctForm({ measuredOn: "2026-11-05" }))).toEqual({ error: "future_date" });
+    happy();
+    expect(await correctMaxAction({}, correctForm({ weightValue: "15" }))).toEqual({ error: "weight_below_bar" });
+  });
+
+  it("sends a signed out person to the login", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    await correctMaxAction({}, correctForm());
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
     expect(mocks.recorded).toHaveLength(0);
   });
 });

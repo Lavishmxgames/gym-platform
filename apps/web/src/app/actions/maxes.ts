@@ -1,10 +1,12 @@
 "use server";
 
 import {
+  buildCorrectionRecord,
   buildEstimatedMaxRecord,
   buildOneRepMaxRecord,
   dayInTimeZone,
   isValidTimeZone,
+  oneRepMaxCorrectionSchema,
   oneRepMaxInputSchema,
   toKg,
   weightUnitSchema,
@@ -16,7 +18,7 @@ import { redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type MaxState = {
-  error?: "invalid_input" | "weight_below_bar" | "future_date" | "not_estimable" | "save_failed" | "unavailable";
+  error?: "invalid_input" | "weight_below_bar" | "future_date" | "not_estimable" | "not_found" | "already_corrected" | "out_of_range" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -124,6 +126,70 @@ export async function saveEstimateAction(_previous: MaxState, formData: FormData
 
   const { error } = await supabase.from("one_rep_maxes").insert({ user_id: user.id, ...built.record });
   if (error) return { error: failure(error) };
+
+  revalidatePath(`/${await getLocale()}/app/maxes`);
+  return { saved: true };
+}
+
+/**
+ * Corrects a saved maximum without losing it: a NEW row that replaces the wrong one. The wrong row is never edited,
+ * the history keeps both and only the correction is the current max. The exercise is read from the row that is
+ * corrected, never from the form. The database refuses a row of another person, another exercise or a row that is
+ * already corrected, this action reads first only to give a clear message.
+ */
+export async function correctMaxAction(_previous: MaxState, formData: FormData): Promise<MaxState> {
+  const correctsId = idSchema.safeParse(formData.get("correctsId"));
+  if (!correctsId.success) return { error: "invalid_input" };
+
+  const { supabase, user } = await currentUser();
+  if (!user) {
+    redirect({ href: "/login", locale: await getLocale() });
+    return {};
+  }
+
+  const now = await today(supabase, user.id);
+  if ("error" in now) return { error: now.error };
+
+  const original = await supabase.from("one_rep_maxes").select("id, exercise_id").eq("id", correctsId.data).eq("user_id", user.id).maybeSingle();
+  if (original.error) return { error: failure(original.error) };
+  const exerciseId = idSchema.safeParse(original.data?.exercise_id);
+  if (!original.data || !exerciseId.success) return { error: "not_found" };
+
+  const replaced = await supabase.from("one_rep_maxes").select("id").eq("corrects_id", correctsId.data).eq("user_id", user.id).maybeSingle();
+  if (replaced.error) return { error: failure(replaced.error) };
+  if (replaced.data) return { error: "already_corrected" };
+
+  const parsed = oneRepMaxCorrectionSchema.safeParse({
+    exerciseId: exerciseId.data,
+    correctsId: correctsId.data,
+    barId: toNullableText(formData.get("barId")),
+    weight: { value: toNumber(formData.get("weightValue")), unit: formData.get("weightUnit") },
+    measuredOn: formData.get("measuredOn"),
+    source: formData.get("source"),
+  });
+  if (!parsed.success) return { error: "invalid_input" };
+  const input = parsed.data;
+  if (input.measuredOn > now.day) return { error: "future_date" };
+
+  let bar: { weightKg: number } | null = null;
+  if (input.barId) {
+    const { data, error } = await supabase.from("bars").select("id, weight_kg").eq("id", input.barId).maybeSingle();
+    if (error) return { error: failure(error) };
+    if (!data) return { error: "invalid_input" };
+    bar = { weightKg: Number(data.weight_kg) };
+  }
+
+  const built = buildCorrectionRecord(input, bar);
+  if (!built.ok) return { error: built.error === "weight_below_bar" ? "weight_below_bar" : "invalid_input" };
+
+  const { error } = await supabase.from("one_rep_maxes").insert({ user_id: user.id, ...built.record });
+  if (error) {
+    // Someone else corrected it first, or the row is no longer theirs: say so instead of a generic failure
+    if (error.code === "23505") return { error: "already_corrected" };
+    if (error.code === "23503") return { error: "not_found" };
+    if (error.code === "23514") return { error: "out_of_range" };
+    return { error: failure(error) };
+  }
 
   revalidatePath(`/${await getLocale()}/app/maxes`);
   return { saved: true };

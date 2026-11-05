@@ -5,7 +5,7 @@ import { z } from "zod";
 import { startPlannedWorkoutAction } from "@/app/actions/workouts";
 import { Link, redirect } from "@/i18n/navigation";
 import { weekdayName } from "@/lib/format";
-import { maxRowSchema } from "@/lib/maxes-data";
+import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { prescriptionText } from "@/lib/prescription";
 import { phaseRowSchema, programRowSchema, weekNumberRowSchema, weekRowSchema, type LineRow, type WeekRow } from "@/lib/program-data";
 import { createClient } from "@/lib/supabase/server";
@@ -84,22 +84,23 @@ export default async function ProgramPage({ params, searchParams }: Props) {
   let exercises: ExerciseRow[] = [];
   let maxByExercise = new Map<string, { value_kg: number }>();
   if (exerciseIds.length > 0) {
-    const [exercisesResult, maxesResult] = await Promise.all([
+    const [exercisesResult, maxesResult, correctionsResult] = await Promise.all([
       supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").in("id", exerciseIds),
       supabase
         .from("one_rep_maxes")
-        .select("id, exercise_id, value_kg, entered_value, entered_unit, bar_id, measured_on, source, created_at")
+        .select(MAX_COLUMNS)
         .eq("user_id", auth.user.id)
         .in("exercise_id", exerciseIds)
         .order("measured_on", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(500),
+        .limit(MAX_WINDOW),
+      correctionRows(supabase, auth.user.id, exerciseIds),
     ]);
-    for (const result of [exercisesResult, maxesResult]) {
+    for (const result of [exercisesResult, maxesResult, correctionsResult]) {
       if (result.error) throw new Error("program unavailable");
     }
     exercises = parseRows(exerciseRowSchema, exercisesResult.data);
-    maxByExercise = currentMaxes(parseRows(maxRowSchema, maxesResult.data));
+    maxByExercise = currentMaxes(mergeMaxRows(parseRows(maxRowSchema, maxesResult.data), parseRows(maxRowSchema, correctionsResult.data)));
   }
 
   const profile = profileRowSchema.safeParse(profileResult.data);

@@ -4,6 +4,7 @@ import { displayWeight, formatWeight, fromKg, MEASURE_CEILING, plateLoadPerSideK
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
+import { useGuardedSubmit } from "@/components/use-guarded-submit";
 
 export type ExerciseOption = { id: string; name: string; category: string; defaultBarId: string | null };
 export type BarOption = { id: string; name: string; weightKg: number };
@@ -37,6 +38,7 @@ type Props = {
 export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
   const t = useTranslations("Log");
   const [state, formAction, pending] = useActionState<SetState, FormData>(addSetAction, {});
+  const guard = useGuardedSubmit(formAction);
   const statusId = useId();
   const [exerciseId, setExerciseId] = useState(line?.exerciseId ?? exercises[0]?.id ?? "");
   const [barId, setBarId] = useState(line ? line.barId : (exercises[0]?.defaultBarId ?? ""));
@@ -60,7 +62,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="workoutLogId" value={workoutLogId} />
       {line ? (
         <>
@@ -154,7 +156,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
         {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
       </div>
 
-      <button type="submit" disabled={pending} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <button type="submit" disabled={pending || !guard.ready} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
         {t("addSet")}
       </button>
     </form>

@@ -87,7 +87,7 @@ erDiagram
 * `workout_sections`: id, workout_id, position, label (`A`, `B`, `C`), kind (`warmup`, `plyometric`, `strength`, `core`, `sprint`, `neck`, `mobility`), duration_minutes
 * `workout_exercises`: id, section_id, exercise_id, position, sets, reps_min, reps_max (the amount, counted in `measure`), measure (`reps`, `seconds`, `meters`), per_side, load_rule (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`), load_type (`percent_1rm`, `fixed_kg`, `bodyweight`, `rpe`), percent_1rm, fixed_kg (total, bar included), target_rpe, rest_seconds, tempo, notes
 * `run_plans`: workout_id, distance_km, zone (`z1`, `z2`, `z3`), kind (`walk`, `easy`, `long`, `intervals`)
-* `one_rep_maxes`: id, user_id, exercise_id, value_kg (total, bar included), entered_value, entered_unit, bar_id, measured_on, source (`test`, `estimated`, `manual`), the latest row per exercise is the current one
+* `one_rep_maxes`: id, user_id, exercise_id, value_kg (total, bar included), entered_value, entered_unit, bar_id, measured_on, source (`test`, `estimated`, `manual`), created_at, corrects_id (the row this one replaces, same person and exercise, a row is corrected once). The current one per exercise is the newest row that no correction replaces: latest measured_on, then created_at, then id, see `docs/one-rep-max.md`
 * `goals`: id, user_id, program_id, metric, baseline, target, unit
 * `test_results`: id, user_id, program_id, metric, value, unit, measured_on, stage (`start`, `end`, `other`)
 

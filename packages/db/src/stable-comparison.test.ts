@@ -467,6 +467,22 @@ describe("the 1RM tie break and the rounding", () => {
     await db.query("DELETE FROM public.one_rep_maxes WHERE measured_on = '2027-03-01'");
   });
 
+  it("never takes a replaced max as the 1RM of the day (migration 0017)", async () => {
+    await db.query(
+      "INSERT INTO public.one_rep_maxes (id, user_id, exercise_id, value_kg, measured_on, created_at) VALUES ($1, $2, $3, 200, '2027-04-01', '2027-04-01T08:00:00Z')",
+      [id(9101), alice, squat],
+    );
+    await db.query(
+      "INSERT INTO public.one_rep_maxes (id, user_id, exercise_id, value_kg, measured_on, created_at, corrects_id) VALUES ($1, $2, $3, 100, '2027-04-01', '2027-04-01T07:00:00Z', $4)",
+      [id(9102), alice, squat, id(9101)],
+    );
+    const log = await openLog(alice, workoutA, "2027-04-01");
+    await q(alice, "SELECT public.finish_workout($1)", [log]);
+    // The wrong 200 is newer by created_at, but it is replaced, so the 100 of the correction is the max of the day
+    expect(Number((await snapshot(log)).find((row) => row.workout_exercise_id === lineSquat)!.one_rep_max_kg)).toBe(100);
+    await db.query("DELETE FROM public.one_rep_maxes WHERE measured_on = '2027-04-01'");
+  });
+
   it("rounds like roundLoadKg and loadAtPercent of packages/shared over a grid, in kg and lb", async () => {
     const maxes = [20, 45.5, 60, 87.5, 100, 113.75, 115, 127.3, 140, 182.5, 200, 250.25, 317.5, 450, 612.125, 999.999];
     const percents = [10, 33.33, 50, 55, 60, 62.5, 65, 70, 72.5, 75, 77.5, 80, 82.5, 85, 87.5, 90, 92.5, 95, 97.5, 100, 105, 110, 120];
@@ -527,7 +543,8 @@ describe("limits of the snapshot", () => {
 describe("the backfill of migration 0016", () => {
   it("copies the rule of the line to linked sets and leaves the others unknown, then stops guessing", async () => {
     const files = migrationFiles();
-    const old = await createTestDb({ migrations: files.length - 1 });
+    const at = files.findIndex((file) => file.endsWith("0016_set_snapshot_and_log_prescriptions.sql"));
+    const old = await createTestDb({ migrations: at });
     try {
       const run = (sql: string, params: unknown[] = []) => old.query<Record<string, unknown>>(sql, params);
       await old.exec(`
@@ -552,7 +569,7 @@ describe("the backfill of migration 0016", () => {
       // A set whose line was deleted before the migration cannot be backfilled
       expect((await run("SELECT workout_exercise_id FROM public.set_logs WHERE id = $1", [orphan])).rows[0]).toEqual({ workout_exercise_id: null });
 
-      await old.exec(readFileSync(files[files.length - 1]!, "utf8"));
+      await old.exec(readFileSync(files[at]!, "utf8"));
 
       const rule = async (setId: string) => (await run("SELECT load_rule, per_side FROM public.set_logs WHERE id = $1", [setId])).rows[0];
       expect(await rule(a)).toEqual({ load_rule: "per_dumbbell", per_side: true });
@@ -578,7 +595,7 @@ describe("the backfill of migration 0016", () => {
   });
 
   it("runs the audit queries of the header without errors", async () => {
-    const text = readFileSync(migrationFiles().at(-1)!, "utf8");
+    const text = readFileSync(migrationFiles().find((file) => file.endsWith("0016_set_snapshot_and_log_prescriptions.sql"))!, "utf8");
     const queries = [...text.matchAll(/^-- {3}(SELECT[\s\S]*?;)\s*$/gm)];
     expect(queries.length).toBeGreaterThanOrEqual(3);
     for (const match of queries) {

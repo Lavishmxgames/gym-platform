@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addMaxAction, saveEstimateAction, type MaxState } from "@/app/actions/maxes";
 import type { BarOption, ExerciseOption } from "@/components/set-form";
+import { useGuardedSubmit } from "@/components/use-guarded-submit";
+import { WeightField } from "@/components/weight-field";
 
 type Props = { exercises: ExerciseOption[]; bars: BarOption[]; unit: WeightUnit; today: string };
 
@@ -48,25 +50,42 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
   const log = useTranslations("Log");
   const addStatusId = useId();
   const estimateStatusId = useId();
-  const [addState, addAction, addPending] = useActionState<MaxState, FormData>(addMaxAction, {});
-  const [estimateState, estimateAction, estimatePending] = useActionState<MaxState, FormData>(saveEstimateAction, {});
+  const hintId = useId();
   const [addExercise, setAddExercise] = useState(exercises[0]?.id ?? "");
   const [barId, setBarId] = useState(exercises[0]?.defaultBarId ?? "");
+  const [addWeight, setAddWeight] = useState("");
   const [estimateExercise, setEstimateExercise] = useState(exercises[0]?.id ?? "");
   const [estimateWeight, setEstimateWeight] = useState("");
   const [estimateReps, setEstimateReps] = useState("");
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(unit);
+  const [estimateUnit, setEstimateUnit] = useState<WeightUnit>(unit);
+  // After a save the number is cleared, so a second save needs a new number and the saved message is not a doubt
+  const [addState, addAction, addPending] = useActionState<MaxState, FormData>(async (previous, formData) => {
+    const result = await addMaxAction(previous, formData);
+    if (result.saved) setAddWeight("");
+    return result;
+  }, {});
+  const [estimateState, estimateAction, estimatePending] = useActionState<MaxState, FormData>(async (previous, formData) => {
+    const result = await saveEstimateAction(previous, formData);
+    if (result.saved) {
+      setEstimateWeight("");
+      setEstimateReps("");
+    }
+    return result;
+  }, {});
+  const addGuard = useGuardedSubmit(addAction);
+  const estimateGuard = useGuardedSubmit(estimateAction);
 
   const typed = Number(estimateWeight);
   const reps = Number(estimateReps);
   const estimateKg =
     estimateWeight.trim() !== "" && estimateReps.trim() !== "" && Number.isFinite(typed) && typed > 0
-      ? estimateOneRepMaxKg(toKg(typed, weightUnit), reps)
+      ? estimateOneRepMaxKg(toKg(typed, estimateUnit), reps)
       : null;
 
   return (
     <div className="flex flex-col gap-8">
-      <form action={addAction} className="flex flex-col gap-4" noValidate>
+      <form method="post" onSubmit={addGuard.onSubmit} className="flex flex-col gap-4" noValidate>
         <h2 className="text-lg font-medium">{t("addTitle")}</h2>
         <ExerciseSelect
           exercises={exercises}
@@ -87,19 +106,7 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
             ))}
           </select>
         </label>
-        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{log("weight")}</span>
-            <input name="weightValue" autoComplete="off" aria-describedby={addStatusId} aria-invalid={addState.error ? true : undefined} type="number" inputMode="decimal" min={0} max={2000} step="any" required className={field} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{log("unit")}</span>
-            <select name="weightUnit" value={weightUnit} onChange={(event) => setWeightUnit(event.target.value as WeightUnit)} className={field}>
-              <option value="kg">kg</option>
-              <option value="lb">lb</option>
-            </select>
-          </label>
-        </div>
+        <WeightField value={addWeight} onValueChange={setAddWeight} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={addStatusId} invalid={Boolean(addState.error)} />
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
             <span>{t("date")}</span>
@@ -114,36 +121,24 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
           </label>
         </div>
         <Messages state={addState} id={addStatusId} />
-        <button type="submit" disabled={addPending} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+        <button type="submit" disabled={addPending || !addGuard.ready} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
           {t("add")}
         </button>
       </form>
 
-      <form action={estimateAction} className="flex flex-col gap-4" noValidate>
+      <form method="post" onSubmit={estimateGuard.onSubmit} className="flex flex-col gap-4" noValidate>
         <h2 className="text-lg font-medium">{t("estimateTitle")}</h2>
         <p className="text-sm text-neutral-600">{t("estimateHelp", { max: MAX_ESTIMATE_REPS })}</p>
         <ExerciseSelect exercises={exercises} value={estimateExercise} onChange={setEstimateExercise} />
-        <input type="hidden" name="weightUnit" value={weightUnit} />
+        <WeightField
+          value={estimateWeight}
+          onValueChange={setEstimateWeight}
+          unit={estimateUnit}
+          onUnitChange={setEstimateUnit}
+          describedBy={estimateStatusId}
+          invalid={Boolean(estimateState.error)}
+        />
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm">
-            <span>
-              {log("weight")} ({weightUnit})
-            </span>
-            <input
-              name="weightValue" autoComplete="off"
-              aria-describedby={estimateStatusId}
-              aria-invalid={estimateState.error ? true : undefined}
-              type="number"
-              inputMode="decimal"
-              min={0}
-              max={2000}
-              step="any"
-              required
-              value={estimateWeight}
-              onChange={(event) => setEstimateWeight(event.target.value)}
-              className={field}
-            />
-          </label>
           <label className="flex flex-col gap-1 text-sm">
             <span>{log("reps")}</span>
             <input
@@ -163,10 +158,19 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
           </label>
         </div>
         <p aria-live="polite" className="min-h-5 text-sm text-neutral-600">
-          {estimateKg !== null ? t("estimateResult", { weight: formatWeight(displayWeight(estimateKg, weightUnit), weightUnit) }) : null}
+          {estimateKg !== null ? t("estimateResult", { weight: formatWeight(displayWeight(estimateKg, estimateUnit), estimateUnit) }) : null}
         </p>
         <Messages state={estimateState} id={estimateStatusId} />
-        <button type="submit" disabled={estimatePending || estimateKg === null} className="min-h-11 rounded border border-neutral-900 px-4 py-2 disabled:opacity-60">
+        {/* Visible, so nobody has to guess why the button does nothing. It is linked to the button while it is disabled */}
+        <p id={hintId} className="text-sm text-neutral-600">
+          {estimateKg === null ? t("estimateDisabledHint", { max: MAX_ESTIMATE_REPS }) : null}
+        </p>
+        <button
+          type="submit"
+          disabled={estimatePending || estimateKg === null || !estimateGuard.ready}
+          aria-describedby={estimateKg === null ? hintId : undefined}
+          className="min-h-11 rounded border border-neutral-900 px-4 py-2 disabled:opacity-60"
+        >
           {t("saveEstimate")}
         </button>
       </form>

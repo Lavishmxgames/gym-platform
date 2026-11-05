@@ -165,8 +165,28 @@
       "not_estimable": "Un máximo solo se puede estimar desde una serie de 1 a 12 repeticiones",
       "save_failed": "No se pudo guardar el máximo. Inténtalo de nuevo",
       "unavailable": "El servicio no está disponible ahora. Inténtalo en unos minutos",
-      "delete_failed": "No se pudo quitar el máximo. Inténtalo de nuevo"
-    }
+      "delete_failed": "No se pudo quitar el máximo. Inténtalo de nuevo",
+      "not_found": "No se encontró ese máximo",
+      "already_corrected": "Ese máximo ya tiene una corrección. Corrige la más reciente",
+      "out_of_range": "El valor está fuera del rango permitido: mayor que 0 y hasta 2000"
+    },
+    "convert": "Convertir {value} a {unit}",
+    "convertHint": "Cambiar la unidad no cambia el número. Pulsa convertir para cambiarlo, o déjalo como lo escribiste",
+    "converted": "Convertido a {weight}, con un decimal",
+    "convertFailed": "Ese valor no se puede convertir. Revisa el número",
+    "estimateDisabledHint": "Para guardar la estimación escribe el peso y las repeticiones (de 1 a {max})",
+    "historyOrder": "Del más reciente al más antiguo: primero por fecha, y el mismo día el que se guardó último. Se muestra la unidad en que lo escribiste",
+    "currentBadge": "Actual",
+    "correctionBadge": "Corrección",
+    "replacedBadge": "Reemplazado por una corrección",
+    "correct": "Corregir",
+    "correctHelp": "Guarda un máximo nuevo que reemplaza a este. El anterior se queda en el historial",
+    "saveCorrection": "Guardar corrección",
+    "corrected": "Corrección guardada",
+    "truncated": "Se muestran los últimos {count} máximos. Los más antiguos pueden faltar, y por eso algunos ejercicios no muestran Actual ni Corregir",
+    "deleteMaxOf": "Quitar el máximo de {exercise} del {day}",
+    "correctOf": "Corregir el máximo de {exercise} del {day}",
+    "correctDateHint": "Si cambias la fecha a una anterior a otro máximo del mismo ejercicio, la corrección no será el máximo actual"
   },
   "Settings": {
     "title": "Ajustes",
