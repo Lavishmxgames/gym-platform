@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import type { LineRow } from "./program-data";
+import { loadText, prescriptionText, repsText, targetText } from "./prescription";
+
+// Keys with their values, so the test reads what the page would say
+const t = (key: string, values?: Record<string, string | number>) => (values ? `${key}:${Object.values(values).join("|")}` : key);
+
+const line = (overrides: Partial<LineRow> = {}): LineRow => ({
+  id: "00000000-0000-4000-8000-000000000001",
+  exercise_id: "00000000-0000-4000-8000-000000000002",
+  position: 1,
+  sets: 4,
+  reps_min: 5,
+  reps_max: 5,
+  measure: "reps",
+  per_side: false,
+  load_rule: "total",
+  load_type: "percent_1rm",
+  percent_1rm: 75,
+  fixed_kg: null,
+  target_rpe: null,
+  rest_seconds: null,
+  tempo: null,
+  notes: null,
+  ...overrides,
+});
+
+describe("repsText and targetText", () => {
+  it("writes a single number, a range, or nothing", () => {
+    expect(repsText(line())).toBe("5");
+    expect(repsText(line({ reps_min: 5, reps_max: 8 }))).toBe("5-8");
+    expect(repsText(line({ reps_min: null, reps_max: null }))).toBe("");
+  });
+
+  it("adds the measure and the side", () => {
+    expect(targetText(line(), t)).toBe("measureValue.reps:5");
+    expect(targetText(line({ measure: "seconds", reps_min: 30, reps_max: 60 }), t)).toBe("measureValue.seconds:30-60");
+    expect(targetText(line({ measure: "meters", per_side: true, reps_min: 20, reps_max: 20 }), t)).toBe("measureValue.meters:20 perSide");
+    expect(targetText(line({ reps_min: null, reps_max: null }), t)).toBe("");
+  });
+});
+
+describe("loadText", () => {
+  it("rounds a percent load to the plates of the unit", () => {
+    // 75% of 100 kg is 75 kg, 75% of 101 kg is 75.75 and rounds to 75 kg in steps of 2.5
+    expect(loadText(line(), 100, "kg", t)).toBe("percentLoad:75|75 kg");
+    expect(loadText(line(), 100, "lb", t)).toBe("percentLoad:75|165 lb");
+  });
+
+  it("shows only the percent without a recorded max", () => {
+    expect(loadText(line(), null, "kg", t)).toBe("percentNoMax:75");
+  });
+
+  it("says how the load is read when it is not the plain total", () => {
+    expect(loadText(line({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: 24, load_rule: "per_dumbbell" }), null, "kg", t)).toBe("24 kg (loadRules.per_dumbbell)");
+    expect(loadText(line({ load_type: "bodyweight", percent_1rm: null, load_rule: "added_to_bodyweight" }), null, "kg", t)).toBe("bodyweight (loadRules.added_to_bodyweight)");
+  });
+
+  it("shows the target effort and bodyweight", () => {
+    expect(loadText(line({ load_type: "rpe", percent_1rm: null, target_rpe: 8 }), null, "kg", t)).toBe("rpe:8");
+    expect(loadText(line({ load_type: "bodyweight", percent_1rm: null }), null, "kg", t)).toBe("bodyweight");
+  });
+});
+
+describe("prescriptionText", () => {
+  it("joins sets, load and rest", () => {
+    expect(prescriptionText(line({ rest_seconds: 180 }), 100, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg · rest:180");
+  });
+
+  it("leaves out what the line does not prescribe", () => {
+    expect(prescriptionText(line({ sets: null, load_type: "bodyweight", percent_1rm: null }), null, "kg", t)).toBe("bodyweight");
+  });
+});

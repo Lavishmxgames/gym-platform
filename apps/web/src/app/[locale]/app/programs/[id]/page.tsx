@@ -1,17 +1,19 @@
-import { currentMaxes, formatWeight, prescribedLoadInUnit, profileRowSchema, type WeightUnit } from "@gym/shared";
+import { currentMaxes, profileRowSchema, type WeightUnit } from "@gym/shared";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { startPlannedWorkoutAction } from "@/app/actions/workouts";
 import { Link, redirect } from "@/i18n/navigation";
 import { weekdayName } from "@/lib/format";
 import { maxRowSchema } from "@/lib/maxes-data";
+import { prescriptionText } from "@/lib/prescription";
 import { phaseRowSchema, programRowSchema, weekNumberRowSchema, weekRowSchema, type LineRow, type WeekRow } from "@/lib/program-data";
 import { createClient } from "@/lib/supabase/server";
 import { exerciseName, exerciseRowSchema, parseRows, type ExerciseRow } from "@/lib/workout-data";
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ week?: string | string[] }>;
+  searchParams: Promise<{ week?: string | string[]; error?: string; open?: string }>;
 };
 
 /**
@@ -21,7 +23,9 @@ type Props = {
  */
 export default async function ProgramPage({ params, searchParams }: Props) {
   const { locale, id } = await params;
-  const { week } = await searchParams;
+  const { week, error, open } = await searchParams;
+  const openId = z.uuid().safeParse(open);
+  const startError = error === "start_failed" || error === "open_workout" ? error : null;
   setRequestLocale(locale);
   if (!z.uuid().safeParse(id).success) notFound();
 
@@ -62,7 +66,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
     const weekResult = await supabase
       .from("program_weeks")
       .select(
-        "id, week_number, notes, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes)))",
+        "id, week_number, notes, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes)))",
       )
       .eq("program_id", id)
       .eq("week_number", selected)
@@ -107,30 +111,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
     return exercise ? exerciseName(exercise, locale) : t("unknownExercise");
   };
 
-  function prescription(line: LineRow): string {
-    const reps =
-      line.reps_min === null ? "" : line.reps_min === line.reps_max || line.reps_max === null ? `${line.reps_min}` : `${line.reps_min}-${line.reps_max}`;
-    const parts: string[] = [];
-    if (line.sets !== null && reps) parts.push(t("setsReps", { sets: line.sets, reps }));
-    if (line.load_type === "percent_1rm" && line.percent_1rm !== null) {
-      // A percent the database would refuse, or no recorded max, shows only the percent
-      const load = prescribedLoadInUnit(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit);
-      parts.push(
-        load === null
-          ? t("percentNoMax", { percent: line.percent_1rm })
-          : t("percentLoad", { percent: line.percent_1rm, weight: formatWeight(load, unit) }),
-      );
-    } else if (line.load_type === "fixed_kg" && line.fixed_kg !== null) {
-      const load = prescribedLoadInUnit(line, null, unit);
-      if (load !== null) parts.push(formatWeight(load, unit));
-    } else if (line.load_type === "rpe" && line.target_rpe !== null) {
-      parts.push(t("rpe", { rpe: line.target_rpe }));
-    } else if (line.load_type === "bodyweight") {
-      parts.push(t("bodyweight"));
-    }
-    if (line.rest_seconds !== null) parts.push(t("rest", { seconds: line.rest_seconds }));
-    return parts.join(" · ");
-  }
+  const prescription = (line: LineRow) => prescriptionText(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, t);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-6">
@@ -140,6 +121,19 @@ export default async function ProgramPage({ params, searchParams }: Props) {
         {program.data.goal ? ` · ${program.data.goal}` : ""}
       </p>
       <p className="text-xs text-neutral-600">{t("prescribedNote")}</p>
+      {startError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {t(`errors.${startError}`)}
+          {startError === "open_workout" && openId.success ? (
+            <>
+              {" "}
+              <Link href={`/app/log/${openId.data}`} className="underline">
+                {t("openWorkoutLink")}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       {weekNumbers.length === 0 ? (
         <p className="text-sm text-neutral-600">{t("noWeeks")}</p>
@@ -178,6 +172,15 @@ export default async function ProgramPage({ params, searchParams }: Props) {
                 <h2 className="font-medium">
                   {weekdayName(workout.weekday, locale)}: {workout.title}
                 </h2>
+                {workout.kind === "gym" && workout.workout_sections.some((section) => section.workout_exercises.length > 0) ? (
+                  <form action={startPlannedWorkoutAction} className="mt-2">
+                    <input type="hidden" name="workoutId" value={workout.id} />
+                    <input type="hidden" name="programId" value={id} />
+                    <button type="submit" className="rounded bg-neutral-900 px-3 py-2 text-sm text-white" aria-label={t("startSessionNamed", { title: workout.title })}>
+                      {t("startSession")}
+                    </button>
+                  </form>
+                ) : null}
                 {[...workout.workout_sections]
                   .sort((a, b) => a.position - b.position)
                   .map((section) => (

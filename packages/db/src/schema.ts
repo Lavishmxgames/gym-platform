@@ -416,6 +416,8 @@ export const workoutLogs = pgTable(
   (t) => [
     maxChars("workout_logs_notes_len", t.notes, 1000),
     index("workout_logs_user_date").on(t.userId, t.performedOn),
+    // One open workout per person: two taps at the same moment cannot leave two open
+    uniqueIndex("workout_logs_one_open").on(t.userId).where(sql`${t.endedAt} IS NULL`),
     check("workout_logs_effort_range", sql`${t.perceivedEffort} IS NULL OR (${t.perceivedEffort} BETWEEN 1 AND 10)`),
     check("workout_logs_end_after_start", sql`${t.endedAt} IS NULL OR ${t.startedAt} IS NULL OR ${t.endedAt} >= ${t.startedAt}`),
   ],
@@ -436,6 +438,8 @@ export const setLogs = pgTable(
       .notNull()
       .references(() => exercises.id, { onDelete: "no action" }),
     setNumber: smallint("set_number").notNull(),
+    // What `reps` counts: repetitions, seconds or meters. A set linked to a prescription line must use its measure
+    measure: measureEnum("measure").notNull().default("reps"),
     reps: smallint("reps"),
     loadKg: kg("load_kg"),
     barId: uuid("bar_id").references(() => bars.id, { onDelete: "set null" }),
@@ -450,7 +454,8 @@ export const setLogs = pgTable(
     // Two sets of the same exercise in a workout can never share a number
     unique("set_logs_number_unique").on(t.workoutLogId, t.exerciseId, t.setNumber),
     check("set_logs_set_number_positive", sql`${t.setNumber} > 0`),
-    check("set_logs_reps_range", sql`${t.reps} IS NULL OR (${t.reps} BETWEEN 1 AND 200)`),
+    // The ceiling depends on the measure, like in the prescription: 200 reps, one hour, or two kilometers
+    check("set_logs_reps_range", sql`${t.reps} IS NULL OR ${t.reps} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)`),
     check("set_logs_load_range", sql`${t.loadKg} IS NULL OR (${t.loadKg} >= 0 AND ${t.loadKg} <= 2000)`),
     check("set_logs_bar_range", sql`${t.barKg} IS NULL OR (${t.barKg} >= 0 AND ${t.barKg} <= 100)`),
     check("set_logs_load_covers_bar", sql`${t.loadKg} IS NULL OR ${t.barKg} IS NULL OR ${t.loadKg} >= ${t.barKg}`),

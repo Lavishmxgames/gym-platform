@@ -12,6 +12,8 @@ const input = (overrides: Partial<SetInput> = {}): SetInput => ({
   exerciseId: ids.exercise,
   barId: ids.bar,
   reps: 5,
+  workoutExerciseId: null,
+  measure: "reps",
   weight: { value: 100, unit: "kg" },
   rpe: 8,
   ...overrides,
@@ -27,6 +29,10 @@ describe("setInputSchema", () => {
     for (const bad of [
       input({ reps: 0 }),
       input({ reps: 201 }),
+      input({ reps: 3601, measure: "seconds" }),
+      input({ reps: 2001, measure: "meters" }),
+      input({ measure: "minutes" as never }),
+      input({ workoutExerciseId: "x' OR '1'='1" }),
       input({ reps: 2.5 }),
       input({ weight: { value: 0, unit: "kg" } }),
       input({ weight: { value: -5, unit: "kg" } }),
@@ -37,6 +43,21 @@ describe("setInputSchema", () => {
     ]) {
       expect(setInputSchema.safeParse(bad).success).toBe(false);
     }
+  });
+
+  it("accepts more than 200 when the measure is seconds or meters, up to their ceiling", () => {
+    expect(setInputSchema.safeParse(input({ reps: 300, measure: "seconds" })).success).toBe(true);
+    expect(setInputSchema.safeParse(input({ reps: 3600, measure: "seconds" })).success).toBe(true);
+    expect(setInputSchema.safeParse(input({ reps: 2000, measure: "meters" })).success).toBe(true);
+  });
+
+  it("fills the link and the measure for a free set", () => {
+    const { workoutExerciseId, measure } = setInputSchema.parse({ ...input(), workoutExerciseId: undefined, measure: undefined });
+    expect([workoutExerciseId, measure]).toEqual([null, "reps"]);
+  });
+
+  it("accepts a missing weight, the server decides if the line allows it", () => {
+    expect(setInputSchema.safeParse(input({ weight: null })).success).toBe(true);
   });
 
   it("accepts half points of effort", () => {
@@ -69,6 +90,7 @@ describe("buildSetRecord", () => {
       entered_unit: "kg",
       rpe: 8,
       completed: true,
+      measure: "reps",
     });
   });
 
@@ -133,13 +155,36 @@ describe("buildSetRecord", () => {
     expect(built.record.bar_id).toBeNull();
   });
 
+  it("writes the measure of a free set too, and no link", () => {
+    const built = buildSetRecord(input({ measure: "seconds", reps: 300 }), null, 1);
+    if (!built.ok) throw new Error("expected a record");
+    expect(built.record.measure).toBe("seconds");
+    expect(built.record).not.toHaveProperty("workout_exercise_id");
+    const reps = buildSetRecord(input(), null, 1);
+    if (!reps.ok) throw new Error("expected a record");
+    expect(reps.record.measure).toBe("reps");
+  });
+
+  it("writes the link only for a linked set", () => {
+    const line = "00000000-0000-4000-8000-000000000009";
+    const built = buildSetRecord(input({ workoutExerciseId: line, measure: "seconds", reps: 45 }), { weightKg: 20 }, 1);
+    if (!built.ok) throw new Error("expected a record");
+    expect(built.record).toMatchObject({ workout_exercise_id: line, measure: "seconds", reps: 45 });
+  });
+
+  it("stores a bodyweight set without load, bar or typed weight", () => {
+    const built = buildSetRecord(input({ weight: null, barId: ids.bar }), { weightKg: 20 }, 1);
+    if (!built.ok) throw new Error("expected a record");
+    expect(built.record).toMatchObject({ load_kg: null, bar_id: null, bar_kg: null, entered_value: null, entered_unit: null });
+  });
+
   it("only writes the columns of the set and never an owner", () => {
     const built = buildSetRecord(input(), { weightKg: 20 }, 1);
     if (!built.ok) throw new Error("expected a record");
     expect(Object.keys(built.record).sort()).toEqual(
       [
         "workout_log_id", "exercise_id", "set_number", "reps", "load_kg", "bar_id", "bar_kg",
-        "entered_value", "entered_unit", "rpe", "completed",
+        "entered_value", "entered_unit", "rpe", "completed", "measure",
       ].sort(),
     );
   });

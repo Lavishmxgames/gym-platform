@@ -91,10 +91,39 @@
       "start_failed": "No se pudo empezar el entrenamiento. Inténtalo de nuevo",
       "workout_finished": "Este entrenamiento ya terminó, no se le pueden añadir series",
       "delete_failed": "No se pudo quitar la serie. Inténtalo de nuevo",
-      "finish_failed": "No se pudo terminar el entrenamiento. Inténtalo de nuevo"
+      "finish_failed": "No se pudo terminar el entrenamiento. Inténtalo de nuevo",
+      "open_workout": "Tienes otro entrenamiento en curso. Termínalo primero"
     },
     "finishedNotice": "Entrenamiento terminado",
-    "unknownExercise": "Ejercicio desconocido"
+    "unknownExercise": "Ejercicio desconocido",
+    "measures": {
+      "reps": "Repeticiones",
+      "seconds": "Segundos",
+      "meters": "Metros"
+    },
+    "measureValue": {
+      "reps": "{value}",
+      "seconds": "{value} s",
+      "meters": "{value} m"
+    },
+    "bodyweight": "peso corporal",
+    "plannedSession": "Sesión planificada: {title}",
+    "plannedNote": "Lo prescrito viene de tu programa. Lo realizado es lo que registras aquí, y el formulario parte de la prescripcion para que la confirmes",
+    "prescribed": "Prescrito",
+    "performed": "Realizado",
+    "noPrescription": "Sin objetivo",
+    "progress": "{done} de {total} series",
+    "addSetTo": "Añadir serie: {name}",
+    "repsStanding": "objetivo {standing}",
+    "loadStanding": "carga {standing}",
+    "standing": {
+      "below": "por debajo",
+      "within": "cumplido",
+      "above": "por encima"
+    },
+    "extraExercise": "Añadir otro ejercicio",
+    "deleteSetNamed": "Quitar la serie {number} de {name}",
+    "openWorkoutLink": "Ir al entrenamiento en curso"
   },
   "Maxes": {
     "title": "Una repetición máxima",
@@ -206,11 +235,29 @@
       "limit_reached": "Ya tienes el máximo de programas. Quita alguno para crear otro",
       "save_failed": "No se pudo crear el programa. Inténtalo de nuevo",
       "unavailable": "El servicio no está disponible ahora mismo. Inténtalo de nuevo en unos minutos",
-      "delete_failed": "No se pudo quitar el programa. Inténtalo de nuevo"
+      "delete_failed": "No se pudo quitar el programa. Inténtalo de nuevo",
+      "start_failed": "No se pudo empezar el entrenamiento. Inténtalo de nuevo",
+      "open_workout": "Tienes otro entrenamiento en curso. Termínalo primero"
     },
     "deleteProgramNamed": "Quitar el programa {name}",
     "deleteWarning": "Se borra el programa y toda su prescripción. Tus entrenamientos registrados se conservan, pero ya no apuntan a este programa",
-    "confirmDelete": "Sí, quitar {name}"
+    "confirmDelete": "Sí, quitar {name}",
+    "measureValue": {
+      "reps": "{value}",
+      "seconds": "{value} s",
+      "meters": "{value} m"
+    },
+    "perSide": "por lado",
+    "loadRules": {
+      "total": "total",
+      "per_dumbbell": "por mancuerna",
+      "combined": "suma de ambas mancuernas",
+      "added_to_bodyweight": "sumado al peso corporal",
+      "sled": "carga del trineo"
+    },
+    "startSession": "Empezar este entrenamiento",
+    "startSessionNamed": "Empezar el entrenamiento {title}",
+    "openWorkoutLink": "Ir al entrenamiento en curso"
   },
   "Account": {
     "title": "Cuenta",

@@ -31,6 +31,9 @@ const lineSchema = z.object({
   sets: z.number().int().nullable(),
   reps_min: z.number().int().nullable(),
   reps_max: z.number().int().nullable(),
+  measure: z.enum(["reps", "seconds", "meters"]),
+  per_side: z.boolean(),
+  load_rule: z.enum(["total", "per_dumbbell", "combined", "added_to_bodyweight", "sled"]),
   load_type: z.enum(["percent_1rm", "fixed_kg", "bodyweight", "rpe"]),
   percent_1rm: numeric.nullable(),
   fixed_kg: numeric.nullable(),
@@ -50,7 +53,7 @@ const sectionSchema = z.object({
   workout_exercises: z.array(lineSchema),
 });
 
-const workoutSchema = z.object({
+export const plannedWorkoutRowSchema = z.object({
   id: z.uuid(),
   weekday: z.number().int(),
   title: z.string(),
@@ -62,6 +65,7 @@ export const weekRowSchema = z.object({
   id: z.uuid(),
   week_number: z.number().int(),
   notes: z.string().nullable(),
-  workouts: z.array(workoutSchema),
+  workouts: z.array(plannedWorkoutRowSchema),
 });
+export type PlannedWorkoutRow = z.infer<typeof plannedWorkoutRowSchema>;
 export type WeekRow = z.infer<typeof weekRowSchema>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { displayWeight, formatWeight, fromKg, plateLoadPerSideKg, toKg, type WeightUnit } from "@gym/shared";
+import { displayWeight, formatWeight, fromKg, MEASURE_CEILING, plateLoadPerSideKg, toKg, type PrescriptionMeasure, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
@@ -8,20 +8,40 @@ import { addSetAction, type SetState } from "@/app/actions/workouts";
 export type ExerciseOption = { id: string; name: string; category: string; defaultBarId: string | null };
 export type BarOption = { id: string; name: string; weightKg: number };
 
+/**
+ * A prescription line the set answers. The values here are only the starting point of the form: the person
+ * confirms or changes them, and only what they send is stored, together with the link to the line.
+ */
+export type PlannedLineOption = {
+  id: string;
+  exerciseId: string;
+  measure: PrescriptionMeasure;
+  /** Reps, seconds or meters to start from, in the measure of the line */
+  suggestedReps: number | null;
+  /** In the unit of the person */
+  suggestedWeight: number | null;
+  /** A bodyweight line, or one added to the body weight, can be saved without a weight (blank or zero) */
+  weightOptional: boolean;
+  /** Bar to start from, empty when the load rule of the line does not use one */
+  barId: string;
+};
+
 type Props = {
   workoutLogId: string;
   exercises: ExerciseOption[];
   bars: BarOption[];
   unit: WeightUnit;
+  line?: PlannedLineOption;
 };
 
-export function SetForm({ workoutLogId, exercises, bars, unit }: Props) {
+export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
   const t = useTranslations("Log");
   const [state, formAction, pending] = useActionState<SetState, FormData>(addSetAction, {});
-  const [exerciseId, setExerciseId] = useState(exercises[0]?.id ?? "");
-  const [barId, setBarId] = useState(exercises[0]?.defaultBarId ?? "");
+  const [exerciseId, setExerciseId] = useState(line?.exerciseId ?? exercises[0]?.id ?? "");
+  const [barId, setBarId] = useState(line ? line.barId : (exercises[0]?.defaultBarId ?? ""));
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(unit);
-  const [weight, setWeight] = useState("");
+  const [weight, setWeight] = useState(line?.suggestedWeight != null ? String(line.suggestedWeight) : "");
+  const measure: PrescriptionMeasure = line?.measure ?? "reps";
 
   const bar = bars.find((candidate) => candidate.id === barId) ?? null;
   const typed = Number(weight);
@@ -41,7 +61,15 @@ export function SetForm({ workoutLogId, exercises, bars, unit }: Props) {
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="workoutLogId" value={workoutLogId} />
+      {line ? (
+        <>
+          <input type="hidden" name="exerciseId" value={line.exerciseId} />
+          <input type="hidden" name="workoutExerciseId" value={line.id} />
+          <input type="hidden" name="measure" value={line.measure} />
+        </>
+      ) : null}
 
+      {line ? null : (
       <label className="flex flex-col gap-1 text-sm">
         <span>{t("exercise")}</span>
         <select name="exerciseId" value={exerciseId} onChange={(event) => chooseExercise(event.target.value)} className={field}>
@@ -58,6 +86,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit }: Props) {
           ))}
         </select>
       </label>
+      )}
 
       <label className="flex flex-col gap-1 text-sm">
         <span>{t("bar")}</span>
@@ -73,8 +102,18 @@ export function SetForm({ workoutLogId, exercises, bars, unit }: Props) {
 
       <div className="grid grid-cols-3 gap-3">
         <label className="flex flex-col gap-1 text-sm">
-          <span>{t("reps")}</span>
-          <input name="reps" type="number" inputMode="numeric" min={1} max={200} step={1} required className={field} />
+          <span>{t(`measures.${measure}`)}</span>
+          <input
+            name="reps"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MEASURE_CEILING[measure]}
+            step={1}
+            required
+            defaultValue={line?.suggestedReps ?? undefined}
+            className={field}
+          />
         </label>
         <label className="col-span-1 flex flex-col gap-1 text-sm">
           <span>{t("weight")}</span>
@@ -85,7 +124,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit }: Props) {
             min={0}
             max={2000}
             step="any"
-            required
+            required={!line?.weightOptional}
             value={weight}
             onChange={(event) => setWeight(event.target.value)}
             className={field}

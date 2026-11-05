@@ -61,6 +61,12 @@ const result = await importProgram(db, JSON.parse(readFileSync("programs-private
 
 * Tests: `packages/shared/src/program-import.test.ts` (schema, expansion, example) and `packages/db/src/program-import.test.ts` (real function on PostgreSQL: owner, measures, caps, all or nothing, other people's exercises)
 
+## Starting a workout from a session
+
+* Each gym session with lines on `/app/programs/[id]` has a button "Start this workout". It calls `startPlannedWorkoutAction`, see `docs/workout-log.md`
+* A line shows its measure (`30 s`, `20 m`), `each side` when it is per side, and how the load is read when it is not the plain total, for example `24 kg (per dumbbell)`
+* On failure the person comes back to the program with a message
+
 ## Rules this code follows
 
 * Queries that start from a program name the owner (`user_id`): a coach with consent can read the programs of a client, and those must not be listed as the coach's own. Queries below a program use its already checked id and row level security
@@ -84,10 +90,10 @@ const result = await importProgram(db, JSON.parse(readFileSync("programs-private
 
 ## Known limits
 
-* A program cannot be edited yet, only created and removed. Editing and activating a program come with issue 53 and later
+* A program cannot be edited yet, only created and removed. Editing and activating a program come later
 * The template has one list of exercises and no choice of days, level or equipment
 * A percent line shows its weight with the current max of the exercise, not the max of the day the program was made
 * The template text is stored in the language of the moment it was created and stays fixed if the person changes language
 * Not covered by tests on a running app: the pages read from Supabase, they need a real session to be checked by eye
-* Migrations 0010, 0011, 0012 and 0013 are not applied to gym-dev yet
+* Migrations 0010, 0011, 0012, 0013 and 0014 are not applied to gym-dev yet
 * There is no command line yet to run the importer, it is a function. Recording the 1RM from the file is not done, the person enters it in the app

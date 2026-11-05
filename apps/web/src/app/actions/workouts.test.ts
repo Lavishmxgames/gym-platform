@@ -34,7 +34,7 @@ vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "es" }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
-import { addSetAction, deleteSetAction, finishWorkoutAction, startWorkoutAction } from "./workouts";
+import { addSetAction, deleteSetAction, finishWorkoutAction, startPlannedWorkoutAction, startWorkoutAction } from "./workouts";
 
 const ids = {
   user: "00000000-0000-4000-8000-0000000000a1",
@@ -126,6 +126,7 @@ describe("addSetAction", () => {
       entered_unit: "kg",
       rpe: 8,
       completed: true,
+      measure: "reps",
     });
     expect(mocks.revalidatePath).toHaveBeenCalledWith(`/es/app/log/${ids.log}`);
   });
@@ -303,6 +304,13 @@ describe("startWorkoutAction", () => {
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/log?error=start_failed", locale: "es" });
   });
 
+  it("continues with the open workout when two taps raced and the database refused the second", async () => {
+    queue("workout_logs", { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: null }] });
+    queue("profiles", { data: { timezone: "UTC" } });
+    await startWorkoutAction();
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
+  });
+
   it("sends the person to login without a session", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
     await startWorkoutAction();
@@ -376,5 +384,209 @@ describe("finishWorkoutAction", () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
     await finishWorkoutAction(form({ workoutLogId: ids.log }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+  });
+});
+
+const planned = {
+  workout: "00000000-0000-4000-8000-0000000000f1",
+  otherWorkout: "00000000-0000-4000-8000-0000000000f2",
+  line: "00000000-0000-4000-8000-0000000000f3",
+  program: "00000000-0000-4000-8000-0000000000f4",
+  stranger: "00000000-0000-4000-8000-0000000000f5",
+};
+
+describe("startPlannedWorkoutAction", () => {
+  const ownSession = { data: { id: planned.workout, kind: "gym", program_weeks: { programs: { user_id: ids.user } } } };
+
+  it("opens a workout linked to the session and keeps only the link", async () => {
+    queue("workouts", ownSession);
+    queue("workout_logs", { data: [] }, { data: [] }, { data: { id: ids.log } });
+    queue("profiles", { data: { timezone: "Europe/Madrid" } });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
+
+    const [insert] = callsOn("workout_logs", "insert");
+    const row = insert?.args[0] as Record<string, unknown>;
+    expect(Object.keys(row).sort()).toEqual(["performed_on", "started_at", "user_id", "workout_id"]);
+    expect(row).toMatchObject({ user_id: ids.user, workout_id: planned.workout });
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
+  });
+
+  it("refuses a session of the program of someone else, and a forged id", async () => {
+    queue("workouts", { data: { id: planned.workout, kind: "gym", program_weeks: { programs: { user_id: ids.set } } } });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
+    expect(callsOn("workout_logs", "insert")).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/log?error=start_failed", locale: "es" });
+
+    mocks.redirect.mockReset();
+    queue("workouts", { data: null });
+    await startPlannedWorkoutAction(form({ workoutId: planned.stranger, programId: planned.program }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/${planned.program}?error=start_failed`, locale: "es" });
+    expect(callsOn("workout_logs", "insert")).toHaveLength(0);
+  });
+
+  it("ignores ids that are not UUIDs without touching the database", async () => {
+    await startPlannedWorkoutAction(form({ workoutId: "1 OR 1=1" }));
+    expect(mocks.recorded).toHaveLength(0);
+  });
+
+  it("only starts gym sessions", async () => {
+    queue("workouts", { data: { id: planned.workout, kind: "rest", program_weeks: { programs: { user_id: ids.user } } } });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
+    expect(callsOn("workout_logs", "insert")).toHaveLength(0);
+  });
+
+  it("resumes the open workout of the same session instead of creating another", async () => {
+    queue("workouts", ownSession);
+    queue("workout_logs", { data: [{ id: ids.log }] });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
+    expect(callsOn("workout_logs", "insert")).toHaveLength(0);
+    const eq = callsOn("workout_logs", "eq").map((call) => call.args);
+    expect(eq).toEqual(expect.arrayContaining([["user_id", ids.user], ["workout_id", planned.workout]]));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
+  });
+
+  it("asks to finish another open workout first", async () => {
+    queue("workouts", ownSession);
+    queue("workout_logs", { data: [] }, { data: [{ id: ids.set }] });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
+    expect(callsOn("workout_logs", "insert")).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log?error=open_workout&open=${ids.set}`, locale: "es" });
+  });
+
+  it("resumes the same session when two taps raced and the database refused the second", async () => {
+    queue("workouts", ownSession);
+    queue("workout_logs", { data: [] }, { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: planned.workout }] });
+    queue("profiles", { data: { timezone: "UTC" } });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
+  });
+
+  it("asks to finish the open workout of another session when the race was lost to it, and links to it", async () => {
+    queue("workouts", ownSession);
+    queue("workout_logs", { data: [] }, { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: planned.otherWorkout }] });
+    queue("profiles", { data: { timezone: "UTC" } });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout, programId: planned.program }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/${planned.program}?error=open_workout&open=${ids.log}`, locale: "es" });
+  });
+
+  it("goes back with an error when the database refuses the link", async () => {
+    queue("workouts", ownSession);
+    queue("workout_logs", { data: [] }, { data: [] }, { error: { code: "42501" } });
+    queue("profiles", { data: { timezone: "UTC" } });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/log?error=start_failed", locale: "es" });
+  });
+
+  it("sends the person to login without a session", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+    expect(mocks.recorded).toHaveLength(0);
+  });
+});
+
+describe("addSetAction against a planned line", () => {
+  const plannedLog = { data: { id: ids.log, ended_at: null, workout_id: planned.workout } };
+  const line = (overrides: Record<string, unknown> = {}) => ({
+    data: { id: planned.line, exercise_id: ids.exercise, measure: "reps", load_type: "percent_1rm", load_rule: "total", workout_sections: { workout_id: planned.workout }, ...overrides },
+  });
+  const linked = (overrides: Record<string, string> = {}) => setForm({ workoutExerciseId: planned.line, measure: "reps", ...overrides });
+
+  it("stores the link and nothing else of the prescription", async () => {
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line());
+    queue("bars", bar20);
+    queue("set_logs", { data: [] }, {});
+    expect(await addSetAction({}, linked())).toEqual({ saved: true });
+    const stored = callsOn("set_logs", "insert")[0]?.args[0] as Record<string, unknown>;
+    expect(stored).toMatchObject({ workout_exercise_id: planned.line, measure: "reps", reps: 5, load_kg: 100, entered_value: 100 });
+    for (const key of ["sets", "percent_1rm", "reps_min", "reps_max", "load_type", "target_rpe"]) expect(stored).not.toHaveProperty(key);
+  });
+
+  it("refuses a line of another workout, another exercise or another measure", async () => {
+    for (const bad of [
+      line({ workout_sections: { workout_id: planned.otherWorkout } }),
+      line({ exercise_id: ids.bar }),
+      line({ measure: "seconds" }),
+      { data: null },
+    ]) {
+      queue("workout_logs", plannedLog);
+      queue("workout_exercises", bad);
+      expect(await addSetAction({}, linked())).toEqual({ error: "invalid_input" });
+    }
+    expect(callsOn("set_logs", "insert")).toHaveLength(0);
+  });
+
+  it("refuses a link on a free workout", async () => {
+    queue("workout_logs", openWorkout);
+    expect(await addSetAction({}, linked())).toEqual({ error: "invalid_input" });
+    expect(callsOn("workout_exercises", "select")).toHaveLength(0);
+    expect(callsOn("set_logs", "insert")).toHaveLength(0);
+  });
+
+  it("stores seconds above 200 for a timed line", async () => {
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ measure: "seconds", load_type: "bodyweight" }));
+    queue("set_logs", { data: [] }, {});
+    expect(await addSetAction({}, linked({ measure: "seconds", reps: "300", barId: "", weightValue: "20" }))).toEqual({ saved: true });
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ measure: "seconds", reps: 300 });
+  });
+
+  it("does not accept more than 200 reps for a line counted in reps", async () => {
+    expect(await addSetAction({}, linked({ reps: "300" }))).toEqual({ error: "invalid_input" });
+    expect(mocks.recorded).toHaveLength(0);
+  });
+
+  it("allows a zero as a blank weight on a bodyweight line and on one added to the body weight", async () => {
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ load_type: "bodyweight", load_rule: "added_to_bodyweight" }));
+    queue("set_logs", { data: [] }, {});
+    expect(await addSetAction({}, linked({ weightValue: "0", barId: "" }))).toEqual({ saved: true });
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ load_kg: null, entered_value: null });
+
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ load_type: "fixed_kg", load_rule: "added_to_bodyweight" }));
+    queue("set_logs", { data: [] }, {});
+    expect(await addSetAction({}, linked({ weightValue: "0", barId: "" }))).toEqual({ saved: true });
+
+    // Zero on a line that needs a load is still refused, and so is zero on a free set
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ load_type: "fixed_kg", load_rule: "total" }));
+    expect(await addSetAction({}, linked({ weightValue: "0", barId: "" }))).toEqual({ error: "invalid_input" });
+    expect(await addSetAction({}, setForm({ weightValue: "0" }))).toEqual({ error: "invalid_input" });
+    expect(callsOn("set_logs", "insert")).toHaveLength(2);
+  });
+
+  it("stores the measure of a free set too, so it never reads as repetitions", async () => {
+    queue("workout_logs", openWorkout);
+    queue("set_logs", { data: [] }, {});
+    await addSetAction({}, setForm({ barId: "", measure: "seconds", reps: "300", weightValue: "10" }));
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ measure: "seconds", reps: 300 });
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).not.toHaveProperty("workout_exercise_id");
+  });
+
+  it("allows a set without weight only on a bodyweight line", async () => {
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ load_type: "bodyweight" }));
+    queue("set_logs", { data: [] }, {});
+    expect(await addSetAction({}, linked({ weightValue: "", barId: "" }))).toEqual({ saved: true });
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ load_kg: null, bar_id: null, bar_kg: null, entered_value: null });
+    expect(callsOn("bars", "select")).toHaveLength(0);
+
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ load_type: "percent_1rm" }));
+    expect(await addSetAction({}, linked({ weightValue: "", barId: "" }))).toEqual({ error: "invalid_input" });
+    expect(callsOn("set_logs", "insert")).toHaveLength(1);
+  });
+
+  it("does not allow a free set without weight", async () => {
+    expect(await addSetAction({}, setForm({ weightValue: "" }))).toEqual({ error: "invalid_input" });
+    expect(mocks.recorded).toHaveLength(0);
+  });
+
+  it("tells an outage while reading the line", async () => {
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", { error: { code: "57P01" } });
+    expect(await addSetAction({}, linked())).toEqual({ error: "unavailable" });
   });
 });

@@ -91,7 +91,7 @@ erDiagram
 ### Performed
 
 * `workout_logs`: id, user_id, workout_id (nullable for free sessions), performed_on, started_at, ended_at, perceived_effort, notes
-* `set_logs`: id, workout_log_id, workout_exercise_id (nullable), exercise_id, set_number, reps, load_kg (total, bar included), bar_id (nullable), bar_kg (snapshot, zero for dumbbells and machines), entered_value, entered_unit (`kg`, `lb`), rpe, completed, the plates per side are computed as (load_kg minus bar_kg) divided by two
+* `set_logs`: id, workout_log_id, workout_exercise_id (nullable), exercise_id, set_number, reps, load_kg (total, bar included), bar_id (nullable), bar_kg (snapshot, zero for dumbbells and machines), entered_value, entered_unit (`kg`, `lb`), measure (`reps`, `seconds`, `meters`, what `reps` counts, the same as the line it answers), rpe, completed, the plates per side are computed as (load_kg minus bar_kg) divided by two
 * `run_logs`: id, user_id, workout_id (nullable), performed_on, distance_km, duration_seconds, avg_heart_rate, source (`manual`, `health`)
 * `body_metrics`: id, user_id, measured_on, weight_kg, body_fat_percent, source
 

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { startWorkoutAction } from "@/app/actions/workouts";
 import { Link, redirect } from "@/i18n/navigation";
@@ -7,7 +8,7 @@ import { parseRows, workoutListRowSchema } from "@/lib/workout-data";
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; open?: string }>;
 };
 
 /**
@@ -16,7 +17,8 @@ type Props = {
  */
 export default async function LogPage({ params, searchParams }: Props) {
   const { locale } = await params;
-  const { error } = await searchParams;
+  const { error, open } = await searchParams;
+  const openId = z.uuid().safeParse(open);
   setRequestLocale(locale);
 
   const supabase = await createClient();
@@ -28,7 +30,7 @@ export default async function LogPage({ params, searchParams }: Props) {
 
   const { data, error: queryError } = await supabase
     .from("workout_logs")
-    .select("id, performed_on, started_at, ended_at, set_logs(id)")
+    .select("id, workout_id, performed_on, started_at, ended_at, set_logs(id)")
     .eq("user_id", auth.user.id)
     .order("performed_on", { ascending: false })
     .order("started_at", { ascending: false })
@@ -48,7 +50,19 @@ export default async function LogPage({ params, searchParams }: Props) {
           {t("start")}
         </button>
       </form>
-      {error === "start_failed" ? <p className="text-sm text-red-700">{t("errors.start_failed")}</p> : null}
+      {error === "start_failed" || error === "open_workout" ? (
+        <p role="alert" className="text-sm text-red-700">
+          {t(`errors.${error}`)}
+          {error === "open_workout" && openId.success ? (
+            <>
+              {" "}
+              <Link href={`/app/log/${openId.data}`} className="underline">
+                {t("openWorkoutLink")}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       {logs.length === 0 ? (
         <p className="text-sm text-neutral-600">{t("empty")}</p>

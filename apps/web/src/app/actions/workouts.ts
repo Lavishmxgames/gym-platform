@@ -7,12 +7,35 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+export type StartError = "start_failed" | "open_workout";
+
+/** The open workout of the person, if any. A person has one at a time, the database enforces it. */
+async function findOpenWorkout(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  const { data, error } = await supabase.from("workout_logs").select("id, workout_id").eq("user_id", userId).is("ended_at", null).limit(1);
+  if (error) return { error: true as const };
+  const row = Array.isArray(data) ? (data[0] as { id?: string; workout_id?: string | null } | undefined) : undefined;
+  return { error: false as const, open: row?.id ? { id: row.id, workoutId: row.workout_id ?? null } : null };
+}
+
 export type SetState = {
   error?: "invalid_input" | "weight_below_bar" | "workout_finished" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
 const idSchema = z.uuid();
+const lineSchema = z.object({
+  id: z.uuid(),
+  exercise_id: z.uuid(),
+  measure: z.enum(["reps", "seconds", "meters"]),
+  load_type: z.enum(["percent_1rm", "fixed_kg", "bodyweight", "rpe"]),
+  load_rule: z.enum(["total", "per_dumbbell", "combined", "added_to_bodyweight", "sled"]),
+  workout_sections: z.object({ workout_id: z.uuid() }),
+});
+const plannedStartSchema = z.object({
+  id: z.uuid(),
+  kind: z.string(),
+  program_weeks: z.object({ programs: z.object({ user_id: z.uuid() }) }),
+});
 const UNIQUE_VIOLATION = "23505";
 
 /** Empty fields of a form arrive as empty text, a missing number must not turn into zero. */
@@ -86,8 +109,97 @@ export async function startWorkoutAction(): Promise<void> {
     .select("id")
     .single();
 
+  if (error?.code === UNIQUE_VIOLATION) {
+    // Another tap won the race and opened one already: continue with that one
+    const found = await findOpenWorkout(supabase, user.id);
+    if (!found.error && found.open) {
+      redirect({ href: `/app/log/${found.open.id}`, locale });
+      return;
+    }
+  }
   if (error || !data) {
     redirect({ href: "/app/log?error=start_failed", locale });
+    return;
+  }
+  redirect({ href: `/app/log/${data.id}`, locale });
+}
+
+/**
+ * Starts a workout from a session of a program of the person and opens it. The log keeps only the link to the
+ * session, the prescription stays where it is and is read from there. A forged id of someone else's session
+ * is not found for this person, and the database refuses the link too. Tapping twice resumes the same workout.
+ */
+export async function startPlannedWorkoutAction(formData: FormData): Promise<void> {
+  const workoutId = idSchema.safeParse(formData.get("workoutId"));
+  if (!workoutId.success) return;
+  const programId = idSchema.safeParse(formData.get("programId"));
+  const back = (error: StartError, openId?: string) => {
+    const query = `error=${error}${openId ? `&open=${openId}` : ""}`;
+    return programId.success ? `/app/programs/${programId.data}?${query}` : `/app/log?${query}`;
+  };
+
+  const locale = await getLocale();
+  const { supabase, user } = await currentUser();
+  if (!user) {
+    redirect({ href: "/login", locale });
+    return;
+  }
+
+  // The session must be of a program of the person, and be a gym session
+  const { data: session, error: sessionError } = await supabase
+    .from("workouts")
+    .select("id, kind, program_weeks(programs(user_id))")
+    .eq("id", workoutId.data)
+    .maybeSingle();
+  const planned = plannedStartSchema.safeParse(session);
+  if (sessionError || !planned.success || planned.data.kind !== "gym" || planned.data.program_weeks.programs.user_id !== user.id) {
+    redirect({ href: back("start_failed"), locale });
+    return;
+  }
+
+  const sameSession = await supabase
+    .from("workout_logs")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("workout_id", workoutId.data)
+    .is("ended_at", null)
+    .order("started_at", { ascending: false })
+    .limit(1);
+  const resumable = Array.isArray(sameSession.data) ? (sameSession.data[0] as { id?: string } | undefined) : undefined;
+  if (!sameSession.error && resumable?.id) {
+    redirect({ href: `/app/log/${resumable.id}`, locale });
+    return;
+  }
+
+  // Another workout is still open: finish it first instead of leaving two at once
+  const anyOpen = await findOpenWorkout(supabase, user.id);
+  if (anyOpen.error || anyOpen.open) {
+    redirect({ href: anyOpen.error ? back("start_failed") : back("open_workout", anyOpen.open?.id), locale });
+    return;
+  }
+
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("timezone").eq("id", user.id).maybeSingle();
+  if (profileError) {
+    redirect({ href: back("start_failed"), locale });
+    return;
+  }
+  const timeZone = typeof profile?.timezone === "string" && isValidTimeZone(profile.timezone) ? profile.timezone : "UTC";
+
+  const { data, error } = await supabase
+    .from("workout_logs")
+    .insert({ user_id: user.id, workout_id: workoutId.data, performed_on: dayInTimeZone(timeZone), started_at: new Date().toISOString() })
+    .select("id")
+    .single();
+  if (error?.code === UNIQUE_VIOLATION) {
+    // Two taps at the same moment: the same session continues, another one asks to finish the open workout first
+    const found = await findOpenWorkout(supabase, user.id);
+    if (!found.error && found.open) {
+      redirect({ href: found.open.workoutId === workoutId.data ? `/app/log/${found.open.id}` : back("open_workout", found.open.id), locale });
+      return;
+    }
+  }
+  if (error || !data) {
+    redirect({ href: back("start_failed"), locale });
     return;
   }
   redirect({ href: `/app/log/${data.id}`, locale });
@@ -99,16 +211,22 @@ export async function startWorkoutAction(): Promise<void> {
  * The number of the set is the largest one so far plus one, and the database refuses a repeated number.
  */
 export async function addSetAction(_previous: SetState, formData: FormData): Promise<SetState> {
+  const weightValue = toNullableNumber(formData.get("weightValue"));
   const parsed = setInputSchema.safeParse({
     workoutLogId: formData.get("workoutLogId"),
     exerciseId: formData.get("exerciseId"),
     barId: toNullableText(formData.get("barId")),
+    workoutExerciseId: toNullableText(formData.get("workoutExerciseId")),
+    measure: formData.get("measure") ?? undefined,
     reps: toNumber(formData.get("reps")),
-    weight: { value: toNumber(formData.get("weightValue")), unit: formData.get("weightUnit") },
+    // An empty weight, or a zero, is a set without load. Only a bodyweight line, or one added to the body weight,
+    // allows it. Anything else is refused below
+    weight: weightValue === null || weightValue === 0 ? null : { value: weightValue, unit: formData.get("weightUnit") },
     rpe: toNullableNumber(formData.get("rpe")),
   });
   if (!parsed.success) return { error: "invalid_input" };
   const input = parsed.data;
+  if (input.weight === null && input.workoutExerciseId === null) return { error: "invalid_input" };
 
   const { supabase, user } = await currentUser();
   if (!user) {
@@ -119,7 +237,7 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
   // The workout must be the own one and still open. Others do not exist for this person
   const { data: workout, error: workoutError } = await supabase
     .from("workout_logs")
-    .select("id, ended_at")
+    .select("id, ended_at, workout_id")
     .eq("id", input.workoutLogId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -127,8 +245,31 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
   if (!workout) return { error: "invalid_input" };
   if (workout.ended_at) return { error: "workout_finished" };
 
+  // A set linked to a prescription line must belong to the planned workout of this log, repeat its exercise and
+  // its measure. The database refuses the same, this gives the person a clear answer first. The values of the
+  // line are never copied, only the link
+  if (input.workoutExerciseId) {
+    if (!workout.workout_id) return { error: "invalid_input" };
+    const { data: line, error: lineError } = await supabase
+      .from("workout_exercises")
+      .select("id, exercise_id, measure, load_type, load_rule, workout_sections(workout_id)")
+      .eq("id", input.workoutExerciseId)
+      .maybeSingle();
+    if (lineError) return { error: failure(lineError) };
+    const parsedLine = lineSchema.safeParse(line);
+    if (
+      !parsedLine.success ||
+      parsedLine.data.workout_sections.workout_id !== workout.workout_id ||
+      parsedLine.data.exercise_id !== input.exerciseId ||
+      parsedLine.data.measure !== input.measure ||
+      (input.weight === null && parsedLine.data.load_type !== "bodyweight" && parsedLine.data.load_rule !== "added_to_bodyweight")
+    ) {
+      return { error: "invalid_input" };
+    }
+  }
+
   let bar: { weightKg: number } | null = null;
-  if (input.barId) {
+  if (input.barId && input.weight !== null) {
     const { data, error } = await supabase.from("bars").select("id, weight_kg").eq("id", input.barId).maybeSingle();
     if (error) return { error: failure(error) };
     // A bar the person cannot see does not exist for them

@@ -21,6 +21,8 @@ export type BarRow = z.infer<typeof barRowSchema>;
 export const setRowSchema = z.object({
   id: z.uuid(),
   exercise_id: z.uuid(),
+  workout_exercise_id: z.uuid().nullable(),
+  measure: z.enum(["reps", "seconds", "meters"]),
   set_number: z.number().int(),
   reps: z.number().int().nullable(),
   load_kg: numeric.nullable(),
@@ -33,6 +35,7 @@ export type SetRow = z.infer<typeof setRowSchema>;
 
 export const workoutLogRowSchema = z.object({
   id: z.uuid(),
+  workout_id: z.uuid().nullable(),
   performed_on: z.string(),
   started_at: z.string().nullable(),
   ended_at: z.string().nullable(),

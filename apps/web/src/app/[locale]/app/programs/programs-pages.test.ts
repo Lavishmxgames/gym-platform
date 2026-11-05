@@ -130,7 +130,7 @@ describe("program detail", () => {
                   kind: "strength",
                   duration_minutes: null,
                   workout_exercises: [
-                    { id: line, exercise_id: exercise, position: 1, sets: 4, reps_min: 5, reps_max: 5, load_type: "percent_1rm", percent_1rm: 0, fixed_kg: null, target_rpe: null, rest_seconds: null, tempo: null, notes: null },
+                    { id: line, exercise_id: exercise, position: 1, sets: 4, reps_min: 5, reps_max: 5, measure: "reps", per_side: false, load_rule: "total", load_type: "percent_1rm", percent_1rm: 0, fixed_kg: null, target_rpe: null, rest_seconds: null, tempo: null, notes: null },
                   ],
                 },
               ],
@@ -140,7 +140,10 @@ describe("program detail", () => {
       },
     ]);
     // A stored percent of zero must not break the page
-    await expect(open(foreign)).resolves.toBeTruthy();
+    const page = JSON.stringify(await open(foreign));
+    // The session offers to start a workout linked to it, and to come back to this program if it fails
+    expect(page).toContain('"name":"workoutId"');
+    expect(page).toContain('"name":"programId"');
     const maxes = mocks.recorded.find((entry) => entry.table === "one_rep_maxes");
     expect(maxes?.calls.filter((call) => call.method === "eq").map((call) => call.args)).toContainEqual(["user_id", user]);
     expect(maxes?.calls.find((call) => call.method === "in")?.args).toEqual(["exercise_id", [exercise]]);

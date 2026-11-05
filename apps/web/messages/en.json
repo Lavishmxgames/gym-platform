@@ -91,10 +91,39 @@
       "start_failed": "The workout could not be started. Try again",
       "workout_finished": "This workout is already finished, sets can no longer be added",
       "delete_failed": "The set could not be removed. Try again",
-      "finish_failed": "The workout could not be finished. Try again"
+      "finish_failed": "The workout could not be finished. Try again",
+      "open_workout": "You have another workout in progress. Finish it first"
     },
     "finishedNotice": "Workout finished",
-    "unknownExercise": "Unknown exercise"
+    "unknownExercise": "Unknown exercise",
+    "measures": {
+      "reps": "Reps",
+      "seconds": "Seconds",
+      "meters": "Meters"
+    },
+    "measureValue": {
+      "reps": "{value}",
+      "seconds": "{value} s",
+      "meters": "{value} m"
+    },
+    "bodyweight": "bodyweight",
+    "plannedSession": "Planned session: {title}",
+    "plannedNote": "Prescribed comes from your program. Performed is what you record here, and the form starts from the prescription for you to confirm",
+    "prescribed": "Prescribed",
+    "performed": "Performed",
+    "noPrescription": "No target",
+    "progress": "{done} of {total} sets",
+    "addSetTo": "Add set: {name}",
+    "repsStanding": "target {standing}",
+    "loadStanding": "load {standing}",
+    "standing": {
+      "below": "below",
+      "within": "met",
+      "above": "above"
+    },
+    "extraExercise": "Add another exercise",
+    "deleteSetNamed": "Remove set {number} of {name}",
+    "openWorkoutLink": "Go to the workout in progress"
   },
   "Maxes": {
     "title": "One rep max",
@@ -206,11 +235,29 @@
       "save_failed": "The program could not be created. Try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The program could not be removed. Try again",
-      "limit_reached": "You already have the maximum number of programs. Remove one to create another"
+      "limit_reached": "You already have the maximum number of programs. Remove one to create another",
+      "start_failed": "The workout could not be started. Try again",
+      "open_workout": "You have another workout in progress. Finish it first"
     },
     "deleteProgramNamed": "Remove the program {name}",
     "deleteWarning": "The program and all its prescription are deleted. Your logged workouts are kept, but no longer point to this program",
-    "confirmDelete": "Yes, remove {name}"
+    "confirmDelete": "Yes, remove {name}",
+    "measureValue": {
+      "reps": "{value}",
+      "seconds": "{value} s",
+      "meters": "{value} m"
+    },
+    "perSide": "each side",
+    "loadRules": {
+      "total": "total",
+      "per_dumbbell": "per dumbbell",
+      "combined": "both dumbbells added",
+      "added_to_bodyweight": "added to body weight",
+      "sled": "sled load"
+    },
+    "startSession": "Start this workout",
+    "startSessionNamed": "Start the workout {title}",
+    "openWorkoutLink": "Go to the workout in progress"
   },
   "Account": {
     "title": "Account",

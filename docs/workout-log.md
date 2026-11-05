@@ -12,6 +12,61 @@
 * `/app/log/[id]` shows the sets grouped by exercise, a form to add a set, a button to remove a set and a button to finish
 * Weights are shown in the unit of the profile. A set typed in that same unit shows the exact value typed, in the other unit it is converted and rounded to plate friendly steps
 
+## Logging against a planned session
+
+### Resumen
+
+* Desde un programa, el boton "Empezar este entrenamiento" abre un registro ligado a esa sesion. La pantalla del registro muestra cada ejercicio con lo prescrito y lo realizado lado a lado
+* Lo prescrito se lee del programa y nunca se copia a las filas realizadas. Lo unico que se guarda es el vinculo (`workout_logs.workout_id`, `set_logs.workout_exercise_id`) y lo que la persona confirma: repeticiones, carga y esfuerzo
+* El formulario de cada ejercicio parte de la prescripcion (repeticiones, y la carga de un porcentaje del 1RM actual en la unidad de la persona, redondeada a los discos) y la persona la confirma o la cambia
+
+### Summary
+
+* `startPlannedWorkoutAction` takes the id of a session, checks that it is a gym session of a program of the signed in person, and inserts a log with `workout_id`. An open workout of the same session is resumed. Another open workout asks the person to finish it first, so two are never open at once
+* `/app/log/[id]` reads the session through `workout_id` and the current 1RM of the exercises of the own person. If the program was removed (`workout_id` became null) or the session is not visible, the workout is shown as a free one and its sets keep their data
+* Each line shows `Prescribed` and `Performed`: sets done out of sets prescribed, and for every set whether the reps (or seconds, or meters) and the load are below, met or above the target (`compareLine` in `packages/shared/src/planned.ts`). The words carry the meaning, not only a color
+* Sets without a line, or an exercise added by hand, are listed below as in a free workout
+* Measures: `workout_exercises.measure` is reps, seconds or meters, `per_side` says the target is for each side and `load_rule` says how the load is read (total, per dumbbell, both dumbbells added, added to body weight, sled). The prescription text shows them (`apps/web/src/lib/prescription.ts`) and the set form labels the field with the measure
+* `set_logs.measure` (migration 0014) records what `reps` counts, so 45 means 45 seconds and not 45 repetitions. The ceiling follows the measure: 200 reps, 3600 seconds, 2000 meters. A linked set takes the measure of its line
+* A bodyweight line, or a line whose load rule is added to body weight, can be saved with the weight blank or zero: the set stores no load, no bar and no typed value. Any other line, and a free set, still needs a weight above zero
+* The measure is always written, also for a free set, so a set counted in seconds is never read as repetitions and never fails the database ceiling by surprise
+* The form preloads the load with the same rounding as the prescribed text (`prescribedLoadInUnit`, two decimals in the unit of the person), so the number that was shown is the number that is confirmed
+* A load counts as met when it is within the smaller of half a plate step (1.25 kg, or 2.5 lb) and 2.5 percent of the prescribed load, with a floor of 50 g (`loadToleranceKg` in `packages/shared/src/planned.ts`). 100 kg tolerates 1.25 kg, a 20 kg dumbbell 0.5 kg, a 2 kg dumbbell 0.05 kg, and a zero or tiny load 0.05 kg. Without a unit `compareLine` keeps the exact comparison (0.001 kg). 62.5 kg against a prescribed 62.6 kg is met, 60 kg logged as 132.5 lb is met, a missing plate step is below. The reps are not compared when the set and the line count different measures
+* Starting a workout while another is open: the screen says so and links to the open one. If two taps arrive at the same moment, the database lets one win (unique index) and the other continues with it, or links to it when it belongs to another session
+* A plan that is read but does not fit the expected shape stops the page with an error. Only a missing row (a removed program, or a session this person cannot see) is shown as a free workout
+* The load rule is not copied to the set. The weight typed is the number the person lifted under that rule, for example per dumbbell
+
+### Rules in the database (migration 0014)
+
+* A log can only point to a session of a program of its owner (already enforced by `workout_logs_refs_insert`). A coach with consent can read the program of a client but cannot start a log of their own on it, and cannot log in the name of the client
+* A set linked to a line (`set_logs_line_insert` and `set_logs_line_update`, restrictive) must belong to a log of the same session, repeat the exercise of the line and use its measure. The check function `app.line_fits_log` also requires the log to belong to the caller. A line of another session of the same program, of the program of someone else, or a line that does not exist is refused, and so is a link on a free log
+* `workout_logs_one_open`: a unique index on `user_id` where `ended_at IS NULL`, so a person has at most one open workout and two simultaneous starts cannot leave two
+* `workout_logs_links_update` (restrictive): the session of a log cannot be changed or cleared while linked sets point to lines of the old one (`app.log_links_ok`)
+* Removing a program still keeps the logs and the sets, the links become null
+* Rollback: drop the index `workout_logs_one_open`, the two policies on `set_logs`, the policy on `workout_logs`, the two functions, the column `set_logs.measure`, and restore `set_logs_reps_range` as 1 to 200
+
+### Before applying migration 0014
+
+Run both queries on the target database, each must return no rows (they are also in the header of the migration, and a test runs them):
+
+```sql
+-- A person with more than one open workout: the unique index would fail to build
+SELECT user_id, count(*) FROM public.workout_logs WHERE ended_at IS NULL GROUP BY user_id HAVING count(*) > 1;
+
+-- Legacy sets linked to a line outside the workout of their log
+SELECT s.id, s.workout_log_id, s.workout_exercise_id
+FROM public.set_logs s
+JOIN public.workout_logs l ON l.id = s.workout_log_id
+WHERE s.workout_exercise_id IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM public.workout_exercises e
+    JOIN public.workout_sections ws ON ws.id = e.section_id
+    WHERE e.id = s.workout_exercise_id AND ws.workout_id = l.workout_id
+  );
+```
+
+* Fix a row found by finishing the older open workouts (set `ended_at`) or clearing the link (set `workout_exercise_id` to null)
+
 ## How a set is saved
 
 * The form sends the exercise, the bar, the reps, the total weight with its unit and the effort. Nothing else counts, extra fields are ignored
@@ -40,14 +95,22 @@
 
 * `packages/shared/src/workout.test.ts` covers the validation, the conversion and the day in a time zone
 * `packages/db/src/workout-contract.test.ts` stores the exact rows the app builds and proves that someone else cannot add, read or remove them, and cannot use a private bar of another person
-* `apps/web/src/app/actions/workouts.test.ts` covers the actions: invalid input, the bar weight coming from the database, a forged owner, pounds, outages
+* `apps/web/src/app/actions/workouts.test.ts` covers the actions: invalid input, the bar weight coming from the database, a forged owner, pounds, outages, starting a planned workout (own session, forged id, resume, another open workout) and sets linked to a line (other workout, other exercise, other measure, seconds above 200, bodyweight)
+* `apps/web/src/app/[locale]/app/log/log-pages.test.ts` covers the screen: the queries name the own person, prescribed against performed, free sets, a removed program and an outage
+* `apps/web/src/lib/prescription.test.ts` covers the text of a line: range, measure, each side, load rule and the load rounded to plates
+* `packages/shared/src/planned.test.ts` covers the comparison of sets against a line
+* `packages/db/src/planned-log.test.ts` proves in PostgreSQL that a forged `workout_id` or `workout_exercise_id`, a line of another session, exercise or measure, and a coach logging on a client program are refused
 
 ## Known limits
 
 * A workout cannot be reopened after it is finished, and there is no way to edit a set, only to remove and add it again
 * The database does not stop a set from being added to a finished workout, only the app does. A trigger can enforce it if it becomes a problem
-* `workout_exercise_id` and `workout_logs.workout_id` can point to any row of the own program, the policies check ownership and not that the exercise matches. There is no leak, only a possible inconsistency, to be closed when logging against a planned session, issue 53
-* There is no link to a planned workout of a program yet, the log is free, which the data model allows
+* A free workout is still possible and stays allowed by the data model. Only a workout started from a program has a link
+* The comparison is per set in order, there is no weekly view or trend yet, that belongs to the adaptation of phase 3
+* A set counts as "met" for the reps only inside the range of the line, and for the load only within the tolerance above (half a plate step, capped at 2.5 percent of the prescribed load). The tolerance is a judgement call and the percentage and the 50 g floor are constants that can be tuned
+* The prescription shown is the one in the program now. If the program changes after a set was logged (a new 1RM, or an edited line), the comparison of old sets uses the new prescription. The sets keep what the person did, but not what was prescribed on that day. To be handled in its own issue, for example by keeping a snapshot of the prescribed values when the set is saved
+* The form starts from `reps_min` of the line. A line in a range of 5 to 8 starts at 5
+* Migration 0014 is not applied to gym-dev yet, run the audit queries first
 * The exercise list is not searchable and is limited to 1000 rows, it is grouped by category and sorted by name
 * The form shows one generic message for invalid data and does not point to the field, an accessibility gap tracked in issue 55
 * The set form has no component test yet, issue 56

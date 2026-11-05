@@ -1,0 +1,295 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The workout screen shows what was prescribed next to what was performed. The prescription is read from the
+// program of the person, the performed sets from the log, and the two are never mixed in the rows.
+
+type Call = { method: string; args: unknown[] };
+
+const mocks = vi.hoisted(() => ({
+  getUser: vi.fn(),
+  redirect: vi.fn(),
+  notFound: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+  results: new Map<string, { data?: unknown; error?: unknown }[]>(),
+  recorded: [] as { table: string; calls: { method: string; args: unknown[] }[] }[],
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: mocks.getUser },
+    from: (table: string) => {
+      const calls: Call[] = [];
+      mocks.recorded.push({ table, calls });
+      const result = mocks.results.get(table)?.shift() ?? { data: [] };
+      const builder: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "order", "limit", "maybeSingle"]) {
+        builder[method] = (...args: unknown[]) => {
+          calls.push({ method, args });
+          return builder;
+        };
+      }
+      builder.then = (resolve: (value: unknown) => unknown) => resolve({ error: null, ...result });
+      return builder;
+    },
+  }),
+}));
+vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a" }));
+vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: () => undefined,
+  // Keys with their values, so the test can read what the page would say
+  getTranslations: async () => (key: string, values?: Record<string, unknown>) => (values ? `${key}${JSON.stringify(values)}` : key),
+}));
+vi.mock("@/components/set-form", () => ({ SetForm: () => null }));
+vi.mock("@/app/actions/workouts", () => ({ deleteSetAction: () => undefined, finishWorkoutAction: () => undefined, startWorkoutAction: () => undefined }));
+
+import WorkoutPage from "./[id]/page";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const user = id(1);
+const log = id(2);
+const workout = id(3);
+const section = id(4);
+const squatLine = id(5);
+const plankLine = id(6);
+const squat = id(7);
+const plank = id(8);
+
+const eqCalls = (table: string) =>
+  mocks.recorded.filter((entry) => entry.table === table).flatMap((entry) => entry.calls.filter((call) => call.method === "eq").map((call) => call.args));
+
+const line = (overrides: Record<string, unknown>) => ({
+  position: 1,
+  sets: 4,
+  reps_min: 5,
+  reps_max: 5,
+  measure: "reps",
+  per_side: false,
+  load_rule: "total",
+  load_type: "percent_1rm",
+  percent_1rm: 75,
+  fixed_kg: null,
+  target_rpe: null,
+  rest_seconds: null,
+  tempo: null,
+  notes: null,
+  ...overrides,
+});
+
+const plan = {
+  id: workout,
+  weekday: 1,
+  title: "Lower",
+  kind: "gym",
+  workout_sections: [
+    {
+      id: section,
+      position: 1,
+      label: "Main",
+      kind: "strength",
+      duration_minutes: null,
+      workout_exercises: [
+        line({ id: squatLine, exercise_id: squat }),
+        line({ id: plankLine, exercise_id: plank, position: 2, sets: 2, reps_min: 30, reps_max: 60, measure: "seconds", per_side: true, load_type: "bodyweight", percent_1rm: null }),
+      ],
+    },
+  ],
+};
+
+const set = (n: number, overrides: Record<string, unknown>) => ({
+  id: id(100 + n),
+  exercise_id: squat,
+  workout_exercise_id: squatLine,
+  measure: "reps",
+  set_number: n,
+  reps: 5,
+  load_kg: 112.5,
+  bar_kg: 20,
+  entered_value: 112.5,
+  entered_unit: "kg",
+  rpe: null,
+  ...overrides,
+});
+
+const exercise = (exerciseId: string, slug: string) => ({
+  id: exerciseId,
+  slug,
+  category: "strength",
+  default_bar_id: null,
+  exercise_translations: [{ locale: "en", name: slug }],
+});
+
+function arrange(options: { workoutId?: string | null; sets?: unknown[]; planResult?: { data?: unknown; error?: unknown } } = {}) {
+  const workoutId = options.workoutId === undefined ? workout : options.workoutId;
+  mocks.results.set("workout_logs", [{ data: { id: log, workout_id: workoutId, performed_on: "2026-11-04", started_at: "2026-11-04T10:00:00Z", ended_at: null } }]);
+  mocks.results.set("set_logs", [{ data: options.sets ?? [] }]);
+  mocks.results.set("exercises", [{ data: [exercise(squat, "back-squat"), exercise(plank, "plank")] }]);
+  mocks.results.set("bars", [{ data: [] }]);
+  mocks.results.set("profiles", [{ data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "UTC" } }]);
+  mocks.results.set("workouts", [options.planResult ?? { data: plan }]);
+  mocks.results.set("one_rep_maxes", [
+    { data: [{ id: id(50), exercise_id: squat, value_kg: 150, entered_value: 150, entered_unit: "kg", bar_id: null, measured_on: "2026-11-01", source: "test", created_at: "2026-11-01T10:00:00Z" }] },
+  ]);
+}
+
+const render = async () => JSON.stringify(await WorkoutPage({ params: Promise.resolve({ locale: "es", id: log }), searchParams: Promise.resolve({}) }));
+
+beforeEach(() => {
+  mocks.recorded.length = 0;
+  mocks.results.clear();
+  mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: user } } });
+  mocks.redirect.mockReset();
+  mocks.notFound.mockClear();
+});
+
+describe("workout page with a planned session", () => {
+  it("asks for the log with the own id, then for the session it points to and the own maxes", async () => {
+    arrange();
+    await render();
+    expect(eqCalls("workout_logs")).toEqual(expect.arrayContaining([["id", log], ["user_id", user]]));
+    expect(eqCalls("workouts")).toContainEqual(["id", workout]);
+    expect(eqCalls("one_rep_maxes")).toContainEqual(["user_id", user]);
+  });
+
+  it("shows the prescription and the load rounded to plates in the unit of the person", async () => {
+    arrange();
+    const html = await render();
+    expect(html).toContain("plannedSession");
+    expect(html).toContain("Lower");
+    // 75% of 150 kg is 112.5 kg
+    expect(html).toContain('percentLoad{\\"percent\\":75,\\"weight\\":\\"112.5 kg\\"}');
+    expect(html).toContain("setsReps");
+  });
+
+  it("compares performed against prescribed: sets done, reps and load", async () => {
+    arrange({ sets: [set(1, {}), set(2, { reps: 4, load_kg: 110, entered_value: 110 })] });
+    const html = await render();
+    expect(html).toContain('progress{\\"done\\":2,\\"total\\":4}');
+    expect(html).toContain("standing.within");
+    expect(html).toContain("standing.below");
+  });
+
+  it("counts a set only under the line it is linked to, the rest are free sets", async () => {
+    arrange({ sets: [set(1, {}), set(1, { id: id(120), workout_exercise_id: null, exercise_id: plank })] });
+    const html = await render();
+    expect(html).toContain('progress{\\"done\\":1,\\"total\\":4}');
+    // the free set keeps the way a free workout lists it, under its exercise
+    expect(html).toContain("plank");
+  });
+
+  it("shows seconds, each side and a bodyweight set without load", async () => {
+    arrange({ sets: [set(1, { exercise_id: plank, workout_exercise_id: plankLine, measure: "seconds", reps: 45, load_kg: null, bar_kg: null, entered_value: null, entered_unit: null })] });
+    const html = await render();
+    expect(html).toContain('measureValue.seconds');
+    expect(html).toContain("30-60");
+    expect(html).toContain("perSide");
+    expect(html).toContain("bodyweight");
+  });
+
+  it("treats a program that was removed as a free workout", async () => {
+    arrange({ workoutId: null });
+    const html = await render();
+    expect(mocks.recorded.map((entry) => entry.table)).not.toContain("workouts");
+    expect(html).not.toContain("plannedSession");
+  });
+
+  it("falls back to a free workout when the session is not visible", async () => {
+    arrange({ planResult: { data: null } });
+    const html = await render();
+    expect(html).not.toContain("plannedSession");
+  });
+
+  it("fails loudly when the session cannot be read, instead of showing an empty plan", async () => {
+    arrange({ planResult: { error: { code: "57P01" } } });
+    await expect(render()).rejects.toThrow(/unavailable/);
+  });
+
+  it("answers 404 for the workout of someone else", async () => {
+    arrange();
+    mocks.results.set("workout_logs", [{ data: null }]);
+    await expect(render()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mocks.recorded.map((entry) => entry.table)).not.toContain("workouts");
+  });
+});
+
+describe("workout page details", () => {
+  const withLines = (lines: Record<string, unknown>[]) => ({
+    ...plan,
+    workout_sections: [{ ...plan.workout_sections[0]!, workout_exercises: lines }],
+  });
+  const setProps = (html: string) => (JSON.parse(`[${html.match(/"line":(\{[^}]*\})/g)?.map((m) => m.slice(7)).join(",") ?? ""}]`) as Record<string, unknown>[]);
+
+  it("preloads the same rounded number the prescription shows: 62.6 kg stays 62.6 and counts as met after 62.5", async () => {
+    arrange({
+      planResult: { data: withLines([line({ id: squatLine, exercise_id: squat, load_type: "fixed_kg", percent_1rm: null, fixed_kg: 62.6 })]) },
+      sets: [set(1, { load_kg: 62.5, entered_value: 62.5 })],
+    });
+    const html = await render();
+    expect(setProps(html)[0]).toMatchObject({ suggestedWeight: 62.6 });
+    expect(html).toContain("standing.within");
+    expect(html).not.toContain("standing.below");
+    expect(html).not.toContain("standing.above");
+  });
+
+  it("preloads pounds without a plate rounding that drifts: 60 kg is 132.28 lb and 132.5 lb counts as met", async () => {
+    arrange({
+      planResult: { data: withLines([line({ id: squatLine, exercise_id: squat, load_type: "fixed_kg", percent_1rm: null, fixed_kg: 60 })]) },
+      sets: [set(1, { load_kg: 60.102, entered_value: 132.5, entered_unit: "lb" })],
+    });
+    mocks.results.set("profiles", [{ data: { display_name: null, locale: "es", weight_unit: "lb", distance_unit: "km", timezone: "UTC" } }]);
+    const html = await render();
+    expect(setProps(html)[0]).toMatchObject({ suggestedWeight: 132.28 });
+    expect(html).not.toContain("standing.below");
+    expect(html).not.toContain("standing.above");
+  });
+
+  it("still shows below when a whole plate step is missing", async () => {
+    arrange({
+      planResult: { data: withLines([line({ id: squatLine, exercise_id: squat, load_type: "fixed_kg", percent_1rm: null, fixed_kg: 100 })]) },
+      sets: [set(1, { load_kg: 95, entered_value: 95 })],
+    });
+    expect(await render()).toContain("loadStanding{\\\"standing\\\":\\\"standing.below\\\"}");
+  });
+
+  it("allows an empty weight on a line added to the body weight", async () => {
+    arrange({ planResult: { data: withLines([line({ id: plankLine, exercise_id: plank, load_type: "fixed_kg", percent_1rm: null, fixed_kg: 10, load_rule: "added_to_bodyweight" })]) } });
+    expect(setProps(await render())[0]).toMatchObject({ weightOptional: true });
+  });
+
+  it("does not turn a plan that fails the schema into a free workout", async () => {
+    arrange({ planResult: { data: { id: workout, title: "Lower" } } });
+    await expect(render()).rejects.toThrow(/plan unavailable/);
+  });
+
+  it("lists a free set in seconds or bodyweight the way a planned one is listed", async () => {
+    arrange({
+      workoutId: null,
+      sets: [set(1, { workout_exercise_id: null, exercise_id: plank, measure: "seconds", reps: 45, load_kg: null, bar_kg: null, entered_value: null, entered_unit: null })],
+    });
+    const html = await render();
+    expect(html).toContain("measureValue.seconds");
+    expect(html).toContain("bodyweight");
+  });
+
+  it("names the exercise and the number of the set in every delete button", async () => {
+    arrange({ sets: [set(1, {}), set(2, { workout_exercise_id: null, exercise_id: plank })] });
+    const html = await render();
+    expect(html).toContain('deleteSetNamed{\\"number\\":1,\\"name\\":\\"back-squat\\"}');
+    expect(html).toContain('deleteSetNamed{\\"number\\":2,\\"name\\":\\"plank\\"}');
+    // every delete button is a comfortable touch target
+    const buttons = html.match(/"className":"[^"]*","aria-label":"deleteSetNamed/g) ?? [];
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((button) => button.includes("min-h-11"))).toBe(true);
+  });
+
+  it("does not point aria-labelledby to a heading that is not there", async () => {
+    arrange({ workoutId: null });
+    const html = await render();
+    expect(html).not.toContain("aria-labelledby");
+    arrange();
+    const planned = await render();
+    expect(planned).toContain('"aria-labelledby":"free-title"');
+    expect(planned).toContain('"id":"free-title"');
+  });
+});
