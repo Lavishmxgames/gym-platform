@@ -17,7 +17,7 @@
 ### Resumen
 
 * Desde un programa, el boton "Empezar este entrenamiento" abre un registro ligado a esa sesion. La pantalla del registro muestra cada ejercicio con lo prescrito y lo realizado lado a lado
-* Lo prescrito se lee del programa y nunca se copia a las filas realizadas. Lo unico que se guarda es el vinculo (`workout_logs.workout_id`, `set_logs.workout_exercise_id`) y lo que la persona confirma: repeticiones, carga y esfuerzo
+* Lo prescrito se lee del programa mientras el entrenamiento esta abierto y nunca se copia a las filas realizadas. En `set_logs` solo se guarda el vinculo (`workout_logs.workout_id`, `set_logs.workout_exercise_id`), la regla de carga y lo que la persona confirma: repeticiones, carga y esfuerzo. Al terminar, una copia de lo prescrito se guarda aparte, ver mas abajo
 * El formulario de cada ejercicio parte de la prescripcion (repeticiones, y la carga de un porcentaje del 1RM actual en la unidad de la persona, redondeada a los discos) y la persona la confirma o la cambia
 
 ### Summary
@@ -34,7 +34,7 @@
 * A load counts as met when it is within the smaller of half a plate step (1.25 kg, or 2.5 lb) and 2.5 percent of the prescribed load, with a floor of 50 g (`loadToleranceKg` in `packages/shared/src/planned.ts`). 100 kg tolerates 1.25 kg, a 20 kg dumbbell 0.5 kg, a 2 kg dumbbell 0.05 kg, and a zero or tiny load 0.05 kg. Without a unit `compareLine` keeps the exact comparison (0.001 kg). 62.5 kg against a prescribed 62.6 kg is met, 60 kg logged as 132.5 lb is met, a missing plate step is below. The reps are not compared when the set and the line count different measures
 * Starting a workout while another is open: the screen says so and links to the open one. If two taps arrive at the same moment, the database lets one win (unique index) and the other continues with it, or links to it when it belongs to another session
 * A plan that is read but does not fit the expected shape stops the page with an error. Only a missing row (a removed program, or a session this person cannot see) is shown as a free workout
-* The load rule is not copied to the set. The weight typed is the number the person lifted under that rule, for example per dumbbell
+* The weight typed is the number the person lifted under that rule, for example per dumbbell. The rule itself is stored on the set when it is logged (`set_logs.load_rule` and `per_side`, filled by the database), see the section on the stable comparison below
 
 ### Rules in the database (migration 0014)
 
@@ -67,6 +67,65 @@ WHERE s.workout_exercise_id IS NOT NULL
 
 * Fix a row found by finishing the older open workouts (set `ended_at`) or clearing the link (set `workout_exercise_id` to null)
 
+## Stable comparison of a finished workout
+
+Issue #78, migration 0016.
+
+### Resumen
+
+* Al terminar un entrenamiento, la base de datos guarda una copia de lo prescrito que se uso para compararlo: series, repeticiones, tipo de carga, porcentaje o kilos fijos, y la carga en kg calculada con el 1RM del dia en que se hizo. Despues, editar el programa o registrar un 1RM nuevo no mueve la comparacion
+* Cada serie guarda la regla de carga y si es por lado en el momento de registrarla. El historial ya no lee el programa
+* Lo prescrito y lo realizado siguen en tablas y columnas distintas. La copia vive en `workout_log_prescriptions`, nunca en `set_logs`
+* Los entrenamientos terminados antes de esta migracion no tienen copia: se comparan con el programa actual y la pantalla lo avisa
+
+### Summary
+
+* `public.finish_workout(p_log uuid)` is a SECURITY INVOKER function. In one transaction it checks that the workout is the caller's and still open, replaces any snapshot rows of the log, inserts one row per line of the session and sets `ended_at` to the time of the database. The only argument is the id, the lines, the percents and the 1RM are read by the database, no number comes from the browser
+* `finishWorkoutAction` calls it with `supabase.rpc("finish_workout", { p_log })`. A second finish is refused by the function (code 55000, the first end and the first snapshot stay) and the action treats that as done and goes back to the list, a workout of someone else does not exist for the caller (P0002), no session is refused (42501), anonymous visitors have no execute grant
+* `workout_log_prescriptions` has one row per `(workout_log_id, workout_exercise_id)`. There is no owner column, the owner is the one of the log. Row level security: select, insert and delete only for the owner of the log, a coach with the training scope reads nothing here even though they can read the log. Insert and delete only while the log is open, there is no update grant, so a finished workout cannot change
+* The browser may name a line and nothing else: `INSERT` is granted only on `(workout_log_id, workout_exercise_id)`, and the trigger `app.fill_log_prescription` fills every other column from the program, the profile unit and the 1RM, whatever was sent. The line must belong to the session of the log, a line of another session, of the program of someone else, or a free workout, is refused
+* The prescribed load is computed by `app.percent_load_kg(max, percent, unit)`, and a test compares it with `loadAtPercent` of packages/shared over a grid of percents and maxes in kg and lb. `fixed_kg` as it is. `percent_1rm`: the percent of the 1RM of the day `performed_on` (the latest `measured_on` on or before that day, the one saved last on a tie, then the larger id, a later 1RM never counts), rounded to plates of the unit of the person at the time of the finish (2.5 kg, or 5 lb, a tie goes up, three decimals), the same rule as `loadAtPercent`. No 1RM that day, a percent outside 0 to 120, or a result above 2000 kg leave the load null, so finishing never fails for it. Bodyweight and effort lines have no load
+* CHECK ranges follow ADR 0009 and the program lines: sets 1 to 100, reps by measure (200, 3600 or 2000) with min not above max, percent above 0 up to 120, fixed kg and prescribed kg 0 to 2000, 1RM above 0 up to 2000, effort 1 to 10, line order 1 to 1000
+* `workout_exercise_id` and `exercise_id` of the snapshot have no foreign key on purpose, the copy must survive an edit or a delete of the program
+* `set_logs.planned_line_id` is a copy of the line id with no foreign key. Only the trigger writes it, when a set is linked, and `ON DELETE SET NULL` of `workout_exercise_id` never clears it. The log page matches the sets of a finished workout to the snapshot rows through it, so deleting a line or the whole program keeps the comparison. It is backfilled for linked sets
+* A finished workout cannot be reopened: a BEFORE UPDATE trigger on `workout_logs` refuses `ended_at` going from a value to null (55000). Ending an open workout with a direct update is still possible, it is the legacy path without a snapshot
+
+### The load rule on each set
+
+* `set_logs.load_rule` and `set_logs.per_side`, null only on legacy sets. The trigger `set_logs_snapshot` copies them from the line a set answers, whatever the browser sends, and gives a free set `total` and both sides unless it says otherwise. When the link is null, an update keeps the stored rule and side whatever the client sends (a free set keeps the default of the insert). A CHECK keeps the two together or both null
+* The app does not send them. The history reads the columns and keeps the unknown variant only for legacy sets
+* Backfill: sets linked to a line got the rule, the side and the line id the line has at the time of the migration (`WHERE load_rule IS NULL`, it never overwrites a stored rule), sets without a line stay null
+
+### Which comparison the log page shows (`comparisonSource` in `packages/shared/src/snapshot.ts`)
+
+* Open workout: the program as it is now, the form starts from the live prescription. The snapshot table is not read
+* Finished with a snapshot: only the snapshot is read. The program and the 1RM of today are not, so a removed program still shows what was prescribed. The tolerance of the load comparison still depends on the unit of the person
+* Finished with a snapshot whose number of lines differs from the lines the session has now (the program changed, or rows are missing): the snapshot is still shown, with a visible partial note (`partial` in `comparisonSource`). A removed program has no lines to count and is not partial
+* Finished without a snapshot (older, or ended by a direct update of `ended_at`): the live program with a visible note that it may not match what was prescribed that day
+* A free workout, or a session without lines: no comparison and no note
+
+### Before applying migration 0016
+
+The migration is additive and blocks nothing. These queries show what it will do (they are also in the header of the migration and a test runs them):
+
+```sql
+-- Sets that stay unknown (no line to copy the rule from)
+SELECT count(*) AS sets_without_line FROM public.set_logs WHERE workout_exercise_id IS NULL;
+
+-- Linked sets backfilled from the line as it is now: review those whose rule is not the plain total on both sides
+SELECT s.id, s.workout_log_id, e.load_rule, e.per_side
+FROM public.set_logs s
+JOIN public.workout_exercises e ON e.id = s.workout_exercise_id
+WHERE e.load_rule <> 'total' OR e.per_side;
+
+-- Finished workouts of a program that get no snapshot
+SELECT count(*) AS finished_without_snapshot FROM public.workout_logs
+WHERE workout_id IS NOT NULL AND ended_at IS NOT NULL;
+```
+
+* The previous app keeps working on the new schema (it ends a workout with a plain update and reads the program for the rule), the reverse is not true. Migration 0016 is applied from a clean main right before the PR that needs it is merged, and a rollback starts with the app, then the schema
+* Rollback, in this order: drop `public.finish_workout(uuid)`, the table `workout_log_prescriptions`, the function `app.fill_log_prescription()`, the trigger `set_logs_snapshot` and `app.set_log_snapshot()`, the trigger `workout_logs_no_reopen` with `app.no_reopen_log()`, the function `app.percent_load_kg`, then the constraint `set_logs_rule_pair` and the columns `load_rule`, `per_side` and `planned_line_id` of `set_logs`. The previous version of the app keeps working after it
+
 ## How a set is saved
 
 * The form sends the exercise, the bar, the reps, the total weight with its unit and the effort. Nothing else counts, extra fields are ignored
@@ -87,7 +146,7 @@ WHERE s.workout_exercise_id IS NOT NULL
 * A workout that belongs to someone else is simply not there, the address answers 404. Both screens ask for the own workouts explicitly: row level security also lets a coach with consent read the workouts of a client, and those must never show up in the personal list
 * Errors tell apart wrong data, a rejected write and an unavailable service. A query that fails shows a page that says so and offers to try again, it never shows "not found" or "no sets", which would hide an outage and invite entering the same sets twice
 * Tapping Start while a workout is still open resumes it instead of creating another
-* Removing a set or finishing a workout says so when it did not work. Finishing never overwrites the first end of a workout
+* Removing a set or finishing a workout says so when it did not work. Finishing goes through `public.finish_workout` and never overwrites the first end of a workout nor its first snapshot
 * Sets are shown in the order they were done, with the exercises in the order they were first used
 * The preview of the plates per side is not rounded, it shows what is stored
 
@@ -100,6 +159,8 @@ WHERE s.workout_exercise_id IS NOT NULL
 * `apps/web/src/lib/prescription.test.ts` covers the text of a line: range, measure, each side, load rule and the load rounded to plates
 * `packages/shared/src/planned.test.ts` covers the comparison of sets against a line
 * `packages/db/src/planned-log.test.ts` proves in PostgreSQL that a forged `workout_id` or `workout_exercise_id`, a line of another session, exercise or measure, and a coach logging on a client program are refused
+* `packages/db/src/stable-comparison.test.ts` proves in PostgreSQL the stored rule (forged rule, edited or deleted line, update), the snapshot (values and rounding, the 1RM of the day, units, survives program edits), finishing (another person, a coach, anonymous visitors, no session, twice, rows written by hand), direct writes (forged numbers, a line of another session or person, after the end), who reads it, the ranges, the backfill and the audit queries
+* `packages/shared/src/snapshot.test.ts` covers the shape of a snapshot row, the saved load in the unit of the person, the comparison against it and which source the page uses
 
 ## Progress
 
@@ -109,12 +170,17 @@ WHERE s.workout_exercise_id IS NOT NULL
 
 * A workout cannot be reopened after it is finished, and there is no way to edit a set, only to remove and add it again
 * The database does not stop a set from being added to a finished workout, only the app does. A trigger can enforce it if it becomes a problem
+* `workout_logs.ended_at` can still be set by a direct update, which skips the snapshot. That workout is read as an older one (live comparison with a note). Revoking the column and ending only through `finish_workout` is a decision for the owner, it also needs the older tests to change
 * A free workout is still possible and stays allowed by the data model. Only a workout started from a program has a link
 * The comparison is per set in order, there is no weekly view or trend yet, that belongs to the adaptation of phase 3
 * A set counts as "met" for the reps only inside the range of the line, and for the load only within the tolerance above (half a plate step, capped at 2.5 percent of the prescribed load). The tolerance is a judgement call and the percentage and the 50 g floor are constants that can be tuned
-* The prescription shown is the one in the program now. If the program changes after a set was logged (a new 1RM, or an edited line), the comparison of old sets uses the new prescription. The sets keep what the person did, but not what was prescribed on that day. To be handled in its own issue, for example by keeping a snapshot of the prescribed values when the set is saved
+* While a workout is open the prescription shown is the one in the program now, if the program changes during the workout the comparison moves. Once it is finished the saved snapshot is used. Workouts finished before migration 0016 have no snapshot and keep the live comparison with a note
+* If a line or the program is deleted after a workout, its sets lose `workout_exercise_id` but keep `planned_line_id`, so the finished comparison still shows them. A set logged before migration 0016 whose line was already deleted has no copy and is listed as a free set
+* The snapshot rounds a percent load with the unit of the person at the moment of the finish. Changing the unit later does not change the saved kilograms
+* A coach with the training scope can read a finished log but not its snapshot, there is no coach screen for it yet
 * The form starts from `reps_min` of the line. A line in a range of 5 to 8 starts at 5
 * Migration 0014 is applied to gym-dev (2026-11-05), the audit queries below were the pre check
+* Migration 0016 is not applied to gym-dev yet, it is applied from a clean main right before its PR is merged, run the audit queries first
 * The exercise list is not searchable and is limited to 1000 rows, it is grouped by category and sorted by name
 * The form shows one generic message for invalid data and does not point to the field, an accessibility gap tracked in issue 55
 * The set form has no component test yet, issue 56

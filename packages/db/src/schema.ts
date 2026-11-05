@@ -454,6 +454,13 @@ export const setLogs = pgTable(
     setNumber: smallint("set_number").notNull(),
     // What `reps` counts: repetitions, seconds or meters. A set linked to a prescription line must use its measure
     measure: measureEnum("measure").notNull().default("reps"),
+    // How the load was read when the set was logged (migration 0016). A trigger fills them from the line the set
+    // answers, or total and both sides for a free set. Null only on legacy sets that could not be backfilled: unknown
+    loadRule: loadRuleEnum("load_rule"),
+    perSide: boolean("per_side"),
+    // The id of the program line the set answered, kept with no foreign key so it survives a deleted line or program.
+    // `workout_exercise_id` becomes null then, this copy does not. Only the trigger writes it (migration 0016)
+    plannedLineId: uuid("planned_line_id"),
     reps: smallint("reps"),
     loadKg: kg("load_kg"),
     barId: uuid("bar_id").references(() => bars.id, { onDelete: "set null" }),
@@ -475,6 +482,51 @@ export const setLogs = pgTable(
     check("set_logs_load_covers_bar", sql`${t.loadKg} IS NULL OR ${t.barKg} IS NULL OR ${t.loadKg} >= ${t.barKg}`),
     check("set_logs_rpe_range", sql`${t.rpe} IS NULL OR (${t.rpe} BETWEEN 1 AND 10)`),
     check("set_logs_entered_positive", sql`${t.enteredValue} IS NULL OR ${t.enteredValue} > 0`),
+    // The rule and the side come together, or both are unknown
+    check("set_logs_rule_pair", sql`(${t.loadRule} IS NULL) = (${t.perSide} IS NULL)`),
+  ],
+);
+
+// The prescription of a finished workout, saved when it was finished (migration 0016). It is a copy of what the
+// program said that day, kept apart from the performed sets, so editing the program or the 1RM later does not
+// change the comparison. There is no owner column, the owner is the one of the log. Only `public.finish_workout`
+// writes it: the browser may name the line, never a number, a trigger fills every value from the program.
+// `workout_exercise_id` has no foreign key on purpose, the snapshot must survive an edit of the program.
+export const workoutLogPrescriptions = pgTable(
+  "workout_log_prescriptions",
+  {
+    workoutLogId: uuid("workout_log_id")
+      .notNull()
+      .references(() => workoutLogs.id, { onDelete: "cascade" }),
+    workoutExerciseId: uuid("workout_exercise_id").notNull(),
+    exerciseId: uuid("exercise_id").notNull(),
+    // Order of the line inside the session: sections first, then lines
+    lineOrder: smallint("line_order").notNull(),
+    sets: smallint("sets"),
+    repsMin: smallint("reps_min"),
+    repsMax: smallint("reps_max"),
+    measure: measureEnum("measure").notNull(),
+    perSide: boolean("per_side").notNull(),
+    loadRule: loadRuleEnum("load_rule").notNull(),
+    loadType: loadTypeEnum("load_type").notNull(),
+    percent1rm: numeric("percent_1rm", { precision: 5, scale: 2, mode: "number" }),
+    fixedKg: kg("fixed_kg"),
+    targetRpe: numeric("target_rpe", { precision: 3, scale: 1, mode: "number" }),
+    // The 1RM of the day performed_on that a percent load was computed with, and the load in kilograms rounded to plates
+    oneRepMaxKg: kg("one_rep_max_kg"),
+    prescribedLoadKg: kg("prescribed_load_kg"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ name: "workout_log_prescriptions_pk", columns: [t.workoutLogId, t.workoutExerciseId] }),
+    check("workout_log_prescriptions_order_range", sql`${t.lineOrder} BETWEEN 1 AND 1000`),
+    check("workout_log_prescriptions_sets_range", sql`${t.sets} IS NULL OR ${t.sets} BETWEEN 1 AND 100`),
+    check("workout_log_prescriptions_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
+    check("workout_log_prescriptions_percent_range", sql`${t.percent1rm} IS NULL OR (${t.percent1rm} > 0 AND ${t.percent1rm} <= 120)`),
+    check("workout_log_prescriptions_fixed_range", sql`${t.fixedKg} IS NULL OR (${t.fixedKg} >= 0 AND ${t.fixedKg} <= 2000)`),
+    check("workout_log_prescriptions_rpe_range", sql`${t.targetRpe} IS NULL OR ${t.targetRpe} BETWEEN 1 AND 10`),
+    check("workout_log_prescriptions_max_range", sql`${t.oneRepMaxKg} IS NULL OR (${t.oneRepMaxKg} > 0 AND ${t.oneRepMaxKg} <= 2000)`),
+    check("workout_log_prescriptions_load_range", sql`${t.prescribedLoadKg} IS NULL OR (${t.prescribedLoadKg} >= 0 AND ${t.prescribedLoadKg} <= 2000)`),
   ],
 );
 

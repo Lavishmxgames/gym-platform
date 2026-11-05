@@ -113,6 +113,13 @@
       "when": 1793840088882,
       "tag": "0015_daily_check_ins",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793906125556,
+      "tag": "0016_set_snapshot_and_log_prescriptions",
+      "breakpoints": true
     }
   ]
 }

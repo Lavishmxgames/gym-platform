@@ -111,6 +111,10 @@
     "bodyweight": "bodyweight",
     "plannedSession": "Planned session: {title}",
     "plannedNote": "Prescribed comes from your program. Performed is what you record here, and the form starts from the prescription for you to confirm",
+    "savedSession": "Planned session, saved when you finished",
+    "savedNote": "This is the prescription as it was when you finished the workout. Changes to the program or to your 1RM after that do not move it",
+    "legacyNote": "This workout was finished before the prescription was saved, so it is compared with the program as it is now. If the program or your 1RM changed since, the comparison may not match what was prescribed that day",
+    "partialNote": "The saved prescription does not have the same number of lines as the session has now. The program may have changed after you finished, or some lines were not saved. The lines that were saved are shown",
     "prescribed": "Prescribed",
     "performed": "Performed",
     "noPrescription": "No target",
@@ -436,6 +440,6 @@
     "allSets": "All sets ({count})",
     "allSetsRegion": "All sets, newest first",
     "setsCapped": "Showing {shown} of {total} sets, the most recent",
-    "unknownRuleNote": "These sets have no program line, so how the load is read (total, per dumbbell, and so on) is unknown. No estimated 1RM or volume is calculated for them"
+    "unknownRuleNote": "These sets were logged before the app saved how the load is read (total, per dumbbell, and so on) and they have no program line to take it from, so it is unknown. No estimated 1RM or volume is calculated for them"
   }
 }

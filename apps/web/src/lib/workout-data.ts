@@ -22,6 +22,8 @@ export const setRowSchema = z.object({
   id: z.uuid(),
   exercise_id: z.uuid(),
   workout_exercise_id: z.uuid().nullable(),
+  // Copy of the line id with no foreign key: it is still there when the line or the program was deleted
+  planned_line_id: z.uuid().nullable(),
   measure: z.enum(["reps", "seconds", "meters"]),
   set_number: z.number().int(),
   reps: z.number().int().nullable(),

@@ -37,6 +37,7 @@ const plannedStartSchema = z.object({
   program_weeks: z.object({ programs: z.object({ user_id: z.uuid() }) }),
 });
 const UNIQUE_VIOLATION = "23505";
+const ALREADY_FINISHED = "55000";
 
 /** Empty fields of a form arrive as empty text, a missing number must not turn into zero. */
 function toNumber(value: FormDataEntryValue | null): number {
@@ -328,7 +329,13 @@ export async function deleteSetAction(formData: FormData): Promise<void> {
   revalidatePath(`/${locale}/app/log/${logId.data}`);
 }
 
-/** Finishing sets the end once. A workout that is already finished keeps its first end. */
+/**
+ * Finishing goes through `public.finish_workout`: in one transaction it ends the workout and saves the prescription
+ * it was compared with (the lines of the session and the load computed with the 1RM of the day performed). The only
+ * thing sent is the id of the workout, the database reads the program and the 1RM itself, so no number can be forged.
+ * The owner is the signed in person, the end is the time of the database. A workout that is already finished keeps its
+ * first end and its first snapshot, the function refuses a second finish and the action treats that as done.
+ */
 export async function finishWorkoutAction(formData: FormData): Promise<void> {
   const logId = idSchema.safeParse(formData.get("workoutLogId"));
   if (!logId.success) return;
@@ -340,16 +347,14 @@ export async function finishWorkoutAction(formData: FormData): Promise<void> {
     return;
   }
 
-  const { data, error } = await supabase
-    .from("workout_logs")
-    .update({ ended_at: new Date().toISOString() })
-    .eq("id", logId.data)
-    .eq("user_id", user.id)
-    .is("ended_at", null)
-    .select("id");
-  if (error || !Array.isArray(data) || data.length !== 1) {
+  const finished = await supabase.rpc("finish_workout", { p_log: logId.data });
+  // 55000 is a workout that is already finished (a second tap, or another tab): the first end and the first snapshot
+  // stay as they were, and the person has what they wanted, so it is not an error
+  const alreadyFinished = finished.error?.code === ALREADY_FINISHED;
+  if (!alreadyFinished && (finished.error || typeof finished.data !== "string")) {
     redirect({ href: `/app/log/${logId.data}?error=finish_failed`, locale });
     return;
   }
+  revalidatePath(`/${locale}/app/log/${logId.data}`);
   redirect({ href: "/app/log", locale });
 }

@@ -111,6 +111,10 @@
     "bodyweight": "peso corporal",
     "plannedSession": "Sesión planificada: {title}",
     "plannedNote": "Lo prescrito viene de tu programa. Lo realizado es lo que registras aquí, y el formulario parte de la prescripcion para que la confirmes",
+    "savedSession": "Sesión planificada, guardada al terminar",
+    "savedNote": "Esta es la prescripción tal como estaba cuando terminaste el entrenamiento. Los cambios del programa o de tu 1RM después no la mueven",
+    "legacyNote": "Este entrenamiento se terminó antes de que se guardara la prescripción, así que se compara con el programa tal como está ahora. Si el programa o tu 1RM cambiaron desde entonces, la comparación puede no coincidir con lo prescrito ese día",
+    "partialNote": "La prescripción guardada no tiene el mismo número de líneas que la sesión tiene ahora. El programa pudo cambiar después de que terminaras, o algunas líneas no se guardaron. Se muestran las líneas que sí se guardaron",
     "prescribed": "Prescrito",
     "performed": "Realizado",
     "noPrescription": "Sin objetivo",
@@ -436,6 +440,6 @@
     "allSets": "Todas las series ({count})",
     "allSetsRegion": "Todas las series, de la más reciente a la más antigua",
     "setsCapped": "Se muestran {shown} de {total} series, las más recientes",
-    "unknownRuleNote": "Estas series no tienen línea de programa, así que no se sabe cómo se lee la carga (total, por mancuerna, etc.). No se calcula 1RM estimado ni volumen para ellas"
+    "unknownRuleNote": "Estas series se registraron antes de que la app guardara cómo se lee la carga (total, por mancuerna, etc.) y no tienen línea de programa de la que tomarlo, así que no se sabe. No se calcula 1RM estimado ni volumen para ellas"
   }
 }

@@ -60,7 +60,8 @@ const row = (n: number, overrides: Record<string, unknown> = {}) => ({
   rpe: null,
   created_at: `2026-11-0${n}T10:00:00Z`,
   workout_logs: { performed_on: `2026-11-0${n}` },
-  workout_exercises: null,
+  load_rule: "total",
+  per_side: false,
   ...overrides,
 });
 const exercise = { id: squat, slug: "back-squat", category: "strength", default_bar_id: null, exercise_translations: [{ locale: "en", name: "Back squat" }] };
@@ -158,7 +159,7 @@ describe("exercise history page", () => {
   });
 
   it("builds a variant per way of reading the sets and passes the unit of the person", async () => {
-    arrange({ unit: "lb", sets: [row(1), row(2, { measure: "seconds", reps: 45, load_kg: null }), row(3, { workout_exercises: { load_rule: "per_dumbbell", per_side: true } })] });
+    arrange({ unit: "lb", sets: [row(1), row(2, { measure: "seconds", reps: 45, load_kg: null }), row(3, { load_rule: "per_dumbbell", per_side: true })] });
     const element = (await detail()) as unknown as { props: { children: unknown } };
     const text = JSON.stringify(element);
     expect(text).toContain('unitNote{\\"unit\\":\\"lb\\"}');

@@ -101,6 +101,8 @@ const set = (n: number, overrides: Record<string, unknown>) => ({
   id: id(100 + n),
   exercise_id: squat,
   workout_exercise_id: squatLine,
+  // The copy of the line id follows the link unless a test says the line is gone
+  planned_line_id: "workout_exercise_id" in overrides ? overrides.workout_exercise_id : squatLine,
   measure: "reps",
   set_number: n,
   reps: 5,
@@ -120,9 +122,9 @@ const exercise = (exerciseId: string, slug: string) => ({
   exercise_translations: [{ locale: "en", name: slug }],
 });
 
-function arrange(options: { workoutId?: string | null; sets?: unknown[]; planResult?: { data?: unknown; error?: unknown } } = {}) {
+function arrange(options: { workoutId?: string | null; sets?: unknown[]; planResult?: { data?: unknown; error?: unknown }; endedAt?: string | null } = {}) {
   const workoutId = options.workoutId === undefined ? workout : options.workoutId;
-  mocks.results.set("workout_logs", [{ data: { id: log, workout_id: workoutId, performed_on: "2026-11-04", started_at: "2026-11-04T10:00:00Z", ended_at: null } }]);
+  mocks.results.set("workout_logs", [{ data: { id: log, workout_id: workoutId, performed_on: "2026-11-04", started_at: "2026-11-04T10:00:00Z", ended_at: options.endedAt ?? null } }]);
   mocks.results.set("set_logs", [{ data: options.sets ?? [] }]);
   mocks.results.set("exercises", [{ data: [exercise(squat, "back-squat"), exercise(plank, "plank")] }]);
   mocks.results.set("bars", [{ data: [] }]);
@@ -291,5 +293,170 @@ describe("workout page details", () => {
     const planned = await render();
     expect(planned).toContain('"aria-labelledby":"free-title"');
     expect(planned).toContain('"id":"free-title"');
+  });
+});
+
+// A finished workout is compared with the prescription saved when it ended (issue 78), not with the program now
+
+const snapshotRow = (overrides: Record<string, unknown> = {}) => ({
+  workout_exercise_id: squatLine,
+  exercise_id: squat,
+  line_order: 1,
+  sets: 5,
+  reps_min: 5,
+  reps_max: 5,
+  measure: "reps",
+  per_side: false,
+  load_rule: "total",
+  load_type: "percent_1rm",
+  percent_1rm: "80.00",
+  fixed_kg: null,
+  target_rpe: null,
+  one_rep_max_kg: "115.000",
+  prescribed_load_kg: "92.500",
+  ...overrides,
+});
+
+const finishedAt = "2026-11-04T11:00:00Z";
+const sectionsOf = (lines: number) => ({ data: [{ id: section, workout_exercises: Array.from({ length: lines }, (_, i) => ({ id: id(300 + i) })) }] });
+const arrangeFinished = (options: { snapshots?: unknown[] | { error: unknown }; sets?: unknown[]; workoutId?: string | null; liveLines?: number } = {}) => {
+  mocks.results.set("workout_sections", [sectionsOf(options.liveLines ?? 1)]);
+  arrange({ ...(options.sets ? { sets: options.sets } : {}), ...(options.workoutId !== undefined ? { workoutId: options.workoutId } : {}), endedAt: finishedAt });
+  const snapshots = options.snapshots ?? [snapshotRow()];
+  mocks.results.set("workout_log_prescriptions", [Array.isArray(snapshots) ? { data: snapshots } : snapshots]);
+};
+const tablesRead = () => mocks.recorded.map((entry) => entry.table);
+
+describe("workout page of a finished workout", () => {
+  it("compares against the saved prescription and ignores the program and the 1RM of today", async () => {
+    arrangeFinished({ sets: [set(1, { load_kg: 92.5, entered_value: 92.5 }), set(2, { reps: 4, load_kg: 112.5 })] });
+    const html = await render();
+    // The program says 75 percent of 150 kg (112.5 kg) today, the snapshot says 92.5 kg for 5 sets
+    expect(html).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
+    expect(html).not.toContain('112.5 kg\\"}');
+    expect(html).toContain('progress{\\"done\\":2,\\"total\\":5}');
+    expect(html).toContain("standing.within");
+    expect(html).toContain("standing.above");
+    expect(html).toContain("savedSession");
+    expect(html).toContain("savedNote");
+    expect(html).not.toContain("legacyNote");
+    expect(tablesRead()).not.toContain("workouts");
+    expect(tablesRead()).not.toContain("one_rep_maxes");
+  });
+
+  it("asks for the snapshot of this workout, in the order of the session", async () => {
+    arrangeFinished();
+    await render();
+    const entry = mocks.recorded.find((recorded) => recorded.table === "workout_log_prescriptions")!;
+    expect(entry.calls.filter((call) => call.method === "eq").map((call) => call.args)).toEqual([["workout_log_id", log]]);
+    expect(entry.calls.find((call) => call.method === "order")?.args).toEqual(["line_order"]);
+    expect(entry.calls.find((call) => call.method === "select")?.args[0]).toContain("prescribed_load_kg");
+  });
+
+  it("still shows the saved prescription after the program was removed, and lists sets without a line apart", async () => {
+    arrangeFinished({ workoutId: null, sets: [set(1, { load_kg: 92.5 }), set(2, { workout_exercise_id: null, exercise_id: plank })] });
+    const html = await render();
+    expect(html).toContain("savedSession");
+    expect(html).toContain('progress{\\"done\\":1,\\"total\\":5}');
+    expect(html).toContain("plank");
+    expect(tablesRead()).not.toContain("workouts");
+  });
+
+  it("shows a bodyweight line and a seconds line from the snapshot", async () => {
+    arrangeFinished({
+      snapshots: [
+        snapshotRow(),
+        snapshotRow({ workout_exercise_id: plankLine, exercise_id: plank, line_order: 2, sets: 2, reps_min: 30, reps_max: 60, measure: "seconds", per_side: true, load_type: "bodyweight", percent_1rm: null, one_rep_max_kg: null, prescribed_load_kg: null }),
+      ],
+    });
+    const html = await render();
+    expect(html).toContain("measureValue.seconds");
+    expect(html).toContain("perSide");
+    expect(html).toContain("bodyweight");
+  });
+
+  it("falls back to the live program with a visible note when no snapshot was saved", async () => {
+    arrangeFinished({ snapshots: [], sets: [set(1, {})] });
+    const html = await render();
+    expect(html).toContain("legacyNote");
+    expect(html).toContain("plannedSession");
+    expect(html).not.toContain("savedSession");
+    expect(html).toContain('percentLoad{\\"percent\\":75,\\"weight\\":\\"112.5 kg\\"}');
+    expect(tablesRead()).toContain("workouts");
+  });
+
+  it("adds no note to a free workout that is finished", async () => {
+    arrangeFinished({ snapshots: [], workoutId: null });
+    const html = await render();
+    expect(html).not.toContain("legacyNote");
+    expect(html).not.toContain("savedSession");
+  });
+
+  it("stops the page when the snapshot cannot be read or has an unexpected shape", async () => {
+    arrangeFinished({ snapshots: { error: { code: "57P01" } } });
+    await expect(render()).rejects.toThrow("workout unavailable");
+    arrangeFinished({ snapshots: [snapshotRow({ load_rule: "mystery" })] });
+    await expect(render()).rejects.toThrow("workout snapshot unavailable");
+  });
+
+  it("has no form to add a set and no button to finish again", async () => {
+    arrangeFinished();
+    const html = await render();
+    expect(html).not.toContain("addSetTo");
+    expect(html).not.toContain('"finish"');
+  });
+});
+
+describe("workout page of an open workout", () => {
+  it("never reads the snapshot table, it compares with the program as it is now", async () => {
+    arrange();
+    mocks.results.set("workout_log_prescriptions", [{ data: [snapshotRow()] }]);
+    const html = await render();
+    expect(tablesRead()).not.toContain("workout_log_prescriptions");
+    expect(html).not.toContain("savedSession");
+    expect(html).not.toContain("legacyNote");
+    expect(html).toContain('percentLoad{\\"percent\\":75,\\"weight\\":\\"112.5 kg\\"}');
+  });
+});
+
+describe("workout page of a finished workout whose program changed or was deleted", () => {
+  it("still matches the sets to the snapshot through the copy of the line id when the line and the program are gone", async () => {
+    arrangeFinished({ workoutId: null, sets: [set(1, { workout_exercise_id: null, planned_line_id: squatLine, load_kg: 92.5 }), set(2, { workout_exercise_id: null, planned_line_id: squatLine, reps: 4, load_kg: 80 })] });
+    const html = await render();
+    expect(html).toContain('progress{\\"done\\":2,\\"total\\":5}');
+    expect(html).toContain("standing.within");
+    expect(html).toContain("standing.below");
+    expect(html).not.toContain("partialNote");
+    expect(tablesRead()).not.toContain("workout_sections");
+  });
+
+  it("lists a set with no copy of the line id apart, as a free set", async () => {
+    arrangeFinished({ sets: [set(1, { workout_exercise_id: null, planned_line_id: null, exercise_id: plank })] });
+    const html = await render();
+    expect(html).toContain('progress{\\"done\\":0,\\"total\\":5}');
+    expect(html).toContain("plank");
+  });
+
+  it("shows a visible partial note when the snapshot has fewer or more lines than the session now", async () => {
+    arrangeFinished({ liveLines: 3 });
+    const html = await render();
+    expect(html).toContain("partialNote");
+    // The saved lines are still the ones compared
+    expect(html).toContain("savedSession");
+    expect(html).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
+  });
+
+  it("shows no partial note when the lines match, and stops the page if the count cannot be read", async () => {
+    arrangeFinished({ liveLines: 1 });
+    expect(await render()).not.toContain("partialNote");
+    arrangeFinished();
+    mocks.results.set("workout_sections", [{ error: { code: "57P01" } }]);
+    await expect(render()).rejects.toThrow("workout unavailable");
+  });
+
+  it("never reads the count for an open workout", async () => {
+    arrange();
+    await render();
+    expect(tablesRead()).not.toContain("workout_sections");
   });
 });

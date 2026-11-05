@@ -113,4 +113,5 @@ const result = await importProgram(db, JSON.parse(readFileSync("programs-private
 * The template text is stored in the language of the moment it was created and stays fixed if the person changes language
 * Not covered by tests on a running app: the pages read from Supabase, they need a real session to be checked by eye
 * Migrations 0010 to 0015 are applied to gym-dev (2026-11-05, 16 migrations in total, row level security verified)
+* Migration 0016 is not applied to gym-dev yet, it is applied from a clean main right before its PR is merged
 * There is no command line yet to run the importer, it is a function. Recording the 1RM from the file is not done, the person enters it in the app

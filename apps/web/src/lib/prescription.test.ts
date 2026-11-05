@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LineRow } from "./program-data";
-import { loadText, prescriptionText, repsText, targetText } from "./prescription";
+import { loadText, prescriptionText, repsText, snapshotText, targetText } from "./prescription";
 
 // Keys with their values, so the test reads what the page would say
 const t = (key: string, values?: Record<string, string | number>) => (values ? `${key}:${Object.values(values).join("|")}` : key);
@@ -69,5 +69,42 @@ describe("prescriptionText", () => {
 
   it("leaves out what the line does not prescribe", () => {
     expect(prescriptionText(line({ sets: null, load_type: "bodyweight", percent_1rm: null }), null, "kg", t)).toBe("bodyweight");
+  });
+});
+
+describe("snapshotText", () => {
+  const saved = (overrides: Partial<Parameters<typeof snapshotText>[0]> = {}): Parameters<typeof snapshotText>[0] => ({
+    workout_exercise_id: "00000000-0000-4000-8000-000000000001",
+    exercise_id: "00000000-0000-4000-8000-000000000002",
+    line_order: 1,
+    sets: 4,
+    reps_min: 5,
+    reps_max: 5,
+    measure: "reps",
+    per_side: false,
+    load_rule: "total",
+    load_type: "percent_1rm",
+    percent_1rm: 75,
+    fixed_kg: null,
+    target_rpe: null,
+    one_rep_max_kg: 100,
+    prescribed_load_kg: 75,
+    ...overrides,
+  });
+
+  it("shows the saved load of a percent line, never one computed with the 1RM of today", () => {
+    expect(snapshotText(saved(), "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg");
+    // The same line read live with a bigger max would say something else, the saved text does not move
+    expect(loadText(line(), 200, "kg", t)).not.toBe(loadText(line(), 200, "kg", t, 75));
+    expect(loadText(line(), 200, "kg", t, 75)).toBe("percentLoad:75|75 kg");
+  });
+
+  it("shows only the percent when no 1RM existed that day", () => {
+    expect(snapshotText(saved({ prescribed_load_kg: null, one_rep_max_kg: null }), "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentNoMax:75");
+  });
+
+  it("shows the other load types and the rule", () => {
+    expect(snapshotText(saved({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: 20, prescribed_load_kg: 20, load_rule: "per_dumbbell" }), "kg", t)).toContain("(loadRules.per_dumbbell)");
+    expect(snapshotText(saved({ load_type: "bodyweight", percent_1rm: null, prescribed_load_kg: null }), "kg", t)).toContain("bodyweight");
   });
 });

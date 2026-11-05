@@ -1,8 +1,9 @@
 import { loadRules, weightUnitSchema, type HistorySet } from "@gym/shared";
 import { z } from "zod";
 
-// Shape of a performed set with its workout day and, when it answered a line of a program, how that line reads
-// the load. Checked on the way in, so a change in a table is an error and not a wrong number on a chart.
+// Shape of a performed set with its workout day and how its load is read. The rule and the side are stored on the
+// set when it is logged, the program is not read. Checked on the way in, so a change in a table is an error and not
+// a wrong number on a chart.
 
 /** Most sets one history reads. If the person has more, the oldest are left out and the page says so. */
 export const HISTORY_LIMIT = 5000;
@@ -19,14 +20,15 @@ export const historyRowSchema = z.object({
   rpe: z.coerce.number().nullable(),
   created_at: z.string(),
   workout_logs: z.object({ performed_on: z.string() }),
-  // Null for a free set or when the program was removed: the way to read the load is then unknown
-  workout_exercises: z.object({ load_rule: z.enum(loadRules), per_side: z.boolean() }).nullable(),
+  // Both null only on a legacy set that migration 0016 could not backfill: the way to read the load is then unknown
+  load_rule: z.enum(loadRules).nullable(),
+  per_side: z.boolean().nullable(),
 });
 export type HistoryRow = z.infer<typeof historyRowSchema>;
 
 /** Columns to ask for. The filter on the owner goes on `workout_logs.user_id`, see the pages. */
 export const HISTORY_COLUMNS =
-  "id, exercise_id, measure, set_number, reps, load_kg, entered_value, entered_unit, rpe, created_at, workout_logs!inner(performed_on), workout_exercises(load_rule, per_side)";
+  "id, exercise_id, measure, set_number, reps, load_kg, entered_value, entered_unit, rpe, created_at, load_rule, per_side, workout_logs!inner(performed_on)";
 
 export function toHistorySet(row: HistoryRow): HistorySet {
   return {
@@ -40,8 +42,8 @@ export function toHistorySet(row: HistoryRow): HistorySet {
     enteredValue: row.entered_value,
     enteredUnit: row.entered_unit,
     rpe: row.rpe,
-    // No line, no rule: it is not guessed as total, those sets get no estimate and no volume
-    loadRule: row.workout_exercises?.load_rule ?? "unknown",
-    perSide: row.workout_exercises?.per_side ?? false,
+    // A legacy set without a stored rule is not guessed as total, it gets no estimate and no volume
+    loadRule: row.load_rule ?? "unknown",
+    perSide: row.per_side ?? false,
   };
 }

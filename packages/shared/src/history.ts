@@ -3,17 +3,17 @@ import type { LoadRule, PrescriptionMeasure } from "./program";
 import { estimateOneRepMaxKg } from "./strength";
 import { displayWeight, fromKg, roundTo, type WeightUnit } from "./weight";
 
-// History of the PERFORMED sets of one exercise. Nothing here reads the prescription: the only thing taken from
-// a program line is how the load is read (total, per dumbbell, added to body weight) and whether the target is
-// per side, because the same number of kilograms means different things under different rules.
+// History of the PERFORMED sets of one exercise. Nothing here reads the prescription. How the load is read (total,
+// per dumbbell, added to body weight) and whether it is per side are stored on each set when it is logged
+// (`set_logs.load_rule` and `set_logs.per_side`), because the same number of kilograms means different things.
 
 /**
- * How the load of a set is read. `unknown` is a set with no program line (a free set, or a program that was removed):
- * the database does not keep the rule on the set, so it is not guessed as total. Such sets get no estimate and no volume.
+ * How the load of a set is read. `unknown` is only a legacy set, logged before the rule was stored and without a line
+ * to copy it from (migration 0016 could not backfill it): it is not guessed as total. Such sets get no estimate and no volume.
  */
 export type HistoryLoadRule = LoadRule | "unknown";
 
-/** One performed set with the context needed to read it. `loadRule` and `perSide` come from its line, or default to total and both sides. */
+/** One performed set with the context needed to read it. `loadRule` and `perSide` are the ones stored on the set, `unknown` and both sides for a legacy set. */
 export type HistorySet = {
   id: string;
   /** Calendar day of the workout, YYYY-MM-DD */

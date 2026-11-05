@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
+  rpc: vi.fn(),
   queues: new Map<string, Result[]>(),
   recorded: [] as { table: string; calls: { method: string; args: unknown[] }[] }[],
 }));
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: mocks.getUser },
+    rpc: mocks.rpc,
     from: (table: string) => {
       const entry: Recorded = { table, calls: [] };
       mocks.recorded.push(entry);
@@ -68,7 +70,7 @@ function readyToAdd(lastSetNumbers: number[] = []) {
 beforeEach(() => {
   mocks.queues.clear();
   mocks.recorded.length = 0;
-  for (const mock of [mocks.getUser, mocks.redirect, mocks.revalidatePath]) mock.mockReset();
+  for (const mock of [mocks.getUser, mocks.redirect, mocks.revalidatePath, mocks.rpc]) mock.mockReset();
   mocks.getUser.mockResolvedValue({ data: { user: { id: ids.user } }, error: null });
 });
 
@@ -356,34 +358,47 @@ describe("deleteSetAction", () => {
 });
 
 describe("finishWorkoutAction", () => {
-  it("marks the workout as finished once and goes back to the list", async () => {
-    queue("workout_logs", { data: [{ id: ids.log }] });
-    await finishWorkoutAction(form({ workoutLogId: ids.log }));
-    const [update] = callsOn("workout_logs", "update");
-    expect(Object.keys(update?.args[0] as object)).toEqual(["ended_at"]);
-    expect(callsOn("workout_logs", "eq").map((call) => call.args)).toEqual([["id", ids.log], ["user_id", ids.user]]);
-    expect(callsOn("workout_logs", "is")[0]?.args).toEqual(["ended_at", null]);
+  it("finishes through the database function with only the id of the workout", async () => {
+    mocks.rpc.mockResolvedValue({ data: "2026-11-04T10:00:00Z", error: null });
+    await finishWorkoutAction(form({ workoutLogId: ids.log, ended_at: "2020-01-01", prescribed_load_kg: "999", user_id: "someone-else" }));
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith("finish_workout", { p_log: ids.log });
+    // The end and the snapshot are written by the function, not by a table update
+    expect(callsOn("workout_logs", "update")).toHaveLength(0);
+    expect(callsOn("workout_log_prescriptions", "insert")).toHaveLength(0);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(`/es/app/log/${ids.log}`);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/log", locale: "es" });
   });
 
-  it("does not overwrite the end of a workout that is already finished", async () => {
-    queue("workout_logs", { data: [] });
+  it("treats a workout that is already finished as done, and says so when it is not the own one", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "55000", message: "the workout is already finished" } });
+    await finishWorkoutAction(form({ workoutLogId: ids.log }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/log", locale: "es" });
+    expect(mocks.redirect).not.toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=finish_failed`, locale: "es" });
+    mocks.redirect.mockReset();
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "P0002", message: "workout not found" } });
     await finishWorkoutAction(form({ workoutLogId: ids.log }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=finish_failed`, locale: "es" });
   });
 
-  it("says so when the database fails", async () => {
-    queue("workout_logs", { error: { code: "57P01" } });
+  it("says so when the database fails, and when the answer is not a date", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "57P01" } });
+    await finishWorkoutAction(form({ workoutLogId: ids.log }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=finish_failed`, locale: "es" });
+    mocks.redirect.mockReset();
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
     await finishWorkoutAction(form({ workoutLogId: ids.log }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=finish_failed`, locale: "es" });
   });
 
   it("ignores an id that is not a UUID, and sends the person to login without a session", async () => {
     await finishWorkoutAction(form({ workoutLogId: "x" }));
+    expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.recorded).toHaveLength(0);
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
     await finishWorkoutAction(form({ workoutLogId: ids.log }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });
 

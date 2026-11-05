@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { historyRowSchema, toHistorySet } from "./history-data";
+import { HISTORY_COLUMNS, historyRowSchema, toHistorySet } from "./history-data";
 
 const base = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -13,7 +13,8 @@ const base = {
   rpe: "8.5",
   created_at: "2026-11-01T10:00:00Z",
   workout_logs: { performed_on: "2026-11-01" },
-  workout_exercises: null,
+  load_rule: null,
+  per_side: null,
 };
 
 describe("historyRowSchema", () => {
@@ -26,12 +27,12 @@ describe("historyRowSchema", () => {
   it("rejects a shape that changed", () => {
     expect(() => historyRowSchema.parse({ ...base, measure: "furlongs" })).toThrow();
     expect(() => historyRowSchema.parse({ ...base, workout_logs: null })).toThrow();
-    expect(() => historyRowSchema.parse({ ...base, workout_exercises: { load_rule: "mystery", per_side: false } })).toThrow();
+    expect(() => historyRowSchema.parse({ ...base, load_rule: "mystery", per_side: false })).toThrow();
   });
 });
 
 describe("toHistorySet", () => {
-  it("does not guess the rule of a free set, or of one whose program was removed", () => {
+  it("does not guess the rule of a legacy set that was never stored", () => {
     const set = toHistorySet(historyRowSchema.parse(base));
     expect(set.loadRule).toBe("unknown");
     expect(set.perSide).toBe(false);
@@ -39,10 +40,15 @@ describe("toHistorySet", () => {
     expect(set.loadKg).toBe(102.5);
   });
 
-  it("takes how the load is read from the line of the set", () => {
-    const set = toHistorySet(historyRowSchema.parse({ ...base, workout_exercises: { load_rule: "per_dumbbell", per_side: true } }));
+  it("takes how the load is read from the rule stored on the set", () => {
+    const set = toHistorySet(historyRowSchema.parse({ ...base, load_rule: "per_dumbbell", per_side: true }));
     expect(set.loadRule).toBe("per_dumbbell");
     expect(set.perSide).toBe(true);
+  });
+
+  it("asks for the stored rule and never joins the program", () => {
+    expect(HISTORY_COLUMNS).toContain("load_rule, per_side");
+    expect(HISTORY_COLUMNS).not.toMatch(/workout_exercises/);
   });
 
   it("keeps a bodyweight set without a load", () => {

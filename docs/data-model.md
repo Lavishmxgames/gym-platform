@@ -60,6 +60,7 @@ erDiagram
   workout_sections ||--o{ workout_exercises : contains
   workouts ||--o{ workout_logs : "performed as"
   workout_logs ||--o{ set_logs : records
+  workout_logs ||--o{ workout_log_prescriptions : "saves at finish"
   workout_exercises ||--o{ set_logs : "compared with"
   foods ||--o{ food_logs : used
 ```
@@ -93,8 +94,9 @@ erDiagram
 ### Performed
 
 * `workout_logs`: id, user_id, workout_id (nullable for free sessions), performed_on, started_at, ended_at, perceived_effort, notes
-* `set_logs`: id, workout_log_id, workout_exercise_id (nullable), exercise_id, set_number, reps, load_kg (total, bar included), bar_id (nullable), bar_kg (snapshot, zero for dumbbells and machines), entered_value, entered_unit (`kg`, `lb`), measure (`reps`, `seconds`, `meters`, what `reps` counts, the same as the line it answers), rpe, completed, the plates per side are computed as (load_kg minus bar_kg) divided by two
-* The history of an exercise reads `set_logs` joined to `workout_logs` and, for the way the load is read, to `workout_exercises`. It only reads performed data, see `docs/exercise-history.md`
+* `set_logs`: id, workout_log_id, workout_exercise_id (nullable), exercise_id, set_number, reps, load_kg (total, bar included), bar_id (nullable), bar_kg (snapshot, zero for dumbbells and machines), entered_value, entered_unit (`kg`, `lb`), measure (`reps`, `seconds`, `meters`, what `reps` counts, the same as the line it answers), load_rule and per_side (how the load was read when the set was logged, copied by a trigger from the line it answers, `total` and both sides for a free set, both null only on a legacy set that could not be backfilled), planned_line_id (copy of the line id with no foreign key, written by the trigger, survives a deleted line or program), rpe, completed, the plates per side are computed as (load_kg minus bar_kg) divided by two
+* `workout_log_prescriptions`: workout_log_id, workout_exercise_id (no foreign key, it must survive an edit of the program), exercise_id, line_order, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, one_rep_max_kg (the 1RM of the day performed_on), prescribed_load_kg (computed and rounded to plates, null when it cannot be told), created_at. One row per line of the session, written only by `public.finish_workout` when the workout ends, owner only through the log, see `docs/workout-log.md`
+* The history of an exercise reads `set_logs` joined to `workout_logs`. It only reads performed data and needs no program table, see `docs/exercise-history.md`
 * `run_logs`: id, user_id, workout_id (nullable), performed_on, distance_km, duration_seconds, avg_heart_rate, source (`manual`, `health`)
 * `body_metrics`: id, user_id, measured_on, weight_kg, body_fat_percent, source
 * `daily_check_ins`: id, user_id, checked_on, sleep_hours, sleep_quality (1 to 5), session_effort (1 to 10), notes, created_at, unique on user_id and checked_on. Subjective data entered by the person, owner only, no coach scope, see ADR 0010 and `docs/check-in.md`

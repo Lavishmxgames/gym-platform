@@ -37,4 +37,5 @@ Issue #51. The plan prescribes many loads as a percent of the one rep max (1RM),
 * A new max does not edit the old one. Progress is read from the history
 * The estimator never writes a typed value, so an estimate cannot be mistaken for a measurement
 * The weight of the bar is read from the database on the server, the browser is not trusted for it
+* When a workout ends, the prescribed load of each percent line is computed by the database with the max of the day performed (the latest `measured_on` on or before that day, the one saved last on a tie) and saved with it. A max recorded later does not change a finished workout, see `docs/workout-log.md`
 * Logging a planned session starts the form from the percent load of the line, taken from the current max in the unit of the person and rounded to plates. It is only a starting value, the person confirms it and the set stores what they sent

@@ -1,0 +1,72 @@
+import { z } from "zod";
+import { compareLine, type LineComparison, type PerformedSet } from "./planned";
+import { loadRules, prescriptionMeasures } from "./program";
+import { fromKg, roundTo, type WeightUnit } from "./weight";
+
+// The prescription of a finished workout, as the database saved it when the workout was finished
+// (`workout_log_prescriptions`). It is a copy of what the program said that day, so the comparison of a finished
+// workout does not move when the program or the 1RM change. It never mixes with the performed sets: the two are
+// only read side by side here.
+
+const numeric = z.coerce.number();
+
+/** One row of `workout_log_prescriptions`, checked on the way in. Kilograms are numbers, ids are UUIDs. */
+export const prescriptionSnapshotSchema = z.object({
+  workout_exercise_id: z.uuid(),
+  exercise_id: z.uuid(),
+  line_order: z.number().int(),
+  sets: z.number().int().nullable(),
+  reps_min: z.number().int().nullable(),
+  reps_max: z.number().int().nullable(),
+  measure: z.enum(prescriptionMeasures),
+  per_side: z.boolean(),
+  load_rule: z.enum(loadRules),
+  load_type: z.enum(["percent_1rm", "fixed_kg", "bodyweight", "rpe"]),
+  percent_1rm: numeric.nullable(),
+  fixed_kg: numeric.nullable(),
+  target_rpe: numeric.nullable(),
+  one_rep_max_kg: numeric.nullable(),
+  prescribed_load_kg: numeric.nullable(),
+});
+export type PrescriptionSnapshot = z.infer<typeof prescriptionSnapshotSchema>;
+
+/** Columns to ask for, in the order of the schema above. */
+export const SNAPSHOT_COLUMNS =
+  "workout_exercise_id, exercise_id, line_order, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, one_rep_max_kg, prescribed_load_kg";
+
+/** Snapshot rows in the order of the session, whatever order they came in. */
+export function sortSnapshots(rows: readonly PrescriptionSnapshot[]): PrescriptionSnapshot[] {
+  return [...rows].sort((a, b) => a.line_order - b.line_order);
+}
+
+/** The saved load in the unit of the person, ready to format. Null when the line had no load in kilograms. Same rounding as `prescribedLoadInUnit`. */
+export function snapshotLoadInUnit(snapshot: Pick<PrescriptionSnapshot, "prescribed_load_kg">, unit: WeightUnit): number | null {
+  return snapshot.prescribed_load_kg === null ? null : roundTo(fromKg(snapshot.prescribed_load_kg, unit), 0.01);
+}
+
+/** Performed sets against the saved prescription. The load to reach is the saved one, never recomputed from today's 1RM. */
+export function compareSnapshot(snapshot: PrescriptionSnapshot, performed: readonly PerformedSet[], unit?: WeightUnit): LineComparison {
+  return compareLine(snapshot, snapshot.prescribed_load_kg, performed, unit);
+}
+
+/**
+ * Where the prescription of a workout comes from:
+ * * `snapshot`: finished, and the database saved the prescription
+ * * `partial`: finished with a snapshot, but the session has a different number of lines now than the snapshot saved
+ *   (the program changed, or rows are missing). The snapshot is still the one shown, with a visible note
+ * * `live`: still open, the program as it is now
+ * * `legacy`: finished before snapshots existed (or ended without `finish_workout`) and the program still has lines,
+ *   so the comparison is against the program as it is now and the screen must say it may have changed
+ * * `none`: nothing to compare, a free workout or a session without lines
+ */
+export type ComparisonSource = "snapshot" | "partial" | "live" | "legacy" | "none";
+
+/** `liveLines` is the number of lines of the session in the program as it is now, 0 when the program is gone. */
+export function comparisonSource(params: { finished: boolean; snapshotLines: number; liveLines: number }): ComparisonSource {
+  if (params.finished && params.snapshotLines > 0) {
+    // A removed program (no lines to count) is not a partial snapshot, the copy is all there is
+    return params.liveLines > 0 && params.liveLines !== params.snapshotLines ? "partial" : "snapshot";
+  }
+  if (params.liveLines === 0) return "none";
+  return params.finished ? "legacy" : "live";
+}

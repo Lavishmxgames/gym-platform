@@ -1,4 +1,4 @@
-import { formatWeight, prescribedLoadInUnit, type WeightUnit } from "@gym/shared";
+import { formatWeight, prescribedLoadInUnit, snapshotLoadInUnit, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
 import type { LineRow } from "@/lib/program-data";
 
 /** Translator of the `Programs` namespace, kept loose so it works with the server and the test doubles. */
@@ -18,12 +18,18 @@ export function targetText(line: Pick<LineRow, "reps_min" | "reps_max" | "measur
   return line.per_side ? `${value} ${t("perSide")}` : value;
 }
 
-/** What the line prescribes as a load, in the unit of the person. Null when it has none to show. */
-export function loadText(line: LineRow, maxKg: number | null, unit: WeightUnit, t: Translate): string | null {
+type LoadLine = Pick<LineRow, "load_type" | "percent_1rm" | "fixed_kg" | "target_rpe" | "load_rule">;
+
+/**
+ * What the line prescribes as a load, in the unit of the person. Null when it has none to show.
+ * `savedLoadKg` is the load saved when a workout was finished: when it is given (even null) a percent load is
+ * shown from it and never recomputed with the 1RM of today.
+ */
+export function loadText(line: LoadLine, maxKg: number | null, unit: WeightUnit, t: Translate, savedLoadKg?: number | null): string | null {
   let text: string | null = null;
   if (line.load_type === "percent_1rm" && line.percent_1rm !== null) {
     // A percent the database would refuse, or no recorded max, shows only the percent
-    const load = prescribedLoadInUnit(line, maxKg, unit);
+    const load = savedLoadKg === undefined ? prescribedLoadInUnit(line, maxKg, unit) : snapshotLoadInUnit({ prescribed_load_kg: savedLoadKg }, unit);
     text = load === null ? t("percentNoMax", { percent: line.percent_1rm }) : t("percentLoad", { percent: line.percent_1rm, weight: formatWeight(load, unit) });
   } else if (line.load_type === "fixed_kg" && line.fixed_kg !== null) {
     const load = prescribedLoadInUnit(line, null, unit);
@@ -54,4 +60,17 @@ export function prescriptionText(line: LineRow, maxKg: number | null, unit: Weig
  */
 export function suggestedWeight(line: LineRow, maxKg: number | null, unit: WeightUnit): number | null {
   return prescribedLoadInUnit(line, maxKg, unit);
+}
+
+/**
+ * The prescription of a finished workout as it was saved when it ended: sets of target and load. The load of a
+ * percent line is the saved one, the rest period is not part of the comparison and is not saved.
+ */
+export function snapshotText(snapshot: PrescriptionSnapshot, unit: WeightUnit, t: Translate): string {
+  const parts: string[] = [];
+  const target = targetText(snapshot, t);
+  if (snapshot.sets !== null && target) parts.push(t("setsReps", { sets: snapshot.sets, reps: target }));
+  const load = loadText(snapshot, null, unit, t, snapshot.prescribed_load_kg);
+  if (load !== null) parts.push(load);
+  return parts.join(" · ");
 }

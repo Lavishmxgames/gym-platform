@@ -8,7 +8,7 @@ Issue #54.
 * Todo esta en la unidad del perfil (kg o lb), respeta la medida (repeticiones, segundos, metros), por lado y la regla de carga
 * Solo se leen datos realizados de la propia persona. La prescripcion del programa no se lee ni se mezcla
 * Cada grafico tiene un resumen en texto y sus numeros en una tabla. Los graficos son SVG en el servidor, sin libreria y sin JavaScript en el navegador
-* No hay migracion. Las lecturas pasan por row level security, sin vistas ni funciones nuevas
+* La regla de carga y si es por lado se guardan en cada serie al registrarla (migracion 0016), el historial ya no lee el programa. Las lecturas pasan por row level security, sin vistas ni funciones nuevas
 
 ## Screens
 
@@ -31,9 +31,9 @@ Issue #54.
 * Volume: load times repetitions, only for repetitions with a load. 45 seconds with 20 kg is not 900. A bodyweight set has no volume
 * Best set: the heavier one, then more repetitions. For time and distance, the longer one, then the heavier
 * Per side: reps are counted for each side. Volume is per side too, the heading says so
-* The load rule and per side are not stored in the set. They come from the program line the set answered (`set_logs.workout_exercise_id`), only as the way to read the load, never the prescribed numbers
+* The load rule and per side are stored on the set when it is logged (`set_logs.load_rule`, `set_logs.per_side`, migration 0016). A trigger copies them from the program line the set answers, and a free set gets total and both sides. The history never reads the program, and an edited or removed line cannot change how an old set is read
 * Sets with neither a value nor a load are left out
-* Sets with no program line (free sets, a removed program, a null `workout_exercise_id`) are never read as total. They are a variant of their own, labelled load rule unknown, with a visible note. They get the heaviest set, the charts of the heaviest set per day, and the tables, but no estimated 1RM and no volume. The real fix, keeping `load_rule` and `per_side` on the set when it is logged, is tracked in issue #78
+* Only legacy sets, logged before migration 0016 with no program line to backfill from (free sets of before, or a line removed before the migration), have a null rule. They are never read as total. They are a variant of their own, labelled load rule unknown, with a visible note. They get the heaviest set, the charts of the heaviest set per day, and the tables, but no estimated 1RM and no volume. Every new set has a rule, so this group does not grow
 
 ## Charts (`packages/shared/src/chart.ts`, `apps/web/src/components/progress-chart.tsx`)
 
@@ -46,14 +46,14 @@ Issue #54.
 
 ## Data access
 
-* Plain selects through supabase-js with the session of the person, see ADR 0007. There is no view, no function and no migration. The indexes already there serve the query: `set_logs_exercise_id_idx`, `set_logs_workout_log_id_idx` and `workout_logs_user_date`, a test checks they exist
-* The query is `set_logs` with an inner join to `workout_logs` and an optional join to `workout_exercises`, filtered by exercise, by `workout_logs.user_id` equal to the own id, and `completed`
+* Plain selects through supabase-js with the session of the person, see ADR 0007. There is no view and no function, migration 0016 only adds two columns to `set_logs`. The indexes already there serve the query: `set_logs_exercise_id_idx`, `set_logs_workout_log_id_idx` and `workout_logs_user_date`, a test checks they exist
+* The query is `set_logs` with an inner join to `workout_logs`, filtered by exercise, by `workout_logs.user_id` equal to the own id, and `completed`. `load_rule` and `per_side` are columns of the set
 * Row level security also lets a coach with the `training` scope read a client, so the filter on the own id is what keeps this page personal. A coach without the scope, a pending link and anonymous visitors read nothing, see the database test
 * The latest 5000 sets are read. If there are more, the page says that older sets are not included and that records and charts may miss earlier efforts, because a record set before the cut is not seen
 * An exercise that is not visible to the person, or an address that is not an id, answers 404. Only sets with `completed` true count, an incomplete set is not part of the history
 * The profile row decides the unit. If it is missing or unreadable the page throws to the error page, it does not fall back to kilograms
 * A failed query, or a row that does not fit the expected shape, throws and shows the error page. It never shows an empty history or a chart with partial data
-* Prescribed and performed stay apart: the pages read no program table except the embedded `load_rule` and `per_side` that say how to read the load
+* Prescribed and performed stay apart: the pages read no program table at all
 
 ## Tests
 
@@ -66,7 +66,7 @@ Issue #54.
 
 ## Known limits
 
-* The load rule of old sets comes from the program line today. If the line is edited after the set was logged, the set is read with the new rule. If the program is removed, the set moves to the unknown variant. Issue #78 will keep the rule on the set
+* The backfill of migration 0016 copied the rule the line has at the time of the migration. A line that was edited between logging a set and the migration gives that set the new rule, the audit query in the header of the migration lists the sets whose rule is not the plain total so they can be reviewed. From the migration on the rule is stored when the set is logged
 * The estimate and the volume treat each variant on its own. There is no combined view of, for example, barbell and dumbbell presses
 * There is no date range filter or comparison with the recorded 1RM of `/app/maxes` yet
 * The estimate is not shown above 12 reps. A set of 15 repetitions appears in the best sets and in the volume, but not in the 1RM line
