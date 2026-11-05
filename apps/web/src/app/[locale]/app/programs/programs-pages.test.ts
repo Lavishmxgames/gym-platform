@@ -149,4 +149,59 @@ describe("program detail", () => {
     expect(maxes?.calls.find((call) => call.method === "in")?.args).toEqual(["exercise_id", [exercise]]);
     expect(mocks.recorded.find((entry) => entry.table === "exercises")?.calls.find((call) => call.method === "in")?.args).toEqual(["id", [exercise]]);
   });
+
+  it("asks for the core level and the measure columns, and shows the level, the measure and the side", async () => {
+    const id = "00000000-0000-4000-8000-0000000000d1";
+    const exercise = "00000000-0000-4000-8000-0000000000e1";
+    mocks.results.set("programs", [{ data: { id: foreign, name: "P", goal: null, status: "draft", origin: "manual", created_at: "2026-11-04T00:00:00Z" } }]);
+    mocks.results.set("program_weeks", [
+      { data: [{ week_number: 1, phase_id: null }] },
+      {
+        data: {
+          id,
+          week_number: 1,
+          notes: null,
+          core_level: 4,
+          workouts: [
+            {
+              id,
+              weekday: 2,
+              title: "A",
+              kind: "gym",
+              workout_sections: [
+                {
+                  id,
+                  position: 1,
+                  label: "Core",
+                  kind: "core",
+                  duration_minutes: null,
+                  workout_exercises: [
+                    { id, exercise_id: exercise, position: 1, sets: 3, reps_min: 60, reps_max: 60, measure: "seconds", per_side: true, load_rule: "combined", load_type: "bodyweight", percent_1rm: null, fixed_kg: null, target_rpe: null, rest_seconds: 45, tempo: null, notes: null },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]);
+    const page = JSON.stringify(await open(foreign));
+    const select = mocks.recorded.filter((entry) => entry.table === "program_weeks").flatMap((entry) => entry.calls).find((call) => call.method === "select" && String(call.args[0]).includes("workouts("));
+    expect(String(select?.args[0])).toContain("core_level");
+    expect(String(select?.args[0])).toContain("measure, per_side, load_rule");
+    expect(page).toContain("coreLevel");
+    // The words of the measure and the side are checked with the real messages in prescription-wording.test.ts
+    expect(page).toContain("loadRules.combined");
+  });
+
+  it("keeps showing a week from before the core level existed, with no level line", async () => {
+    mocks.results.set("programs", [{ data: { id: foreign, name: "P", goal: null, status: "draft", origin: "manual", created_at: "2026-11-04T00:00:00Z" } }]);
+    mocks.results.set("program_weeks", [
+      { data: [{ week_number: 1, phase_id: null }] },
+      { data: { id: foreign, week_number: 1, notes: "Note", core_level: null, workouts: [] } },
+    ]);
+    const page = JSON.stringify(await open(foreign));
+    expect(page).toContain("Note");
+    expect(page).not.toContain("coreLevel");
+  });
 });

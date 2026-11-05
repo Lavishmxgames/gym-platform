@@ -1,3 +1,4 @@
+import type * as SharedModule from "@gym/shared";
 import { buildProgramPlan, planSlugs } from "@gym/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
+  corrupt: false,
   queues: new Map<string, Result[]>(),
   recorded: [] as { table: string; calls: { method: string; args: unknown[] }[] }[],
 }));
@@ -35,6 +37,18 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
+// Lets a test make the template produce a line over the ceiling of its measure
+vi.mock("@gym/shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof SharedModule>();
+  return {
+    ...actual,
+    buildProgramPlan: (...args: Parameters<typeof actual.buildProgramPlan>) => {
+      const plan = actual.buildProgramPlan(...args);
+      if (mocks.corrupt) plan.weeks[0]!.workouts[0]!.sections[1]!.exercises[0]!.repsMax = 3000;
+      return plan;
+    },
+  };
+});
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "es" }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
@@ -60,6 +74,7 @@ const library = () =>
 beforeEach(() => {
   mocks.recorded.length = 0;
   mocks.queues.clear();
+  mocks.corrupt = false;
   mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: user } }, error: null });
   mocks.rpc.mockReset().mockResolvedValue({ data: created, error: null });
   mocks.redirect.mockReset();
@@ -110,6 +125,27 @@ describe("createProgramAction", () => {
     expect(lines.every((line) => ids.has(line.exercise_id))).toBe(true);
   });
 
+  it("sends the measure, the side, the load rule and the core level of the conditioning template", async () => {
+    const slugs = planSlugs(buildProgramPlan("conditioning_2", "es"));
+    mocks.queues.set("exercises", [{ data: slugs.map((slug, index) => ({ id: `00000000-0000-4000-9000-${String(index).padStart(12, "0")}`, slug })) }]);
+    await createProgramAction({}, form({ name: "Plan", template: "conditioning_2" }));
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    type Line = { measure?: string; per_side?: boolean; load_rule?: string; reps_min: number };
+    const plan = (mocks.rpc.mock.calls[0]?.[1] as { p_plan: { weeks: { core_level?: number; workouts: { sections: { exercises: Line[] }[] }[] }[] } }).p_plan;
+    expect(plan.weeks.map((week) => week.core_level)).toEqual([1, 2]);
+    const lines = plan.weeks.flatMap((week) => week.workouts.flatMap((workout) => workout.sections.flatMap((section) => section.exercises)));
+    expect(lines.some((line) => line.measure === "seconds")).toBe(true);
+    expect(lines.some((line) => line.measure === "meters")).toBe(true);
+    expect(lines.some((line) => line.per_side === true)).toBe(true);
+    expect(lines.some((line) => line.load_rule === "per_dumbbell")).toBe(true);
+  });
+
+  it("ignores measure fields forged in the form", async () => {
+    await createProgramAction({}, form({ name: "Plan", template: "blank", measure: "meters", repsMax: "99999", core_level: "99", p_plan: "{}" }));
+    const args = mocks.rpc.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(args.p_plan).toEqual({ phases: [], weeks: [] });
+  });
+
   it("asks only for public exercises of the library", async () => {
     mocks.queues.set("exercises", [{ data: library() }]);
     await createProgramAction({}, form({ name: "Plan", template: "full_body_3" }));
@@ -140,6 +176,18 @@ describe("createProgramAction", () => {
     mocks.rpc.mockRejectedValueOnce(new Error("network"));
     expect(await createProgramAction({}, form({ name: "Plan", template: "blank" }))).toEqual({ error: "unavailable" });
     expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("answers save_failed, not unavailable, and sends nothing when the plan fails validation", async () => {
+    mocks.corrupt = true;
+    const slugs = planSlugs(buildProgramPlan("full_body_3", "es"));
+    mocks.queues.set("exercises", [{ data: slugs.map((slug, index) => ({ id: `00000000-0000-4000-9000-${String(index).padStart(12, "0")}`, slug })) }]);
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await createProgramAction({}, form({ name: "Plan", template: "full_body_3" }))).toEqual({ error: "save_failed" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 
   it("does not redirect to an answer that is not an id", async () => {

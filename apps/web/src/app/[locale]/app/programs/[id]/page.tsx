@@ -66,7 +66,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
     const weekResult = await supabase
       .from("program_weeks")
       .select(
-        "id, week_number, notes, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes)))",
+        "id, week_number, notes, core_level, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes)))",
       )
       .eq("program_id", id)
       .eq("week_number", selected)
@@ -165,6 +165,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
       {selectedWeek ? (
         <section className="flex flex-col gap-4">
           {selectedWeek.notes ? <p className="text-sm">{selectedWeek.notes}</p> : null}
+          {selectedWeek.core_level !== null ? <p className="text-xs text-neutral-600">{t("coreLevel", { level: selectedWeek.core_level })}</p> : null}
           {[...selectedWeek.workouts]
             .sort((a, b) => a.weekday - b.weekday)
             .map((workout) => (

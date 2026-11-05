@@ -65,6 +65,7 @@ export const weekRowSchema = z.object({
   id: z.uuid(),
   week_number: z.number().int(),
   notes: z.string().nullable(),
+  core_level: z.number().int().min(1).max(10).nullable().default(null),
   workouts: z.array(plannedWorkoutRowSchema),
 });
 export type PlannedWorkoutRow = z.infer<typeof plannedWorkoutRowSchema>;

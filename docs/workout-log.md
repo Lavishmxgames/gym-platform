@@ -45,7 +45,7 @@
 * Removing a program still keeps the logs and the sets, the links become null
 * Rollback: drop the index `workout_logs_one_open`, the two policies on `set_logs`, the policy on `workout_logs`, the two functions, the column `set_logs.measure`, and restore `set_logs_reps_range` as 1 to 200
 
-### Before applying migration 0014
+### Audit queries for migration 0014
 
 Run both queries on the target database, each must return no rows (they are also in the header of the migration, and a test runs them):
 
@@ -114,7 +114,7 @@ WHERE s.workout_exercise_id IS NOT NULL
 * A set counts as "met" for the reps only inside the range of the line, and for the load only within the tolerance above (half a plate step, capped at 2.5 percent of the prescribed load). The tolerance is a judgement call and the percentage and the 50 g floor are constants that can be tuned
 * The prescription shown is the one in the program now. If the program changes after a set was logged (a new 1RM, or an edited line), the comparison of old sets uses the new prescription. The sets keep what the person did, but not what was prescribed on that day. To be handled in its own issue, for example by keeping a snapshot of the prescribed values when the set is saved
 * The form starts from `reps_min` of the line. A line in a range of 5 to 8 starts at 5
-* Migration 0014 is not applied to gym-dev yet, run the audit queries first
+* Migration 0014 is applied to gym-dev (2026-11-05), the audit queries below were the pre check
 * The exercise list is not searchable and is limited to 1000 rows, it is grouped by category and sorted by name
 * The form shows one generic message for invalid data and does not point to the field, an accessibility gap tracked in issue 55
 * The set form has no component test yet, issue 56

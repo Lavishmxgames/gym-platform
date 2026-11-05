@@ -17,7 +17,7 @@ const q = <T extends object>(userId: string, sql: string, params: unknown[] = []
   asUser(db, userId, () => db.query<T>(sql, params));
 
 /** The same call as createProgramAction: the plan with the ids of the library exercises, built in one transaction. */
-async function createFromTemplate(userId: string, template: "full_body_3" | "blank") {
+async function createFromTemplate(userId: string, template: "full_body_3" | "conditioning_2" | "blank") {
   const plan = buildProgramPlan(template, "es");
   const exercises = await db.query<{ id: string; slug: string }>("SELECT id, slug FROM public.exercises WHERE is_public AND slug = ANY($1)", [planSlugs(plan)]);
   const payload = programPlanPayload(plan, new Map(exercises.rows.map((row) => [row.slug, row.id])));
@@ -45,6 +45,29 @@ describe("a program built from the template", () => {
     );
     expect(counts.rows[0]).toMatchObject({ weeks: 4, workouts: 12 });
     expect(counts.rows[0]!.lines).toBeGreaterThan(40);
+  });
+
+  it("stores the measures of the conditioning template through create_program", async () => {
+    const id = await createFromTemplate(alice, "conditioning_2");
+    const rows = await q<{ slug: string; measure: string; per_side: boolean; load_rule: string; reps_min: number; reps_max: number; sets: number; week_number: number; core_level: number | null }>(
+      alice,
+      `SELECT x.slug, e.measure, e.per_side, e.load_rule, e.reps_min, e.reps_max, e.sets, k.week_number, k.core_level
+         FROM public.workout_exercises e
+         JOIN public.exercises x ON x.id = e.exercise_id
+         JOIN public.workout_sections s ON s.id = e.section_id
+         JOIN public.workouts w ON w.id = s.workout_id
+         JOIN public.program_weeks k ON k.id = w.program_week_id
+        WHERE k.program_id = $1 ORDER BY k.week_number, w.weekday, s.position, e.position`,
+      [id],
+    );
+    expect(rows.rows.map((r) => r.core_level)).toContain(1);
+    expect(rows.rows.filter((r) => r.week_number === 2).every((r) => r.core_level === 2)).toBe(true);
+    const week1 = new Map(rows.rows.filter((r) => r.week_number === 1).map((r) => [r.slug, r]));
+    expect(week1.get("plank")).toMatchObject({ measure: "seconds", per_side: false, load_rule: "total", reps_min: 30, reps_max: 45 });
+    expect(week1.get("sprint-30m")).toMatchObject({ measure: "meters", sets: 4, reps_min: 30, reps_max: 30 });
+    expect(week1.get("farmer-walk")).toMatchObject({ measure: "meters", per_side: false, load_rule: "total" });
+    expect(week1.get("bulgarian-split-squat")).toMatchObject({ measure: "reps", per_side: true, load_rule: "per_dumbbell" });
+    expect(week1.get("side-plank")).toMatchObject({ measure: "seconds", per_side: true });
   });
 
   it("accepts an empty program", async () => {

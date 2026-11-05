@@ -205,9 +205,10 @@
     "template": "Template",
     "templates": {
       "full_body_3": "Full body, 3 days, 4 weeks",
+      "conditioning_2": "Sprints, core and carries, 2 days, 2 weeks",
       "blank": "Empty"
     },
-    "templateHelp": "The template is a generic starting point. Loads follow from your 1RM, without one only the percent is shown",
+    "templateHelp": "The template is a generic starting point. Loads follow from your 1RM, without one only the percent is shown. Core level N of 10 is how much core work the week asks for, 1 light and 10 heavy",
     "create": "Create program",
     "delete": "Remove",
     "deleteProgram": "Remove this program",
@@ -250,6 +251,7 @@
       "meters": "{value} m"
     },
     "perSide": "each side",
+    "coreLevel": "Core level {level} of 10",
     "loadRules": {
       "total": "total",
       "per_dumbbell": "per dumbbell",

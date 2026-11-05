@@ -122,6 +122,7 @@ erDiagram
 * Weekly kilometers and zone 2 runs: `program_weeks.target_run_km` and `run_plans`
 * Timed or distance work (60 s holds, 6x40 m), each side, and the load rule (per dumbbell, farmer walk as a sum, added to body weight, loaded sled): `measure`, `per_side` and `load_rule` on `workout_exercises`
 * Core level of the week: `program_weeks.core_level`
+* The whole path carries these fields: the plan type and `programPlanSchema` in `packages/shared` (same ceilings as the database), the payload of `create_program` (`measure`, `per_side`, `load_rule` per line, `core_level` per week), the programs action and the program screen. A missing key keeps the column default (reps, both sides, total load, no core level)
 * Objectives such as a strength target for a lift: `goals`
 * Baseline and final test battery: `test_results`
 * Excel log with automatic reads: `workout_logs`, `set_logs`, `run_logs`, `food_logs`

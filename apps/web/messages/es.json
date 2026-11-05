@@ -205,9 +205,10 @@
     "template": "Plantilla",
     "templates": {
       "full_body_3": "Cuerpo completo, 3 días, 4 semanas",
+      "conditioning_2": "Sprints, core y acarreos, 2 días, 2 semanas",
       "blank": "Vacío"
     },
-    "templateHelp": "La plantilla es un punto de partida genérico. Las cargas salen de tu 1RM, si no lo tienes se muestra solo el porcentaje",
+    "templateHelp": "La plantilla es un punto de partida genérico. Las cargas salen de tu 1RM, si no lo tienes se muestra solo el porcentaje. Nivel de core N de 10 indica cuanto trabajo de core pide la semana, 1 ligero y 10 intenso",
     "create": "Crear programa",
     "delete": "Quitar",
     "deleteProgram": "Quitar este programa",
@@ -250,6 +251,7 @@
       "meters": "{value} m"
     },
     "perSide": "por lado",
+    "coreLevel": "Nivel de core {level} de 10",
     "loadRules": {
       "total": "total",
       "per_dumbbell": "por mancuerna",

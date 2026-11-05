@@ -59,12 +59,20 @@ export async function createProgramAction(_previous: ProgramState, formData: For
     if (slugs.some((slug) => !exerciseIds.has(slug))) return { error: "template_unavailable" };
   }
 
+  // A plan that fails validation is a bug of ours and not an outage: nothing is sent, and nothing is logged
+  let payload: ReturnType<typeof programPlanPayload>;
+  try {
+    payload = programPlanPayload(plan, exerciseIds);
+  } catch {
+    return { error: "save_failed" };
+  }
+
   let programId: unknown;
   try {
     const { data, error } = await supabase.rpc("create_program", {
       p_name: input.name,
       p_goal: input.goal,
-      p_plan: programPlanPayload(plan, exerciseIds),
+      p_plan: payload,
     });
     if (error) return { error: failure(error) };
     programId = data;

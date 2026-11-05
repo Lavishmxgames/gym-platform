@@ -1,9 +1,6 @@
 import { z } from "zod";
-import { prescriptionMeasures, type PrescriptionMeasure } from "./program";
+import { MEASURE_CEILING, prescriptionMeasures, type PrescriptionMeasure } from "./program";
 import { plateLoadPerSideKg, toKg, weightInputSchema, type WeightUnit } from "./weight";
-
-/** The highest value a set can hold for each measure: 200 reps, one hour, or two kilometers. Same as the database. */
-export const MEASURE_CEILING: Record<PrescriptionMeasure, number> = { reps: 200, seconds: 3600, meters: 2000 };
 
 /** One set as a person enters it. The weight is the total on the bar, the bar included. */
 export const setInputSchema = z.object({

@@ -6,7 +6,7 @@ import { fromKg, roundTo } from "./weight";
 // A training program: phases, weeks, sessions, sections and prescribed exercises. This is what is PRESCRIBED.
 // What the person actually did lives in the workout log and is never mixed with it.
 
-export const programTemplateIds = ["full_body_3", "blank"] as const;
+export const programTemplateIds = ["full_body_3", "conditioning_2", "blank"] as const;
 export const programTemplateSchema = z.enum(programTemplateIds);
 export type ProgramTemplateId = z.infer<typeof programTemplateSchema>;
 
@@ -82,6 +82,75 @@ export type ProgramPlan = {
   weeks: PlannedWeek[];
 };
 
+/** The highest value a line or a set can hold for each measure: 200 reps, one hour, or two kilometers. Same as the database. */
+export const MEASURE_CEILING: Record<PrescriptionMeasure, number> = { reps: 200, seconds: 3600, meters: 2000 };
+
+const planInt = (min: number, max: number) => z.number().int().min(min).max(max);
+
+/**
+ * One prescribed line, checked before it is sent to `create_program`. The amount is counted in the measure of the
+ * line, so a 60 second plank is valid, while 300 reps or 3000 meters are not.
+ */
+export const plannedExerciseSchema = z
+  .object({
+    slug: z.string().min(1).max(80),
+    position: planInt(1, 30),
+    sets: planInt(1, 100),
+    repsMin: planInt(1, MEASURE_CEILING.seconds),
+    repsMax: planInt(1, MEASURE_CEILING.seconds),
+    loadType: z.enum(["percent_1rm", "fixed_kg", "bodyweight", "rpe"]),
+    percent1rm: z.number().gt(0).max(120).nullable(),
+    fixedKg: z.number().min(0).max(2000).nullable(),
+    targetRpe: z.number().min(1).max(10).nullable(),
+    restSeconds: planInt(0, 7200),
+    measure: z.enum(prescriptionMeasures).optional(),
+    perSide: z.boolean().optional(),
+    loadRule: z.enum(loadRules).optional(),
+  })
+  .superRefine((line, ctx) => {
+    const measure = line.measure ?? "reps";
+    const ceiling = MEASURE_CEILING[measure];
+    if (line.repsMin > line.repsMax) ctx.addIssue({ code: "custom", path: ["repsMin"], message: "the minimum is above the maximum" });
+    if (line.repsMax > ceiling) ctx.addIssue({ code: "custom", path: ["repsMax"], message: `above ${ceiling} for ${measure}` });
+  });
+
+const plannedSectionSchema = z.object({
+  position: planInt(1, 12),
+  label: z.string().min(1).max(120),
+  kind: z.enum(sectionKinds),
+  durationMinutes: planInt(1, 600).nullable(),
+  exercises: z.array(plannedExerciseSchema).max(30),
+});
+
+const plannedWorkoutSchema = z.object({
+  weekday: planInt(1, 7),
+  title: z.string().min(1).max(120),
+  kind: z.enum(workoutKinds),
+  sections: z.array(plannedSectionSchema).max(12),
+});
+
+const plannedWeekSchema = z.object({
+  weekNumber: planInt(1, 60),
+  phaseIndex: planInt(0, 60),
+  notes: z.string().max(1000).nullable(),
+  coreLevel: planInt(1, 10).nullish(),
+  workouts: z.array(plannedWorkoutSchema).max(14),
+});
+
+/** A whole plan, validated with the ranges and caps of the database so a wrong value never reaches it. */
+export const programPlanSchema = z.object({
+  phases: z.array(z.object({ name: z.string().min(1).max(120), kind: z.enum(phaseKinds), firstWeek: planInt(1, 60), lastWeek: planInt(1, 60) })).max(60),
+  weeks: z.array(plannedWeekSchema).max(60),
+}).superRefine((plan, ctx) => {
+  plan.phases.forEach((phase, index) => {
+    if (phase.firstWeek > phase.lastWeek) ctx.addIssue({ code: "custom", path: ["phases", index, "firstWeek"], message: "firstWeek is after lastWeek" });
+  });
+  plan.weeks.forEach((week, index) => {
+    // Without phases the payload sends no phase index, with phases it must point to one of them
+    if (plan.phases.length > 0 && week.phaseIndex >= plan.phases.length) ctx.addIssue({ code: "custom", path: ["weeks", index, "phaseIndex"], message: "phaseIndex points to no phase" });
+  });
+});
+
 type Locale = "es" | "en";
 
 const text = {
@@ -95,6 +164,11 @@ const text = {
     sessionB: "Sesión B: cadena posterior y jalón",
     sessionC: "Sesión C: pierna y torso",
     deloadNote: "Semana de descarga: menos peso, mismo movimiento",
+    measuresPhase: "Base",
+    conditioningA: "Sesión A: pierna, core y velocidad",
+    conditioningB: "Sesión B: acarreo y core",
+    speedAndCore: "Velocidad y core",
+    carry: "Acarreo",
   },
   en: {
     build: "Strength",
@@ -106,6 +180,11 @@ const text = {
     sessionB: "Session B: posterior chain and pull",
     sessionC: "Session C: legs and upper body",
     deloadNote: "Deload week: lighter loads, same movement",
+    measuresPhase: "Base",
+    conditioningA: "Session A: legs, core and speed",
+    conditioningB: "Session B: carry and core",
+    speedAndCore: "Speed and core",
+    carry: "Carry",
   },
 } as const;
 
@@ -145,6 +224,29 @@ const bodyweight = (slug: string, sets: number, reps: [number, number], rest: nu
   restSeconds: rest,
 });
 
+/** A line counted in seconds, meters or reps, optionally per side and with a load rule. Effort based, so it needs no maximum. */
+const measured = (
+  slug: string,
+  measure: PrescriptionMeasure,
+  sets: number,
+  amount: [number, number],
+  rest: number,
+  options: { loadType?: "bodyweight" | "rpe"; rpe?: number; perSide?: boolean; loadRule?: LoadRule } = {},
+): Omit<PlannedExercise, "position"> => ({
+  slug,
+  sets,
+  repsMin: amount[0],
+  repsMax: amount[1],
+  loadType: options.loadType ?? "bodyweight",
+  percent1rm: null,
+  fixedKg: null,
+  targetRpe: options.loadType === "rpe" ? (options.rpe ?? null) : null,
+  restSeconds: rest,
+  measure,
+  perSide: options.perSide ?? false,
+  loadRule: options.loadRule ?? "total",
+});
+
 function ordered(lines: Omit<PlannedExercise, "position">[]): PlannedExercise[] {
   return lines.map((line, index) => ({ ...line, position: index + 1 }));
 }
@@ -160,6 +262,7 @@ const percentByWeek = [70, 75, 80, 60] as const;
 export function buildProgramPlan(template: ProgramTemplateId, locale: Locale): ProgramPlan {
   if (template === "blank") return { phases: [], weeks: [] };
   const t = text[locale];
+  if (template === "conditioning_2") return buildConditioningPlan(t);
 
   const weeks: PlannedWeek[] = percentByWeek.map((pct, index) => {
     const weekNumber = index + 1;
@@ -215,6 +318,70 @@ export function buildProgramPlan(template: ProgramTemplateId, locale: Locale): P
   };
 }
 
+/**
+ * Two weeks, two sessions a week, built to exercise the measures: short sprints counted in meters, timed planks,
+ * a carry with the two dumbbells added up and a split squat per side. Effort based and with no weights, so it is a
+ * neutral starting point and not a prescription for a person.
+ */
+function buildConditioningPlan(t: (typeof text)[Locale]): ProgramPlan {
+  const weeks: PlannedWeek[] = [1, 2].map((weekNumber) => {
+    const more = weekNumber === 2 ? 1 : 0;
+    return {
+      weekNumber,
+      phaseIndex: 0,
+      notes: null,
+      coreLevel: weekNumber,
+      workouts: [
+        {
+          weekday: 2,
+          title: t.conditioningA,
+          kind: "gym",
+          sections: [
+            { position: 1, label: t.warmup, kind: "warmup", durationMinutes: 10, exercises: [] },
+            {
+              position: 2,
+              label: t.speedAndCore,
+              kind: "sprint",
+              durationMinutes: 25,
+              exercises: ordered([measured("sprint-30m", "meters", 4 + more, [30, 30], 120, { loadType: "rpe", rpe: 7 }), measured("plank", "seconds", 3, [30 + more * 10, 45 + more * 10], 60)]),
+            },
+            {
+              position: 3,
+              label: t.accessory,
+              kind: "strength",
+              durationMinutes: 20,
+              exercises: ordered([measured("bulgarian-split-squat", "reps", 3, [8, 10], 90, { loadType: "rpe", rpe: 7, perSide: true, loadRule: "per_dumbbell" })]),
+            },
+          ],
+        },
+        {
+          weekday: 5,
+          title: t.conditioningB,
+          kind: "gym",
+          sections: [
+            { position: 1, label: t.warmup, kind: "warmup", durationMinutes: 10, exercises: [] },
+            {
+              position: 2,
+              label: t.carry,
+              kind: "strength",
+              durationMinutes: 20,
+              exercises: ordered([measured("farmer-walk", "meters", 3 + more, [20, 40], 90, { loadType: "rpe", rpe: 7, loadRule: "total" })]),
+            },
+            {
+              position: 3,
+              label: t.speedAndCore,
+              kind: "core",
+              durationMinutes: 10,
+              exercises: ordered([measured("side-plank", "seconds", 2, [20 + more * 10, 30 + more * 10], 45, { perSide: true })]),
+            },
+          ],
+        },
+      ],
+    };
+  });
+  return { phases: [{ name: t.measuresPhase, kind: "custom", firstWeek: 1, lastWeek: 2 }], weeks };
+}
+
 /** Every exercise slug a plan needs, without repeats, to look them up in the library in one query. */
 export function planSlugs(plan: ProgramPlan): string[] {
   const slugs = new Set<string>();
@@ -258,11 +425,16 @@ export function prescribedLoadInUnit(line: PrescribedLine, oneRepMaxKg: number |
  * It throws when an exercise is missing, a program must not be created without one of its lines.
  */
 export function programPlanPayload(plan: ProgramPlan, exerciseIds: ReadonlyMap<string, string>) {
+  // Never trust the plan: a value outside the ranges of the database stops here, with the path of the first problem
+  const checked = programPlanSchema.safeParse(plan);
+  if (!checked.success) throw new Error(`invalid plan at ${checked.error.issues[0]?.path.join(".") ?? ""}`);
+  // What was validated is exactly what is sent: the payload is built from the parsed data
+  const valid = checked.data;
   return {
-    phases: plan.phases.map((phase) => ({ name: phase.name, kind: phase.kind, first_week: phase.firstWeek, last_week: phase.lastWeek })),
-    weeks: plan.weeks.map((week) => ({
+    phases: valid.phases.map((phase) => ({ name: phase.name, kind: phase.kind, first_week: phase.firstWeek, last_week: phase.lastWeek })),
+    weeks: valid.weeks.map((week) => ({
       week_number: week.weekNumber,
-      phase_index: plan.phases.length > 0 ? week.phaseIndex : null,
+      phase_index: valid.phases.length > 0 ? week.phaseIndex : null,
       notes: week.notes,
       ...(week.coreLevel != null ? { core_level: week.coreLevel } : {}),
       workouts: week.workouts.map((workout) => ({

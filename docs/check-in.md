@@ -69,4 +69,4 @@
 * The extra notice from intensity 7 and the fixed notice need a review by a person with health knowledge before the pilot
 * There is no trend view, that belongs to the adaptation of phase 3
 * The screens were not tried by a person in a browser yet, they are covered by tests and the build
-* Migration 0015 is not applied to gym-dev yet
+* Migration 0015 is applied to gym-dev (2026-11-05)

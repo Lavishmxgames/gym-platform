@@ -23,6 +23,7 @@ export function ProgramForm() {
         <span>{t("template")}</span>
         <select name="template" defaultValue="full_body_3" className={field}>
           <option value="full_body_3">{t("templates.full_body_3")}</option>
+          <option value="conditioning_2">{t("templates.conditioning_2")}</option>
           <option value="blank">{t("templates.blank")}</option>
         </select>
       </label>
