@@ -1,0 +1,107 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it, vi } from "vitest";
+
+// A path with a dot must not reach data. The proxy matcher runs for it now, and the page still says 404 by itself,
+// because no private page may rely only on the proxy, see docs/security.md
+
+const readData = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => {
+    readData();
+    return { auth: { getUser: async () => ({ data: { user: null } }) } };
+  },
+}));
+vi.mock("@/i18n/navigation", () => ({ redirect: vi.fn(), Link: "a" }));
+vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, deleteSetAction: () => undefined, finishWorkoutAction: () => undefined }));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: () => undefined,
+  getTranslations: async () => (key: string) => key,
+}));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
+import LogPage from "./app/[locale]/app/log/[id]/page";
+import ProgramPage from "./app/[locale]/app/programs/[id]/page";
+import ProgressPage from "./app/[locale]/app/progress/[exerciseId]/page";
+
+const dotted = ["x.y", "abc.def", "..", "1.2", "x.webmanifest"];
+
+describe("private pages with a valid uuid", () => {
+  const uuid = "11111111-1111-4111-8111-111111111111";
+  it("do reach the database, so the 404 test above is not passing by accident", async () => {
+    const searchParams = Promise.resolve({});
+    readData.mockClear();
+    await LogPage({ params: Promise.resolve({ locale: "es", id: uuid }), searchParams });
+    expect(readData).toHaveBeenCalledTimes(1);
+    await ProgramPage({ params: Promise.resolve({ locale: "es", id: uuid }), searchParams });
+    expect(readData).toHaveBeenCalledTimes(2);
+    await ProgressPage({ params: Promise.resolve({ locale: "es", exerciseId: uuid }) });
+    expect(readData).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("private pages with a dotted or malformed id", () => {
+  it.each(dotted)("answer 404 without opening the database for %s", async (value) => {
+    readData.mockClear();
+    const searchParams = Promise.resolve({});
+    await expect(LogPage({ params: Promise.resolve({ locale: "es", id: value }), searchParams })).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(ProgramPage({ params: Promise.resolve({ locale: "es", id: value }), searchParams })).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(ProgressPage({ params: Promise.resolve({ locale: "es", exerciseId: value }) })).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(readData).not.toHaveBeenCalled();
+  });
+});
+
+// Every folder with a [param] must validate it. A new dynamic folder fails here until it does
+
+const appDir = fileURLToPath(new URL("./app", import.meta.url));
+
+function dynamicFolders(dir: string): string[] {
+  const found: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (!statSync(path).isDirectory()) continue;
+    if (/^\[.+\]$/.test(name)) found.push(path);
+    found.push(...dynamicFolders(path));
+  }
+  return found;
+}
+
+const folders = dynamicFolders(appDir);
+
+describe("dynamic route folders", () => {
+  it("finds the known ones, so the scan is not empty", () => {
+    expect(folders.map((f) => relative(appDir, f).split(sep).join("/")).sort()).toEqual([
+      "[locale]",
+      "[locale]/app/log/[id]",
+      "[locale]/app/programs/[id]",
+      "[locale]/app/progress/[exerciseId]",
+    ]);
+  });
+
+  for (const folder of folders) {
+    const name = relative(appDir, folder).split(sep).join("/");
+    const param = /\[(.+)\]$/.exec(folder.split(sep).pop() ?? "")?.[1] ?? "";
+
+    if (param === "locale") {
+      it(`${name} is checked against the supported languages in its layout`, () => {
+        const layout = readFileSync(join(folder, "layout.tsx"), "utf8");
+        expect(layout).toMatch(/if \(!hasLocale\(routing\.locales, locale\)\) notFound\(\)/);
+      });
+      continue;
+    }
+
+    it(`${name} validates ${param} as a uuid and calls notFound before any read`, () => {
+      const source = readFileSync(join(folder, "page.tsx"), "utf8");
+      const check = new RegExp(`if \\(!z\\.uuid\\(\\)\\.safeParse\\(${param}\\)\\.success\\) notFound\\(\\)`).exec(source);
+      expect(check, "uuid check with notFound").not.toBeNull();
+      const firstRead = source.search(/createClient\(|\.from\(|\.rpc\(/);
+      expect(firstRead).toBeGreaterThan(-1);
+      expect(check!.index).toBeLessThan(firstRead);
+    });
+  }
+});

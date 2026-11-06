@@ -3,8 +3,8 @@ import { routing } from "@/i18n/routing";
 import { buildManifest } from "@/lib/pwa";
 
 /**
- * The manifest in the language of the page. The path has a dot, so the proxy skips it: no session, no locale
- * redirect, no cookies. It is the same public text for everyone, so it may be cached.
+ * The manifest in the language of the page. The proxy skips this path by an explicit rule in its matcher (apps/web/src/proxy.ts): no session,
+ * no locale redirect, no cookies. It is the same public text for everyone, so it may be cached.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

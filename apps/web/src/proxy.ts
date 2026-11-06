@@ -31,7 +31,10 @@ export default async function proxy(original: NextRequest) {
 }
 
 export const config = {
-  // Static files, the API and the auth callback are not localized, the callback sets its own cookies.
-  // The folders match whole segments, so /authors or /apple are still handled
-  matcher: "/((?!(?:api|auth|trpc|_next|_vercel)(?:/|$)|.*[.].*).*)",
+  // Not localized and not handled: the API, the auth callback (it sets its own cookies) and Next.js assets.
+  // The folders match whole segments, so /authors or /apple are still handled.
+  // The dot exception is only for the known public files: the manifests, the icons, favicon and robots.
+  // Any other path with a dot, like /es/app/log/x.y, goes through the proxy, see docs/security.md
+  matcher:
+    "/((?!(?:api|auth|trpc|_next|_vercel)(?:/|$)|(?:(?:es|en)/)?manifest[.]webmanifest$|icons/[^/]+[.]png$|favicon[.]ico$|robots[.]txt$).*)",
 };

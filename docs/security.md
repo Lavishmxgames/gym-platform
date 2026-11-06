@@ -24,6 +24,25 @@
 * Commits and PRs are checked by the Policy workflow
 * Daily security review logged in Notion, see the page "Boletin de ciberseguridad"
 
+## Paths with a dot
+
+Issue: [#94](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/94)
+
+### Resumen
+
+* El proxy ya no se salta toda ruta con un punto, solo los archivos publicos conocidos, y las rutas privadas como `/es/app/log/x.y` siempre pasan por el proxy
+* `next.config.mjs` aplica `no-store` y las cabeceras de seguridad aunque el proxy no corra
+
+### Details
+
+* Before, the proxy skipped every path with a dot, so `/es/app/log/x.y` would have rendered without a CSP nonce, without a session refresh and without the `no-store` of the Supabase helper
+* Now the matcher only skips the known public files: `/manifest.webmanifest`, `/{es|en}/manifest.webmanifest`, `/icons/*.png`, `/favicon.ico` and `/robots.txt`, plus `api`, `auth`, `trpc`, `_next` and `_vercel`. Any other path with a dot goes through the proxy
+* The `/_next/data/<id>/...json` and `.rsc` forms of private paths are also proxied: Next.js extends the matcher by itself so that the data requests of the matched pages go through the proxy, despite the `_next` skip. Checked on a built server (see the PR)
+* The locales in the matcher are literal because Next.js reads `config` statically. A test checks that they match `routing.locales`. A new static file in `public/` must be added to the matcher and to its test
+* Defense in depth, independent of the proxy: `next.config.mjs` sends the security headers on every path and `Cache-Control: private, no-cache, no-store` on `/{es|en}/app/**`. Public files never get it. A test builds the expected rule from `routing.locales`. Confirm the behaviour of these headers on dynamic pages and 404s with `curl -I` on each preview
+* Every dynamic route validates its id before reading anything: `log/[id]`, `programs/[id]` and `progress/[exerciseId]` use `z.uuid()` and `notFound()`, `[locale]` is checked with `hasLocale` in the layout. A test scans all `[param]` folders and fails when a new one does not validate, and a test checks that a dotted id gives 404 without opening the database while a valid uuid does open it
+* Authorization never depends on the proxy: pages ask for the user and the database enforces row level security
+
 ## Row level security
 
 * Implemented in `packages/db/drizzle/0001_rls_policies.sql` and tested against a real PostgreSQL in memory

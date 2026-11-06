@@ -29,6 +29,7 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 import { createServerClient } from "@supabase/ssr";
+import { routing } from "./i18n/routing";
 import proxy, { config } from "./proxy";
 
 beforeEach(() => {
@@ -96,10 +97,37 @@ describe("proxy matcher", () => {
   });
 
   it("lets the manifest and the icons through without a session and without a locale redirect", () => {
-    // A dot in the path takes it out of the proxy, so there is no redirect, no cookie and no session refresh
+    // These known public files are the only paths with a dot that skip the proxy
     for (const path of ["/manifest.webmanifest", "/es/manifest.webmanifest", "/en/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"]) {
       expect(matcher.test(path), path).toBe(false);
     }
+  });
+
+  it("runs for private paths with a dot in any segment", () => {
+    const paths = [
+      "/es/app/log/x.y",
+      "/en/app/programs/abc.def",
+      "/es/app/progress/a.b",
+      "/es/app/log/x.webmanifest",
+      "/es/app/manifest.webmanifest",
+      "/es/app/icons/icon-192.png",
+      "/es/app.js",
+      "/es/login.json",
+      "/xx/manifest.webmanifest",
+      "/manifest.webmanifest/extra",
+      "/es/manifest.webmanifest/x",
+      "/icons/sub/icon.png",
+      "/icons/icon.svg",
+      "/favicon.ico/x",
+      "/x/favicon.ico",
+      "/.env",
+    ];
+    for (const path of paths) expect(matcher.test(path), path).toBe(true);
+  });
+
+  it("names every supported language for the per language manifest", () => {
+    for (const locale of routing.locales) expect(matcher.test(`/${locale}/manifest.webmanifest`), locale).toBe(false);
+    expect(config.matcher).toContain(`(?:${routing.locales.join("|")})/`);
   });
 
   it("still runs for the private home the app starts at", () => {
@@ -109,6 +137,17 @@ describe("proxy matcher", () => {
   it("does not skip routes that only start with the same letters", () => {
     for (const path of ["/authors", "/apple", "/authentic/page", "/apiary"]) {
       expect(matcher.test(path), path).toBe(true);
+    }
+  });
+});
+
+describe("proxy on a private path with a dot", () => {
+  it("keeps no-store, the nonce and the refreshed session", async () => {
+    for (const path of ["/es/app/log/x.y", "/en/app/programs/abc.def"]) {
+      const response = await proxy(requestWithOldToken(path));
+      expect(response.headers.get("cache-control"), path).toContain("no-store");
+      expect(response.headers.get("content-security-policy-report-only"), path).toMatch(/nonce-[A-Za-z0-9+/]+=*/);
+      expect(response.headers.get("set-cookie"), path).toContain("NEW-TOKEN");
     }
   });
 });

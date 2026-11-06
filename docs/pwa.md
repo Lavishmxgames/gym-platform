@@ -15,7 +15,8 @@
 * `THEME_COLOR` and `BACKGROUND_COLOR` live in `apps/web/src/lib/pwa.ts`. The design system changes them there, and runs `node scripts/generate-pwa-icons.mjs` after changing `THEME_COLOR`. A test checks that the icons and the script use the same colour
 * Icons in `apps/web/public/icons`: 192, 512 and a maskable 512, written by `scripts/generate-pwa-icons.mjs` with Node and zlib, no dependency, no third party image, no artwork. They are placeholders
 * `viewport` with `device-width` and a `theme-color` meta, zoom is not blocked. `icons` metadata links the 192 icon as favicon and as apple touch icon
-* The proxy matcher skips every path with a dot, so the manifest and icons are served without a session, without a locale redirect and without a cookie. Tests pin this for `/manifest.webmanifest`, the per language manifests and the icons
+* The proxy matcher skips only the known public files: `/manifest.webmanifest`, `/{es|en}/manifest.webmanifest`, `/icons/*.png`, `/favicon.ico` and `/robots.txt`, so they are served without a session, without a locale redirect and without a cookie. Any other path with a dot, like `/es/app/log/x.y`, goes through the proxy and answers 404 from its page, see docs/security.md. A new file in `public/` must be added to the matcher in `apps/web/src/proxy.ts` and to its test. Tests pin this for the manifests, the icons and dotted private paths
+* Cache: the manifest per language and the icons keep their public headers (`public, max-age=3600` and `public, max-age=0`, checked on a built server). `no-store` from `next.config.mjs` is only for `/{es|en}/app/**`
 * CSP is unchanged. `manifest-src` and `img-src` fall back to `'self'`, the manifest and icons are same origin. The security headers of `next.config.mjs` still apply to them
 
 ## No service worker, on purpose
