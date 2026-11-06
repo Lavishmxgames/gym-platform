@@ -267,7 +267,8 @@
       "save_failed": "The program could not be created. Try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The program could not be removed. Try again",
-      "limit_reached": "You already have the maximum number of programs. Remove one to create another",
+      "limit_reached": "You reached a limit: the number of programs, or what one program can hold. Remove something to continue",
+      "value_out_of_range": "A value of the program is out of range. Check the numbers and try again",
       "start_failed": "The workout could not be started. Try again",
       "open_workout": "You have another workout in progress. Finish it first"
     },

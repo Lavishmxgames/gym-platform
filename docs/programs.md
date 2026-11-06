@@ -94,9 +94,52 @@ const result = await importProgram(db, JSON.parse(readFileSync("programs-private
 
 ## Limits in the database
 
-* At most 20 programs per person, 60 weeks per program, 14 sessions per week, 12 sections per session and 30 lines per section. The check runs under a lock, so two requests at once cannot both pass. The error code is 23514, the app shows it as "limit reached"
-* Ranges on every line: percent above 0 and up to 120, sets 1 to 100, reps 1 to 200 with the minimum not above the maximum, effort 1 to 10, rest up to 7200 seconds, weekday 1 to 7
+### Resumen
+
+* Tope por nivel: 20 programas por persona, 60 semanas y 60 fases por programa, 14 sesiones por semana, 12 secciones por sesion y 30 lineas por seccion. Tope total: 3000 lineas por programa (migracion 0021)
+* Los 20 programas cuentan todos los que la persona posee, sean manuales o hechos por un entrenador. Es lo mas seguro para la base. El costo: un entrenador con consentimiento puede llenar los 20 lugares de un cliente, que los libera borrando programas
+* Un tope alcanzado y un valor fuera de rango dan el mismo codigo 23514, pero el mensaje de un tope empieza con `limit_reached:`. La app muestra "limite alcanzado" o "valor fuera de rango" segun eso
+* El padre de una fila no cambia (se rechaza el UPDATE de la llave foranea), asi un tope no se salta moviendo filas
+
+### Ranges and text
+
+* Ranges on every line: percent above 0 and up to 120, sets 1 to 100, reps 1 to 200 with the minimum not above the maximum (3600 seconds or 2000 meters for those measures), effort 1 to 10, rest up to 7200 seconds, weekday 1 to 7
 * Text keeps the limits of ADR 0009
+
+### Summary
+
+* Per level: 20 programs per person, 60 weeks and 60 phases per program, 14 sessions per week, 12 sections per session, 30 lines per section. Total: 3000 lines per program (migration 0021). The check runs under an advisory lock taken before the count, so two requests at once cannot both pass
+* Why these numbers: the weeks cap is the ceiling of `week_number`, and a phase covers at least one week, so 60 phases is the most a program can use (the importer already requires phases to cover the weeks without overlap). The per level caps alone allow 302400 lines in one program, which is not a program. 3000 is 60 weeks x 5 sessions x 10 lines, above any plan `create_program` can build (the 200000 byte limit stops near 1500 lines), so only direct writes feel it. Raising any of them needs a migration
+* The cap of 20 programs counts every program of the person (`user_id`), whatever the origin. Counting only manual ones would let a script or a coach create unlimited rows. A program a coach wrote for a client takes one of the client's 20 slots, the client frees it by deleting it. Revisit before the coach role opens if this becomes a problem (for example a separate, larger cap for coach origin)
+* A reached cap raises 23514 with a message that starts with `limit_reached:` (`limit_reached: too many rows in <table>`, `limit_reached: too many lines in the program`, `limit_reached: plan too large`). A value outside its range is a plain CHECK violation, also 23514 and without that prefix, and a plan that is not a json object says `invalid plan`. `failure()` in `apps/web/src/app/actions/programs.ts` maps them to `limit_reached` and `value_out_of_range`; an empty code or a 5xx is `unavailable`, any other code is `save_failed`. The code stays 23514 on purpose: the app deployed before migration 0021 maps every 23514 to "limit reached", so it keeps working
+* Cap triggers fire on INSERT. A BEFORE UPDATE OF trigger on the five foreign keys (`program_id` on phases and weeks, `program_week_id`, `workout_id`, `section_id`) refuses any change of parent with 42501. Chosen over removing the columns from the UPDATE grants because the child tables grant UPDATE on every column (a revoke and a column list per table, kept in step with every new column), and because moving a week or a section also moves all its lines, which checking only the target level would not catch. No screen or function moves rows today
+* Lock order: a line takes the lock of the lines of its program first and the lock of its section second, always in that order, so two transactions on the same program cannot deadlock (40P01). Looking the program up before locking is safe because a row can no longer change parent. The other levels take one lock each
+* Known weak spot, accepted: the cap trigger is SECURITY DEFINER, so a signed in person who inserts a line with the id of a section that is not theirs gets 23514 if that section is full and 42501 otherwise, a weak oracle on whether a random uuid is a full section. It needs a guessed uuid and leaks nothing else. It is the pattern of migration 0011
+* Rollback: roll back the app together with the migration. The new app against a schema without 0021 would show "value out of range" for a reached cap, because the old messages have no `limit_reached:` prefix
+* The json of a plan is limited to 200000 bytes by `pg_column_size`, measured on the value as it arrives (a plan of repeated characters is not smaller for the check)
+
+### What the tests cannot prove
+
+* `packages/db/src/program-caps-followup.test.ts` runs on pglite, a single connection: two transactions cannot overlap. It proves that each insert takes the transaction level advisory locks (section and program total) and releases them at the end, that the function takes each lock before its count, and that in the function source the lock of the program lines comes before the lock of the section. It cannot prove that a second writer waits for the first, nor the real order of acquisition at run time (`pg_locks` does not record it) nor the absence of a deadlock
+* Manual deadlock check, two SQL sessions on one program with two sections S1 and S2: session A inserts a line in S1, session B inserts a line in S2, then A inserts in S2 and B in S1, without committing. One waits for the other, neither may fail with 40P01
+* Manual check on a real database, two SQL sessions on a section with 29 lines: in both run `BEGIN; SELECT set_config('request.jwt.claim.sub', '<user id>', true); SET LOCAL ROLE authenticated; INSERT INTO public.workout_exercises (section_id, exercise_id, position) VALUES ('<section>', '<exercise>', 30);` and do not commit the first. The second must wait; after `COMMIT` of the first it must fail with `limit_reached: too many rows in workout_exercises`
+
+### Calling create_program through PostgREST (manual procedure)
+
+* No agent can reach a real database, so the call through the Data API is checked by hand after the migrations are applied. The same test file pins what PostgREST needs: one function `public.create_program(p_name text, p_goal text, p_plan jsonb)` returning uuid, VOLATILE, SECURITY INVOKER, empty search path, EXECUTE for `authenticated` and none for `anon` or PUBLIC, callable with named arguments
+* Procedure on gym-dev with a test account, never with data of a real person. Sign in to get an access token, then
+  1. `curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/create_program" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: application/json" -d '{"p_name":"check","p_goal":null,"p_plan":{"phases":[],"weeks":[]}}'` answers 200 with a uuid
+  2. The same call with the anon key as `Authorization` answers 401 or 403, never a uuid
+  3. A plan with a `padding` text above 200000 bytes answers 400 with `code` 23514 and a message that starts with `limit_reached:`
+  4. A plan with a line of `target_rpe` 11 answers 400 with `code` 23514 and a message about a check constraint. Use the id of any public exercise of the library as `<EXERCISE_ID>` (`GET /rest/v1/exercises?is_public=eq.true&select=id,slug&limit=1`):
+     `{"p_name":"check","p_goal":null,"p_plan":{"phases":[{"name":"Block","kind":"strength","first_week":1,"last_week":1}],"weeks":[{"week_number":1,"phase_index":0,"workouts":[{"weekday":1,"title":"Day 1","kind":"gym","sections":[{"position":1,"label":"Main","kind":"strength","duration_minutes":40,"exercises":[{"exercise_id":"<EXERCISE_ID>","position":1,"sets":3,"reps_min":5,"reps_max":5,"load_type":"rpe","target_rpe":11}]}]}]}]}}`
+  5. If the function is not found (404, PGRST202) reload the schema cache with `NOTIFY pgrst, 'reload schema';`
+  6. Delete the test program afterwards from the app
+
+### Migration 0021
+
+* Phases cap, total lines cap, immutable parents, `limit_reached:` message, plan too large message. Additive, no table changes. The header of the file has the audit queries and the rollback
+* Applied to gym-dev by the owner right before the PR is merged and deployed. gym-dev has no programs and the caps only matter for new rows. The previous app keeps working on the new schema: same function signature, same plans, a cap answers 23514 as before and it never changes the parent of a row
 
 ## Tests
 

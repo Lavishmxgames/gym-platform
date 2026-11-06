@@ -264,7 +264,8 @@
     "errors": {
       "invalid_input": "Revisa el nombre y los datos del programa",
       "template_unavailable": "La plantilla no está disponible ahora mismo",
-      "limit_reached": "Ya tienes el máximo de programas. Quita alguno para crear otro",
+      "limit_reached": "Llegaste a un límite: la cantidad de programas, o lo que cabe en un programa. Quita algo para continuar",
+      "value_out_of_range": "Un valor del programa está fuera de rango. Revisa los números e inténtalo de nuevo",
       "save_failed": "No se pudo crear el programa. Inténtalo de nuevo",
       "unavailable": "El servicio no está disponible ahora mismo. Inténtalo de nuevo en unos minutos",
       "delete_failed": "No se pudo quitar el programa. Inténtalo de nuevo",
