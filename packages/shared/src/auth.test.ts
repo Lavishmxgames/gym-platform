@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { credentialsSchema, emailChangeSchema, newPasswordSchema, resetRequestSchema, safeRedirectPath, utf8ByteLength } from "./auth";
+import {
+  attemptGateSchema,
+  credentialsSchema,
+  currentPasswordSchema,
+  emailChangeSchema,
+  isRecoveryAmr,
+  newPasswordSchema,
+  RECOVERY_WINDOW_SECONDS,
+  resetRequestSchema,
+  safeRedirectPath,
+  utf8ByteLength,
+} from "./auth";
 
 describe("credentialsSchema", () => {
   it("accepts a valid email and a long enough password", () => {
@@ -90,5 +101,57 @@ describe("password reset and email change", () => {
   it("validates the new email like any other email", () => {
     expect(emailChangeSchema.safeParse({ email: "new@example.com" }).success).toBe(true);
     expect(emailChangeSchema.safeParse({ email: "" }).success).toBe(false);
+  });
+});
+
+describe("current password and recovery sessions", () => {
+  it("accepts a short current password but not an empty or a huge one", () => {
+    expect(currentPasswordSchema.safeParse("short").success).toBe(true);
+    expect(currentPasswordSchema.safeParse("").success).toBe(false);
+    expect(currentPasswordSchema.safeParse("x".repeat(73)).success).toBe(false);
+    expect(currentPasswordSchema.safeParse("é".repeat(37)).success).toBe(false);
+    expect(currentPasswordSchema.safeParse(null).success).toBe(false);
+  });
+
+  it("reads the answer of the attempt counter strictly", () => {
+    expect(attemptGateSchema.safeParse([{ allowed: true, retry_after_seconds: 0 }]).success).toBe(true);
+    const bad: unknown[] = [
+      [],
+      null,
+      [{ allowed: "yes", retry_after_seconds: 0 }],
+      [{ allowed: true, retry_after_seconds: -1 }],
+      [{ allowed: true }],
+      [{ allowed: true, retry_after_seconds: 0 }, { allowed: true, retry_after_seconds: 0 }],
+    ];
+    for (const value of bad) expect(attemptGateSchema.safeParse(value).success, JSON.stringify(value)).toBe(false);
+  });
+
+  const now = 1_800_000_000;
+  it("recognizes a recent recovery entry", () => {
+    expect(isRecoveryAmr([{ method: "recovery", timestamp: now - 10 }], now)).toBe(true);
+    expect(isRecoveryAmr([{ method: "password", timestamp: now - 90 }, { method: "recovery", timestamp: now - 10 }], now)).toBe(true);
+    expect(isRecoveryAmr([{ method: "recovery", timestamp: now - RECOVERY_WINDOW_SECONDS }], now)).toBe(true);
+  });
+
+  it("treats everything else as a normal session, it fails closed", () => {
+    const bad: unknown[] = [
+      undefined,
+      null,
+      "recovery",
+      {},
+      [],
+      ["recovery"],
+      [{ method: "password", timestamp: now }],
+      [{ method: "otp", timestamp: now }],
+      [{ method: "Recovery", timestamp: now }],
+      [{ method: "recovery" }],
+      [{ method: "recovery", timestamp: "1800000000" }],
+      [{ method: "recovery", timestamp: Number.NaN }],
+      [{ method: "recovery", timestamp: Number.POSITIVE_INFINITY }],
+      [{ method: "recovery", timestamp: now - RECOVERY_WINDOW_SECONDS - 1 }],
+      [{ method: "recovery", timestamp: now + 3600 }],
+      [null, 7, "x"],
+    ];
+    for (const amr of bad) expect(isRecoveryAmr(amr, now), JSON.stringify(amr)).toBe(false);
   });
 });

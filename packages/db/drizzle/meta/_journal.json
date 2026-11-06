@@ -134,6 +134,13 @@
       "when": 1793911150330,
       "tag": "0018_stable_comparison_followup",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793911369731,
+      "tag": "0019_auth_attempts",
+      "breakpoints": true
     }
   ]
 }

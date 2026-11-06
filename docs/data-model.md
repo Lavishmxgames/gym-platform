@@ -99,6 +99,7 @@ erDiagram
 * The history of an exercise reads `set_logs` joined to `workout_logs`. It only reads performed data and needs no program table, see `docs/exercise-history.md`
 * `run_logs`: id, user_id, workout_id (nullable), performed_on, distance_km, duration_seconds, avg_heart_rate, source (`manual`, `health`)
 * `body_metrics`: id, user_id, measured_on, weight_kg, body_fat_percent, source
+* `auth_attempts`: user_id, action (`current_password`), failures, window_started_at, primary key on user_id and action. Counter of password checks (failures counts every check). No policy and no grant for the API roles, only `begin_password_attempt` touches it, nothing resets it, see `docs/auth.md`
 * `daily_check_ins`: id, user_id, checked_on, sleep_hours, sleep_quality (1 to 5), session_effort (1 to 10), notes, created_at, unique on user_id and checked_on. Subjective data entered by the person, owner only, no coach scope, see ADR 0010 and `docs/check-in.md`
 * `check_in_discomforts`: check_in_id, zone, intensity (1 to 10), primary key on check_in_id and zone, the owner is the one of the check-in
 

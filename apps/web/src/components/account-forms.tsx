@@ -8,7 +8,11 @@ import { changeEmailAction, updatePasswordAction, type EmailState, type Password
 const input = "min-h-11 rounded border border-neutral-500 px-3 py-2 text-base";
 const button = "min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60";
 
-export function PasswordForm() {
+/**
+ * `askCurrent` only decides what is shown. The server decides again from the verified session, so removing the field
+ * from the page changes nothing: without the current password a normal session cannot change its password.
+ */
+export function PasswordForm({ askCurrent }: { askCurrent: boolean }) {
   const t = useTranslations("Account");
   const [state, formAction, pending] = useActionState<PasswordState, FormData>(updatePasswordAction, {});
   const hintId = useId();
@@ -16,6 +20,21 @@ export function PasswordForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-3" noValidate>
+      {askCurrent ? (
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t("currentPassword")}</span>
+          <input
+            name="currentPassword"
+            type="password"
+            required
+            autoComplete="current-password"
+            maxLength={PASSWORD_MAX_LENGTH}
+            aria-describedby={statusId}
+            aria-invalid={state.error === "wrong_password" ? true : undefined}
+            className={input}
+          />
+        </label>
+      ) : null}
       <label className="flex flex-col gap-1 text-sm">
         <span>{t("newPassword")}</span>
         <input
@@ -47,7 +66,7 @@ export function PasswordForm() {
         />
       </label>
       <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-700">{t(`passwordErrors.${state.error}`)}</p> : null}
+        {state.error ? <p className="text-red-700">{t(`passwordErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
         {state.saved ? <p className="text-green-800">{t(state.othersOpen ? "passwordSavedOthersOpen" : "passwordSaved")}</p> : null}
       </div>
       <button type="submit" disabled={pending} className={button}>
@@ -97,7 +116,7 @@ export function EmailForm({ current }: { current: string | null }) {
         />
       </label>
       <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-700">{t(`emailErrors.${state.error}`)}</p> : null}
+        {state.error ? <p className="text-red-700">{t(`emailErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
         {state.notice ? <p className="text-green-800">{t(`notices.${state.notice}`)}</p> : null}
       </div>
       <button type="submit" disabled={pending} className={button}>

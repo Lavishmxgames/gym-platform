@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { EmailForm, PasswordForm } from "@/components/account-forms";
 import { Link, redirect } from "@/i18n/navigation";
+import { isRecoverySession } from "@/lib/recovery";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = {
@@ -24,6 +25,10 @@ export default async function AccountPage({ params, searchParams }: Props) {
     return null;
   }
 
+  // Decided here from the verified session, never from the address: `?reset=1` only shows a banner. The action decides
+  // again on its own, this only chooses whether to show the field of the current password
+  const recovery = await isRecoverySession(supabase, data.user);
+
   const t = await getTranslations("Account");
 
   return (
@@ -33,7 +38,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{t("passwordTitle")}</h2>
-        <PasswordForm />
+        <PasswordForm askCurrent={!recovery} />
       </section>
 
       <section className="flex flex-col gap-3">

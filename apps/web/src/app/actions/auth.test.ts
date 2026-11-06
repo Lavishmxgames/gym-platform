@@ -22,6 +22,8 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
 vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
+// The waiting floor has its own tests with fake timers, here the answers are what counts
+vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T,>(_ms: number, work: () => Promise<T>) => work() }));
 
 import { requestPasswordResetAction, signInAction, signOutAction, signUpAction } from "./auth";
 

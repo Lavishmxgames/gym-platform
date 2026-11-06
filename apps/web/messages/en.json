@@ -31,7 +31,10 @@
       "signup_failed": "The account could not be created. Check the details and try again",
       "rate_limited": "Too many attempts. Wait a few minutes and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
-      "callback": "The link is not valid, has expired or you opened it in a different browser. Open it in the same browser where you asked for it, or sign in"
+      "callback": "The link is not valid. Ask for a new one from the forgot password page, or sign in",
+      "callback_browser": "You opened the link in a different browser from the one where you asked for it. Open it in that same browser, or ask for a new link here",
+      "callback_expired": "The link was already used or has expired. Each link works once, ask for a new one from the forgot password page",
+      "callback_unavailable": "We could not check the link because the service is not available right now. Try the link again in a few minutes"
     },
     "notices": {
       "check_email": "If the email is valid, we sent you a link to confirm your account",
@@ -306,7 +309,10 @@
     "newEmail": "New email",
     "changeEmail": "Change email",
     "passwordErrors": {
-      "invalid_input": "Check the password. It needs at least 10 characters and both must match",
+      "invalid_input": "Check the passwords. The new one needs at least 10 characters and both must match, and enter your current password if it is asked",
+      "wrong_password": "The current password is not correct",
+      "locked": "Too many wrong attempts at the current password. Try again in {minutes, plural, one {# minute} other {# minutes}}",
+      "reauthentication_needed": "For your security, sign out, sign in again and repeat the change",
       "same_password": "The new password must be different from the current one",
       "weak_password": "That password is too easy to guess. Choose another",
       "rate_limited": "Too many attempts. Wait a few minutes and try again",
@@ -318,7 +324,9 @@
       "rate_limited": "Too many attempts. Wait a few minutes and try again",
       "save_failed": "The change could not be requested. Try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
-      "wrong_password": "The current password is not correct"
+      "wrong_password": "The current password is not correct",
+      "locked": "Too many wrong attempts at the current password. Try again in {minutes, plural, one {# minute} other {# minutes}}",
+      "reauthentication_needed": "For your security, sign out, sign in again and repeat the change"
     },
     "notices": {
       "email_change_sent": "If the email is valid, we sent a link to confirm the change"

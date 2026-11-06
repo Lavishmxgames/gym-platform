@@ -4,6 +4,7 @@ import { credentialsSchema, resetRequestSchema } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
+import { atLeast, MIN_RESPONSE_MS } from "@/lib/min-latency";
 import { trustedOrigin } from "@/lib/origin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -85,9 +86,13 @@ export async function requestPasswordResetAction(_previous: AuthState, formData:
   const next = encodeURIComponent(`/${locale}/app/account?reset=1`);
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${origin}/auth/callback?next=${next}`,
-  });
+  // An address with an account makes Supabase send an email, which takes longer than answering for one without it.
+  // The answer waits for a floor so that the time does not tell them apart, see lib/min-latency.ts
+  const { error } = await atLeast(MIN_RESPONSE_MS, () =>
+    supabase.auth.resetPasswordForEmail(parsed.data.email, {
+      redirectTo: `${origin}/auth/callback?next=${next}`,
+    }),
+  );
   if (error) {
     // Supabase limits one email per minute per address, and only for an address that has an account. Telling that
     // limit apart would show which emails exist, so it gets the same answer as a sent link. The limit per

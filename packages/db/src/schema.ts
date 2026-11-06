@@ -713,3 +713,26 @@ export const healthSamples = pgTable(
     maxChars("health_samples_external_id_len", t.externalId, 100),
     unique("health_samples_external").on(t.userId, t.source, t.externalId)],
 );
+
+// ---------- authentication guard ----------
+
+// How many times the current password was checked (right or wrong) in the current window, per person and per action. No grants and no
+// policies: nobody reads or writes it directly, only the function of migration 0019 does, always for auth.uid().
+// The limits (5 tries per 30 minutes) live in those functions, see docs/auth.md
+export const authAttempts = pgTable(
+  "auth_attempts",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    action: text("action").notNull(),
+    failures: smallint("failures").notNull().default(0),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // One row per person and action, so the table can never grow past the number of known actions
+    primaryKey({ name: "auth_attempts_pk", columns: [t.userId, t.action] }),
+    check("auth_attempts_action_known", sql`${t.action} IN ('current_password')`),
+    check("auth_attempts_failures_range", sql`${t.failures} BETWEEN 0 AND 100`),
+  ],
+);

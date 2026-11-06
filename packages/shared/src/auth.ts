@@ -54,3 +54,40 @@ export const newPasswordSchema = z
   .refine((value) => value.password === value.confirm, { path: ["confirm"], message: "the passwords do not match" });
 
 export const emailChangeSchema = z.object({ email: emailSchema });
+
+/**
+ * The current password, asked again before a sensitive change. It only has to be there and fit bcrypt, an older account
+ * may have a shorter one than we ask for now.
+ */
+export const currentPasswordSchema = z
+  .string()
+  .min(1)
+  .max(PASSWORD_MAX_LENGTH)
+  .refine((password) => utf8ByteLength(password) <= PASSWORD_MAX_LENGTH, "password is longer than 72 bytes");
+
+/** Name of the counter of wrong current passwords in the database, see migration 0019. */
+export const CURRENT_PASSWORD_ACTION = "current_password";
+
+/** What `begin_password_attempt` answers: one row, may the attempt go on and how long until the window ends. */
+export const attemptGateSchema = z
+  .array(z.object({ allowed: z.boolean(), retry_after_seconds: z.number().int().min(0).max(86_400) }))
+  .length(1);
+
+/** How long after the reset link a session still counts as a recovery session. */
+export const RECOVERY_WINDOW_SECONDS = 3600;
+
+/**
+ * Tells a session opened by the link of a password reset from a normal one, with the authentication methods (amr)
+ * claim of the access token. The claim must come from a token that was already verified, never from the client.
+ * It fails closed: anything that is not a recent entry with the method `recovery` and a timestamp is a normal session.
+ */
+export function isRecoveryAmr(amr: unknown, nowSeconds: number): boolean {
+  if (!Array.isArray(amr)) return false;
+  return amr.some((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null) return false;
+    const { method, timestamp } = entry as { method?: unknown; timestamp?: unknown };
+    if (method !== "recovery" || typeof timestamp !== "number" || !Number.isFinite(timestamp)) return false;
+    // A timestamp in the future is not believed beyond a minute of clock difference
+    return timestamp <= nowSeconds + 60 && nowSeconds - timestamp <= RECOVERY_WINDOW_SECONDS;
+  });
+}

@@ -31,7 +31,10 @@
       "signup_failed": "No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo",
       "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar",
       "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
-      "callback": "El enlace no es válido, ya caducó o lo abriste en otro navegador. Ábrelo en el mismo navegador donde lo pediste, o inicia sesión"
+      "callback": "El enlace no es válido. Pide uno nuevo desde la página de contraseña olvidada, o inicia sesión",
+      "callback_browser": "Abriste el enlace en un navegador distinto de donde lo pediste. Ábrelo en ese mismo navegador, o pide un enlace nuevo aquí",
+      "callback_expired": "El enlace ya se usó o caducó. Cada enlace sirve una sola vez, pide uno nuevo desde la página de contraseña olvidada",
+      "callback_unavailable": "No pudimos revisar el enlace porque el servicio no está disponible en este momento. Vuelve a probar el enlace en unos minutos"
     },
     "notices": {
       "check_email": "Si el correo es válido, te enviamos un enlace para confirmar tu cuenta",
@@ -306,7 +309,10 @@
     "newEmail": "Correo nuevo",
     "changeEmail": "Cambiar correo",
     "passwordErrors": {
-      "invalid_input": "Revisa la contraseña. Necesita al menos 10 caracteres y las dos deben ser iguales",
+      "invalid_input": "Revisa las contraseñas. La nueva necesita al menos 10 caracteres y las dos deben ser iguales, y escribe tu contraseña actual si se pide",
+      "wrong_password": "La contraseña actual no es correcta",
+      "locked": "Demasiados intentos incorrectos de la contraseña actual. Vuelve a probar en {minutes, plural, one {# minuto} other {# minutos}}",
+      "reauthentication_needed": "Por tu seguridad, cierra sesión, inicia sesión de nuevo y repite el cambio",
       "same_password": "La contraseña nueva debe ser distinta de la actual",
       "weak_password": "Esa contraseña es demasiado fácil de adivinar. Elige otra",
       "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar",
@@ -318,7 +324,9 @@
       "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar",
       "save_failed": "No se pudo pedir el cambio. Inténtalo de nuevo",
       "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
-      "wrong_password": "La contraseña actual no es correcta"
+      "wrong_password": "La contraseña actual no es correcta",
+      "locked": "Demasiados intentos incorrectos de la contraseña actual. Vuelve a probar en {minutes, plural, one {# minuto} other {# minutos}}",
+      "reauthentication_needed": "Por tu seguridad, cierra sesión, inicia sesión de nuevo y repite el cambio"
     },
     "notices": {
       "email_change_sent": "Si el correo es válido, te enviamos un enlace para confirmar el cambio"

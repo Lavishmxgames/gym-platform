@@ -1,21 +1,36 @@
 "use server";
 
-import { emailChangeSchema, newPasswordSchema, PASSWORD_MAX_LENGTH, utf8ByteLength } from "@gym/shared";
+import { currentPasswordSchema, emailChangeSchema, newPasswordSchema } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
+import { verifyCurrentPassword, type ProofResult } from "@/lib/current-password";
+import { atLeast, MIN_RESPONSE_MS } from "@/lib/min-latency";
 import { trustedOrigin } from "@/lib/origin";
+import { isRecoverySession } from "@/lib/recovery";
 import { createClient } from "@/lib/supabase/server";
 
 export type PasswordState = {
-  error?: "invalid_input" | "same_password" | "weak_password" | "rate_limited" | "save_failed" | "unavailable";
+  error?:
+    | "invalid_input"
+    | "wrong_password"
+    | "locked"
+    | "same_password"
+    | "weak_password"
+    | "reauthentication_needed"
+    | "rate_limited"
+    | "save_failed"
+    | "unavailable";
+  /** Minutes until another attempt at the current password is allowed, only with `locked` */
+  retryMinutes?: number;
   saved?: boolean;
   /** The password changed but the other sessions could not be closed, the person must know */
   othersOpen?: boolean;
 };
 
 export type EmailState = {
-  error?: "invalid_input" | "wrong_password" | "rate_limited" | "save_failed" | "unavailable";
+  error?: "invalid_input" | "wrong_password" | "locked" | "reauthentication_needed" | "rate_limited" | "save_failed" | "unavailable";
+  retryMinutes?: number;
   notice?: "email_change_sent";
 };
 
@@ -29,6 +44,13 @@ function classify(error: AuthFailure): "rate_limited" | "unavailable" | "other" 
   return "other";
 }
 
+/**
+ * With Secure password change on, Supabase asks for a recent sign in or a code sent by email before it accepts a new
+ * password. The app proves the current password right before the change, which is a recent sign in, so this is not
+ * expected today. If it ever shows up the person is told to sign in again, no code screen exists yet.
+ */
+const REAUTHENTICATION_CODES = new Set(["reauthentication_needed", "reauthentication_not_valid", "reauth_nonce_missing"]);
+
 async function signedInUser() {
   const supabase = await createClient();
   // A change of credentials is a write, so the person is confirmed with getUser(), which asks Supabase
@@ -36,9 +58,20 @@ async function signedInUser() {
   return { supabase, user: error ? null : data.user };
 }
 
+/** What the person is told when the current password could not be proven, the same words in both forms */
+function proofState(proof: Extract<ProofResult, { ok: false }>): {
+  error: "locked" | "wrong_password" | "rate_limited" | "unavailable" | "save_failed";
+  retryMinutes?: number;
+} {
+  return proof.reason === "locked" ? { error: "locked", retryMinutes: proof.retryMinutes } : { error: proof.reason };
+}
+
 /**
  * Sets a new password for the signed in person. It is used after the link of a reset, which opens a session, and
- * from the account page. The other sessions are closed afterwards so a stolen session does not outlive the change.
+ * from the account page. A normal session has to give the current password, so a stolen session alone cannot change
+ * it. A session opened by the link of a reset does not know it, so it is exempt. Which one it is comes from the
+ * authentication methods of the verified token, never from the form or the address. The other sessions are closed
+ * afterwards so a stolen session does not outlive the change.
  */
 export async function updatePasswordAction(_previous: PasswordState, formData: FormData): Promise<PasswordState> {
   const parsed = newPasswordSchema.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
@@ -50,8 +83,16 @@ export async function updatePasswordAction(_previous: PasswordState, formData: F
     return {};
   }
 
+  if (!(await isRecoverySession(supabase, user))) {
+    const current = currentPasswordSchema.safeParse(formData.get("currentPassword"));
+    if (!current.success || !user.email) return { error: "invalid_input" };
+    const proof = await verifyCurrentPassword(supabase, user.email, current.data);
+    if (!proof.ok) return proofState(proof);
+  }
+
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
+    if (error.code && REAUTHENTICATION_CODES.has(error.code)) return { error: "reauthentication_needed" };
     const kind = classify(error);
     if (kind !== "other") return { error: kind };
     if (error.code === "same_password") return { error: "same_password" };
@@ -70,18 +111,16 @@ export async function updatePasswordAction(_previous: PasswordState, formData: F
 
 /**
  * Asks to change the email. The current password is asked again, because the email decides who can recover the
- * account: a stolen session alone must not be enough to take it over. Supabase sends a link to confirm and, with
- * secure email change on, to the old address too. The answer is the same whether or not the new address already
- * has an account, including when Supabase limits the emails, which it only does for an address that exists.
- * A small difference in time between the two cases remains, see docs/auth.md.
+ * account: a stolen session alone must not be enough to take it over. Not even a session opened by a reset link is
+ * exempt here. The password is tried behind a counter in the database (migration 0019). Supabase sends a link to
+ * confirm and, with secure email change on, to the old address too. The answer is the same whether or not the new
+ * address already has an account, including when Supabase limits the emails, which it only does for an address that
+ * exists. The time is kept the same too: the request waits for a floor, so sending the email is not noticeable.
  */
 export async function changeEmailAction(_previous: EmailState, formData: FormData): Promise<EmailState> {
   const parsed = emailChangeSchema.safeParse({ email: formData.get("email") });
-  // The current password only has to be there and fit bcrypt, an older account may have a shorter one than we ask now
-  const current = formData.get("currentPassword");
-  if (!parsed.success || typeof current !== "string" || current === "" || utf8ByteLength(current) > PASSWORD_MAX_LENGTH) {
-    return { error: "invalid_input" };
-  }
+  const current = currentPasswordSchema.safeParse(formData.get("currentPassword"));
+  if (!parsed.success || !current.success) return { error: "invalid_input" };
 
   const { supabase, user } = await signedInUser();
   if (!user) {
@@ -97,27 +136,23 @@ export async function changeEmailAction(_previous: EmailState, formData: FormDat
   const next = encodeURIComponent(`/${locale}/app/account`);
 
   // Proves that the person at the keyboard knows the password, not only that the session is open
-  const proof = await supabase.auth.signInWithPassword({ email: user.email, password: current });
-  if (proof.error) {
-    const kind = classify(proof.error);
-    if (kind !== "other") return { error: kind };
-    return { error: proof.error.code === "invalid_credentials" ? "wrong_password" : "save_failed" };
-  }
+  const proof = await verifyCurrentPassword(supabase, user.email, current.data);
+  if (!proof.ok) return proofState(proof);
   // The proof opened a new session and the old one stays alive without a cookie. Closing the others also ends a
   // stolen session. A failure here does not stop the change
   await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
 
-  const { error } = await supabase.auth.updateUser(
-    { email: parsed.data.email },
-    { emailRedirectTo: `${origin}/auth/callback?next=${next}` },
+  const { error } = await atLeast(MIN_RESPONSE_MS, () =>
+    supabase.auth.updateUser({ email: parsed.data.email }, { emailRedirectTo: `${origin}/auth/callback?next=${next}` }),
   );
   if (error) {
+    if (error.code && REAUTHENTICATION_CODES.has(error.code)) return { error: "reauthentication_needed" };
     const sameAsSent = error.code === "email_exists" || error.code === "over_email_send_rate_limit";
     const kind = classify(error);
     if (kind !== "other" && !sameAsSent) return { error: kind };
     // An address that already has an account, or the limit of emails of Supabase, which only applies to an address
     // that exists, look the same as a sent link. Anything else is a rejected change
-    if (error.code !== "email_exists" && error.code !== "over_email_send_rate_limit") return { error: "save_failed" };
+    if (!sameAsSent) return { error: "save_failed" };
   }
   return { notice: "email_change_sent" };
 }

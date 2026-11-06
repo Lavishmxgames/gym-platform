@@ -5,6 +5,8 @@
 * Registro e inicio de sesion con correo y contrasena, con Supabase Auth y la sesion en cookies
 * Quien no ha iniciado sesion es enviado a login, pero quien decide el acceso a los datos es la base de datos, no la web
 * La configuracion de Supabase que hace falta esta en la seccion Supabase setup
+* Cambiar el correo y cambiar la contrasena fuera de una recuperacion piden la contrasena actual, con un contador por cuenta en la base de datos (5 comprobaciones cada 30 minutos, tambien las correctas). Una sesion de recuperacion se reconoce por el token verificado, no por nada del navegador
+* El enlace de restablecer que falla dice por que (otro navegador, ya usado o caducado, servicio caido), sin revelar correos. El codigo de respaldo espera al remitente propio de la issue 45
 
 ## How it works
 
@@ -18,11 +20,56 @@
 
 * `/forgot-password` asks for an email and sends a link. The answer is the same whether or not the email has an account, including when Supabase limits the emails: that limit of one email per minute per address only applies to an address that exists, so showing it would show which emails exist. Only the limit per client address and an outage are told apart, they say nothing about the email
 * The link comes back through `/auth/callback`, which exchanges the one time code for a session and opens `/app/account?reset=1`, where the new password is typed twice. The code only works in the browser that asked for the link, a different browser sees the invalid link message. A second request overwrites the verifier of the first, so only the newest link works
-* `/app/account` also changes the email, and asks for the current password again, because the email decides who can recover the account and a stolen session alone must not be enough. A person who came through a reset sets a new password first. Supabase sends a confirmation link, and with secure email change on, also one to the old address. The answer is the same for an address that already has an account
+* `/app/account` also changes the email, and asks for the current password again, because the email decides who can recover the account and a stolen session alone must not be enough. Not even a recovery session is exempt from this. Supabase sends a confirmation link, and with secure email change on, also one to the old address. The answer is the same for an address that already has an account
 * `src/app/actions/account.ts` confirms the person with `getUser()`, changes the password with the same rules as sign up, and closes the other sessions afterwards. If that fails the person is told that the other sessions stay open
+
+### Recovery session or normal session
+
+* A password change asks for the current password in a normal session and does not in a recovery session, the one opened by the link of a reset, because that person does not know it
+* `src/lib/recovery.ts` tells them apart with the authentication methods (`amr`) claim of the access token. It runs only after `getUser()` confirmed the person, it reads the claims with `getClaims()`, which verifies the token, and it requires the claims to belong to the same user. Nothing from the browser counts: `?reset=1`, form fields and flags are ignored, the page only uses them to show a banner
+* A session counts as recovery only with an `amr` entry whose method is `recovery` and whose timestamp is at most one hour old (`RECOVERY_WINDOW_SECONDS`, `packages/shared/src/auth.ts`). Anything else fails closed to a normal session: no entry, an old one, another user, a string only `amr`, an error reading the claims
+* The page decides whether to show the field of the current password, and the action decides again by itself, so removing the field from the page does not skip anything
+* To check once against the real project: open a real reset link and look at the `amr` of the session. If the method is not named `recovery`, a person who resets will be asked for a current password they do not have, and `isRecoveryAmr` has to learn the real name
+
+### Counter of password checks
+
+* Both the email change and the password change in a normal session check the current password with a sign in. Before that, `src/lib/current-password.ts` calls `begin_password_attempt` in the database (migration 0019, table `auth_attempts`)
+* The database counts the check BEFORE the password is tried, so ten requests sent at once cannot all pass: the row is locked while it is counted. Five checks per window of 30 minutes, per account, shared by the two forms. Right passwords count too, nothing resets the count except the end of the window: there is no function to clear it, and no table access for any signed in person. The sixth check is refused until the window ends, a refused call changes nothing and does not extend the window
+* The table has row level security, no policy and no grant for anon, authenticated or PUBLIC. Only `begin_password_attempt` touches it, and it always uses `auth.uid()`: there is no id parameter to forge. It is `SECURITY DEFINER` because the table has no grants, with an empty `search_path`, schema qualified names and execute only for authenticated
+* If the counter fails (function missing, error, an answer that is not the expected shape) the check is not made and the person gets "unavailable": no counter, no check
+* The person sees how many minutes are left. It says nothing about other accounts
+* Honest limits: anyone who knows an email can guess passwords straight against Supabase (`POST /auth/v1/token`), without the app. The counter only slows the two forms of the app and protects them where someone else has a way in, for example an unlocked laptop. The real protection against guessing is the limit per address of Supabase and the CAPTCHA of issue 45
+* Accepted cost: whoever holds a stolen session can use up the five checks and lock the owner out of the email and password changes for 30 minutes.
+* Audit queries and the rollback are in the header of `packages/db/drizzle/0019_auth_attempts.sql`
+
+### If Secure password change is turned on
+
+* The dashboard has Secure password change and Require current password OFF, and they must stay off: the app asks for the current password itself
+* If Secure password change is ever turned on, Supabase answers a password change that is not recent with `reauthentication_needed`, `reauthentication_not_valid` or `reauth_nonce_missing`. The app shows "sign out, sign in again and repeat the change" and does not report the change as saved. The app proves the password with a sign in right before the change, which is a recent sign in, so it should not happen. A screen for the code sent by email does not exist
+
+### Failures and trust of the request
+
 * A network failure arrives with status 0 or none, both are reported as an outage, never as a sent link
 * If the origin of the request cannot be trusted nothing is sent: the link would land on the Site URL and never be exchanged. The origin check uses `x-forwarded-host`, Vercel sets that header itself, check it if the app moves to another host
-* The Supabase setup needs `/auth/callback` in the Redirect URLs, already there for sign up. Turn on Secure email change in the Email provider settings. Secure password change makes Supabase ask for a recent sign in, the app does not handle that answer yet, so leave it off until it does
+
+### Supabase settings for these flows
+
+* The Supabase setup needs `/auth/callback` in the Redirect URLs, already there for sign up. Turn on Secure email change in the Email provider settings. Keep Secure password change and Require current password off, see above
+
+### Messages for a link that failed
+
+* When the link fails, the callback says why, from what Supabase answers about the link and nothing else (`src/lib/callback-failure.ts`): `pkce_code_verifier_not_found` or `bad_code_verifier` is a link opened in another browser, `otp_expired`, `flow_state_expired` or `flow_state_not_found` is a link already used or expired, status 0 or 500 and up is "service not available", anything else is "not valid". The login page only believes those four values from `?error=`. None of the messages mentions an email or an account
+* A mail scanner can open the link before the person uses it, so the person then sees "already used". The text tells them to ask for a new link
+
+### Fallback code, depends on issue 45
+
+* NOT BUILT, and blocked by issue 45 (custom email sender): a person could type the 8 digit code of the email when the link fails in another browser. The default Supabase email template does not carry the token, and templates cannot be edited without a custom email sender
+* When issue 45 is done, the template can carry `{{ .Token }}` and a screen with `verifyOtp` can be added. Until then there is no code entry and no screen for it, on purpose
+
+### Minimum response time
+
+* The reset and the email change wait for a floor of `MIN_RESPONSE_MS` (2 seconds, `src/lib/min-latency.ts`) before they answer, so an address with an account (Supabase sends an email) and one without it take the same time. Only the call to Supabase is padded: invalid input, an origin that cannot be trusted and a wrong password answer at once because they do not depend on the address. The wait never exceeds the floor and adds nothing to a slower answer. Measure the real send time of the project and raise the floor if the email takes longer
+* Cost: every call to `/forgot-password` now holds a serverless function for at least 2 seconds, a cheap amplification for whoever sends many requests. A rate limit of the platform or the CAPTCHA of issue 45 should cover it, the limits of Supabase do not stop the waiting
 
 ## Profile settings
 
@@ -62,15 +109,15 @@
 * A second sign up for the same address within a minute can answer "too many requests" for an unconfirmed account and succeed for a confirmed one. It leaks only whether the account is confirmed, to be checked against the real project
 * The Content Security Policy is in report only mode until `CSP_ENFORCE=true` is set, so an injected script is not blocked yet, only kept from reading the cookies. See ADR 0008
 
-* A password change from the account page does not ask for the current password, because a person who came through a reset does not know it. A stolen session could change the password but not the email, which needs the current password. The app cannot yet tell a recovery session from a normal one, a later issue can use the authentication method of the token for that
+* A recovery session changes the password without the current one, for up to one hour after the link. Someone who holds a recovery session already controlled the inbox of the account, and still needs the current password to change the email
 * Anyone can ask for reset emails for any address, one per minute per address. Together with sign up this can use up the hourly email quota of the project and block real sign ups, the fix is the CAPTCHA and the custom sender already tracked in an issue
-* Whether an address has an account can still show through a small difference in response time, on the reset request and on the email change, the branch with an account waits for the email to be sent. The reset needs no sign in, the email change needs a signed in person and their current password
+* Whether an address has an account is hidden in the response time by a floor of 2 seconds, on the reset request and on the email change. It holds only while the email is sent faster than the floor, and a very slow send still shows. Sign up has the same difference and is not covered yet
 * Answering the one email per minute limit like a sent link also hides a project quota that ran out, a person may see "we sent a link" when nothing was sent
-* The current password asked for the email change can be guessed from a stolen session. The app has no counter of its own, only the limit per client address of Supabase, a counter per account is for a later issue
-* The reset link opened in another browser fails, and there is no code entry as a fallback
+* The current password can still be guessed by calling the Supabase API directly, the counter of the database only covers the two forms of the app, see above
+* The reset link opened in another browser fails and now says so, but there is no code entry as a fallback, it waits for the custom email sender of issue 45
 
 ## Not done yet
 
 * Multi factor authentication and passkeys, both exist in Supabase
-* Rate limiting of our own on top of the one Supabase applies
+* Rate limiting of our own on top of the one Supabase applies, except the counter of wrong current passwords above
 * An end to end test of the whole flow with a real inbox, today it is covered by unit tests with the session library replaced, and by probing the running server
