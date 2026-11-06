@@ -28,6 +28,7 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * A table created without policies is closed to everyone, an event trigger enables row level security on it
 * Default privileges for `anon` and `authenticated` are revoked, grant only what is needed, by column when a column must stay read only
 * Roles are never taken from user editable metadata
+* Every new function in `app` or `public` must `REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC, anon` and `GRANT EXECUTE ... TO authenticated` explicitly, in the same migration. PostgreSQL gives EXECUTE to PUBLIC on every new function, and the default privileges of migration 0001 do not revoke that implicit grant for PUBLIC and do not apply to the `app` schema. Policies and triggers call the helpers as the caller, so `authenticated` needs its own grant. Trigger functions need neither. `src/function-grants.test.ts` fails the build when a function is left open, see migration 0020
 * Policy tests must try to break access, not only check that the owner can read
 
 ## How access works

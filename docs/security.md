@@ -51,6 +51,7 @@ Issue: [#94](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issue
 * An independent review of the first migration found five important issues, all fixed with a failing test first, see `packages/db/src/review-findings.test.ts`
 * Validated on the real development project on 2026-11-04, including a behaviour test rolled back at the end, see `packages/db/README.md`
 * The real project showed something the simulation could not: a Supabase helper function in `public` was callable by anonymous visitors, closed by migration 0002
+* Function grants swept by migration 0020 (issue 97): no function in `app` or `public` is executable by `anon` or PUBLIC, `authenticated` holds an explicit grant on each one it needs, and `packages/db/src/function-grants.test.ts` fails the build when a new function is left open. The allow list in that test is empty
 * See `packages/db/README.md` for how access works
 
 ## Known audit findings, reviewed 2026-11-04
