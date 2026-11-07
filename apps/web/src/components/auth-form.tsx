@@ -1,9 +1,10 @@
 "use client";
 
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@gym/shared";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PRIVACY_CONSENT_FIELD } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import { signInAction, signUpAction, type AuthState } from "@/app/actions/auth";
+import { Link } from "@/i18n/navigation";
 
 type Props = { mode: "login" | "signup" };
 
@@ -50,6 +51,31 @@ export function AuthForm({ mode }: Props) {
           </span>
         ) : null}
       </label>
+
+      {mode === "signup" ? (
+        // A plain checkbox in a form that posts: it works without JavaScript, and the server checks it again
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            name={PRIVACY_CONSENT_FIELD}
+            type="checkbox"
+            required
+            autoComplete="off"
+            aria-describedby={statusId}
+            aria-invalid={state.error === "consent_required" ? true : undefined}
+            className="h-11 w-11 shrink-0 text-base"
+          />
+          <span className="pt-3">
+            {t.rich("consentLabel", {
+              link: (chunks) => (
+                <Link href="/privacy" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline">
+                  {chunks}
+                  <span className="sr-only"> ({t("consentNewTab")})</span>
+                </Link>
+              ),
+            })}
+          </span>
+        </label>
+      ) : null}
 
       <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
         {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}

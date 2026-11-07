@@ -22,6 +22,7 @@ Issue: [#32](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issue
 ### Document, format version 1
 
 * Top level: `format`, `format_version`, `exported_at`, `user_id`, `profile`
+* The `profile` row includes the privacy consent (`privacy_consent_at`, `privacy_notice_version`, migration 0023), null for accounts created before the notice
 * Lists: `programs` (each with `phases`, `weeks` > `workouts` > `sections` > `lines`, `run_plan`, `plan_revisions`), `workout_logs` (each with `sets` and `prescriptions`), `one_rep_maxes` (the correction chain is kept through `corrects_id`), `daily_check_ins` (each with `discomforts`), `body_metrics`, `goals`, `test_results`, `run_logs`, `food_logs`, `nutrition_targets`, `health_samples`, `bars`, `private_exercises` (with `translations`), `custom_foods`, `coach_links` (with `my_side`, no id of the other person)
 * Lines and sets carry `exercise_slug` so the file is readable without the library
 * Not in it: `auth_attempts`, `role_audit`, the public exercise library, system bars, anything owned by another person

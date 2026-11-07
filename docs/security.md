@@ -4,6 +4,7 @@
 
 * Base de seguridad de la fase 0: cabeceras, secretos, dependencias y un plan para politicas por fila y limites de uso
 * Los datos de salud son sensibles, la privacidad se aplica desde el piloto
+* Aviso de privacidad publico (Mexico y Union Europea) y consentimiento explicito al registrarse, guardado en la base de datos, ver ADR 0012
 
 ## In place
 
@@ -11,6 +12,7 @@
 * `X-Powered-By` header removed
 * Content Security Policy with a nonce per request, report only until `CSP_ENFORCE=true`, see ADR 0008
 * Account export and erasure without a service key, as database functions that act for `auth.uid()`: three exports per hour, current password and a password sign in of the last 60 seconds checked by the database, no erasure of the last admin, an append only audit log of role changes, see ADR 0011 and `docs/account-export-erasure.md`
+* Privacy notice and explicit consent: a public page in es and en with a Mexico section (LFPDPPP) and a European Union section (RGPD), and a required checkbox at sign up. The consent date (database clock) and the notice version are stored in `profiles` by the sign up trigger, no column grant to the API, see ADR 0012. The notice is not legal advice and waits for a human review, its unknown facts are markers from `packages/shared/src/privacy.ts`, `PRIVACY_NOTICE_FINAL=1` makes the tests fail while one is left
 * Daily check-ins (sleep, effort, discomfort) are owner only in the database, no coach scope, see ADR 0010 and `docs/check-in.md`
 * Exercise history and progress charts read performed sets with plain selects through row level security, no view and no function, see `docs/exercise-history.md`
 * Size limits on every free text and json column, and a cap on pending coach requests, enforced in the database, see ADR 0009
@@ -71,6 +73,7 @@ Issue: [#94](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issue
 
 * Rate limiting on authentication and write endpoints when the API exists
 * Consent screen before sharing data with a coach
+* Ask again for consent when the privacy notice changes in a way that matters, and keep a history of consents (ADR 0012)
 * Run the Supabase Security Advisor in the dashboard and fix what it reports
 * Supabase Security Advisor run before every deploy
 * Incident response and breach notification plan, health apps can fall under the FTC Health Breach Notification Rule

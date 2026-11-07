@@ -1,0 +1,79 @@
+import { createTranslator } from "next-intl";
+import { renderToString } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import en from "../../../../messages/en.json";
+import es from "../../../../messages/es.json";
+
+const request = vi.hoisted(() => ({ country: null as string | null }));
+const current = vi.hoisted(() => ({ locale: "es", messages: {} as object }));
+
+vi.mock("next/headers", () => ({ headers: async () => new Headers(request.country ? { "x-vercel-ip-country": request.country } : {}) }));
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/components/locale-switcher", () => ({ LocaleSwitcher: () => null }));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: () => undefined,
+  getTranslations: async (arg: string | { locale: string; namespace: string }) => {
+    const namespace = typeof arg === "string" ? arg : arg.namespace;
+    return createTranslator({ locale: current.locale, messages: current.messages, namespace } as never);
+  },
+}));
+
+import { PRIVACY_CONTACT, PRIVACY_CONTROLLER, PRIVACY_EMAIL_PROVIDER, PRIVACY_NOTICE_UPDATED, PRIVACY_NOTICE_VERSION } from "@gym/shared";
+import PrivacyPage from "./page";
+
+const html = async (locale: "es" | "en") => {
+  current.locale = locale;
+  current.messages = locale === "es" ? es : en;
+  return renderToString(await PrivacyPage({ params: Promise.resolve({ locale }) }));
+};
+
+const cases = [
+  ["es", { mx: "México: LFPDPPP", eu: "Unión Europea: RGPD", notLegal: "no es asesoría legal", backups: "no mantiene copias automáticas", pro: "7 días en el plan Pro" }],
+  ["en", { mx: "Mexico: LFPDPPP", eu: "European Union: GDPR", notLegal: "not legal advice", backups: "does not keep automatic backups", pro: "7 days on the Pro plan" }],
+] as const;
+
+beforeEach(() => {
+  request.country = null;
+});
+
+describe("the public privacy notice", () => {
+  for (const [locale, text] of cases) {
+    it(`shows the version, the markers, the backup line and the human review warning (${locale})`, async () => {
+      const page = await html(locale);
+      expect(page).toContain(PRIVACY_NOTICE_VERSION);
+      expect(page).toContain(PRIVACY_NOTICE_UPDATED);
+      // The facts still unknown are visible and come from the constants, not from the messages
+      for (const marker of [PRIVACY_CONTACT, PRIVACY_CONTROLLER, PRIVACY_EMAIL_PROVIDER]) expect(page).toContain(marker);
+      expect(page).toContain(text.notLegal);
+      expect(page).toContain(text.backups);
+      expect(page).toContain(text.pro);
+      expect(page).toMatch(/<main id="main-content"/);
+      expect(page).not.toContain("[PLAZO COPIAS]");
+    });
+
+    it(`always shows both legal sections, each saying who it applies to (${locale})`, async () => {
+      for (const country of [null, "MX", "DE", "US", "ES", "XX"]) {
+        request.country = country;
+        const page = await html(locale);
+        expect(page).toContain(text.mx);
+        expect(page).toContain(text.eu);
+        expect(page).toMatch(/id="mexico"/);
+        expect(page).toMatch(/id="eu"/);
+      }
+    });
+
+    it(`puts Mexico first by default and for Mexico, the RGPD first for a member state (${locale})`, async () => {
+      const first = async (country: string | null) => {
+        request.country = country;
+        const page = await html(locale);
+        return page.indexOf('id="mexico"') < page.indexOf('id="eu"') ? "mx" : "eu";
+      };
+      expect(await first(null)).toBe("mx");
+      expect(await first("MX")).toBe("mx");
+      expect(await first("US")).toBe("mx");
+      expect(await first("DE")).toBe("eu");
+      expect(await first("fr")).toBe("eu");
+      expect(await first("ES")).toBe("eu");
+    });
+  }
+});

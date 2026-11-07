@@ -8,7 +8,8 @@
     "phase": "Fase 0",
     "login": "Iniciar sesión",
     "signup": "Crear cuenta",
-    "navLabel": "Acceso"
+    "navLabel": "Acceso",
+    "privacyLink": "Aviso de privacidad"
   },
   "LocaleSwitcher": {
     "label": "Idioma",
@@ -34,7 +35,8 @@
       "callback": "El enlace no es válido. Pide uno nuevo desde la página de contraseña olvidada, o inicia sesión",
       "callback_browser": "Abriste el enlace en un navegador distinto de donde lo pediste. Ábrelo en ese mismo navegador, o pide un enlace nuevo aquí",
       "callback_expired": "El enlace ya se usó o caducó. Cada enlace sirve una sola vez, pide uno nuevo desde la página de contraseña olvidada",
-      "callback_unavailable": "No pudimos revisar el enlace porque el servicio no está disponible en este momento. Vuelve a probar el enlace en unos minutos"
+      "callback_unavailable": "No pudimos revisar el enlace porque el servicio no está disponible en este momento. Vuelve a probar el enlace en unos minutos",
+      "consent_required": "Para crear la cuenta marca la casilla de consentimiento. Sin ella no podemos tratar tus datos de salud"
     },
     "notices": {
       "check_email": "Si el correo es válido, te enviamos un enlace para confirmar tu cuenta",
@@ -44,7 +46,9 @@
     "forgotTitle": "Recuperar la contraseña",
     "forgotHelp": "Escribe tu correo y, si tiene una cuenta, te enviaremos un enlace para elegir una contraseña nueva. Ábrelo en este mismo navegador",
     "forgotSubmit": "Enviar enlace",
-    "backToLogin": "Volver a iniciar sesión"
+    "backToLogin": "Volver a iniciar sesión",
+    "consentLabel": "Doy mi consentimiento explícito para que traten mis datos de salud como describe el <link>aviso de privacidad</link>",
+    "consentNewTab": "se abre en una pestaña nueva"
   },
   "PrivateHome": {
     "title": "Tu espacio",
@@ -376,7 +380,12 @@
       "unavailable": "El servicio no está disponible ahora. Tu cuenta no se eliminó. Inténtalo de nuevo en unos minutos",
       "unconfirmed": "No pudimos confirmar el resultado. Intenta iniciar sesión: si no puedes entrar, la cuenta ya fue eliminada",
       "save_failed": "No se pudo eliminar la cuenta. No se borró nada. Inténtalo de nuevo"
-    }
+    },
+    "privacyTitle": "Privacidad",
+    "privacyHelp": "El aviso explica qué datos guardamos, quién puede verlos, cuánto tiempo los conservamos y cómo ejercer tus derechos",
+    "privacyLink": "Leer el aviso de privacidad",
+    "consentRecorded": "Diste tu consentimiento el {date} con la versión {version} del aviso",
+    "consentMissing": "Tu cuenta es anterior al aviso y no tiene un consentimiento registrado"
   },
   "CheckIn": {
     "title": "Registro diario",
@@ -524,5 +533,68 @@
     "title": "Cuenta eliminada",
     "body": "Tu cuenta y tus datos se eliminaron de nuestra base de datos. Pueden quedar copias de seguridad y registros del proveedor de alojamiento, de la red de distribución y del proveedor de correo, fuera de nuestro control, hasta que caduquen.",
     "home": "Ir al inicio"
+  },
+  "Privacy": {
+    "metaTitle": "Aviso de privacidad",
+    "title": "Aviso de privacidad y retención de datos",
+    "versionLine": "Versión {version}, actualizado el {date}",
+    "back": "Volver al inicio",
+    "reviewTitle": "Estado de este aviso",
+    "review1": "Este aviso no es asesoría legal",
+    "review2": "Una persona con conocimiento legal o de privacidad todavía debe revisarlo antes del piloto",
+    "review3": "Los textos entre corchetes son datos que aún no tenemos, se reemplazan antes de invitar a las personas del piloto",
+    "whoTitle": "Quién es el responsable",
+    "whoController": "Responsable del tratamiento: {controller}",
+    "whoContact": "Contacto para ejercer tus derechos: {contact}",
+    "commonIntro": "Esta parte vale para todas las personas. Después hay una sección para México y otra para la Unión Europea, cada una dice a quién aplica. Puedes leer las dos",
+    "dataTitle": "Qué datos guardamos y para qué",
+    "dataIntro": "Guardamos lo que tú escribes o registras, para ofrecerte la aplicación: planear, registrar y revisar tu entrenamiento. No usamos tus datos para publicidad",
+    "data1": "Cuenta: correo electrónico y contraseña. La contraseña se guarda protegida con hash por el proveedor de acceso, nosotros no la vemos",
+    "data2": "Perfil: nombre para mostrar, idioma, unidades, estatura, fecha de nacimiento, sexo y zona horaria, los que decidas completar",
+    "data3": "Entrenamiento: programas, entrenamientos prescritos, entrenamientos realizados con sus series, repeticiones y cargas, y tus máximos de una repetición",
+    "data4": "Chequeo diario: sueño, esfuerzo y molestias que registras",
+    "data5": "Cuerpo y otros registros: medidas corporales, metas, resultados de pruebas, carreras, alimentación y muestras de salud, según las funciones que estén disponibles",
+    "data6": "Entrenador: la solicitud de un entrenador, su estado y los permisos que das",
+    "data7": "Consentimiento: la fecha en que aceptaste este aviso y su versión",
+    "seeTitle": "Quién puede ver tus datos",
+    "see1": "Tú, siempre",
+    "see2": "Tu entrenador, solo si aceptaste su solicitud. Con un vínculo aceptado puede ver tus datos de perfil (estatura, fecha de nacimiento, sexo, zona horaria y tu consentimiento) y lo que marcaste en los permisos. El chequeo diario es solo tuyo, tu entrenador no lo ve",
+    "see3": "El equipo de administración ve únicamente una lista de soporte con identificador, rol, fecha de creación, nombre para mostrar e idioma. A través de la aplicación no ve tus datos de salud",
+    "see4": "Quien administra el proyecto de base de datos tiene acceso técnico al servicio por la naturaleza de ese rol",
+    "shareTitle": "Con quién los compartimos",
+    "share1": "No vendemos tus datos y no los compartimos con terceros, salvo los proveedores que hacen funcionar el servicio: alojamiento web (Vercel), base de datos y acceso (Supabase) y envío de correo ({emailProvider})",
+    "share2": "Esos proveedores tratan los datos por encargo nuestro. La región donde guardan los datos no está indicada en esta versión",
+    "cookiesTitle": "Cookies",
+    "cookies1": "Usamos cookies solo para mantener tu sesión iniciada y recordar tu idioma. No usamos cookies de publicidad ni de analítica",
+    "retentionTitle": "Cuánto tiempo los conservamos, exportar y borrar",
+    "retention1": "Guardamos tus datos mientras tu cuenta exista. Hoy no hay un borrado automático de cuentas inactivas",
+    "retention2": "Exportar: en la página de tu cuenta descargas una copia en JSON. Pedimos tu contraseña actual y un inicio de sesión de los últimos 60 segundos, y hay un máximo de 3 exportaciones por hora",
+    "retention3": "Borrar: en la misma página borras tu cuenta. Pedimos tu contraseña actual, escribir una frase de confirmación y un inicio de sesión de los últimos 60 segundos. No se puede deshacer",
+    "retention4": "Borrar significa que se eliminan de nuestra base de datos las filas con tus datos. El registro de cambios de rol se conserva sin tu identificador, es decir, se anonimiza",
+    "backups": "Copias de seguridad: hoy el proveedor de base de datos no mantiene copias automáticas en el plan actual. Si el plan cambia, actualizaremos este aviso con el plazo del nuevo plan (7 días en el plan Pro)",
+    "outsideTitle": "Lo que queda fuera de nuestro control",
+    "outside1": "Los registros de acceso del alojamiento y de la red de entrega de contenido (CDN), que cada proveedor conserva según sus propias reglas",
+    "outside2": "Los correos ya enviados por el proveedor de correo ({emailProvider}), con la retención que ese proveedor tenga",
+    "outside3": "Los registros de acceso del proveedor de autenticación que solo mencionan tu cuenta. Al borrar la cuenta se intenta eliminarlos, sin garantía",
+    "outside4": "Si borras tu cuenta, estos datos pueden permanecer fuera de nuestra base de datos durante un tiempo que no controlamos",
+    "mxTitle": "México: LFPDPPP",
+    "mxApplies": "Aplica a quien usa la aplicación desde México o cuyos datos se tratan en México",
+    "mx1": "Marco: Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP). Esta sección es el aviso de privacidad en ese marco, con el responsable indicado arriba",
+    "mx2": "Datos sensibles: tus datos de salud (por ejemplo sueño, molestias, medidas corporales o rendimiento físico) son datos personales sensibles. Los tratamos solo con tu consentimiento expreso, que das al marcar la casilla al crear tu cuenta. Guardamos la fecha y la versión del aviso",
+    "mx3": "Finalidad: ofrecerte el servicio de entrenamiento y seguimiento. No tratamos tus datos para otras finalidades",
+    "mx4": "Derechos ARCO: Acceso, Rectificación, Cancelación y Oposición. Acceso: exporta tus datos desde tu cuenta. Rectificación: edita tu perfil, y escribe al contacto para lo que no puedas corregir tú. Cancelación: borra tu cuenta. Oposición: escribe al contacto",
+    "mx5": "Revocar el consentimiento: borra tu cuenta o escribe al contacto. Sin tus datos de salud el servicio no puede funcionar, por eso revocar el consentimiento implica cerrar la cuenta",
+    "mx6": "Transferencias: solo a los proveedores indicados arriba, que actúan por encargo nuestro. No vendemos ni cedemos tus datos",
+    "mx7": "Cambios: publicamos cada cambio en esta página con una nueva versión y fecha",
+    "euTitle": "Unión Europea: RGPD",
+    "euApplies": "Aplica a quien está en un país miembro de la Unión Europea al usar la aplicación",
+    "eu1": "Marco: Reglamento General de Protección de Datos (RGPD). El responsable es el indicado arriba",
+    "eu2": "Datos de salud: son una categoría especial de datos (art. 9 RGPD). Los tratamos con tu consentimiento explícito (art. 9.2.a y art. 6.1.a), que das al marcar la casilla al crear tu cuenta. Guardamos la fecha y la versión del aviso. Para el resto de datos, la base es prestarte el servicio que pides (art. 6.1.b)",
+    "eu3": "Tus derechos: acceso (art. 15), rectificación (art. 16), supresión (art. 17), limitación (art. 18), portabilidad (art. 20) y oposición (art. 21)",
+    "eu4": "Cómo ejercerlos: acceso y portabilidad con la exportación de tu cuenta, supresión con el borrado de tu cuenta, y el resto escribiendo al contacto",
+    "eu5": "Retirar el consentimiento (art. 7.3): en cualquier momento, borrando tu cuenta o escribiendo al contacto. La retirada no afecta al tratamiento anterior. Sin tus datos de salud el servicio no puede funcionar",
+    "eu6": "Reclamación: puedes presentar una reclamación ante la autoridad de control de protección de datos de tu país (art. 77)",
+    "eu7": "Transferencias internacionales: los proveedores pueden tratar datos fuera de la Unión Europea. La región exacta y las garantías no están indicadas en esta versión",
+    "eu8": "Cambios: publicamos cada cambio en esta página con una nueva versión y fecha"
   }
 }

@@ -25,6 +25,7 @@ vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
 // The waiting floor has its own tests with fake timers, here the answers are what counts
 vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T,>(_ms: number, work: () => Promise<T>) => work() }));
 
+import { PRIVACY_NOTICE_VERSION } from "@gym/shared";
 import { requestPasswordResetAction, signInAction, signOutAction, signUpAction } from "./auth";
 
 const { signInWithPassword, signUp, signOut, redirect, resetPasswordForEmail } = mocks;
@@ -35,6 +36,7 @@ const form = (values: Record<string, string>) => {
   return data;
 };
 const good = { email: "alice@example.com", password: "a-long-password" };
+const signupForm = { ...good, privacy_consent: "on" };
 
 beforeEach(() => {
   for (const mock of [signInWithPassword, signUp, signOut, redirect, resetPasswordForEmail]) mock.mockReset();
@@ -88,35 +90,54 @@ describe("sign up", () => {
 
   it("answers the same for a new and an existing email", async () => {
     signUp.mockResolvedValue({ data: { user: { id: "new" } }, error: null });
-    const created = await signUpAction({}, form(good));
+    const created = await signUpAction({}, form(signupForm));
     signUp.mockResolvedValue({ data: { user: { id: "obfuscated" } }, error: null });
-    const existing = await signUpAction({}, form(good));
+    const existing = await signUpAction({}, form(signupForm));
     expect(created).toEqual({ notice: "check_email" });
     expect(existing).toEqual(created);
   });
 
   it("sends the confirmation link back to the same site, in the current language", async () => {
     signUp.mockResolvedValue({ error: null });
-    await signUpAction({}, form(good));
+    await signUpAction({}, form(signupForm));
     expect(signUp.mock.calls[0]?.[0].options.emailRedirectTo).toBe("https://app.example/auth/callback?next=%2Fen%2Fapp");
   });
 
   it("does not use a forged or missing origin", async () => {
     signUp.mockResolvedValue({ error: null });
     mocks.request.headers = new Headers({ origin: "https://evil.example", host: "app.example" });
-    await signUpAction({}, form(good));
+    await signUpAction({}, form(signupForm));
     mocks.request.headers = new Headers({ host: "app.example" });
-    await signUpAction({}, form(good));
-    for (const call of signUp.mock.calls) expect(call[0].options).toEqual({});
+    await signUpAction({}, form(signupForm));
+    for (const call of signUp.mock.calls) expect(call[0].options).not.toHaveProperty("emailRedirectTo");
+  });
+
+  it("refuses a sign up without the consent box, before anything reaches Supabase", async () => {
+    for (const missing of [{}, { privacy_consent: "" }, { privacy_consent: "off" }, { privacy_consent: "true" }]) {
+      expect(await signUpAction({}, form({ ...good, ...missing }))).toEqual({ error: "consent_required" });
+    }
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("asks for valid credentials first, whatever the box says", async () => {
+    expect(await signUpAction({}, form({ email: "nope", password: "x", privacy_consent: "on" }))).toEqual({ error: "invalid_input" });
+    expect(await signUpAction({}, form({ email: "nope", password: "x" }))).toEqual({ error: "invalid_input" });
+  });
+
+  it("sends the consent and the version of the notice as metadata, never a date or a role", async () => {
+    signUp.mockResolvedValue({ error: null });
+    await signUpAction({}, form({ ...signupForm, privacy_consent_at: "1999-01-01", role: "admin" }));
+    const data = signUp.mock.calls[0]?.[0].options.data;
+    expect(data).toEqual({ privacy_consent: true, privacy_notice_version: PRIVACY_NOTICE_VERSION });
   });
 
   it("tells apart limits, outages and rejected requests", async () => {
     signUp.mockResolvedValue({ error: { status: 429 } });
-    expect(await signUpAction({}, form(good))).toEqual({ error: "rate_limited" });
+    expect(await signUpAction({}, form(signupForm))).toEqual({ error: "rate_limited" });
     signUp.mockResolvedValue({ error: { status: 500 } });
-    expect(await signUpAction({}, form(good))).toEqual({ error: "unavailable" });
+    expect(await signUpAction({}, form(signupForm))).toEqual({ error: "unavailable" });
     signUp.mockResolvedValue({ error: { status: 422 } });
-    expect(await signUpAction({}, form(good))).toEqual({ error: "signup_failed" });
+    expect(await signUpAction({}, form(signupForm))).toEqual({ error: "signup_failed" });
   });
 });
 

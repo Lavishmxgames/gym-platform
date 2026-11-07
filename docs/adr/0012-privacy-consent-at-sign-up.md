@@ -1,0 +1,43 @@
+# ADR 0012: Privacy consent stored with the profile at sign up
+
+* Status: proposed, becomes accepted when the PR merges and a human with legal or privacy knowledge reviews the notice
+* Date: 2026-11-07
+
+## Resumen
+
+* El registro pide una casilla obligatoria, sin marcar, con enlace al aviso de privacidad. Sin ella la accion del servidor no llama a Supabase
+* El consentimiento se guarda en dos columnas nulas de `public.profiles`: `privacy_consent_at` (reloj de la base de datos) y `privacy_notice_version` (fecha de la version del aviso)
+* Nadie puede escribirlas por la API: no estan en la lista de columnas con UPDATE y no hay INSERT. Solo las llena el disparador `app.handle_new_user` al crear la cuenta, leyendo y validando los metadatos del registro
+* El aviso es una pagina publica con dos secciones, Mexico (LFPDPPP) y Union Europea (RGPD). Los datos que aun no tenemos son marcadores visibles que salen de una sola constante
+* Esto no es asesoria legal, una persona con conocimiento legal debe revisar el aviso antes del piloto
+
+## Context
+
+* Issue 104: the pilot has five people and health data is a special category, so there must be a published notice and an explicit consent before the account exists
+* The owner chose two legal frames at once: Mexico (LFPDPPP, express consent for sensitive data) and the European Union (RGPD art. 9, explicit consent, withdrawal)
+* CLAUDE.md: access is enforced in the database. A consent that the person could edit with a plain update would be worth little as evidence
+* The sign up call is made by the web action with the anon key. Supabase stores what is sent in `options.data` as `raw_user_meta_data` of the new row of `auth.users`, and the trigger of migration 0001 creates the profile in the same transaction
+
+## Options
+
+* A. Columns on `profiles`, filled by the sign up trigger from the metadata. Pros: one row, one place, the profile already travels in the export and disappears with the account, no new table or policy. Cons: one consent only, no history of later versions
+* B. Append only table `privacy_consents` (person, version, date), written by a SECURITY DEFINER function. Pros: a history when the notice changes. Cons: a new table with policies, grants, export and erasure work, and a function the person could call again and again unless it is capped
+* C. A SECURITY DEFINER function the web calls after sign up. Cons: sign up and consent are two steps, a failure between them leaves an account without consent, and the person could call it with any version
+
+## Decision
+
+* Option A. It is the smallest change that is enforced in the database, and the history can come later with a new table when the notice changes for the first time
+* The trigger `app.handle_new_user` is replaced with the same signature. It accepts the consent only when `privacy_consent` is the JSON boolean `true` and `privacy_notice_version` is a string `YYYY-MM-DD` that is a real date and not in the future. The moment is `clock_timestamp()` of the database, never a value from the metadata. Anything else stores NULL in both columns and the sign up goes on, a trigger that raises would stop accounts from being created
+* The two columns are checked together (both NULL or both set) and the version has a format, so even the owner of the database cannot store half a consent
+* `export_my_data` needed no change: it puts the whole profile row in the document, so the two fields are in the export
+* The web action refuses a sign up without the checkbox (`consent_required`) before any call, and the form is a plain post, so it works without JavaScript
+* The notice page is public, needs no session, and reads only the country header `x-vercel-ip-country` to choose which section comes first. Both sections are always shown. Mexico first is the default
+* Unknown facts are constants in `packages/shared/src/privacy.ts` (`PRIVACY_CONTROLLER`, `PRIVACY_CONTACT`, `PRIVACY_EMAIL_PROVIDER`) passed into the messages. A test fails in CI only when `PRIVACY_NOTICE_FINAL=1` and a marker is still there
+* The backup retention sentence is a message (`Privacy.backups`) that depends on the Supabase plan: today the Free plan has no automatic backups, Pro would keep 7 days. It must be reviewed on any plan change
+
+## Consequences
+
+* Easier: the consent is proof with a date and a version, the person sees it on the account page, it is exported and erased with the rest
+* Harder: a person who calls the sign up API directly, skipping the web page, ends with NULL (no consent recorded) and the database does not stop that account from existing. A person can also send any well formed past version date for their own account. The two old accounts have NULL, which the account page says
+* Changing the notice in a way that matters needs a new version constant and a decision about asking again, with no mechanism yet. That is the moment for option B
+* Reverse it if consent must be a condition for the database to create the account: then the trigger raises and every other way of creating accounts (invitations from the dashboard) needs the metadata

@@ -8,7 +8,8 @@
     "phase": "Phase 0",
     "login": "Sign in",
     "signup": "Create account",
-    "navLabel": "Access"
+    "navLabel": "Access",
+    "privacyLink": "Privacy notice"
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -34,7 +35,8 @@
       "callback": "The link is not valid. Ask for a new one from the forgot password page, or sign in",
       "callback_browser": "You opened the link in a different browser from the one where you asked for it. Open it in that same browser, or ask for a new link here",
       "callback_expired": "The link was already used or has expired. Each link works once, ask for a new one from the forgot password page",
-      "callback_unavailable": "We could not check the link because the service is not available right now. Try the link again in a few minutes"
+      "callback_unavailable": "We could not check the link because the service is not available right now. Try the link again in a few minutes",
+      "consent_required": "To create the account, tick the consent box. Without it we cannot process your health data"
     },
     "notices": {
       "check_email": "If the email is valid, we sent you a link to confirm your account",
@@ -44,7 +46,9 @@
     "forgotTitle": "Recover your password",
     "forgotHelp": "Enter your email and, if it has an account, we will send a link to choose a new password. Open it in this same browser",
     "forgotSubmit": "Send link",
-    "backToLogin": "Back to sign in"
+    "backToLogin": "Back to sign in",
+    "consentLabel": "I give my explicit consent for my health data to be processed as described in the <link>privacy notice</link>",
+    "consentNewTab": "opens in a new tab"
   },
   "PrivateHome": {
     "title": "Your space",
@@ -376,7 +380,12 @@
       "unavailable": "The service is not available right now. Your account was not deleted. Try again in a few minutes",
       "unconfirmed": "We could not confirm the result. Try to sign in: if you cannot, the account was deleted",
       "save_failed": "The account could not be deleted. Nothing was removed. Try again"
-    }
+    },
+    "privacyTitle": "Privacy",
+    "privacyHelp": "The notice explains what data we keep, who can see it, how long we keep it and how to exercise your rights",
+    "privacyLink": "Read the privacy notice",
+    "consentRecorded": "You gave your consent on {date} with version {version} of the notice",
+    "consentMissing": "Your account is older than the notice and has no recorded consent"
   },
   "CheckIn": {
     "title": "Daily check-in",
@@ -524,5 +533,68 @@
     "title": "Account deleted",
     "body": "Your account and your data were deleted from our database. Backups and logs of the hosting provider, the content delivery network and the email provider may remain, outside our control, until they expire.",
     "home": "Go to the home page"
+  },
+  "Privacy": {
+    "metaTitle": "Privacy notice",
+    "title": "Privacy notice and data retention",
+    "versionLine": "Version {version}, updated on {date}",
+    "back": "Back to home",
+    "reviewTitle": "Status of this notice",
+    "review1": "This notice is not legal advice",
+    "review2": "A person with legal or privacy knowledge still has to review it before the pilot",
+    "review3": "Texts in square brackets are facts we do not have yet, they are replaced before the people of the pilot are invited",
+    "whoTitle": "Who is responsible",
+    "whoController": "Controller: {controller}",
+    "whoContact": "Contact to exercise your rights: {contact}",
+    "commonIntro": "This part applies to everyone. After it there is one section for Mexico and one for the European Union, each says who it applies to. You can read both",
+    "dataTitle": "What data we keep and why",
+    "dataIntro": "We keep what you write or record, to offer you the app: plan, record and review your training. We do not use your data for advertising",
+    "data1": "Account: email and password. The password is stored hashed by the sign in provider, we never see it",
+    "data2": "Profile: display name, language, units, height, birth date, sex and time zone, whichever you choose to fill in",
+    "data3": "Training: programs, prescribed workouts, performed workouts with their sets, reps and loads, and your one rep maxes",
+    "data4": "Daily check in: sleep, effort and discomfort that you record",
+    "data5": "Body and other records: body measurements, goals, test results, runs, food and health samples, depending on the features that are available",
+    "data6": "Coach: a coach request, its status and the permissions you give",
+    "data7": "Consent: the date you accepted this notice and its version",
+    "seeTitle": "Who can see your data",
+    "see1": "You, always",
+    "see2": "Your coach, only if you accepted their request. With an accepted link they can see your profile data (height, birth date, sex, time zone and your consent record) and what you ticked in the permissions. The daily check in is only yours, your coach does not see it",
+    "see3": "The admin team sees only a support list with identifier, role, creation date, display name and language. Through the app they do not see your health data",
+    "see4": "Whoever administers the database project has technical access to the service by the nature of that role",
+    "shareTitle": "Who we share it with",
+    "share1": "We do not sell your data and we do not share it with third parties, except the providers that make the service run: web hosting (Vercel), database and sign in (Supabase) and email delivery ({emailProvider})",
+    "share2": "Those providers handle the data on our behalf. The region where they store the data is not stated in this version",
+    "cookiesTitle": "Cookies",
+    "cookies1": "We use cookies only to keep you signed in and to remember your language. We do not use advertising or analytics cookies",
+    "retentionTitle": "How long we keep it, export and erase",
+    "retention1": "We keep your data while your account exists. Today there is no automatic deletion of inactive accounts",
+    "retention2": "Export: on your account page you download a copy as JSON. We ask for your current password and a sign in from the last 60 seconds, and there is a limit of 3 exports per hour",
+    "retention3": "Erase: on the same page you erase your account. We ask for your current password, a typed confirmation phrase and a sign in from the last 60 seconds. It cannot be undone",
+    "retention4": "Erasing means the rows with your data are deleted from our database. The log of role changes is kept without your identifier, that is, it is anonymised",
+    "backups": "Backups: today the database provider does not keep automatic backups on the current plan. If the plan changes, we will update this notice with the period of the new plan (7 days on the Pro plan)",
+    "outsideTitle": "What stays outside our control",
+    "outside1": "Access logs of the hosting and of the content delivery network (CDN), which each provider keeps under its own rules",
+    "outside2": "Emails already sent by the email provider ({emailProvider}), with whatever retention that provider has",
+    "outside3": "Access logs of the sign in provider that only mention your account. When you erase your account we try to delete them, with no guarantee",
+    "outside4": "If you erase your account, this data may remain outside our database for a time we do not control",
+    "mxTitle": "Mexico: LFPDPPP",
+    "mxApplies": "Applies to people who use the app from Mexico or whose data is processed in Mexico",
+    "mx1": "Framework: Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP). This section is the privacy notice under that framework, with the controller named above",
+    "mx2": "Sensitive data: your health data (for example sleep, discomfort, body measurements or physical performance) is sensitive personal data. We process it only with your express consent, which you give by ticking the box when you create your account. We store the date and the version of the notice",
+    "mx3": "Purpose: to offer you the training and tracking service. We do not process your data for other purposes",
+    "mx4": "ARCO rights: Access, Rectification, Cancellation and Opposition. Access: export your data from your account. Rectification: edit your profile, and write to the contact for what you cannot correct yourself. Cancellation: erase your account. Opposition: write to the contact",
+    "mx5": "Revoking consent: erase your account or write to the contact. Without your health data the service cannot work, so revoking consent means closing the account",
+    "mx6": "Transfers: only to the providers named above, which act on our behalf. We do not sell or hand over your data",
+    "mx7": "Changes: we publish every change on this page with a new version and date",
+    "euTitle": "European Union: GDPR",
+    "euApplies": "Applies to people who are in a member state of the European Union when they use the app",
+    "eu1": "Framework: General Data Protection Regulation (GDPR). The controller is the one named above",
+    "eu2": "Health data: it is a special category of data (art. 9 GDPR). We process it with your explicit consent (art. 9.2.a and art. 6.1.a), which you give by ticking the box when you create your account. We store the date and the version of the notice. For all other data the basis is providing the service you ask for (art. 6.1.b)",
+    "eu3": "Your rights: access (art. 15), rectification (art. 16), erasure (art. 17), restriction (art. 18), portability (art. 20) and objection (art. 21)",
+    "eu4": "How to exercise them: access and portability with the export of your account, erasure with the erasure of your account, and the rest by writing to the contact",
+    "eu5": "Withdrawing consent (art. 7.3): at any time, by erasing your account or writing to the contact. Withdrawal does not affect earlier processing. Without your health data the service cannot work",
+    "eu6": "Complaint: you can lodge a complaint with the data protection supervisory authority of your country (art. 77)",
+    "eu7": "International transfers: the providers may process data outside the European Union. The exact region and the safeguards are not stated in this version",
+    "eu8": "Changes: we publish every change on this page with a new version and date"
   }
 }

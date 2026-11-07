@@ -22,6 +22,9 @@ export default function HomePage({ params }: Props) {
         <Link href="/signup" className="inline-flex min-h-11 items-center underline">
           {t("signup")}
         </Link>
+        <Link href="/privacy" className="inline-flex min-h-11 items-center underline">
+          {t("privacyLink")}
+        </Link>
       </nav>
       <LocaleSwitcher />
     </main>

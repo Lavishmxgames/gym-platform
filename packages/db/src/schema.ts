@@ -121,11 +121,16 @@ export const profiles = pgTable("profiles", {
   birthDate: date("birth_date"),
   sex: text("sex"),
   timezone: text("timezone").notNull().default("UTC"),
+  // Privacy consent given at sign up. Written only by app.handle_new_user (migration 0023), no column grant to the API
+  privacyConsentAt: timestamp("privacy_consent_at", { withTimezone: true }),
+  privacyNoticeVersion: text("privacy_notice_version"),
   createdAt: createdAt(),
 }, (t) => [
     maxChars("profiles_display_name_len", t.displayName, 80),
     maxChars("profiles_sex_len", t.sex, 20),
     maxChars("profiles_timezone_len", t.timezone, 64),
+    check("profiles_privacy_consent_pair", sql`(${t.privacyConsentAt} IS NULL) = (${t.privacyNoticeVersion} IS NULL)`),
+    check("profiles_privacy_notice_version_format", sql`${t.privacyNoticeVersion} IS NULL OR ${t.privacyNoticeVersion} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`),
   ]);
 
 export const coachClients = pgTable(

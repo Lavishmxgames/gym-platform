@@ -162,6 +162,13 @@
       "when": 1793985492878,
       "tag": "0022_account_export_erasure",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794069374615,
+      "tag": "0023_privacy_consent",
+      "breakpoints": true
     }
   ]
 }

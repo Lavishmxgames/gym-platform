@@ -4,6 +4,6 @@
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
     "lint": {},
     "typecheck": { "dependsOn": ["^typecheck"] },
-    "test": {}
+    "test": { "env": ["PRIVACY_NOTICE_FINAL"] }
   }
 }

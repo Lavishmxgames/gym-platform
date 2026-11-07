@@ -12,3 +12,4 @@ export * from "./chart";
 export * from "./history";
 export * from "./snapshot";
 export * from "./account";
+export * from "./privacy";

@@ -7,6 +7,7 @@
 * La configuracion de Supabase que hace falta esta en la seccion Supabase setup
 * Cambiar el correo y cambiar la contrasena fuera de una recuperacion piden la contrasena actual, con un contador por cuenta en la base de datos (5 comprobaciones cada 30 minutos, tambien las correctas). Una sesion de recuperacion se reconoce por el token verificado, no por nada del navegador
 * El enlace de restablecer que falla dice por que (otro navegador, ya usado o caducado, servicio caido), sin revelar correos. El codigo de respaldo espera al remitente propio de la issue 45
+* El registro pide una casilla obligatoria de consentimiento con enlace al aviso de privacidad. La fecha y la version se guardan en el perfil con un disparador de la base de datos, ver ADR 0012
 
 ## How it works
 
@@ -15,6 +16,14 @@
 * `src/app/actions/auth.ts` holds the sign in, sign up, sign out and password reset request server actions. Inputs are validated with the schemas of `packages/shared`
 * `src/app/auth/callback/route.ts` receives the link from the confirmation email and exchanges the one time code for a session
 * `src/app/[locale]/app/page.tsx` is the private area. It identifies the person with `getClaims()`, which validates the token, and redirects to login when there is none
+
+## Privacy consent at sign up
+
+* The sign up form has a required checkbox, not ticked, with a label that links to `/privacy`. It is a plain field of a form that posts, so it works without JavaScript
+* `signUpAction` checks the field on the server after the credentials and answers `consent_required` without calling Supabase when it is missing
+* The action sends `privacy_consent: true` and `privacy_notice_version` (`PRIVACY_NOTICE_VERSION` of `packages/shared`) as user metadata. The trigger `app.handle_new_user` validates them and writes `profiles.privacy_consent_at` (clock of the database) and `profiles.privacy_notice_version`, migration 0023
+* The person cannot change those columns through the API. The account page shows the consent, or says that the account has none (the two accounts that existed before the notice)
+* Someone who calls the sign up API directly without the metadata gets an account with no consent recorded, see ADR 0012
 
 ## Password reset and email change
 

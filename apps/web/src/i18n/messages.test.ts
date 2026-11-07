@@ -22,4 +22,18 @@ describe("translation files", () => {
       expect(text.trim().length).toBeGreaterThan(0);
     }
   });
+
+  it("keep the unknown facts of the privacy notice out of the texts, they come from one constant in packages/shared", () => {
+    const values = (tree: Tree): string[] =>
+      Object.values(tree).flatMap((v) => (typeof v === "string" ? [v] : values(v)));
+    for (const text of [...values(es), ...values(en)]) {
+      for (const marker of ["[CONTACTO", "[RESPONSABLE", "[PROVEEDOR", "[PLAZO"]) expect(text).not.toContain(marker);
+    }
+    // The values the page fills in
+    for (const messages of [es, en]) {
+      expect(messages.Privacy.whoController).toContain("{controller}");
+      expect(messages.Privacy.whoContact).toContain("{contact}");
+      expect(messages.Privacy.share1).toContain("{emailProvider}");
+    }
+  });
 });

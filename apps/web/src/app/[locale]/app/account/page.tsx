@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { EmailForm, PasswordForm } from "@/components/account-forms";
 import { EraseForm, ExportForm } from "@/components/account-data-forms";
 import { Link, redirect } from "@/i18n/navigation";
@@ -31,6 +31,14 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const recovery = await isRecoverySession(supabase, data.user);
 
   const t = await getTranslations("Account");
+  const format = await getFormatter();
+
+  // Own row only: the policy of profiles filters it, and the filter by id says the same. A failed read just hides the line
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("privacy_consent_at, privacy_notice_version")
+    .eq("id", data.user.id)
+    .maybeSingle();
 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-8 p-6">
@@ -46,6 +54,26 @@ export default async function AccountPage({ params, searchParams }: Props) {
         <h2 className="text-lg font-medium">{t("emailTitle")}</h2>
         <p className="text-xs text-neutral-600">{t("emailHelp")}</p>
         <EmailForm current={data.user.email ?? null} />
+      </section>
+
+      <section aria-labelledby="privacy-title" className="flex flex-col gap-3">
+        <h2 id="privacy-title" className="text-lg font-medium">
+          {t("privacyTitle")}
+        </h2>
+        <p className="text-xs text-neutral-600">{t("privacyHelp")}</p>
+        {profile ? (
+          <p className="text-sm">
+            {profile.privacy_consent_at && profile.privacy_notice_version
+              ? t("consentRecorded", {
+                  date: format.dateTime(new Date(profile.privacy_consent_at), { dateStyle: "long" }),
+                  version: profile.privacy_notice_version,
+                })
+              : t("consentMissing")}
+          </p>
+        ) : null}
+        <Link href="/privacy" className="inline-flex min-h-11 items-center text-sm underline">
+          {t("privacyLink")}
+        </Link>
       </section>
 
       <section aria-labelledby="export-title" className="flex flex-col gap-3">
