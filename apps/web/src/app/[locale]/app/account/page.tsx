@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { EmailForm, PasswordForm } from "@/components/account-forms";
+import { EraseForm, ExportForm } from "@/components/account-data-forms";
 import { Link, redirect } from "@/i18n/navigation";
 import { isRecoverySession } from "@/lib/recovery";
 import { createClient } from "@/lib/supabase/server";
@@ -45,6 +46,20 @@ export default async function AccountPage({ params, searchParams }: Props) {
         <h2 className="text-lg font-medium">{t("emailTitle")}</h2>
         <p className="text-xs text-neutral-600">{t("emailHelp")}</p>
         <EmailForm current={data.user.email ?? null} />
+      </section>
+
+      <section aria-labelledby="export-title" className="flex flex-col gap-3">
+        <h2 id="export-title" className="text-lg font-medium">
+          {t("exportTitle")}
+        </h2>
+        <ExportForm />
+      </section>
+
+      <section aria-labelledby="delete-title" className="flex flex-col gap-3 rounded border border-red-800 p-4">
+        <h2 id="delete-title" className="text-lg font-medium text-red-800">
+          {t("deleteTitle")}
+        </h2>
+        <EraseForm />
       </section>
 
       <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">

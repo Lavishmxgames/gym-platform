@@ -1,0 +1,113 @@
+# ADR 0011: Account export and erasure without a service key
+
+* Status: proposed, becomes accepted when the PR merges and a human confirms the open questions below
+* Date: 2026-11-06
+
+## Resumen
+
+* La exportacion y el borrado de la cuenta son funciones de la base de datos que actuan solo para `auth.uid()`, la web no usa la llave de servicio (ADR 0007)
+* Exportar: `public.export_my_data()` corre como la persona (SECURITY INVOKER), asi las politicas de seguridad por fila filtran, y ademas cada consulta filtra por el propio id. Tres exportaciones por hora, el tamano se mide antes de construir (50000 filas, 8 MiB, y un exceso cuenta como exportacion), contrasena actual y un inicio de sesion con contrasena de los ultimos 60 segundos
+* Borrar: `public.erase_my_account()` (SECURITY DEFINER, sin parametros) borra la fila de `auth.users` y todo lo demas cae en cascada. Pide contrasena actual, una frase escrita y un inicio de sesion reciente que comprueba la base de datos. Nunca deja cero admins
+* El registro de cambios de rol (`role_audit`) solo se agrega, solo lo leen admins, y al borrar una cuenta sus filas se anonimizan, no se borran
+* Las copias de seguridad del proveedor de alojamiento quedan fuera de nuestro control y lo decimos de forma explicita
+
+## Context
+
+* Issue 32 asks for an endpoint with the service role to export and erase an account, an audit log of role changes and a support view for admins
+* CLAUDE.md says access is enforced in the database, and ADR 0007 says the service or secret key never serves a request made on behalf of a person
+* Erasure is `DELETE FROM auth.users`: a trigger (`app.erase_user_data`, migration 0001) clears the workout logs first, then the foreign keys cascade from `auth.users` to `profiles` and from there to every table with personal data
+* The owner role that runs our migrations already owns triggers on `auth.users` (`on_auth_user_created` and `on_auth_user_deleted`), so a function owned by that role can delete from that table, as every Supabase project does with its "delete my account" RPC
+* Health data is sensitive: an export is a copy of all of it, and an erasure cannot be undone
+
+## Options
+
+* A. A route with the service role key in the web app: rejected, it breaks ADR 0007, one bug in the route would read or delete any account
+* B. Database functions that act for `auth.uid()`: no new secret, the rules live next to the data and are tested with the rest of the policies
+* C. A separate trusted job with the database URL: the same power as A with one more thing to deploy and guard, no gain for this scope
+
+## Decision
+
+* Choose B. No service key anywhere in the app. If the privileges of the migration role turn out not to allow `DELETE FROM auth.users` on a real project, stop and write a new ADR instead of using the key (see the open questions)
+
+### Export
+
+* `public.export_my_data()` is SECURITY INVOKER with an empty `search_path`. It returns one jsonb document with `format: "gym-account-export"` and `format_version: 1`. A change of shape raises the version
+* It runs as the caller, so row level security applies, and every query also filters by `auth.uid()` explicitly. This second filter is not decoration: a coach with an accepted link reads the rows of the client through the policies, and a plain select would have put them in the coach's file. A test proves that a coach with every scope gets none of the client's rows
+* The document holds the profile, programs with phases, weeks, sessions, sections and lines, plan revisions, workout logs with their sets and the prescription snapshots, one rep maxes with the correction chain, daily check-ins with discomforts, body metrics, goals, test results, run logs, food logs, nutrition targets, health samples, bars and private exercises the person created with translations, custom foods and coach links
+* Nothing about another person: the programs a coach made for the person show `created_by` as `self` or `other`, never an id, coach links drop the id of the other side, and the public library is not copied (lines and sets carry the exercise slug)
+* `auth_attempts` and `role_audit` are not included: they are security bookkeeping, not data of the person. A test lists every table of the schema and fails when one is neither in the document nor in the explicit list of exclusions
+* Guards in the database, all before any document is built: a password sign in in the last 60 seconds (`app.signed_in_within`, from the `amr` claim of the verified token, it fails closed), and three exports per hour per account (`public.begin_export_attempt`, the pattern of `begin_password_attempt` with the action `export_data` in `auth_attempts`, a refused call changes nothing)
+* Size is measured first, for every table of the document with the same filters: a row count and the stored size of the rows (`pg_column_size` of the whole row, doubled for the keys and quotes of JSON). `plan_revisions`, the one table with big json, is counted first (at most 500) and measured by the length of its text, because `pg_column_size` reports the compressed size and repetitive json would look tiny. More than 50000 rows, an estimate above 8 MiB or a built document above 8 MiB ends the call
+* A document that is too large is a returned value, not an exception: `{"format":"gym-account-export-error","error":"export_too_large",...}`. An exception would roll the counter back and let someone repeat the expensive measuring for free, so a too large answer IS charged to the 3 per hour. The web route turns it into a 413 with no file. Every other failure (not signed in, no recent sign in, limit reached) raises and charges nothing, because nothing expensive ran
+* The doubling of `pg_column_size` is an estimate, not a guarantee (wide text, many nulls and numbers all change the ratio). What bounds the work is the 50000 row cap (the five biggest tables are counted first, before anything else is sized) and the final `octet_length` check of the built document. NULL columns are coalesced so a row never estimates to zero
+* The cap is 50000 rows, conservative on purpose: under SECURITY INVOKER row level security runs for every row read, and the policies of the larger tables call helper functions, so the cost per row is higher than a plain select. The measuring touches each row once and the document again. This is reasoning from the shape of the policies and the plans, not a measurement on a large real account: there is none yet. Raise the cap only after timing a real export on gym-dev with generated data
+* The web route `POST /{locale}/app/account/export` adds: the Origin must match the host, the current password is proven behind the counter of 5 per 30 minutes, the file is an `attachment` with `Cache-Control: no-store` and a name that is only the day (`gym-export-2026-11-06.json`), the contents are never logged and a document that is not the one of the asking person is never handed over
+* The route streams the file in pieces of 64 KiB and sets `maxDuration = 30`. The database call itself still returns the whole document in memory at once (one jsonb value), so streaming spares the response, not the memory of the function. That is why the cap is 8 MiB
+* The password proof for the export is a sign in made with a client that keeps nothing. Its session carries the fresh `amr` the database asks for, serves the single call and is closed with `signOut({ scope: "local" })`. The session of the person in their browser is neither replaced nor closed (closing the one in the cookies would sign them out). Erasure does the proof on the session in the cookies, which does not matter because the account is deleted
+
+### Erasure
+
+* `public.erase_my_account()` is SECURITY DEFINER because deleting from `auth.users` and anonymising `role_audit` need the owner. It takes no parameter, uses only `auth.uid()`, has an empty `search_path`, qualified names, `REVOKE ... FROM PUBLIC, anon` and `GRANT ... TO authenticated`
+* One transaction, all or nothing: recent sign in check, advisory lock, lock of the own profile row, last admin check, anonymisation of `role_audit`, `DELETE FROM auth.users`. A failure in the middle restores everything, a test forces one
+* A second call (double click, second tab) waits for the lock, finds no account and raises `P0002`. The web action takes `P0002` as done: the person asked for the account to be gone and it is. A `P0002` can also mean the account never existed for that token, which cannot happen after a password proof just passed
+* The web action asks for the phrase typed in the language of the screen (`ELIMINAR MI CUENTA` or `DELETE MY ACCOUNT`, checked before it spends a password attempt), proves the current password behind the same counter, calls the function, signs out and redirects to a page that says it is done
+* The recent sign in is checked by the database, not only by the web, because the function is reachable by anybody holding a valid access token. What the database guarantees, exactly: an access token whose password sign in is older than 60 seconds, or that was not obtained with the password (magic link, recovery), cannot export or erase through the API directly. The web signs in again right before the call, which is why the window is short. It does not make a fresh token harmless: whoever knows the password can sign in and do both, and a token stolen within 60 seconds of a sign in still works for that long
+* If the answer of the erasure is lost (timeout, connection reset, no error code), the result is unknown because the database may have committed. The web shows a neutral message: we could not confirm, try to sign in, if you cannot the account was deleted. An error with a code means the transaction rolled back and nothing was removed
+
+### The last admin
+
+* The database never ends with zero admins. `erase_my_account` refuses the only admin (`55000`, "cannot erase the last admin"), and the person must make someone else an admin first
+* `app.set_role` is replaced with the same signature and rules plus the same advisory lock, the admin check again after the lock, and a final check that one admin remains. Without the lock, two admins demoting each other at the same time passed the old check and left zero. PGlite runs one connection, so the concurrency itself is not exercised in the tests, the tests check the lock is taken in both functions and the sequential outcomes
+
+### What is and is not erased
+
+* Erased: the `auth.users` row and with it the profile and every row with a foreign key chain to it, including `auth_attempts`, workout logs, sets, snapshots, maxes, check-ins, programs, goals, bars, private exercises and custom foods, coach links on both sides
+* Kept, with the person removed: programs a coach made for a client stay with the client (`created_by` becomes empty). Lines of a client's program that use a private exercise of an erased coach disappear with that exercise, the rest of the program stays
+* Anonymised, not deleted: the rows of `role_audit`. `target_user_id` and `actor_user_id` become NULL when they are the erased person, the roles and the dates stay. The table has no foreign key on purpose so the history survives
+* Best effort, in the same transaction: the rows of the person in `auth.audit_log_entries` (`payload->>'actor_id'`) and `auth.flow_state` (`user_id`) are deleted, each in its own subtransaction. A missing privilege, table, column or function, or a cancelled query, never blocks the erasure: it raises a NOTICE with only the SQLSTATE and the rows stay. `auth.audit_log_entries` has no index on `payload->>'actor_id'`, so on a very large table the delete scans it and can run into the statement timeout. The handler catches the cancel and the erasure goes on without that cleanup (not verified on a real PostgreSQL, the timer may also fire in a later statement, and then the whole erasure fails closed: one transaction, nothing deleted, the person can try again). Rows where the person is only mentioned in other fields of the payload (for example an admin action on them, in the traits) are not matched by `actor_id` and STAY On gym-dev the migration role has DELETE on both. Rows that cannot be deleted by privilege on another project stay and are therefore listed here: those two tables. The sessions, refresh tokens, identities, factors and one time tokens go by cascade from `auth.users`
+* Audit log rows where the person is only named in the payload (an action an admin did on them) stay in `auth.audit_log_entries`, the cleanup matches the actor only. The warning on the account page says that logs of the provider may remain
+* Outside our control: backups and point in time recovery of the hosting provider (Supabase), logs of the hosting provider and of the CDN, the email provider (messages already sent and their logs), and copies the person downloaded with an export. The warning on the account page and the page after the erasure say so. The privacy notice must say the same, with the retention window of the real project (to be written, tracked in its own issue)
+* The export leaves out the `role_audit` rows about the person, on purpose: they record what an admin did and are kept anonymised after an erasure. A line of a client's program that uses a private exercise of a coach shows `exercise_slug: null` in the client's export, the exercise is the coach's and not visible to the client
+* A valid access token of an erased account keeps working until it expires (an hour by default) for calls that only check the signature, but there is nothing left to read and nothing can be written: every table needs a profile, and nobody can create one
+
+### Role audit
+
+* `public.role_audit` (id, changed_at, target_user_id, actor_user_id, old_role, new_role, reason) is filled by a trigger on `profiles`, so changes made through `app.set_role`, the SQL editor or the service role are all recorded. The actor is `auth.uid()` and is empty outside the API. A change that changes nothing is not recorded
+* Admin read only by a policy. No insert, update or delete policy and no such grant. A trigger on the table refuses deletes, truncates and every update except a person id going from a value to NULL, and that only while a transaction local setting (`app.erasing_user`, set and cleared by `erase_my_account` around its two updates) names that very person. So nobody can hide who changed a role without erasing that person. Limits: the owner of the database can still set that setting by hand, drop the table or disable triggers, the guard narrows the way and does not stop a key holder. Restores and resets that `TRUNCATE` the public tables fail on `role_audit` by design: disable its triggers for that step or restore the table with the rest, and say so in the runbook
+* Caps (ADR 0009): reason up to 200 characters, an actor can make at most 100 role changes per hour, the role must change. The reason is always empty for now, `app.set_role` has no parameter for it
+
+### Support list for admins
+
+* An admin cannot read profiles, which is stricter than ADR 0006 and stays so. `public.admin_support_profiles(limit, offset)` is SECURITY DEFINER with an explicit `app.is_admin()` check and returns five columns picked by name: id, role, created_at, display_name, locale. Never birth date, sex, height, units, time zone, email or health data. A person who is not an admin gets an error, at most 100 rows per call
+* Display name is text the person wrote, the screen that shows it must treat it as untrusted text. There is no screen yet
+
+## Rate limits, summary
+
+* Export: 3 per hour per account, in the database
+* Current password checks: 5 per 30 minutes per account, shared by the email change, the password change, the export and the erasure
+* Role changes: 100 per hour per actor
+* A person who is locked out of the password checks cannot export or erase for up to 30 minutes, and whoever holds a stolen session can use up the allowance and lock the owner out. This is the cost already accepted in `docs/auth.md`
+
+## Open questions for a human
+
+* Confirm on gym-dev with a throwaway account that the migration role can `DELETE FROM auth.users` and that every foreign key from Supabase tables (identities, sessions, refresh tokens, MFA) cascades. It cannot be verified without a real project. The audit query in the header of migration 0022 shows the privilege
+* Confirm that the `amr` claim of a password sign in has the shape `[{"method":"password","timestamp":<seconds>}]` on the real project, as `src/lib/recovery.ts` already assumes for the recovery method. If it does not, export and erasure answer "recent sign in required" until `app.signed_in_within` learns the real shape
+* The 60 second window and the 3 per hour limit are choices, not requirements
+* A person who signs in only with a magic link or a provider cannot export or erase until they set a password, because the check needs a password sign in. Fine today (email and password only), decide before adding another sign in method
+* The API role has a statement timeout (8 seconds on Supabase by default). An export near the cap may hit it before the answer, and then the person gets a failure that did not count; nothing was built for the caller. Time a generated large account on gym-dev and decide whether to raise the timeout for this function only
+* A very large account (above 50000 rows or 8 MiB) cannot be exported through this function, it gets a clear 413 and the attempt counts. The pilot is far from it. Decide before health sample import opens: pages by table, or a background job
+* The route streams the file, which should avoid the 4.5 MB limit of a buffered response on Vercel. Not verified on the platform
+* Whether a coach should be told when a client erases the account. Today the link just disappears
+* Whether support access by admins needs its own audit log before real users exist
+
+## Rollback
+
+* There is no reverse migration. Order: roll the app back first, then the schema, the steps are in the header of `packages/db/drizzle/0022_account_export_erasure.sql`. An erasure that already happened cannot be undone
+
+## Consequences
+
+* Easier: the privacy promises are tested with the rest of the policies, and no new secret exists
+* Easier: a stolen session cannot export or erase without the password, even through the API
+* Harder: the document is built in SQL, a new table with personal data must be added to the function and to the test, the test fails until it is
+* Harder: erasure depends on privileges of the migration role on `auth.users` that only a real project can confirm
+* Reverse this if the role cannot delete from `auth.users`, then move the last step to a trusted job with a narrower credential and a new ADR

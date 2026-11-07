@@ -75,13 +75,14 @@ describe("counting attempts", () => {
     expect((await row(alice))?.failures).toBe(5);
   });
 
-  it("holds when the attempts arrive at once, only five of twelve pass", async () => {
+  it("twelve queued calls on one connection: exactly five are allowed (the lock for real connections is checked in the next test)", async () => {
     // One connection in PGlite, so the calls queue up. The lock on the row (FOR UPDATE) is what keeps real
     // connections honest, it is checked below in the definition of the function
     const answers = await asUser(db, alice, () =>
       Promise.all(Array.from({ length: 12 }, () => db.query<Gate>("SELECT * FROM public.begin_password_attempt($1)", [ACTION]))),
     );
     expect(answers.filter((answer) => answer.rows[0]?.allowed)).toHaveLength(5);
+    expect(answers.filter((answer) => answer.rows[0]?.allowed === false)).toHaveLength(7);
     expect((await row(alice))?.failures).toBe(5);
   });
 
@@ -129,12 +130,12 @@ describe("the window", () => {
 describe("resetting the counter", () => {
   it("is not possible for a signed in person: a right password changes nothing, there is no function and no table access", async () => {
     for (let i = 0; i < 5; i++) await begin(alice);
-    // No function other than begin_password_attempt mentions the table or can be run by the API roles to change it
+    // Only the two counters (begin_password_attempt, and begin_export_attempt from migration 0022) mention the table
     const writers = await db.query<{ proname: string }>(
       `SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
        WHERE n.nspname IN ('public', 'app') AND p.prosrc ILIKE '%auth_attempts%' ORDER BY 1`,
     );
-    expect(writers.rows).toEqual([{ proname: "begin_password_attempt" }]);
+    expect(writers.rows).toEqual([{ proname: "begin_export_attempt" }, { proname: "begin_password_attempt" }]);
     const clear = await db.query("SELECT 1 FROM pg_proc WHERE proname ILIKE '%clear%password%' OR proname ILIKE '%reset%attempt%'");
     expect(clear.rows).toHaveLength(0);
     await expect(asUser(db, alice, () => db.query("DELETE FROM public.auth_attempts"))).rejects.toThrow(denied);

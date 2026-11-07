@@ -85,6 +85,15 @@ Computed ratios of the classes in use:
 * Fixed: set and max forms used two or three fixed columns, which squeezed numeric fields at 320 px. They are one column below 420 px and `min-w-0` stops date fields from overflowing the grid
 * Fine: the chart scales with its container (`viewBox`, `w-full`), tables scroll inside their region
 
+## Export and erasure forms (issue 32)
+
+* The export and the erasure of the account are on `/app/account`, in `apps/web/src/components/account-data-forms.tsx`. Both are forms with `method="post"` and the guarded submit (`use-guarded-submit.ts`): the button is disabled until the page is hydrated, so nothing is sent as a GET or before the handler exists
+* Every field has a visible label, `min-h-11`, `text-base`, `autoComplete` and `aria-describedby` pointing at the status region. The status region exists before the message (`role="status"`, `aria-live="polite"`), so the progress, the errors and the result are announced
+* The danger zone is a section with its own heading and a red border, and the meaning never rests on colour alone: the warning is text, and the button says "Delete my account forever"
+* The phrase to type is shown in the label, in the language of the screen, and the hint says that letter case does not matter. The password field is never prefilled
+* The page that follows an erasure (`/account-deleted`) has one `main`, a heading and a status message
+* Not checked with a screen reader, add these two forms to the manual list below
+
 ## Depends on the design system (issue #84), do not redo now
 
 * Final palette: every ratio above must be recomputed with the new colours, text 4.5:1, controls and focus ring 3:1. The ring colour is the variable `--focus-ring`

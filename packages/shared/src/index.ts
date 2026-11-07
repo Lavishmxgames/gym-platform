@@ -11,3 +11,4 @@ export * from "./check-in";
 export * from "./chart";
 export * from "./history";
 export * from "./snapshot";
+export * from "./account";

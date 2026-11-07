@@ -29,7 +29,7 @@ vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
 // The waiting floor has its own tests with fake timers, here the answers are what counts
 vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T>(_ms: number, work: () => Promise<T>) => work() }));
 
-import { changeEmailAction, updatePasswordAction } from "./account";
+import { changeEmailAction, eraseAccountAction, updatePasswordAction } from "./account";
 
 const { getUser, getClaims, updateUser, signInWithPassword, signOut, rpc, redirect } = mocks;
 
@@ -445,5 +445,136 @@ describe("what is never written to the logs", () => {
     await updatePasswordAction({}, form(withCurrent));
     const written = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
     for (const secret of [proof, "a-new-long-password", "alice@example.com", "new@example.com"]) expect(written).not.toContain(secret);
+  });
+});
+
+describe("erase the account", () => {
+  const phrase = "ELIMINAR MI CUENTA";
+  const values = { currentPassword: proof, confirmation: phrase };
+  const erased = { data: null, error: null };
+
+  const database = (answer: object | (() => never)) =>
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "begin_password_attempt") return allowed;
+      if (typeof answer === "function") return answer();
+      return answer;
+    });
+
+  beforeEach(() => {
+    database(erased);
+  });
+
+  it("rejects an empty form, a missing password and a missing phrase before calling Supabase", async () => {
+    for (const input of [{}, { currentPassword: proof }, { confirmation: phrase }, { currentPassword: "", confirmation: phrase }, { currentPassword: "x".repeat(73), confirmation: phrase }, { currentPassword: proof, confirmation: "x".repeat(101) }]) {
+      expect(await eraseAccountAction({}, form(input))).toEqual({ error: "invalid_input" });
+    }
+    expect(getUser).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("asks for the phrase of the language of the screen and spends nothing when it does not match", async () => {
+    for (const confirmation of ["DELETE MY ACCOUNT", "ELIMINAR", "eliminar mi cuenta ya", "ELIMINAR-MI-CUENTA", " "]) {
+      expect(await eraseAccountAction({}, form({ ...values, confirmation })), confirmation).toEqual({ error: "wrong_confirmation" });
+    }
+    // The typed phrase is checked first: a typo does not use up an attempt at the password
+    expect(getUser).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("accepts the phrase in any letter case and with extra spaces", async () => {
+    await eraseAccountAction({}, form({ ...values, confirmation: "  Eliminar   mi CUENTA " }));
+    expect(rpc).toHaveBeenCalledWith("erase_my_account");
+  });
+
+  it("sends a person who is not signed in to the login without erasing anything", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: { message: "no session" } });
+    await eraseAccountAction({}, form(values));
+    expect(redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("erases nothing with a wrong password, and the person stays signed in", async () => {
+    signInWithPassword.mockResolvedValue({ error: { status: 400, code: "invalid_credentials", message: "Invalid login credentials" } });
+    expect(await eraseAccountAction({}, form(values))).toEqual({ error: "wrong_password" });
+    expect(rpc).not.toHaveBeenCalledWith("erase_my_account");
+    expect(signOut).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("is locked after too many tries at the password, and never reaches the erasure", async () => {
+    rpc.mockResolvedValue({ data: [{ allowed: false, retry_after_seconds: 1200 }], error: null });
+    expect(await eraseAccountAction({}, form(values))).toEqual({ error: "locked", retryMinutes: 20 });
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalledWith("erase_my_account");
+  });
+
+  it("counts the attempt, proves the password, erases, signs out and redirects, in that order", async () => {
+    const order: string[] = [];
+    rpc.mockImplementation(async (name: string) => {
+      order.push(name);
+      return name === "begin_password_attempt" ? allowed : erased;
+    });
+    signInWithPassword.mockImplementation(async () => (order.push("proof"), { error: null }));
+    signOut.mockImplementation(async () => (order.push("signOut"), { error: null }));
+    redirect.mockImplementation(() => void order.push("redirect"));
+    await eraseAccountAction({}, form(values));
+    expect(order).toEqual(["begin_password_attempt", "proof", "erase_my_account", "signOut", "redirect"]);
+    expect(redirect).toHaveBeenCalledWith({ href: "/account-deleted", locale: "es" });
+  });
+
+  it("sends no id to the database: it only ever erases the caller, whatever the form says", async () => {
+    await eraseAccountAction({}, form({ ...values, userId: "user-2", id: "user-2", user_id: "user-2" }));
+    const erasures = rpc.mock.calls.filter(([name]) => name === "erase_my_account");
+    expect(erasures).toEqual([["erase_my_account"]]);
+  });
+
+  it("tells the last admin to name somebody else and does not sign out or redirect", async () => {
+    database({ data: null, error: { code: "55000", message: "cannot erase the last admin" } });
+    expect(await eraseAccountAction({}, form(values))).toEqual({ error: "last_admin" });
+    expect(signOut).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("does not confuse another 55000 with the last admin", async () => {
+    database({ data: null, error: { code: "55000", message: "something else is not ready" } });
+    expect(await eraseAccountAction({}, form(values))).toEqual({ error: "save_failed" });
+  });
+
+  it("reports a missing recent sign in, a failure and an outage, and keeps the person signed in", async () => {
+    database({ data: null, error: { code: "28000", message: "recent sign in required" } });
+    expect(await eraseAccountAction({}, form(values))).toEqual({ error: "recent_sign_in" });
+    database({ data: null, error: { code: "XX000", message: "boom" } });
+    expect(await eraseAccountAction({}, form(values))).toEqual({ error: "save_failed" });
+    // No code: the answer never arrived, the erasure may have committed. The person is told that, not "nothing happened"
+    database({ data: null, error: { message: "fetch failed" } });
+    expect(await eraseAccountAction({}, form(values))).toEqual({ error: "unconfirmed" });
+    database(() => {
+      throw new Error("network down");
+    });
+    expect(await eraseAccountAction({}, form(values))).toEqual({ error: "unconfirmed" });
+    expect(signOut).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("takes a second click as done: the account is already gone", async () => {
+    database({ data: null, error: { code: "P0002", message: "account not found" } });
+    expect(await eraseAccountAction({}, form(values))).toEqual({});
+    expect(redirect).toHaveBeenCalledWith({ href: "/account-deleted", locale: "es" });
+  });
+
+  it("still lands on the done page when closing the session fails, the tokens are dead already", async () => {
+    signOut.mockRejectedValue(new Error("user not found"));
+    await eraseAccountAction({}, form(values));
+    expect(redirect).toHaveBeenCalledWith({ href: "/account-deleted", locale: "es" });
+  });
+
+  it("writes neither the password nor the email to the logs", async () => {
+    const spies = [vi.spyOn(console, "log"), vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")].map((spy) => spy.mockImplementation(() => undefined));
+    database({ data: null, error: { code: "XX000", message: "boom" } });
+    await eraseAccountAction({}, form(values));
+    const written = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+    for (const secret of [proof, "alice@example.com"]) expect(written).not.toContain(secret);
   });
 });

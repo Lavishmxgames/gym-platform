@@ -333,7 +333,50 @@
       "email_change_sent": "Si el correo es válido, te enviamos un enlace para confirmar el cambio"
     },
     "currentPassword": "Tu contraseña actual",
-    "passwordSavedOthersOpen": "Contraseña cambiada. No pudimos cerrar tus otras sesiones: si no las reconoces, cierra sesión en esos dispositivos"
+    "passwordSavedOthersOpen": "Contraseña cambiada. No pudimos cerrar tus otras sesiones: si no las reconoces, cierra sesión en esos dispositivos",
+    "exportTitle": "Tus datos",
+    "exportHelp": "Descarga una copia de todo lo que guardamos de ti en un archivo JSON: perfil, programas, entrenamientos, máximos, check-ins y más. Contiene datos de salud, guárdalo en un lugar seguro. Puedes pedirlo hasta 3 veces por hora y te pedimos la contraseña actual.",
+    "exportButton": "Exportar mis datos",
+    "exportWorking": "Preparando tu archivo",
+    "exportDone": "Archivo descargado. Guárdalo en un lugar seguro porque contiene datos de salud",
+    "exportErrors": {
+      "invalid_input": "Escribe tu contraseña actual",
+      "bad_origin": "No pudimos comprobar el origen de la solicitud. Recarga la página e inténtalo de nuevo",
+      "unauthenticated": "Tu sesión terminó. Inicia sesión de nuevo",
+      "wrong_password": "La contraseña actual no es correcta",
+      "locked": "Demasiados intentos con la contraseña actual. Inténtalo de nuevo en {minutes, plural, one {# minuto} other {# minutos}}",
+      "rate_limited": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo",
+      "export_limited": "Ya exportaste tus datos 3 veces en la última hora. Inténtalo de nuevo en {minutes, plural, one {# minuto} other {# minutos}}",
+      "too_large": "Tu cuenta tiene demasiados datos para un solo archivo. Escríbenos y lo resolvemos contigo",
+      "recent_sign_in": "Por seguridad, cierra sesión, inicia sesión de nuevo y repite la exportación",
+      "unavailable": "El servicio no está disponible ahora. Inténtalo de nuevo en unos minutos",
+      "failed": "No se pudo preparar el archivo. Inténtalo de nuevo"
+    },
+    "deleteTitle": "Eliminar mi cuenta",
+    "deleteWarning": "Esto borra tu cuenta y todos tus datos de forma permanente. No se puede deshacer.",
+    "deleteWhatTitle": "Qué pasa",
+    "deleteWhat1": "Se borran tu perfil, programas, entrenamientos, máximos, check-ins, métricas, metas y ejercicios propios",
+    "deleteWhat2": "Tu sesión se cierra y no podrás volver a entrar con esta cuenta",
+    "deleteWhat3": "El registro de cambios de rol se conserva sin tu identificador",
+    "deleteWhat4": "Si eres entrenador, tus clientes conservan sus programas y datos. Solo desaparecen las líneas que usan tus ejercicios privados",
+    "deleteWhat5": "Fuera de nuestro control quedan: las copias de seguridad del proveedor de alojamiento, sus registros y los de la red de distribución, y los correos ya enviados por el proveedor de correo. Pueden conservar datos por un tiempo Registros de acceso donde solo se te menciona (por ejemplo una acción de un administrador sobre ti) pueden quedar.",
+    "deleteExportFirst": "Si quieres una copia, exporta tus datos antes",
+    "deleteConfirmLabel": "Para confirmar, escribe {phrase}",
+    "deleteConfirmHint": "Escríbelo igual que se muestra, da igual si es mayúscula o minúscula",
+    "deleteButton": "Eliminar mi cuenta para siempre",
+    "deleteWorking": "Eliminando tu cuenta",
+    "deleteErrors": {
+      "invalid_input": "Escribe tu contraseña actual y la frase de confirmación",
+      "wrong_confirmation": "La frase no coincide. Escríbela tal como se muestra",
+      "wrong_password": "La contraseña actual no es correcta",
+      "locked": "Demasiados intentos con la contraseña actual. Inténtalo de nuevo en {minutes, plural, one {# minuto} other {# minutos}}",
+      "rate_limited": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo",
+      "last_admin": "Eres la única persona administradora. Nombra a otra persona como admin antes de eliminar tu cuenta",
+      "recent_sign_in": "Por seguridad, cierra sesión, inicia sesión de nuevo y repite la eliminación",
+      "unavailable": "El servicio no está disponible ahora. Tu cuenta no se eliminó. Inténtalo de nuevo en unos minutos",
+      "unconfirmed": "No pudimos confirmar el resultado. Intenta iniciar sesión: si no puedes entrar, la cuenta ya fue eliminada",
+      "save_failed": "No se pudo eliminar la cuenta. No se borró nada. Inténtalo de nuevo"
+    }
   },
   "CheckIn": {
     "title": "Registro diario",
@@ -476,5 +519,10 @@
   },
   "Common": {
     "skipToContent": "Saltar al contenido"
+  },
+  "AccountDeleted": {
+    "title": "Cuenta eliminada",
+    "body": "Tu cuenta y tus datos se eliminaron de nuestra base de datos. Pueden quedar copias de seguridad y registros del proveedor de alojamiento, de la red de distribución y del proveedor de correo, fuera de nuestro control, hasta que caduquen.",
+    "home": "Ir al inicio"
   }
 }

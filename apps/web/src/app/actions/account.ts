@@ -1,6 +1,6 @@
 "use server";
 
-import { currentPasswordSchema, emailChangeSchema, newPasswordSchema } from "@gym/shared";
+import { confirmsErasure, currentPasswordSchema, emailChangeSchema, eraseRequestSchema, newPasswordSchema } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
@@ -32,6 +32,21 @@ export type EmailState = {
   error?: "invalid_input" | "wrong_password" | "locked" | "reauthentication_needed" | "rate_limited" | "save_failed" | "unavailable";
   retryMinutes?: number;
   notice?: "email_change_sent";
+};
+
+export type EraseState = {
+  error?:
+    | "invalid_input"
+    | "wrong_confirmation"
+    | "wrong_password"
+    | "locked"
+    | "rate_limited"
+    | "last_admin"
+    | "recent_sign_in"
+    | "unavailable"
+    | "unconfirmed"
+    | "save_failed";
+  retryMinutes?: number;
 };
 
 type AuthFailure = { status?: number | undefined; code?: string | undefined };
@@ -155,4 +170,58 @@ export async function changeEmailAction(_previous: EmailState, formData: FormDat
     if (!sameAsSent) return { error: "save_failed" };
   }
   return { notice: "email_change_sent" };
+}
+
+/**
+ * Erases the account of the signed in person for good. Four things must be true, in this order, and the first three are
+ * checked before anything is spent:
+ *   1. the typed phrase of the language of the screen (it does not use up a password attempt)
+ *   2. the person, confirmed with getUser()
+ *   3. the current password, behind the counter of 5 per 30 minutes shared with the email and password forms. The proof is
+ *      a fresh sign in, and the database requires exactly that (a password sign in in the last 60 seconds), so a stolen
+ *      older token cannot call the function by itself
+ *   4. the database function erase_my_account, one transaction: it refuses the last admin and deletes the auth user, which
+ *      cascades to everything. There is no id to send, it only ever erases the caller
+ * Then the session is closed and the person lands on a page that says it is done. A repeated call (a second click, a
+ * second tab) finds no account and ends the same way. Nothing is read from the form but the two fields.
+ */
+export async function eraseAccountAction(_previous: EraseState, formData: FormData): Promise<EraseState> {
+  const parsed = eraseRequestSchema.safeParse({ currentPassword: formData.get("currentPassword"), confirmation: formData.get("confirmation") });
+  if (!parsed.success) return { error: "invalid_input" };
+  const locale = await getLocale();
+  if (!confirmsErasure(parsed.data.confirmation, locale)) return { error: "wrong_confirmation" };
+
+  const { supabase, user } = await signedInUser();
+  if (!user) {
+    redirect({ href: "/login", locale });
+    return {};
+  }
+  if (!user.email) return { error: "invalid_input" };
+
+  const proof = await verifyCurrentPassword(supabase, user.email, parsed.data.currentPassword);
+  if (!proof.ok) return proofState(proof);
+
+  let failure: { code?: string | undefined; message?: string | undefined } | null;
+  try {
+    failure = (await supabase.rpc("erase_my_account")).error;
+  } catch {
+    // The call died without an answer (timeout, connection reset). The database may have finished the erasure just before
+    return { error: "unconfirmed" };
+  }
+  if (failure) {
+    // Already gone: another click or another tab finished first, that is what the person wanted
+    if (failure.code !== "P0002") {
+      if (failure.code === "55000" && /last admin/i.test(failure.message ?? "")) return { error: "last_admin" };
+      if (failure.code === "28000") return { error: "recent_sign_in" };
+      // An error WITH a code comes from the database, which rolled the whole transaction back: nothing was removed.
+      // An error with no code is a request that got no answer (timeout, connection reset): the erasure may have
+      // committed before the answer was lost, so the result is unknown and the person is told exactly that
+      return { error: failure.code ? "save_failed" : "unconfirmed" };
+    }
+  }
+
+  // The account is gone, so the tokens are dead already. Clear the cookies anyway, a failure here changes nothing
+  await supabase.auth.signOut().catch(() => undefined);
+  redirect({ href: "/account-deleted", locale });
+  return {};
 }

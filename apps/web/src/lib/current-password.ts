@@ -2,10 +2,13 @@ import { attemptGateSchema, CURRENT_PASSWORD_ACTION } from "@gym/shared";
 
 type Failure = { status?: number | undefined; code?: string | undefined };
 
-type ProofClient = {
+type SignInClient = {
   auth: {
     signInWithPassword(credentials: { email: string; password: string }): PromiseLike<{ error: Failure | null }>;
   };
+};
+
+type ProofClient = SignInClient & {
   rpc(
     fn: "begin_password_attempt",
     args: { p_action: string },
@@ -23,7 +26,14 @@ export type ProofResult =
  * resets it: right passwords count too. Any failure of the counter closes the door: no counter, no check.
  * The counter covers what goes through the app, see docs/auth.md for what it cannot stop.
  */
-export async function verifyCurrentPassword(supabase: ProofClient, email: string, password: string): Promise<ProofResult> {
+export async function verifyCurrentPassword(
+  supabase: ProofClient,
+  email: string,
+  password: string,
+  /** The client that does the sign in. By default the same one, whose session then becomes the current one. Pass a client
+   * that keeps nothing to prove the password without replacing the session of the person */
+  signInWith: SignInClient = supabase,
+): Promise<ProofResult> {
   let gate;
   try {
     const answer = await supabase.rpc("begin_password_attempt", { p_action: CURRENT_PASSWORD_ACTION });
@@ -37,7 +47,7 @@ export async function verifyCurrentPassword(supabase: ProofClient, email: string
 
   let proof;
   try {
-    proof = await supabase.auth.signInWithPassword({ email, password });
+    proof = await signInWith.auth.signInWithPassword({ email, password });
   } catch {
     return { ok: false, reason: "unavailable" };
   }

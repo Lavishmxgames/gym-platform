@@ -732,7 +732,32 @@ export const authAttempts = pgTable(
   (t) => [
     // One row per person and action, so the table can never grow past the number of known actions
     primaryKey({ name: "auth_attempts_pk", columns: [t.userId, t.action] }),
-    check("auth_attempts_action_known", sql`${t.action} IN ('current_password')`),
+    // 'current_password' is the check of the current password (0019), 'export_data' counts the exports of the account (0022)
+    check("auth_attempts_action_known", sql`${t.action} IN ('current_password', 'export_data')`),
     check("auth_attempts_failures_range", sql`${t.failures} BETWEEN 0 AND 100`),
+  ],
+);
+
+// Append only record of every role change (migration 0022). Admin read only: no policy and no grant for writes, the
+// trigger of profiles fills it. The ids have NO foreign key on purpose: the row survives the erasure of an account,
+// where erase_my_account sets the id of that person to NULL (anonymised, never deleted). The trigger of the table
+// refuses any other update and every delete
+export const roleAudit = pgTable(
+  "role_audit",
+  {
+    id: id(),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+    targetUserId: uuid("target_user_id"),
+    actorUserId: uuid("actor_user_id"),
+    oldRole: roleEnum("old_role").notNull(),
+    newRole: roleEnum("new_role").notNull(),
+    reason: text("reason"),
+  },
+  (t) => [
+    maxChars("role_audit_reason_len", t.reason, 200),
+    check("role_audit_role_changed", sql`${t.oldRole} <> ${t.newRole}`),
+    index("role_audit_changed_at").on(t.changedAt),
+    index("role_audit_target").on(t.targetUserId),
+    index("role_audit_actor").on(t.actorUserId),
   ],
 );

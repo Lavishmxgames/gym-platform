@@ -333,7 +333,50 @@
       "email_change_sent": "If the email is valid, we sent a link to confirm the change"
     },
     "currentPassword": "Your current password",
-    "passwordSavedOthersOpen": "Password changed. We could not sign out your other sessions: if you do not recognize them, sign out on those devices"
+    "passwordSavedOthersOpen": "Password changed. We could not sign out your other sessions: if you do not recognize them, sign out on those devices",
+    "exportTitle": "Your data",
+    "exportHelp": "Download a copy of everything we keep about you as a JSON file: profile, programs, workouts, maxes, check-ins and more. It contains health data, keep it somewhere safe. You can ask for it up to 3 times an hour and we ask for your current password.",
+    "exportButton": "Export my data",
+    "exportWorking": "Preparing your file",
+    "exportDone": "File downloaded. Keep it somewhere safe because it contains health data",
+    "exportErrors": {
+      "invalid_input": "Enter your current password",
+      "bad_origin": "We could not check where the request came from. Reload the page and try again",
+      "unauthenticated": "Your session ended. Sign in again",
+      "wrong_password": "The current password is not correct",
+      "locked": "Too many attempts with the current password. Try again in {minutes, plural, one {# minute} other {# minutes}}",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again",
+      "export_limited": "You already exported your data 3 times in the last hour. Try again in {minutes, plural, one {# minute} other {# minutes}}",
+      "too_large": "Your account has too much data for a single file. Contact us and we will sort it out with you",
+      "recent_sign_in": "For your security, sign out, sign in again and repeat the export",
+      "unavailable": "The service is not available right now. Try again in a few minutes",
+      "failed": "The file could not be prepared. Try again"
+    },
+    "deleteTitle": "Delete my account",
+    "deleteWarning": "This permanently deletes your account and all your data. It cannot be undone.",
+    "deleteWhatTitle": "What happens",
+    "deleteWhat1": "Your profile, programs, workouts, maxes, check-ins, metrics, goals and own exercises are deleted",
+    "deleteWhat2": "Your session ends and you will not be able to sign in with this account again",
+    "deleteWhat3": "The log of role changes is kept without your identifier",
+    "deleteWhat4": "If you are a coach, your clients keep their programs and data. Only the lines that use your private exercises disappear",
+    "deleteWhat5": "Outside our control: backups of the hosting provider, its logs and those of the content delivery network, and emails already sent by the email provider. They may keep data for a while Access log entries that only mention you (for example an admin action on you) may remain.",
+    "deleteExportFirst": "If you want a copy, export your data first",
+    "deleteConfirmLabel": "To confirm, type {phrase}",
+    "deleteConfirmHint": "Type it as shown, upper or lower case does not matter",
+    "deleteButton": "Delete my account forever",
+    "deleteWorking": "Deleting your account",
+    "deleteErrors": {
+      "invalid_input": "Enter your current password and the confirmation phrase",
+      "wrong_confirmation": "The phrase does not match. Type it as shown",
+      "wrong_password": "The current password is not correct",
+      "locked": "Too many attempts with the current password. Try again in {minutes, plural, one {# minute} other {# minutes}}",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again",
+      "last_admin": "You are the only admin. Make someone else an admin before deleting your account",
+      "recent_sign_in": "For your security, sign out, sign in again and repeat the deletion",
+      "unavailable": "The service is not available right now. Your account was not deleted. Try again in a few minutes",
+      "unconfirmed": "We could not confirm the result. Try to sign in: if you cannot, the account was deleted",
+      "save_failed": "The account could not be deleted. Nothing was removed. Try again"
+    }
   },
   "CheckIn": {
     "title": "Daily check-in",
@@ -476,5 +519,10 @@
   },
   "Common": {
     "skipToContent": "Skip to content"
+  },
+  "AccountDeleted": {
+    "title": "Account deleted",
+    "body": "Your account and your data were deleted from our database. Backups and logs of the hosting provider, the content delivery network and the email provider may remain, outside our control, until they expire.",
+    "home": "Go to the home page"
   }
 }

@@ -24,7 +24,7 @@
 ## Decision
 
 * Choose A for everything done on behalf of a person: pages, server actions and route handlers use a supabase-js client created from the cookies of the request
-* Use Drizzle only in `packages/db` for migrations and tests, and in trusted server jobs that act without a person, such as account erasure, and only with the secret key or the database URL on the server
+* Use Drizzle only in `packages/db` for migrations and tests, and in trusted server jobs that act without a person, and only with the secret key or the database URL on the server. Account export and erasure are not such a job: ADR 0011 does them as database functions that act for `auth.uid()`
 * The service or secret key never reaches the browser and is not used in request handlers that act for a person
 * On the server, identify the person with `getClaims()` or `getUser()` and never trust data read from `getSession()` alone
 * `getClaims()` checks the token locally, so a copied access token stays valid until it expires even after sign out. Use `getUser()` for sensitive changes and keep the token lifetime short

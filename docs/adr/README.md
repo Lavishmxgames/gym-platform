@@ -16,3 +16,4 @@
 * [0008 Content Security Policy with nonces](0008-content-security-policy-with-nonces.md)
 * [0009 Training scope and database limits](0009-training-scope-and-database-limits.md)
 * [0010 Daily check-ins are readable only by their owner](0010-daily-check-in-access.md)
+* [0011 Account export and erasure without a service key](0011-account-export-and-erasure-without-a-service-key.md)

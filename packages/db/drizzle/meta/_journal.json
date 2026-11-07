@@ -155,6 +155,13 @@
       "when": 1793985389555,
       "tag": "0021_program_caps_followup",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793985492878,
+      "tag": "0022_account_export_erasure",
+      "breakpoints": true
     }
   ]
 }

@@ -43,12 +43,13 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 ## Decisions worth knowing
 
 * A coach reads a client profile only when the accepted link has at least one scope. The profile includes birth date and sex, so the client should know that when accepting
-* Admins cannot read other profiles at all, which is stricter than the ADR matrix. Support needs a view with basic fields, to be added when needed
+* Admins cannot read other profiles at all, which is stricter than the ADR matrix. Support uses `public.admin_support_profiles()`, a function that checks `app.is_admin()` and returns id, role, created_at, display_name and locale only (migration 0022)
 * The first admin is created by hand with the service role. `app.set_role` handles later changes: an admin cannot change their own role, so there is always at least one admin, and leaving the coach role removes every client link
 * Public exercises have no owner. Private exercises belong to a person and are deleted with the account. Deleting a coach never deletes the programs of their clients, `created_by` becomes empty
 * Nutrition targets made by a coach and programs made by a coach cannot be forged by the person, provenance is enforced by policies
 * Helper functions are not callable by `anon`, lookups return nothing unless the caller may read the program, and the `app` schema must never be exposed through the API
-* Account erasure is `DELETE FROM auth.users`, run by a trusted server. A trigger clears the workout logs first so the cascades never block the deletion
+* Account erasure is `DELETE FROM auth.users`, done by `public.erase_my_account()` (SECURITY DEFINER, no parameter, only `auth.uid()`), no service key. A trigger clears the workout logs first so the cascades never block the deletion. The function refuses the last admin and anonymises `role_audit`. Export is `public.export_my_data()`, SECURITY INVOKER. See ADR 0011
+* Every change of a role is recorded in `public.role_audit` by a trigger on `profiles`: append only, admin read only. `app.set_role` takes an advisory lock so the database never ends with zero admins
 
 ## Validated on a real Supabase project
 
@@ -79,7 +80,6 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * Training scope also exposes goals, test results, run heart rate and plan revisions, review what they may contain before adding free text fields
 * There are no size limits on free text and json columns yet
 * Coaches can send pending requests to any known id, rate limiting belongs to the API layer
-* There is no audit log for role changes yet
 * Views and materialized views are not covered by the event trigger, do not create them in `public` without policies
 
 ## Test harness

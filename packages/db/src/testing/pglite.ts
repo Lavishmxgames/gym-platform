@@ -18,6 +18,19 @@ const supabaseShim = `
     email text,
     raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb
   );
+  -- Two tables Supabase keeps next to auth.users, with the columns erase_my_account looks at
+  CREATE TABLE auth.audit_log_entries (
+    instance_id uuid,
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    payload json,
+    created_at timestamptz DEFAULT now(),
+    ip_address varchar(64) NOT NULL DEFAULT ''
+  );
+  CREATE TABLE auth.flow_state (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid,
+    auth_code text NOT NULL DEFAULT ''
+  );
   CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT coalesce(
       nullif(current_setting('request.jwt.claim.sub', true), ''),
