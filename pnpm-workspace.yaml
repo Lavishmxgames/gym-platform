@@ -6,6 +6,10 @@ packages:
 allowBuilds:
   # The esbuild binary comes from its own optional package, the script only verifies it
   esbuild: false
+  # Pulled by next-intl, the prebuilt binaries come from optional packages, the script is only a fallback build
+  "@parcel/watcher": false
+  # Pulled by next-intl, the binary comes from its own optional package, the script only verifies it
+  "@swc/core": false
 
 # Supply chain: ignore versions published in the last 24 hours (minutes)
 minimumReleaseAge: 1440
