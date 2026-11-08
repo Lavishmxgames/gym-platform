@@ -46,6 +46,20 @@ Issue: [#94](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issue
 * Every dynamic route validates its id before reading anything: `log/[id]`, `programs/[id]` and `progress/[exerciseId]` use `z.uuid()` and `notFound()`, `[locale]` is checked with `hasLocale` in the layout. A test scans all `[param]` folders and fails when a new one does not validate, and a test checks that a dotted id gives 404 without opening the database while a valid uuid does open it
 * Authorization never depends on the proxy: pages ask for the user and the database enforces row level security
 
+### Vercel y el ultimo segmento con punto (issue #101)
+
+* Resumen: el 6 de noviembre de 2026, justo despues de mezclar el PR 99, `/es/app/log/x.y` respondio en Vercel sin CSP ni cookie de idioma, es decir, sin pasar por el proxy. El 8 de noviembre de 2026 ya no se reproduce: en el sitio publicado esa ruta, `/es/app/foo.bar` y `/es/app/log/not-a-uuid` traen `content-security-policy-report-only` con nonce y `set-cookie: NEXT_LOCALE`, igual que una ruta normal
+* Causa: no confirmada. Lo mas probable es un despliegue o una cache de la plataforma que aun no se habia propagado cuando se observo. Se descarta un error del matcher: incluye esas rutas, lo verifica `src/proxy.test.ts` y en local el proxy corre para ellas
+* Decision: no cambiar el proxy ni el matcher y no agregar reglas en `vercel.json`. Si vuelve a pasar, repetir la comprobacion de abajo y reabrir el issue
+* Regla que no cambia: una ruta privada nueva nunca debe depender del proxy para autorizar, refrescar la sesion ni recibir el nonce. Una ruta que sirva un path con punto, como una descarga `export.json`, debe autenticarse y autorizar dentro del handler, con la base de datos aplicando row level security
+* Comprobacion manual en el sitio publicado (no en previews, que tienen proteccion de Vercel): `curl -I https://<sitio>/es/app/log/x.y` y comparar con `/es/app/log/not-a-uuid`, buscando `content-security-policy-report-only` y `set-cookie: NEXT_LOCALE`
+
+* Summary: on November 6, 2026, right after merging PR 99, `/es/app/log/x.y` answered on Vercel without CSP and without the locale cookie, so without going through the proxy. On November 8, 2026 it no longer reproduces: on the published site that path, `/es/app/foo.bar` and `/es/app/log/not-a-uuid` carry `content-security-policy-report-only` with a nonce and `set-cookie: NEXT_LOCALE`, like any normal route
+* Cause: not confirmed. Most likely a deployment or platform cache that had not propagated yet when it was observed. A matcher error is ruled out: it includes those paths, `src/proxy.test.ts` checks it and locally the proxy runs for them
+* Decision: change neither the proxy nor the matcher and add no rule in `vercel.json`. If it happens again, repeat the check below and reopen the issue
+* Rule that does not change: a new private route must never rely on the proxy to authorize, refresh the session or receive the nonce. A route that serves a dotted path, such as an `export.json` download, must authenticate and authorize inside the handler, with the database enforcing row level security
+* Manual check on the published site (not on previews, which have Vercel protection): `curl -I https://<site>/es/app/log/x.y` compared with `/es/app/log/not-a-uuid`, looking for `content-security-policy-report-only` and `set-cookie: NEXT_LOCALE`
+
 ## Row level security
 
 * Implemented in `packages/db/drizzle/0001_rls_policies.sql` and tested against a real PostgreSQL in memory

@@ -106,6 +106,9 @@ describe("proxy matcher", () => {
   it("runs for private paths with a dot in any segment", () => {
     const paths = [
       "/es/app/log/x.y",
+      "/es/app/foo.bar",
+      "/en/app/account/export.json",
+      "/app/x.y",
       "/en/app/programs/abc.def",
       "/es/app/progress/a.b",
       "/es/app/log/x.webmanifest",
@@ -123,6 +126,12 @@ describe("proxy matcher", () => {
       "/.env",
     ];
     for (const path of paths) expect(matcher.test(path), path).toBe(true);
+  });
+
+  it("keeps Next.js assets out and the public files as they are", () => {
+    for (const path of ["/_next/static/a.js", "/_next/image", "/favicon.ico", "/manifest.webmanifest", "/robots.txt"]) {
+      expect(matcher.test(path), path).toBe(false);
+    }
   });
 
   it("names every supported language for the per language manifest", () => {
