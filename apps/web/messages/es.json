@@ -5,11 +5,103 @@
   },
   "Home": {
     "title": "Gym Platform",
-    "phase": "Fase 0",
-    "login": "Iniciar sesión",
+    "login": "Entrar",
     "signup": "Crear cuenta",
-    "navLabel": "Acceso",
-    "privacyLink": "Aviso de privacidad"
+    "loginLong": "Ya tengo cuenta",
+    "privacyLink": "Aviso de privacidad",
+    "mainNav": "Principal",
+    "footerNav": "Pie de página",
+    "anchorsLabel": "Ir a una sección",
+    "goTo": "Ir a",
+    "anchors": {
+      "train": "Entrena",
+      "log": "Registra",
+      "data": "Tus datos"
+    },
+    "eyebrow": "Piloto privado",
+    "headlineA": "Entrena con calma.",
+    "headlineB": "Registra con <em>datos</em>.",
+    "lead": "Programas de entrenamiento, el registro de lo que haces, un check-in diario sin ruido y tus datos de salud siempre bajo tu control.",
+    "status": {
+      "available": "Disponible",
+      "soon": "Pronto"
+    },
+    "marquee": {
+      "label": "Lo que ofrece",
+      "pause": "Pausar el movimiento de esta franja",
+      "items": {
+        "routines": "Rutinas y programas",
+        "logging": "Registro de entrenamientos",
+        "max": "Tu 1RM",
+        "checkin": "Check-in diario",
+        "progress": "Progreso",
+        "yourData": "Tus datos son tuyos"
+      }
+    },
+    "train": {
+      "number": "01",
+      "name": "Entrena",
+      "title": "Lo que el programa pide y lo que tú hiciste, por separado.",
+      "planned": {
+        "label": "Prescrito",
+        "title": "El plan de tu programa",
+        "text": "Series, repeticiones y carga que pide tu rutina. Nunca se mezclan con lo que anotas al entrenar."
+      },
+      "done": {
+        "label": "Realizado",
+        "title": "Tus series reales",
+        "text": "Lo que hiciste, tal como lo hiciste, para ver tu progreso sin maquillaje."
+      },
+      "max": {
+        "label": "Tu máximo",
+        "title": "1RM",
+        "text": "Guarda tu máximo de una repetición y corrígelo cuando haga falta, sin perder el historial."
+      },
+      "progress": {
+        "label": "Progreso",
+        "title": "Gráfica y tabla",
+        "text": "Cada ejercicio muestra cómo avanzan tus series realizadas, con los valores escritos junto a la gráfica."
+      }
+    },
+    "log": {
+      "number": "02",
+      "name": "Registra",
+      "title": "Un registro breve al día, sin ruido.",
+      "checkin": {
+        "title": "Check-in diario",
+        "text": "Sueño, esfuerzo, molestias y tolerancia digestiva. Si olvidas un día, lo completas hasta 14 días atrás."
+      },
+      "weight": {
+        "title": "Tu peso, a tu ritmo",
+        "text": "Un peso por semana, en kilos o libras. Un aviso discreto aparece solo si pasa una semana sin registrarlo."
+      },
+      "review": {
+        "title": "Revisión semanal con IA",
+        "text": "Una revisión de tu semana con apoyo de inteligencia artificial."
+      },
+      "nutrition": {
+        "title": "Nutrición",
+        "text": "Objetivos y registro de comidas, con el mismo cuidado por tus datos."
+      }
+    },
+    "data": {
+      "number": "03",
+      "name": "Tus datos",
+      "title": "Son tuyos. Llévatelos o bórralos cuando quieras.",
+      "export": {
+        "title": "Exporta todo",
+        "text": "Un archivo con tu perfil, tus entrenamientos y tus registros, cuando lo pidas."
+      },
+      "erase": {
+        "title": "Borra tu cuenta",
+        "text": "Se borran tus filas de nuestra base de datos. Lo que queda fuera de nuestro control está explicado en el aviso de privacidad."
+      },
+      "privacyCta": "Leer el aviso de privacidad"
+    },
+    "footer": {
+      "tagline": "Proyecto en piloto privado.",
+      "notMedical": "No sustituye el consejo de una persona profesional de la salud."
+    }
   },
   "LocaleSwitcher": {
     "label": "Idioma",

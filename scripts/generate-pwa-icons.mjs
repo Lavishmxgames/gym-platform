@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 
-const THEME_COLOR = "#171717";
+const THEME_COLOR = "#0a1b4d";
 const outDir = new URL("../apps/web/public/icons/", import.meta.url);
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {

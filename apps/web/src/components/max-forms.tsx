@@ -16,7 +16,7 @@ function Messages({ state, id }: { state: MaxState; id: string }) {
   const t = useTranslations("Maxes");
   return (
     <div id={id} aria-live="polite" className="min-h-5 text-sm">
-      {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
+      {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
       {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
     </div>
   );

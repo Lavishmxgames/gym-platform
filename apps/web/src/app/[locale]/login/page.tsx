@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: Props) {
     <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("loginTitle")}</h1>
       {failure ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-800">
           {t(`errors.${failure}`)}
         </p>
       ) : null}

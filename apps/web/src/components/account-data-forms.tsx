@@ -85,7 +85,7 @@ export function ExportForm() {
       </label>
       <div id={statusId} role="status" aria-live="polite" className="min-h-5 text-sm">
         {working ? <p>{t("exportWorking")}</p> : null}
-        {state.status === "error" ? <p className="text-red-700">{t(`exportErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
+        {state.status === "error" ? <p className="text-red-800">{t(`exportErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
         {state.status === "done" ? <p className="text-green-800">{t("exportDone")}</p> : null}
       </div>
       <button type="submit" disabled={working || !guard.ready} className={button}>
@@ -138,7 +138,7 @@ export function EraseForm() {
           aria-invalid={state.error === "wrong_confirmation" || state.error === "invalid_input" ? true : undefined}
           className={input}
         />
-        <span id={hintId} className="text-xs text-neutral-500">
+        <span id={hintId} className="text-xs text-neutral-600">
           {t("deleteConfirmHint")}
         </span>
       </label>
@@ -157,7 +157,7 @@ export function EraseForm() {
       </label>
       <div id={statusId} role="status" aria-live="polite" className="min-h-5 text-sm">
         {pending ? <p>{t("deleteWorking")}</p> : null}
-        {state.error ? <p className="text-red-700">{t(`deleteErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
+        {state.error ? <p className="text-red-800">{t(`deleteErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
       </div>
       <button type="submit" disabled={pending || !guard.ready} className={dangerButton}>
         {t("deleteButton")}

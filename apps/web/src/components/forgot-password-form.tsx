@@ -27,7 +27,7 @@ export function ForgotPasswordForm() {
       </label>
 
       <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
+        {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
         {state.notice ? <p className="text-green-800">{t(`notices.${state.notice}`)}</p> : null}
       </div>
 

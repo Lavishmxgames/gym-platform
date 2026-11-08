@@ -71,7 +71,7 @@ export function MaxCorrectionForm({ correctsId, bars, initial, today, unit }: Pr
       </div>
       <p className="text-xs text-neutral-600">{t("correctDateHint")}</p>
       <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
+        {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
         {state.saved && !state.error ? <p className="text-green-800">{t("corrected")}</p> : null}
       </div>
       <button type="submit" disabled={pending || !guard.ready} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">

@@ -1,12 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { Inter, Space_Grotesk } from "next/font/google";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { routing } from "@/i18n/routing";
 import { THEME_COLOR } from "@/lib/pwa";
 import "../globals.css";
+
+// Self hosted at build time by next/font, the browser never calls Google: the CSP allows font-src 'self' only
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap" });
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
@@ -33,11 +38,11 @@ export default async function LocaleLayout({ children, params }: Props) {
   const common = await getTranslations({ locale, namespace: "Common" });
 
   return (
-    <html lang={locale}>
-      <body className="min-h-screen bg-white text-neutral-900 antialiased">
+    <html lang={locale} className={`${inter.variable} ${spaceGrotesk.variable}`}>
+      <body className="min-h-screen bg-stone font-sans text-ink antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded focus:bg-white focus:px-4 focus:text-neutral-900 focus:underline"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded focus:bg-surface focus:px-4 focus:text-ink focus:underline"
         >
           {common("skipToContent")}
         </a>

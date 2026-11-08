@@ -96,6 +96,7 @@ Computed ratios of the classes in use:
 
 ## Depends on the design system (issue #84), do not redo now
 
+* Update, ADR 0014: the Stone and royal blue palette, the focus ring colours, the link style and the fonts are decided. Contrast of every documented pair is tested in `apps/web/src/design-tokens.test.ts`. Two classes were changed for the new background: `text-red-700` to `text-red-800` and `text-neutral-500` to `text-neutral-600`. The rest of this list is still open
 * Final palette: every ratio above must be recomputed with the new colours, text 4.5:1, controls and focus ring 3:1. The ring colour is the variable `--focus-ring`
 * `border-neutral-500` on controls, `text-neutral-500` hints and `border-amber-600` are the thinnest margins today
 * Type scale: `text-xs` (12 px) is used for hints, notes and table notes in about 30 places. Decide a minimum size and line height, 12 px passes WCAG but is small

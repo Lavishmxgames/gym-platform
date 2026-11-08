@@ -14,7 +14,7 @@ export function LocaleSwitcher() {
     <label className="flex items-center gap-2 text-sm">
       <span>{t("label")}</span>
       <select
-        className="min-h-11 rounded border border-neutral-500 px-2 py-1 text-base"
+        className="min-h-11 rounded border border-royal bg-surface px-2 py-1 text-base text-ink"
         value={locale}
         onChange={(event) => router.replace(pathname, { locale: event.target.value as Locale })}
       >

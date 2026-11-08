@@ -122,7 +122,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
       </p>
       <p className="text-xs text-neutral-600">{t("prescribedNote")}</p>
       {startError ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-800">
           {t(`errors.${startError}`)}
           {startError === "open_workout" && openId.success ? (
             <>

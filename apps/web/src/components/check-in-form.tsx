@@ -95,7 +95,7 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
   const fieldError = (name: CheckInField) => {
     const message = errorOf(name);
     return message ? (
-      <p id={`${name}-error`} className="text-sm text-red-700">
+      <p id={`${name}-error`} className="text-sm text-red-800">
         {message}
       </p>
     ) : null;
@@ -262,9 +262,9 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
       </p>
 
       <div ref={statusRef} tabIndex={-1} role="status" className="min-h-5 text-sm outline-offset-2">
-        {fieldErrors.form ? <p className="text-red-700">{errorOf("form")}</p> : null}
+        {fieldErrors.form ? <p className="text-red-800">{errorOf("form")}</p> : null}
         {state.error ? (
-          <p className="text-red-700">{state.error === "invalid_input" ? t("errors.invalid_input", { max: notesMax }) : t(`errors.${state.error}`)}</p>
+          <p className="text-red-800">{state.error === "invalid_input" ? t("errors.invalid_input", { max: notesMax }) : t(`errors.${state.error}`)}</p>
         ) : null}
         {state.saved && !state.error && !edited ? <p className="text-green-800">{t("saved")}</p> : null}
       </div>

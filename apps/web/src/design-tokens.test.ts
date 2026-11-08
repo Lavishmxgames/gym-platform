@@ -1,0 +1,168 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// The Stone and royal blue palette lives once, in the `@theme` block of globals.css (ADR 0014). This test reads it from there, so a
+// palette edit cannot slip past it: every documented text pair must keep 4.5 to 1, large text 3 to 1.
+
+const css = readFileSync(join(import.meta.dirname, "app", "globals.css"), "utf8");
+const themeBlock = css.match(/@theme\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+const tokens = Object.fromEntries([...themeBlock.matchAll(/--color-([a-z]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((match) => [match[1]!, match[2]!.toLowerCase()]));
+
+const channel = (hex: string, at: number) => {
+  const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+
+/** WCAG 2.x contrast ratio between two #rrggbb colours */
+const contrast = (a: string, b: string): number => {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+};
+
+type Name = "stone" | "surface" | "ink" | "gray" | "royal" | "navy" | "sky" | "tint";
+type Pair = { text: Name; on: Name; use: string; large?: true; documented?: number };
+
+// Every text and background pair the design uses. `large` means 24 px, or 19 px bold, or more, or a graphic: 3 to 1
+const PAIRS: Pair[] = [
+  { text: "ink", on: "stone", use: "main text", documented: 14.44 },
+  { text: "gray", on: "stone", use: "support text, cards on stone", documented: 6.97 },
+  { text: "royal", on: "stone", use: "links, eyebrows, outline buttons, focus ring", documented: 8.31 },
+  { text: "surface", on: "royal", use: "primary buttons, data cards", documented: 9.71 },
+  { text: "surface", on: "navy", use: "hero, dark cards, outline buttons", documented: 15.07 },
+  { text: "stone", on: "navy", use: "hero lead, eyebrow, prescribed card" },
+  { text: "sky", on: "navy", use: "details on dark", documented: 7.06 },
+  { text: "ink", on: "sky", use: "badges, accent buttons, marquee strip", documented: 7.9 },
+  { text: "royal", on: "tint", use: "light labels", documented: 8.38 },
+  { text: "tint", on: "navy", use: "light labels on dark", documented: 13.01 },
+  { text: "ink", on: "surface", use: "card titles" },
+  { text: "gray", on: "surface", use: "card text" },
+  { text: "royal", on: "surface", use: "outline buttons on a card" },
+  { text: "stone", on: "ink", use: "footer text" },
+  { text: "surface", on: "ink", use: "footer links and name" },
+  { text: "royal", on: "sky", use: "focus ring on the marquee strip, a control and not text", large: true },
+  { text: "sky", on: "royal", use: "decorative only, never text", large: true, documented: 4.55 },
+];
+
+describe("the stone and royal blue tokens", () => {
+  it("define the eight colours of the palette in globals.css", () => {
+    expect(tokens).toEqual({ stone: "#e5e4dc", surface: "#f6f5f0", ink: "#141414", gray: "#4a4a47", royal: "#0033a0", navy: "#0a1b4d", sky: "#8fa9e8", tint: "#dce5f8" });
+  });
+
+  for (const pair of PAIRS) {
+    const limit = pair.large ? 3 : 4.5;
+    it(`${pair.text} on ${pair.on} keeps ${limit} to 1 (${pair.use})`, () => {
+      const ratio = contrast(tokens[pair.text]!, tokens[pair.on]!);
+      expect(ratio).toBeGreaterThanOrEqual(limit);
+      if (pair.documented) expect(ratio).toBeCloseTo(pair.documented, 1);
+    });
+  }
+
+  it("never puts light text on sky: surface on sky is about 2.3 to 1", () => {
+    expect(contrast(tokens.surface!, tokens.sky!)).toBeLessThan(3);
+    expect(PAIRS.filter((pair) => pair.on === "sky" && pair.text !== "ink" && !pair.large)).toEqual([]);
+  });
+
+  it("computes known ratios right, so the check itself can be trusted", () => {
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(contrast("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
+    // A pair that must fail as text: sky on royal is only 4.55 and sky on stone is lower than 3
+    expect(contrast(tokens.sky!, tokens.stone!)).toBeLessThan(3);
+  });
+});
+
+describe("the base styles", () => {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const motionStart = plain.indexOf("@media (prefers-reduced-motion: no-preference)");
+
+  it("gives every interactive element a focus ring built from the tokens", () => {
+    expect(plain).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--focus-ring\)/);
+    expect(plain).toMatch(/--focus-ring:\s*var\(--color-focus\)/);
+    expect(plain).toMatch(/\.on-dark\s*\{[^}]*--focus-ring:\s*var\(--color-surface\)/);
+  });
+
+  it("keeps all motion inside prefers-reduced-motion: no-preference, and the scroll driven part inside @supports", () => {
+    expect(motionStart).toBeGreaterThan(0);
+    // Every keyframes block is after the start of the motion block
+    for (const match of plain.matchAll(/@keyframes/g)) expect(match.index).toBeGreaterThan(motionStart);
+    const motion = plain.slice(motionStart);
+    const supports = motion.slice(motion.indexOf("@supports"));
+    expect(supports).toContain("(animation-timeline: view())");
+    expect(supports).toContain("(animation-range: entry)");
+    expect(supports).toContain("@keyframes reveal");
+    // The scroll driven rules are not outside the @supports block
+    expect(motion.slice(0, motion.indexOf("@supports"))).not.toContain("animation-timeline");
+    // The copy only shows with motion
+    expect(motion).toMatch(/\.marquee-list\.marquee-copy-clone\s*\{\s*display:\s*flex/);
+  });
+
+  it("writes animation-timeline after the animation shorthand, which would reset it", () => {
+    const rules = [...plain.matchAll(/\{([^{}]*animation-timeline[^{}]*)\}/g)];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) {
+      const body = rule[1]!;
+      expect(body.indexOf("animation:")).toBeGreaterThanOrEqual(0);
+      expect(body.indexOf("animation-timeline")).toBeGreaterThan(body.indexOf("animation:"));
+    }
+  });
+
+  it("animates only translate, scale and opacity", () => {
+    const keyframes = [...plain.matchAll(/@keyframes\s+\w+\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((match) => match[1]!);
+    expect(keyframes.length).toBeGreaterThan(0);
+    for (const body of keyframes) {
+      for (const property of body.matchAll(/([a-z-]+)\s*:/g)) expect(["opacity", "translate", "scale"]).toContain(property[1]);
+    }
+    for (const transition of plain.matchAll(/transition:\s*([^;]+);/g)) expect(transition[1]).toMatch(/^(translate|opacity|scale)\b/);
+  });
+
+  it("keeps the marquee static by default: the pause control and the copy are hidden outside the motion block", () => {
+    const outside = plain.slice(0, motionStart);
+    // The copy needs the same specificity as .marquee-list (which sets display: flex) or the list would win
+    expect(outside.indexOf(".marquee-list.marquee-copy-clone")).toBeGreaterThanOrEqual(0);
+    expect(outside).toMatch(/\.marquee-pause,\s*\.marquee-list\.marquee-copy-clone\s*\{\s*display:\s*none/);
+  });
+});
+
+describe("the classes the design components use", () => {
+  const alias: Record<string, string> = { primary: "royal", "on-primary": "surface", accent: "sky", "on-accent": "ink", muted: "gray", focus: "royal" };
+  const hex = (name: string) => tokens[alias[name] ?? name];
+  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx"];
+
+  it("keeps 4.5 to 1 for every text and background pair that sits in the same class string and state", () => {
+    let checked = 0;
+    for (const file of files) {
+      const source = readFileSync(join(import.meta.dirname, file), "utf8");
+      for (const literal of source.matchAll(/"([^"\n]*\b(?:bg|text)-[^"\n]*)"/g)) {
+        const groups = new Map<string, { bg?: string; text?: string }>();
+        for (const cls of literal[1]!.split(/\s+/)) {
+          const match = cls.match(/^((?:[a-z-]+:)*)(bg|text)-([a-z-]+)$/);
+          if (!match || !hex(match[3]!)) continue;
+          const group = groups.get(match[1]!) ?? {};
+          group[match[2] as "bg" | "text"] = match[3]!;
+          groups.set(match[1]!, group);
+        }
+        // A state with only one of the two inherits the other from the base state, so fill it in
+        const base = groups.get("") ?? {};
+        for (const group of groups.values()) {
+          const bg = group.bg ?? base.bg;
+          const text = group.text ?? base.text;
+          if (!bg || !text) continue;
+          checked++;
+          expect(contrast(hex(text)!, hex(bg)!), `${file}: ${literal[1]}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+
+  it("puts sky only on decoration that hides on narrow screens and from assistive tech, never under text", () => {
+    const source = readFileSync(join(import.meta.dirname, "app/[locale]/page.tsx"), "utf8");
+    const decorative = [...source.matchAll(/<div\b[^>]*\bbg-sky\b[^>]*\/>/g)].map((match) => match[0]);
+    expect(decorative.length).toBeGreaterThan(0);
+    for (const tag of decorative) {
+      expect(tag).toContain('aria-hidden="true"');
+      expect(tag).toMatch(/max-(lg|xl):hidden/);
+    }
+  });
+});

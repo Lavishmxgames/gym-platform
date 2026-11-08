@@ -48,7 +48,7 @@ export function PasswordForm({ askCurrent }: { askCurrent: boolean }) {
           aria-invalid={state.error ? true : undefined}
           className={input}
         />
-        <span id={hintId} className="text-xs text-neutral-500">
+        <span id={hintId} className="text-xs text-neutral-600">
           {t("passwordHint", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })}
         </span>
       </label>
@@ -66,7 +66,7 @@ export function PasswordForm({ askCurrent }: { askCurrent: boolean }) {
         />
       </label>
       <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-700">{t(`passwordErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
+        {state.error ? <p className="text-red-800">{t(`passwordErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
         {state.saved ? <p className="text-green-800">{t(state.othersOpen ? "passwordSavedOthersOpen" : "passwordSaved")}</p> : null}
       </div>
       <button type="submit" disabled={pending} className={button}>
@@ -116,7 +116,7 @@ export function EmailForm({ current }: { current: string | null }) {
         />
       </label>
       <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-700">{t(`emailErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
+        {state.error ? <p className="text-red-800">{t(`emailErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
         {state.notice ? <p className="text-green-800">{t(`notices.${state.notice}`)}</p> : null}
       </div>
       <button type="submit" disabled={pending} className={button}>

@@ -127,7 +127,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
       <p className="text-sm text-neutral-600">{t("intro")}</p>
       <MaxAnnouncer />
       {truncated ? <p role="status" className="text-sm text-amber-950">{t("truncated", { count: MAX_WINDOW })}</p> : null}
-      {error === "delete_failed" ? <p className="text-sm text-red-700">{t("errors.delete_failed")}</p> : null}
+      {error === "delete_failed" ? <p className="text-sm text-red-800">{t("errors.delete_failed")}</p> : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{t("currentTitle")}</h2>

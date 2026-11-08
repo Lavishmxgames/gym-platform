@@ -107,7 +107,7 @@ export default async function CheckInPage({ params, searchParams }: Props) {
       </aside>
 
       {error === "delete_failed" ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-800">
           {t("errors.delete_failed")}
         </p>
       ) : null}
@@ -138,7 +138,7 @@ export default async function CheckInPage({ params, searchParams }: Props) {
           {t("dayPickerHelp", { days: CHECK_IN_MAX_DAYS_BACK })}
         </p>
         {dayOutOfWindow ? (
-          <p id="day-error" role="alert" className="text-sm text-red-700">
+          <p id="day-error" role="alert" className="text-sm text-red-800">
             {t("dayOutOfWindow", { days: CHECK_IN_MAX_DAYS_BACK })}
           </p>
         ) : null}

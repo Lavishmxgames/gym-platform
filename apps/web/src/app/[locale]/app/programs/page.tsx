@@ -43,7 +43,7 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
     <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-neutral-600">{t("intro")}</p>
-      {error === "delete_failed" ? <p className="text-sm text-red-700">{t("errors.delete_failed")}</p> : null}
+      {error === "delete_failed" ? <p className="text-sm text-red-800">{t("errors.delete_failed")}</p> : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{t("listTitle")}</h2>
@@ -68,7 +68,7 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
                   <form action={deleteProgramAction} className="mt-2 flex flex-col gap-1">
                     <p>{t("deleteWarning")}</p>
                     <input type="hidden" name="programId" value={program.id} />
-                    <button type="submit" className="min-h-11 rounded border border-red-700 px-3 py-2 text-red-700">
+                    <button type="submit" className="min-h-11 rounded border border-red-700 px-3 py-2 text-red-800">
                       {t("confirmDelete", { name: program.name })}
                     </button>
                   </form>

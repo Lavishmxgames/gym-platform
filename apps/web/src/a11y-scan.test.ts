@@ -190,7 +190,7 @@ describe("accessibility scan of the screens", () => {
     expect(offenders).toEqual([]);
     const layout = readFileSync(join(root, "app", "[locale]", "layout.tsx"), "utf8");
     expect(layout).toContain('href="#main-content"');
-    expect(layout).toContain("<html lang={locale}>");
+    expect(layout).toContain("<html lang={locale}");
   });
 
   it("lets zoom happen: the viewport never blocks it", () => {

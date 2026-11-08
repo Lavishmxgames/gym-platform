@@ -151,8 +151,8 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
         {plates !== null ? (
           <p className="text-neutral-600">{t("platesPerSide", { weight: formatWeight(fromKg(plates, weightUnit), weightUnit) })}</p>
         ) : null}
-        {belowBar ? <p className="text-red-700">{t("errors.weight_below_bar")}</p> : null}
-        {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
+        {belowBar ? <p className="text-red-800">{t("errors.weight_below_bar")}</p> : null}
+        {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
         {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
       </div>
 

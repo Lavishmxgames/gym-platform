@@ -270,7 +270,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{formatDay(log.data.performed_on, locale)}</h1>
       {finished ? <p className="text-sm text-neutral-600">{t("finishedNotice")}</p> : null}
-      {errorKey ? <p className="text-sm text-red-700">{t(`errors.${errorKey}`)}</p> : null}
+      {errorKey ? <p className="text-sm text-red-800">{t(`errors.${errorKey}`)}</p> : null}
 
 
       {hasPlan ? (

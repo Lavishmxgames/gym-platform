@@ -39,7 +39,7 @@ export default async function SettingsPage({ params, searchParams }: Props) {
       {parsed.success ? (
         <ProfileForm initial={parsed.data} timeZones={timeZones} saved={saved === "1"} />
       ) : (
-        <p className="text-sm text-red-700">{t("errors.load_failed")}</p>
+        <p className="text-sm text-red-800">{t("errors.load_failed")}</p>
       )}
       <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
         {t("back")}

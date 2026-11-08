@@ -46,7 +46,7 @@ export function AuthForm({ mode }: Props) {
           className="min-h-11 rounded border border-neutral-500 px-3 py-2 text-base"
         />
         {mode === "signup" ? (
-          <span id={hintId} className="text-xs text-neutral-500">
+          <span id={hintId} className="text-xs text-neutral-600">
             {t("passwordHint", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })}
           </span>
         ) : null}
@@ -78,7 +78,7 @@ export function AuthForm({ mode }: Props) {
       ) : null}
 
       <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
+        {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
         {state.notice ? <p className="text-green-800">{t(`notices.${state.notice}`)}</p> : null}
       </div>
 

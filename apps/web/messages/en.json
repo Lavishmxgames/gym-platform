@@ -5,11 +5,103 @@
   },
   "Home": {
     "title": "Gym Platform",
-    "phase": "Phase 0",
     "login": "Sign in",
     "signup": "Create account",
-    "navLabel": "Access",
-    "privacyLink": "Privacy notice"
+    "loginLong": "I already have an account",
+    "privacyLink": "Privacy notice",
+    "mainNav": "Main",
+    "footerNav": "Footer",
+    "anchorsLabel": "Go to a section",
+    "goTo": "Go to",
+    "anchors": {
+      "train": "Train",
+      "log": "Log",
+      "data": "Your data"
+    },
+    "eyebrow": "Private pilot",
+    "headlineA": "Train with calm.",
+    "headlineB": "Log with <em>data</em>.",
+    "lead": "Training programs, a record of what you do, a quiet daily check-in and your health data always under your control.",
+    "status": {
+      "available": "Available",
+      "soon": "Soon"
+    },
+    "marquee": {
+      "label": "What it offers",
+      "pause": "Pause the motion of this strip",
+      "items": {
+        "routines": "Routines and programs",
+        "logging": "Workout logging",
+        "max": "Your 1RM",
+        "checkin": "Daily check-in",
+        "progress": "Progress",
+        "yourData": "Your data is yours"
+      }
+    },
+    "train": {
+      "number": "01",
+      "name": "Train",
+      "title": "What the program asks and what you did, kept apart.",
+      "planned": {
+        "label": "Prescribed",
+        "title": "The plan of your program",
+        "text": "Sets, reps and load that your routine asks for. They never mix with what you log while training."
+      },
+      "done": {
+        "label": "Performed",
+        "title": "Your real sets",
+        "text": "What you did, exactly as you did it, so you see your progress with no makeup."
+      },
+      "max": {
+        "label": "Your max",
+        "title": "1RM",
+        "text": "Save your one rep max and correct it when needed, without losing the history."
+      },
+      "progress": {
+        "label": "Progress",
+        "title": "Chart and table",
+        "text": "Each exercise shows how your performed sets move, with the values written next to the chart."
+      }
+    },
+    "log": {
+      "number": "02",
+      "name": "Log",
+      "title": "A short log each day, no noise.",
+      "checkin": {
+        "title": "Daily check-in",
+        "text": "Sleep, effort, discomfort and digestive tolerance. If you forget a day, you can fill it in up to 14 days back."
+      },
+      "weight": {
+        "title": "Your weight, at your pace",
+        "text": "One weight per week, in kilos or pounds. A discreet reminder shows only when a week goes by without one."
+      },
+      "review": {
+        "title": "Weekly review with AI",
+        "text": "A review of your week with the help of artificial intelligence."
+      },
+      "nutrition": {
+        "title": "Nutrition",
+        "text": "Goals and a food log, with the same care for your data."
+      }
+    },
+    "data": {
+      "number": "03",
+      "name": "Your data",
+      "title": "They are yours. Take them or delete them whenever you want.",
+      "export": {
+        "title": "Export everything",
+        "text": "A file with your profile, your workouts and your records, whenever you ask."
+      },
+      "erase": {
+        "title": "Delete your account",
+        "text": "Your rows are deleted from our database. What stays outside our control is explained in the privacy notice."
+      },
+      "privacyCta": "Read the privacy notice"
+    },
+    "footer": {
+      "tagline": "A private pilot project.",
+      "notMedical": "It does not replace the advice of a health professional."
+    }
   },
   "LocaleSwitcher": {
     "label": "Language",

@@ -48,7 +48,7 @@ export function WeeklyWeightForm({ unit, reminderDue, lastWeight }: Props) {
         <WeightField value={value} onValueChange={setValue} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={statusId} invalid={Boolean(state.error)} label={t("field")} max={weightUnit === "kg" ? 500 : 1102} />
         <p className="text-xs text-neutral-600">{t("help")}</p>
         <div id={statusId} role="status" className="min-h-5 text-sm">
-          {state.error ? <p className="text-red-700">{t(`errors.${state.error}`)}</p> : null}
+          {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
           {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
         </div>
         <button type="submit" disabled={pending || !guard.ready} className="min-h-11 rounded bg-neutral-900 px-4 py-3 text-white disabled:opacity-60">

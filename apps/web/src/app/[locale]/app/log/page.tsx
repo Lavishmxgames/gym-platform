@@ -50,7 +50,7 @@ export default async function LogPage({ params, searchParams }: Props) {
         </button>
       </form>
       {error === "start_failed" || error === "open_workout" ? (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-800">
           {t(`errors.${error}`)}
           {error === "open_workout" && openId.success ? (
             <>
