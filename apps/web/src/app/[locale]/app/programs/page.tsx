@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { deleteProgramAction } from "@/app/actions/programs";
 import { ProgramForm } from "@/components/program-form";
+import { ProgramStatus } from "@/components/program-status";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay } from "@/lib/format";
 import { programRowSchema } from "@/lib/program-data";
@@ -29,7 +30,7 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
 
   const result = await supabase
     .from("programs")
-    .select("id, name, goal, status, origin, created_at")
+    .select("id, name, goal, status, origin, created_at, starts_on, ends_on")
     .eq("user_id", auth.user.id)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -57,8 +58,10 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
                   <Link href={`/app/programs/${program.id}`} className="inline-flex min-h-11 items-center font-medium underline">
                     {program.name}
                   </Link>
+                  <ProgramStatus status={program.status}>{t(`status.${program.status}`)}</ProgramStatus>
                   <span className="text-xs text-neutral-600">
-                    {t(`status.${program.status}`)} · {formatDay(program.created_at.slice(0, 10), locale)}
+                    {program.starts_on ? `${t("activation.startLabel", { date: formatDay(program.starts_on, locale) })} · ` : ""}
+                    {formatDay(program.created_at.slice(0, 10), locale)}
                   </span>
                 </div>
                 <details className="text-xs">

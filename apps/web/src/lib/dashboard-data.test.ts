@@ -58,6 +58,26 @@ describe("currentProgramWeek", () => {
   });
 });
 
+describe("an activated program", () => {
+  const weeks = [1, 2, 3, 4];
+
+  it("is the one followed, and its week comes from the start date chosen when it was activated", () => {
+    const programs = [{ id: id(1), status: "active" as const, starts_on: "2026-11-04" }, { id: id(2), status: "draft" as const, starts_on: null }];
+    const followed = pickProgram(programs);
+    expect(followed?.id).toBe(id(1));
+    // Started today: week 1 counted from the start date, so the screen does not say it is a guess
+    expect(currentProgramWeek(followed?.starts_on ?? null, "2026-11-04", weeks)).toEqual({ kind: "week", week: 1, position: 1, total: 4, fromStart: true });
+    // Started 9 days ago: week 2
+    expect(currentProgramWeek("2026-10-26", "2026-11-04", weeks)).toMatchObject({ kind: "week", week: 2, position: 2, fromStart: true });
+    // Starts in 3 days: upcoming, with the day
+    expect(currentProgramWeek("2026-11-07", "2026-11-04", weeks)).toEqual({ kind: "upcoming", startsOn: "2026-11-07" });
+  });
+
+  it("stops following a program once it is finished", () => {
+    expect(pickProgram([{ id: id(1), status: "finished" as const }])).toBeNull();
+  });
+});
+
 describe("lineState", () => {
   it("is done when as many sets as prescribed were performed", () => {
     expect(lineState(3, 3)).toBe("done");

@@ -12,6 +12,25 @@
 * `/app/programs/[id]` shows the phases, a link per week and the selected week: each session with its sections and lines
 * A line reads like `4 sets of 5 · 75% of 1RM, 112.5 kg · rest 180 s`. Without a recorded max it shows only the percent and asks for the max. Effort lines show the target effort, bodyweight lines say so
 
+## Activating a program and its start date (issue 128, ADR 0015)
+
+### Resumen
+
+* Una persona tiene un solo programa activo. En la pagina del programa elige la fecha de inicio (hoy por defecto, de 14 dias atras a 90 dias adelante) y lo activa. Si ya tenia otro activo, ese pasa a terminado y la pagina lo dice antes: "Esto termina el programa activo X"
+* El panel de inicio sigue al programa activo y cuenta la semana desde su fecha de inicio. Con fecha futura dice "Empieza el..."
+* "Terminar programa" pide confirmacion. Un programa terminado no se puede volver a activar
+* El estado de cada programa se ve con icono y palabra (borrador, activo, terminado) en la lista y en el detalle
+
+### Summary
+
+* Migration 0026: the partial unique index `programs_one_active_per_user`, `public.activate_program(p_program, p_starts_on)` and `public.finish_program(p_program)`. Both functions are SECURITY INVOKER with an empty search path, no anon grant, no owner argument
+* `activate_program` takes a lock per person, finishes the other active program (`ends_on` is the day before the new start, or today when the new start is later, never before its own start), sets `status = 'active'` and `starts_on`, clears `ends_on`, and returns the id of the program it finished, or null. It refuses a finished program (`program_finished`), a program that is not the caller's (`program_not_found`) and a date outside the window (`start_out_of_window`, 23514). Activating the active program again only moves its start date
+* `finish_program` sets `status = 'finished'` and fills `ends_on` with today when empty (never before the start). Finishing twice changes nothing
+* Today is the date in the time zone of the profile, UTC when it has none that works, in the database and in the app
+* Actions: `activateProgramAction` and `finishProgramAction` in `apps/web/src/app/actions/programs.ts`. The form sends a program id and a day (`activateProgramInputSchema` in `packages/shared`), never an owner. Errors have es and en messages under `Programs.activation.errors`
+* If two active programs already existed, the migration stops with a message and changes nothing, see the audit query in its header
+* Tests: `packages/db/src/program-activation.test.ts` (index, functions, window edges and time zones, other people's programs, grants, export, erasure, `create_program`, the migration on existing data), `apps/web/src/app/actions/program-activation.test.ts`, `apps/web/src/components/program-activation.test.ts` and the dashboard tests in `apps/web/src/lib/dashboard-data.test.ts`
+
 ## How a program is created
 
 * The form sends a name, an optional goal and a template. `programInputSchema` in `packages/shared` validates them, an unknown template or a long name is rejected

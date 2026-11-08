@@ -489,7 +489,40 @@
     "startSession": "Empezar este entrenamiento",
     "startSessionNamed": "Empezar el entrenamiento {title}",
     "openWorkoutLink": "Ir al entrenamiento en curso",
-    "navLabel": "Enlaces del programa"
+    "navLabel": "Enlaces del programa",
+    "activation": {
+      "title": "Activar programa",
+      "startTitle": "Fecha de inicio",
+      "intro": "Un programa activo es el que sigue tu panel de inicio. Solo puedes tener uno activo a la vez. La semana 1 empieza en la fecha que elijas",
+      "dateLabel": "Fecha de inicio",
+      "dateHelp": "Por defecto es hoy. Puedes elegir entre el {min} y el {max}",
+      "replaces": "Esto termina el programa activo {name}",
+      "activate": "Activar programa",
+      "activateReplacing": "Activar y terminar {name}",
+      "changeStart": "Cambiar fecha de inicio",
+      "changeStartHelp": "Esto no termina el programa: sigue activo con la nueva fecha de inicio",
+      "finishedDone": "Programa terminado",
+      "activated": "Programa activado",
+      "startsOn": "Empieza el {date}",
+      "startedOn": "Empezó el {date}",
+      "startLabel": "Inicio: {date}",
+      "finish": "Terminar programa",
+      "finishWarning": "El programa pasa a terminado y tu panel deja de seguirlo. Tus entrenamientos registrados se conservan. Un programa terminado no se puede volver a activar",
+      "finishConfirm": "Sí, terminar este programa",
+      "finishedTitle": "Programa terminado",
+      "finishedOn": "Este programa terminó el {date}",
+      "finishedNote": "Este programa ya terminó",
+      "errors": {
+        "invalid_input": "Revisa la fecha de inicio",
+        "session": "Tu sesión terminó. Inicia sesión de nuevo e inténtalo otra vez",
+        "out_of_window": "La fecha de inicio debe estar entre 14 días atrás y 90 días adelante de hoy",
+        "program_finished": "Un programa terminado no se puede activar. Crea uno nuevo",
+        "not_found": "No encontramos este programa. Vuelve a la lista e inténtalo de nuevo",
+        "conflict": "Otro programa quedó activo al mismo tiempo. Actualiza la página e inténtalo de nuevo",
+        "save_failed": "No se pudo guardar el cambio. Inténtalo de nuevo",
+        "unavailable": "El servicio no está disponible ahora mismo. Inténtalo de nuevo en unos minutos"
+      }
+    }
   },
   "Account": {
     "title": "Cuenta",

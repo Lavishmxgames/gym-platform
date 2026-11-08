@@ -489,7 +489,40 @@
     "startSession": "Start this workout",
     "startSessionNamed": "Start the workout {title}",
     "openWorkoutLink": "Go to the workout in progress",
-    "navLabel": "Program links"
+    "navLabel": "Program links",
+    "activation": {
+      "title": "Activate program",
+      "startTitle": "Start date",
+      "intro": "The active program is the one your home panel follows. You can have only one active at a time. Week 1 begins on the date you choose",
+      "dateLabel": "Start date",
+      "dateHelp": "It is today by default. You can pick a day from {min} to {max}",
+      "replaces": "This finishes the active program {name}",
+      "activate": "Activate program",
+      "activateReplacing": "Activate and finish {name}",
+      "changeStart": "Change start date",
+      "changeStartHelp": "This does not finish the program: it stays active with the new start date",
+      "finishedDone": "Program finished",
+      "activated": "Program activated",
+      "startsOn": "Starts on {date}",
+      "startedOn": "Started on {date}",
+      "startLabel": "Start: {date}",
+      "finish": "Finish program",
+      "finishWarning": "The program becomes finished and your home panel stops following it. Your logged workouts are kept. A finished program cannot be activated again",
+      "finishConfirm": "Yes, finish this program",
+      "finishedTitle": "Finished program",
+      "finishedOn": "This program finished on {date}",
+      "finishedNote": "This program has finished",
+      "errors": {
+        "invalid_input": "Check the start date",
+        "session": "Your session ended. Sign in again and try once more",
+        "out_of_window": "The start date must be from 14 days back to 90 days ahead of today",
+        "program_finished": "A finished program cannot be activated. Create a new one",
+        "not_found": "We could not find this program. Go back to the list and try again",
+        "conflict": "Another program became active at the same time. Refresh the page and try again",
+        "save_failed": "The change could not be saved. Please try again",
+        "unavailable": "The service is not available right now. Please try again in a few minutes"
+      }
+    }
   },
   "Account": {
     "title": "Account",

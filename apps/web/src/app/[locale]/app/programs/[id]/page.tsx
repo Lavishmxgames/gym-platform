@@ -1,8 +1,10 @@
-import { currentMaxes, profileRowSchema, type WeightUnit } from "@gym/shared";
+import { currentMaxes, dayInTimeZone, isValidTimeZone, profileRowSchema, programStartWindow, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { startPlannedWorkoutAction } from "@/app/actions/workouts";
+import { ProgramActivation } from "@/components/program-activation";
+import { ProgramStatus } from "@/components/program-status";
 import { Link, redirect } from "@/i18n/navigation";
 import { weekdayName } from "@/lib/format";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
@@ -38,7 +40,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
   // Any failed query is an outage, "not found" or an empty week would hide it
   const programResult = await supabase
     .from("programs")
-    .select("id, name, goal, status, origin, created_at")
+    .select("id, name, goal, status, origin, created_at, starts_on, ends_on")
     .eq("id", id)
     .eq("user_id", auth.user.id)
     .maybeSingle();
@@ -46,12 +48,16 @@ export default async function ProgramPage({ params, searchParams }: Props) {
   const program = programRowSchema.safeParse(programResult.data);
   if (!program.success) notFound();
 
-  const [phasesResult, weeksResult, profileResult] = await Promise.all([
+  // The program that is active now, if it is another one: activating this one would finish it, and the person is told first
+  const [phasesResult, weeksResult, profileResult, otherActiveResult] = await Promise.all([
     supabase.from("program_phases").select("id, name, kind, first_week, last_week").eq("program_id", id).order("first_week"),
     supabase.from("program_weeks").select("week_number, phase_id").eq("program_id", id).order("week_number"),
     supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", auth.user.id).maybeSingle(),
+    program.data.status === "draft"
+      ? supabase.from("programs").select("id, name").eq("user_id", auth.user.id).eq("status", "active").neq("id", id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
-  for (const result of [phasesResult, weeksResult, profileResult]) {
+  for (const result of [phasesResult, weeksResult, profileResult, otherActiveResult]) {
     if (result.error) throw new Error("program unavailable");
   }
 
@@ -104,6 +110,11 @@ export default async function ProgramPage({ params, searchParams }: Props) {
 
   const profile = profileRowSchema.safeParse(profileResult.data);
   const unit: WeightUnit = profile.success ? profile.data.weight_unit : "kg";
+  // Today in the time zone of the person (UTC without a usable one), the same rule as the dashboard and the database
+  const zone = profile.success && isValidTimeZone(profile.data.timezone) ? profile.data.timezone : "UTC";
+  const today = dayInTimeZone(zone);
+  const startWindow = programStartWindow(today);
+  const otherActive = z.object({ id: z.uuid(), name: z.string() }).safeParse(otherActiveResult.data);
   const t = await getTranslations("Programs");
 
   const nameOf = (exerciseId: string) => {
@@ -116,10 +127,18 @@ export default async function ProgramPage({ params, searchParams }: Props) {
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{program.data.name}</h1>
-      <p className="text-sm text-neutral-600">
-        {t(`status.${program.data.status}`)}
-        {program.data.goal ? ` · ${program.data.goal}` : ""}
-      </p>
+      <ProgramStatus status={program.data.status}>{t(`status.${program.data.status}`)}</ProgramStatus>
+      {program.data.goal ? <p className="text-sm text-neutral-600">{program.data.goal}</p> : null}
+      <ProgramActivation
+        programId={program.data.id}
+        status={program.data.status}
+        startsOn={program.data.starts_on}
+        endsOn={program.data.ends_on}
+        today={today}
+        min={startWindow.min}
+        max={startWindow.max}
+        otherActiveName={otherActive.success ? otherActive.data.name : null}
+      />
       <p className="text-xs text-neutral-600">{t("prescribedNote")}</p>
       {startError ? (
         <p role="alert" className="text-sm text-red-800">

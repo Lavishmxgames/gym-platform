@@ -80,7 +80,7 @@ erDiagram
 
 ### Prescribed
 
-* `programs`: id, user_id (the athlete), created_by (self or coach, empty if that coach deleted their account), name, goal, starts_on, ends_on, status (`draft`, `active`, `finished`), origin (`manual`, `coach`, `ai`)
+* `programs`: id, user_id (the athlete), created_by (self or coach, empty if that coach deleted their account), name, goal, starts_on, ends_on, status (`draft`, `active`, `finished`), origin (`manual`, `coach`, `ai`). A partial unique index allows one `active` program per person (migration 0026, ADR 0015). `starts_on` is set when the program is activated, and `ends_on` when it is finished
 * `program_phases`: id, program_id, name, kind (`strength`, `deload`, `power`, `peak`, `test`, `holiday`, `custom`), first_week, last_week
 * `program_weeks`: id, program_id, phase_id, week_number, starts_on, target_run_km (0 to 500), core_level (1 to 10, optional), notes
 * `workouts`: id, program_week_id, weekday, title, kind (`gym`, `run`, `rest`, `mobility`)

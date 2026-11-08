@@ -1,6 +1,15 @@
 "use server";
 
-import { buildProgramPlan, planSlugs, programInputSchema, programPlanPayload } from "@gym/shared";
+import {
+  activateProgramInputSchema,
+  buildProgramPlan,
+  dayInTimeZone,
+  isValidTimeZone,
+  planSlugs,
+  programInputSchema,
+  programPlanPayload,
+  programStartProblem,
+} from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -110,4 +119,91 @@ export async function deleteProgramAction(formData: FormData): Promise<void> {
   }
   revalidatePath(`/${locale}/app/programs`);
   redirect({ href: "/app/programs", locale });
+}
+
+export type ActivationState = {
+  error?: "invalid_input" | "session" | "out_of_window" | "program_finished" | "not_found" | "conflict" | "save_failed" | "unavailable";
+  saved?: boolean;
+};
+
+/**
+ * The database answers with a code and a message that starts with a word: `start_out_of_window`, `program_finished`,
+ * `program_not_found`. Anything else is a save that failed, and an empty code or a 5xx code is an outage.
+ */
+function activationFailure(error: { code?: string | undefined; message?: string | undefined }): NonNullable<ActivationState["error"]> {
+  if (!error.code || error.code.startsWith("5")) return "unavailable";
+  const message = typeof error.message === "string" ? error.message : "";
+  if (error.code === "42501" && message.startsWith("not signed in")) return "session";
+  if (error.code === "P0002") return "not_found";
+  if (error.code === "23505") return "conflict";
+  if (error.code === "23514" && message.startsWith("start_out_of_window")) return "out_of_window";
+  if (error.code === "23514" && message.startsWith("program_finished")) return "program_finished";
+  if (error.code === "23514" && message.startsWith("invalid_input")) return "invalid_input";
+  return "save_failed";
+}
+
+function refresh(locale: string, programId: string) {
+  revalidatePath(`/${locale}/app/programs`);
+  revalidatePath(`/${locale}/app/programs/${programId}`);
+  revalidatePath(`/${locale}/app`);
+}
+
+/**
+ * Makes a program the active one with a start date. The database function `activate_program` does it in one transaction:
+ * it finishes the program that was active, so switching never fails, and it checks the owner (the caller), the state and
+ * the window of the start date again. The check here only gives a clear answer without a round trip. Nothing about the
+ * program or the person travels in an address, the form is sent by POST.
+ */
+export async function activateProgramAction(_previous: ActivationState, formData: FormData): Promise<ActivationState> {
+  const parsed = activateProgramInputSchema.safeParse({ programId: formData.get("programId"), startsOn: formData.get("startsOn") });
+  if (!parsed.success) return { error: "invalid_input" };
+  const input = parsed.data;
+  const locale = await getLocale();
+
+  const supabase = await createClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) {
+    redirect({ href: "/login", locale });
+    return {};
+  }
+
+  // Today in the time zone of the person, UTC when the profile has none that works, the same rule as the dashboard
+  const profile = await supabase.from("profiles").select("timezone").eq("id", auth.user.id).maybeSingle();
+  if (profile.error) return { error: "unavailable" };
+  const timezone = (profile.data as { timezone?: unknown } | null)?.timezone;
+  const zone = typeof timezone === "string" && isValidTimeZone(timezone) ? timezone : "UTC";
+  if (programStartProblem(input.startsOn, dayInTimeZone(zone)) !== null) return { error: "out_of_window" };
+
+  try {
+    const { error } = await supabase.rpc("activate_program", { p_program: input.programId, p_starts_on: input.startsOn });
+    if (error) return { error: activationFailure(error) };
+  } catch {
+    // The request never got an answer: the page shows the truth after a refresh
+    return { error: "unavailable" };
+  }
+  refresh(locale, input.programId);
+  return { saved: true };
+}
+
+/** Finishes a program of the signed in person. Finishing a finished one changes nothing, so a second click is harmless. */
+export async function finishProgramAction(_previous: ActivationState, formData: FormData): Promise<ActivationState> {
+  const programId = idSchema.safeParse(formData.get("programId"));
+  if (!programId.success) return { error: "invalid_input" };
+  const locale = await getLocale();
+
+  const supabase = await createClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) {
+    redirect({ href: "/login", locale });
+    return {};
+  }
+
+  try {
+    const { error } = await supabase.rpc("finish_program", { p_program: programId.data });
+    if (error) return { error: activationFailure(error) };
+  } catch {
+    return { error: "unavailable" };
+  }
+  refresh(locale, programId.data);
+  return { saved: true };
 }

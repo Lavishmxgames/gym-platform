@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.recorded.push({ table, calls });
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "in", "not", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "eq", "neq", "in", "not", "order", "limit", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ method, args });
           return builder;
@@ -40,7 +40,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 vi.mock("@/components/program-form", () => ({ ProgramForm: () => null }));
-vi.mock("@/app/actions/programs", () => ({ deleteProgramAction: () => undefined }));
+vi.mock("@/app/actions/programs", () => ({ deleteProgramAction: () => undefined, activateProgramAction: () => ({}), finishProgramAction: () => ({}) }));
 
 import ProgramPage from "./[id]/page";
 import ProgramsPage from "./page";
@@ -202,5 +202,47 @@ describe("program detail", () => {
     const page = JSON.stringify(await open(foreign));
     expect(page).toContain("Note");
     expect(page).not.toContain("coreLevel");
+  });
+});
+
+describe("program activation on the detail page", () => {
+  const open = (id: string) => ProgramPage({ params: Promise.resolve({ locale: "es", id }), searchParams: Promise.resolve({}) });
+  const row = (status: string, extra: Record<string, unknown> = {}) => ({
+    data: { id: foreign, name: "P", goal: null, status, origin: "manual", created_at: "2026-11-04T00:00:00Z", starts_on: null, ends_on: null, ...extra },
+  });
+
+  it("looks for the other active program of the own person only when the program is a draft, and passes its name on", async () => {
+    mocks.results.set("programs", [row("draft"), { data: { id: "00000000-0000-4000-8000-0000000000aa", name: "Old block" } }]);
+    const page = JSON.stringify(await open(foreign));
+    const tables = mocks.recorded.filter((entry) => entry.table === "programs");
+    expect(tables).toHaveLength(2);
+    const second = tables[1]!.calls;
+    expect(second).toContainEqual({ method: "eq", args: ["user_id", user] });
+    expect(second).toContainEqual({ method: "eq", args: ["status", "active"] });
+    expect(second).toContainEqual({ method: "neq", args: ["id", foreign] });
+    expect(page).toContain("Old block");
+    expect(page).toContain("otherActiveName");
+  });
+
+  it("does not look for another program when this one is already active or finished", async () => {
+    for (const status of ["active", "finished"]) {
+      mocks.recorded.length = 0;
+      mocks.results.set("programs", [row(status, { starts_on: "2026-11-02" })]);
+      await open(foreign);
+      expect(mocks.recorded.filter((entry) => entry.table === "programs")).toHaveLength(1);
+    }
+  });
+
+  it("gives the section a window of 14 days back to 90 days ahead of today in the time zone of the profile", async () => {
+    mocks.results.set("programs", [row("draft")]);
+    mocks.results.set("profiles", [{ data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "Pacific/Kiritimati" } }]);
+    const page = JSON.parse(JSON.stringify(await open(foreign))) as unknown;
+    const text = JSON.stringify(page);
+    const min = /"min":"(\d{4}-\d{2}-\d{2})"/.exec(text)?.[1] ?? "";
+    const max = /"max":"(\d{4}-\d{2}-\d{2})"/.exec(text)?.[1] ?? "";
+    const today = /"today":"(\d{4}-\d{2}-\d{2})"/.exec(text)?.[1] ?? "";
+    expect(today).toMatch(/^\d{4}/);
+    expect((Date.parse(max) - Date.parse(min)) / 86_400_000).toBe(104);
+    expect((Date.parse(today) - Date.parse(min)) / 86_400_000).toBe(14);
   });
 });

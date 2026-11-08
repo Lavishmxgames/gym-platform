@@ -11,6 +11,8 @@ export const programRowSchema = z.object({
   status: z.enum(["draft", "active", "finished"]),
   origin: z.enum(["manual", "coach", "ai"]),
   created_at: z.string(),
+  starts_on: z.string().nullable().default(null),
+  ends_on: z.string().nullable().default(null),
 });
 export type ProgramRow = z.infer<typeof programRowSchema>;
 

@@ -59,8 +59,8 @@ export function weekDays(today: string): string[] {
 }
 
 /**
- * The program the dashboard follows. The app has no way yet to mark a program as active, so a program that was marked
- * wins and otherwise the newest one that is still a draft. A finished program is never followed.
+ * The program the dashboard follows. The active program wins (the database allows one per person, see ADR 0015) and,
+ * for a person who has not activated any yet, the newest one that is still a draft. A finished program is never followed.
  * `programs` come newest first.
  */
 export function pickProgram<T extends Pick<ProgramRow, "status">>(programs: readonly T[]): T | null {

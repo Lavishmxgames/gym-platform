@@ -244,7 +244,9 @@ export const programs = pgTable(
   (t) => [
     maxChars("programs_name_len", t.name, 120),
     maxChars("programs_goal_len", t.goal, 500),
-    index("programs_user").on(t.userId)],
+    index("programs_user").on(t.userId),
+    // One active program per person, enforced here and not only in the app (issue 128, ADR 0015)
+    uniqueIndex("programs_one_active_per_user").on(t.userId).where(sql`${t.status} = 'active'`)],
 );
 
 export const programPhases = pgTable("program_phases", {
