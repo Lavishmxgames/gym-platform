@@ -98,9 +98,9 @@ erDiagram
 * `workout_log_prescriptions`: workout_log_id, workout_exercise_id (no foreign key, it must survive an edit of the program), exercise_id, line_order, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, one_rep_max_kg (the 1RM of the day performed_on), prescribed_load_kg (computed and rounded to plates, null when it cannot be told), created_at. One row per line of the session, written only by `public.finish_workout` when the workout ends, owner only through the log, see `docs/workout-log.md`
 * The history of an exercise reads `set_logs` joined to `workout_logs`. It only reads performed data and needs no program table, see `docs/exercise-history.md`
 * `run_logs`: id, user_id, workout_id (nullable), performed_on, distance_km, duration_seconds, avg_heart_rate, source (`manual`, `health`)
-* `body_metrics`: id, user_id, measured_on, weight_kg, body_fat_percent, source
+* `body_metrics`: id, user_id, measured_on, weight_kg (20 to 500 kg), body_fat_percent, source. The weekly weight of the check-in screen is stored here in kg, see ADR 0013
 * `auth_attempts`: user_id, action (`current_password`), failures, window_started_at, primary key on user_id and action. Counter of password checks (failures counts every check). No policy and no grant for the API roles, only `begin_password_attempt` touches it, nothing resets it, see `docs/auth.md`
-* `daily_check_ins`: id, user_id, checked_on, sleep_hours, sleep_quality (1 to 5), session_effort (1 to 10), notes, created_at, unique on user_id and checked_on. Subjective data entered by the person, owner only, no coach scope, see ADR 0010 and `docs/check-in.md`
+* `daily_check_ins`: id, user_id, checked_on, sleep_hours, sleep_quality (1 to 5), session_effort (1 to 10), digestive_tolerance (1 to 5, nullable), notes, created_at, unique on user_id and checked_on. Subjective data entered by the person, owner only, no coach scope, the day is today or up to 14 days back in the time zone of the profile, see ADR 0010, ADR 0013 and `docs/check-in.md`
 * `check_in_discomforts`: check_in_id, zone, intensity (1 to 10), primary key on check_in_id and zone, the owner is the one of the check-in
 
 ### Nutrition

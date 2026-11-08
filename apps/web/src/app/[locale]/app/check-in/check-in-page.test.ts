@@ -20,7 +20,7 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.recorded.push({ table, calls });
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "eq", "not", "order", "limit", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ method, args });
           return builder;
@@ -37,6 +37,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/components/check-in-form", () => ({ CheckInForm: () => null }));
 vi.mock("@/components/remove-check-in", () => ({ RemoveCheckIn: () => null }));
+vi.mock("@/components/weekly-weight-form", () => ({ WeeklyWeightForm: () => null }));
 
 import CheckInPage from "./page";
 
@@ -49,6 +50,7 @@ const row = (n: number, overrides: Record<string, unknown> = {}) => ({
   sleep_hours: "7.5",
   sleep_quality: 4,
   session_effort: 8,
+  digestive_tolerance: 2,
   notes: "heavy legs",
   check_in_discomforts: [
     { zone: "knee", intensity: 3 },
@@ -57,11 +59,17 @@ const row = (n: number, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const arrange = (checkIns: { data?: unknown; error?: unknown }, profile: { data?: unknown; error?: unknown } = { data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "UTC" } }) => {
+const arrange = (
+  checkIns: { data?: unknown; error?: unknown },
+  profile: { data?: unknown; error?: unknown } = { data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "UTC" } },
+  weights: { data?: unknown; error?: unknown } = { data: [] },
+) => {
   mocks.results.set("daily_check_ins", [checkIns]);
   mocks.results.set("profiles", [profile]);
+  mocks.results.set("body_metrics", [weights]);
 };
-const render = async (search: { error?: string } = {}) => JSON.stringify(await CheckInPage({ params: Promise.resolve({ locale: "es" }), searchParams: Promise.resolve(search) }));
+const weightRow = (measuredOn: string, kg: string) => ({ id: id(99), measured_on: measuredOn, weight_kg: kg });
+const render = async (search: { error?: string; day?: string } = {}) => JSON.stringify(await CheckInPage({ params: Promise.resolve({ locale: "es" }), searchParams: Promise.resolve(search) }));
 const callsOf = (table: string, method: string) =>
   mocks.recorded.filter((entry) => entry.table === table).flatMap((entry) => entry.calls.filter((call) => call.method === method).map((call) => call.args));
 
@@ -80,7 +88,8 @@ describe("check-in page", () => {
     await render();
     expect(callsOf("daily_check_ins", "eq")).toContainEqual(["user_id", user]);
     expect(callsOf("daily_check_ins", "order")).toContainEqual(["checked_on", { ascending: false }]);
-    expect(callsOf("daily_check_ins", "limit")).toContainEqual([14]);
+    // The whole window of the day picker: today and the 14 days before it
+    expect(callsOf("daily_check_ins", "limit")).toContainEqual([15]);
     expect(callsOf("profiles", "eq")).toContainEqual(["id", user]);
   });
 
@@ -105,13 +114,13 @@ describe("check-in page", () => {
   it("tells the form which day and time zone it is for, and when the time zone is a fallback", async () => {
     arrange({ data: [] });
     let html = await render();
-    expect(html).toContain('"shownDay":"2026-11-04"');
+    expect(html).toContain('"checkedOn":"2026-11-04"');
     expect(html).toContain('"timeZone":"UTC"');
     expect(html).toContain('"timeZoneFallback":false');
 
     arrange({ data: [] }, { data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "Pacific/Auckland" } });
     html = await render();
-    expect(html).toContain('"shownDay":"2026-11-05"');
+    expect(html).toContain('"checkedOn":"2026-11-05"');
     expect(html).toContain('"timeZone":"Pacific/Auckland"');
     expect(html).toContain('"timeZoneFallback":false');
 
@@ -122,6 +131,124 @@ describe("check-in page", () => {
 
     arrange({ data: [] }, { data: null });
     expect(await render()).toContain('"timeZoneFallback":true');
+  });
+
+  it("shows the digestive tolerance of each day as the words the person chose, not as a score (issue 82)", async () => {
+    arrange({ data: [row(1)] });
+    const html = await render();
+    expect(html).toContain('summary.digestive{\\"feeling\\":\\"digestive.2\\"}');
+  });
+
+  describe("the day to fill in", () => {
+    it("is today by default, in the time zone of the person", async () => {
+      arrange({ data: [] });
+      const html = await render();
+      expect(html).toContain('"checkedOn":"2026-11-04"');
+      expect(html).toContain('"isToday":true');
+    });
+
+    it("offers a date input from 14 days back to today, in a form that posts nothing but the day (a GET)", async () => {
+      arrange({ data: [] });
+      const html = await render();
+      expect(html).toContain('"method":"get"');
+      expect(html).toContain('"type":"date"');
+      expect(html).toContain('"min":"2026-10-21"');
+      expect(html).toContain('"max":"2026-11-04"');
+      expect(html).toContain('"name":"day"');
+      expect(html).toContain('"htmlFor":"day"');
+    });
+
+    it("limits the window with the time zone: it is already the 5th in Auckland", async () => {
+      arrange({ data: [] }, { data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "Pacific/Auckland" } });
+      const html = await render();
+      expect(html).toContain('"max":"2026-11-05"');
+      expect(html).toContain('"min":"2026-10-22"');
+    });
+
+    it("shows a missed day and loads the check-in that day already has, to edit it", async () => {
+      arrange({ data: [row(1, { checked_on: "2026-11-04" }), row(2, { checked_on: "2026-10-30", sleep_hours: "6", digestive_tolerance: 5 })] });
+      const html = await render({ day: "2026-10-30" });
+      expect(html).toContain('"checkedOn":"2026-10-30"');
+      expect(html).toContain('"isToday":false');
+      expect(html).toContain('"sleepHours":6');
+      expect(html).toContain('"digestiveTolerance":5');
+      expect(html).not.toContain("dayOutOfWindow");
+    });
+
+    it("shows an empty form for a missed day without a check-in", async () => {
+      arrange({ data: [row(1, { checked_on: "2026-11-04" })] });
+      const html = await render({ day: "2026-11-01" });
+      expect(html).toContain('"checkedOn":"2026-11-01"');
+      expect(html).toContain('"defaults":null');
+    });
+
+    it("accepts the edges, today and 14 days back", async () => {
+      for (const day of ["2026-11-04", "2026-10-21"]) {
+        arrange({ data: [] });
+        const html = await render({ day });
+        expect(html, day).toContain('"checkedOn":"' + day + '"');
+        expect(html, day).not.toContain("dayOutOfWindow");
+      }
+    });
+
+    it("falls back to today and says so for a future day, 15 days back or a value that is not a date", async () => {
+      for (const day of ["2026-11-05", "2026-10-20", "2026-02-31", "abc", ""]) {
+        arrange({ data: [] });
+        const html = await render({ day });
+        expect(html, day).toContain('"checkedOn":"2026-11-04"');
+        expect(html, day).toContain("dayOutOfWindow");
+      }
+    });
+  });
+
+  describe("the weekly weight", () => {
+    it("asks for the latest weight of the own person, newest first", async () => {
+      arrange({ data: [] });
+      await render();
+      expect(callsOf("body_metrics", "eq")).toContainEqual(["user_id", user]);
+      expect(callsOf("body_metrics", "order")).toContainEqual(["measured_on", { ascending: false }]);
+      expect(callsOf("body_metrics", "limit")).toContainEqual([1]);
+    });
+
+    it("shows the reminder when there is no weight at all", async () => {
+      arrange({ data: [] });
+      expect(await render()).toContain('"reminderDue":true');
+    });
+
+    it("shows the reminder when the last weight is 7 days old or older", async () => {
+      arrange({ data: [] }, undefined, { data: [weightRow("2026-10-28", "80.000")] });
+      expect(await render()).toContain('"reminderDue":true');
+    });
+
+    it("does not show the reminder when there is a weight from the last 6 days", async () => {
+      arrange({ data: [] }, undefined, { data: [weightRow("2026-10-29", "80.000")] });
+      expect(await render()).toContain('"reminderDue":false');
+      arrange({ data: [] }, undefined, { data: [weightRow("2026-11-04", "80.000")] });
+      expect(await render()).toContain('"reminderDue":false');
+    });
+
+    it("counts the days in the time zone of the person", async () => {
+      // It is the 5th in Auckland, so a weight of the 29th is 7 days old there and 6 days old in UTC
+      arrange({ data: [] }, { data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "Pacific/Auckland" } }, { data: [weightRow("2026-10-29", "80.000")] });
+      expect(await render()).toContain('"reminderDue":true');
+    });
+
+    it("writes the last weight in the unit of the profile", async () => {
+      arrange({ data: [] }, { data: { display_name: null, locale: "es", weight_unit: "lb", distance_unit: "km", timezone: "UTC" } }, { data: [weightRow("2026-11-02", "72.575")] });
+      const html = await render();
+      expect(html).toContain('"unit":"lb"');
+      expect(html).toContain("160 lb");
+    });
+
+    it("uses kg when the profile cannot be read as a profile", async () => {
+      arrange({ data: [] }, { data: null });
+      expect(await render()).toContain('"unit":"kg"');
+    });
+
+    it("stops with an error on an outage instead of showing the reminder", async () => {
+      arrange({ data: [] }, undefined, { data: null, error: { message: "fetch failed" } });
+      await expect(render()).rejects.toThrow("check-in unavailable");
+    });
   });
 
   it("offers a confirmed removal for each day, with the day in its label", async () => {

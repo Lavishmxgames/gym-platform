@@ -575,7 +575,11 @@ export const bodyMetrics = pgTable(
     bodyFatPercent: numeric("body_fat_percent", { precision: 4, scale: 1, mode: "number" }),
     source: dataSourceEnum("source").notNull().default("manual"),
   },
-  (t) => [index("body_metrics_user_date").on(t.userId, t.measuredOn)],
+  (t) => [
+    index("body_metrics_user_date").on(t.userId, t.measuredOn),
+    // A weight a person could not have, such as a typo or a unit mix up (issue 82). 20 to 500 kg
+    check("body_metrics_weight_kg_range", sql`${t.weightKg} IS NULL OR (${t.weightKg} BETWEEN 20 AND 500)`),
+  ],
 );
 
 // Subjective data the person enters about a day. Not prescribed and not a workout log: sleep, how hard the
@@ -592,6 +596,8 @@ export const dailyCheckIns = pgTable(
     sleepHours: numeric("sleep_hours", { precision: 3, scale: 1, mode: "number" }),
     sleepQuality: smallint("sleep_quality"),
     sessionEffort: smallint("session_effort"),
+    // How the stomach felt that day, 1 to 5, as the person feels it. Nullable, not a nutrition record
+    digestiveTolerance: smallint("digestive_tolerance"),
     notes: text("notes"),
     createdAt: createdAt(),
   },
@@ -602,6 +608,7 @@ export const dailyCheckIns = pgTable(
     check("daily_check_ins_sleep_hours_range", sql`${t.sleepHours} IS NULL OR (${t.sleepHours} BETWEEN 0 AND 24)`),
     check("daily_check_ins_sleep_quality_range", sql`${t.sleepQuality} IS NULL OR (${t.sleepQuality} BETWEEN 1 AND 5)`),
     check("daily_check_ins_effort_range", sql`${t.sessionEffort} IS NULL OR (${t.sessionEffort} BETWEEN 1 AND 10)`),
+    check("daily_check_ins_digestive_tolerance_range", sql`${t.digestiveTolerance} IS NULL OR (${t.digestiveTolerance} BETWEEN 1 AND 5)`),
     maxChars("daily_check_ins_notes_len", t.notes, 500),
   ],
 );

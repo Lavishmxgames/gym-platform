@@ -1,6 +1,6 @@
 "use client";
 
-import { discomfortZones, hasStrongDiscomfort, type CheckInField, type DiscomfortZone } from "@gym/shared";
+import { CHECK_IN_MAX_DAYS_BACK, discomfortZones, hasStrongDiscomfort, type CheckInField, type DiscomfortZone } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { saveCheckInAction, type CheckInState } from "@/app/actions/check-in";
@@ -9,6 +9,7 @@ export type CheckInDefaults = {
   sleepHours: number | null;
   sleepQuality: number | null;
   sessionEffort: number | null;
+  digestiveTolerance: number | null;
   notes: string | null;
   discomforts: { zone: DiscomfortZone; intensity: number }[];
 };
@@ -16,8 +17,12 @@ export type CheckInDefaults = {
 type Props = {
   defaults: CheckInDefaults | null;
   notesMax: number;
-  /** The day the form is for, the server checks it again when the form is sent */
-  shownDay: string;
+  /** The day the form is for, chosen with the day picker of the page. The server checks the window again when it is sent */
+  checkedOn: string;
+  /** The day written for a person, such as "Tuesday, 3 November 2026" */
+  dayLabel: string;
+  /** The day is today in the time zone of the person */
+  isToday: boolean;
   timeZone: string;
   /** The profile has no usable time zone and UTC is used */
   timeZoneFallback: boolean;
@@ -31,9 +36,11 @@ const useHydrated = () => useSyncExternalStore(subscribeNothing, () => true, () 
 
 /** First field with a problem, in the order of the screen. The element to focus after a failed save. */
 const focusOrder: [CheckInField, string][] = [
+  ["checkedOn", "checkedOn-heading"],
   ["sleepHours", "sleepHours"],
   ["sleepQuality", "sleepQuality"],
   ["sessionEffort", "sessionEffort"],
+  ["digestiveTolerance", "digestiveTolerance"],
   ["discomforts", "discomfort_neck"],
   ["notes", "notes"],
 ];
@@ -41,14 +48,13 @@ const focusOrder: [CheckInField, string][] = [
 const field = "min-h-11 min-w-0 rounded border border-neutral-500 px-3 py-2 text-base";
 const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 
-export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFallback }: Props) {
+export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, timeZone, timeZoneFallback }: Props) {
   const t = useTranslations("CheckIn");
   const [state, formAction, pending] = useActionState<CheckInState, FormData>(saveCheckInAction, {});
   const [intensities, setIntensities] = useState<Record<string, string>>(
     Object.fromEntries((defaults?.discomforts ?? []).map((item) => [item.zone, String(item.intensity)])),
   );
   const ready = useHydrated();
-  const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   // Set when the person edits after a save, so "saved" does not stay next to answers that are not saved
   const [edited, setEdited] = useState(false);
@@ -60,9 +66,8 @@ export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFa
 
   // The action is called by hand and not through the action prop of the form: React resets the fields of a
   // form after its action, and a person who made a mistake would lose everything they typed
-  function send(form: HTMLFormElement, day?: string) {
+  function send(form: HTMLFormElement) {
     const data = new FormData(form);
-    if (day) data.set("shownDay", day);
     setEdited(false);
     startTransition(() => formAction(data));
   }
@@ -84,7 +89,7 @@ export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFa
   const fieldErrors = state.fieldErrors ?? {};
   const errorOf = (name: CheckInField) => {
     const code = fieldErrors[name];
-    return code ? t(`fieldErrors.${code}`, { max: notesMax }) : null;
+    return code ? t(`fieldErrors.${code}`, { max: notesMax, days: CHECK_IN_MAX_DAYS_BACK }) : null;
   };
   const describe = (name: CheckInField, extra?: string) => [extra, fieldErrors[name] ? `${name}-error` : undefined].filter(Boolean).join(" ") || undefined;
   const fieldError = (name: CheckInField) => {
@@ -97,9 +102,12 @@ export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFa
   };
 
   return (
-    <form ref={formRef} method="post" onSubmit={onSubmit} onChange={() => setEdited(true)} className="flex flex-col gap-5" noValidate>
-      <h2 className="text-lg font-medium">{defaults ? t("editTitle") : t("todayTitle")}</h2>
-      <input type="hidden" name="shownDay" value={shownDay} />
+    <form method="post" onSubmit={onSubmit} onChange={() => setEdited(true)} className="flex flex-col gap-5" noValidate>
+      <h2 id="checkedOn-heading" tabIndex={-1} aria-describedby={describe("checkedOn")} className="text-lg font-medium outline-offset-2">
+        {isToday ? (defaults ? t("editTitle") : t("todayTitle")) : defaults ? t("editDayTitle", { day: dayLabel }) : t("dayTitle", { day: dayLabel })}
+      </h2>
+      {fieldError("checkedOn")}
+      <input type="hidden" name="checkedOn" value={checkedOn} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="flex flex-col gap-1">
@@ -168,6 +176,31 @@ export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFa
         {t("effortHelp")}
       </p>
 
+      <div className="flex flex-col gap-1">
+        <label htmlFor="digestiveTolerance" className="text-sm">
+          {t("digestiveTolerance")}
+        </label>
+        <select
+          id="digestiveTolerance"
+          name="digestiveTolerance"
+          defaultValue={defaults?.digestiveTolerance ?? ""}
+          aria-invalid={fieldErrors.digestiveTolerance ? true : undefined}
+          aria-describedby={describe("digestiveTolerance", "digestive-help")}
+          className={field}
+        >
+          <option value="">{t("noAnswer")}</option>
+          {numbers(5).map((value) => (
+            <option key={value} value={value}>
+              {value} · {t(`digestive.${value}`)}
+            </option>
+          ))}
+        </select>
+        <p id="digestive-help" className="text-xs text-neutral-600">
+          {t("digestiveHelp")}
+        </p>
+        {fieldError("digestiveTolerance")}
+      </div>
+
       <fieldset className="flex flex-col gap-3" aria-describedby={describe("discomforts", "discomfort-help")}>
         <legend className="text-sm font-medium">{t("discomfortTitle")}</legend>
         <p id="discomfort-help" className="text-xs text-neutral-600">
@@ -232,15 +265,6 @@ export function CheckInForm({ defaults, notesMax, shownDay, timeZone, timeZoneFa
         {fieldErrors.form ? <p className="text-red-700">{errorOf("form")}</p> : null}
         {state.error ? (
           <p className="text-red-700">{state.error === "invalid_input" ? t("errors.invalid_input", { max: notesMax }) : t(`errors.${state.error}`)}</p>
-        ) : null}
-        {state.error === "day_changed" && state.day ? (
-          <button
-            type="button"
-            onClick={() => formRef.current && send(formRef.current, state.day)}
-            className="mt-2 min-h-11 rounded border border-neutral-900 px-4"
-          >
-            {t("saveUnderNewDay", { day: state.day })}
-          </button>
         ) : null}
         {state.saved && !state.error && !edited ? <p className="text-green-800">{t("saved")}</p> : null}
       </div>

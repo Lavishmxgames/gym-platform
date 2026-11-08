@@ -438,16 +438,16 @@
       "sleepHours": "Sueño: {hours} h",
       "sleepQuality": "Calidad: {quality}",
       "sessionEffort": "Esfuerzo: {effort}/10",
-      "discomfort": "{zone} {intensity}/10"
+      "discomfort": "{zone} {intensity}/10",
+      "digestive": "Estómago: {feeling}"
     },
     "errors": {
       "invalid_input": "Revisa las respuestas. Da al menos una, horas de 0 a 24 y notas de hasta {max} caracteres",
       "save_failed": "No se pudo guardar el registro. Inténtalo de nuevo",
       "unavailable": "El servicio no está disponible ahora. Inténtalo en unos minutos",
-      "delete_failed": "No se pudo quitar el registro. Inténtalo de nuevo",
-      "day_changed": "El día cambió mientras rellenabas esto. Guárdalo en el día nuevo o recarga la página"
+      "delete_failed": "No se pudo quitar el registro. Inténtalo de nuevo"
     },
-    "dayInfo": "Este registro es de hoy en tu zona horaria ({zone})",
+    "dayInfo": "Los días se cuentan en tu zona horaria ({zone})",
     "timeZoneMissing": "Tu perfil no tiene una zona horaria válida, así que se usa UTC. Puedes cambiarla en Ajustes",
     "confirmDelete": "¿Quitar el registro del {day}?",
     "confirmYes": "Sí, quitar",
@@ -459,9 +459,40 @@
       "control_chars": "Quita los caracteres de control del texto",
       "duplicate_zone": "Una zona solo puede aparecer una vez",
       "empty": "Responde al menos una pregunta",
-      "invalid": "Revisa este valor"
+      "invalid": "Revisa este valor",
+      "day_future": "El día no puede ser futuro",
+      "day_too_old": "El día puede ser como máximo {days} días atrás"
     },
-    "saveUnderNewDay": "Guardar en {day}"
+    "dayPicker": "Día que quieres completar",
+    "dayPickerShow": "Mostrar este día",
+    "dayPickerHelp": "Hoy o hasta {days} días atrás. No se permiten días futuros",
+    "dayOutOfWindow": "Ese día no está permitido, así que se muestra hoy. Elige un día desde hoy hasta {days} días atrás",
+    "dayTitle": "Registro del {day}",
+    "editDayTitle": "Editar el registro del {day}",
+    "digestiveTolerance": "Cómo se sintió tu estómago",
+    "digestiveHelp": "1 es muy incómodo y 5 es muy cómodo. Es solo cómo te sentiste",
+    "digestive": {
+      "1": "Muy incómodo",
+      "2": "Incómodo",
+      "3": "Regular",
+      "4": "Cómodo",
+      "5": "Muy cómodo"
+    },
+    "weight": {
+      "title": "Peso semanal",
+      "field": "Peso corporal",
+      "reminder": "No has anotado tu peso en los últimos 7 días. Puedes añadirlo aquí abajo cuando quieras",
+      "last": "Último peso: {weight} el {day}",
+      "help": "Opcional. Se guarda en kg. Un segundo peso el mismo día reemplaza al primero",
+      "save": "Guardar peso",
+      "saved": "Peso guardado",
+      "errors": {
+        "invalid_input": "Escribe el peso como un número",
+        "out_of_range": "Ese peso está fuera del rango permitido, de 20 a 500 kg",
+        "save_failed": "No se pudo guardar el peso. Inténtalo de nuevo",
+        "unavailable": "El servicio no está disponible ahora. Inténtalo en unos minutos"
+      }
+    }
   },
   "Progress": {
     "title": "Progreso",

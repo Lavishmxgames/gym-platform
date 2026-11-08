@@ -13,7 +13,7 @@
 * Content Security Policy with a nonce per request, report only until `CSP_ENFORCE=true`, see ADR 0008
 * Account export and erasure without a service key, as database functions that act for `auth.uid()`: three exports per hour, current password and a password sign in of the last 60 seconds checked by the database, no erasure of the last admin, an append only audit log of role changes, see ADR 0011 and `docs/account-export-erasure.md`
 * Privacy notice and explicit consent: a public page in es and en with a Mexico section (LFPDPPP) and a European Union section (RGPD), and a required checkbox at sign up. The consent date (database clock) and the notice version are stored in `profiles` by the sign up trigger, no column grant to the API, see ADR 0012. The notice is not legal advice and waits for a human review, its unknown facts are markers from `packages/shared/src/privacy.ts`, `PRIVACY_NOTICE_FINAL=1` makes the tests fail while one is left
-* Daily check-ins (sleep, effort, discomfort) are owner only in the database, no coach scope, see ADR 0010 and `docs/check-in.md`
+* Daily check-ins (sleep, effort, discomfort) are owner only in the database, no coach scope, see ADR 0010 and `docs/check-in.md`. The day of a check-in is limited in the database (today and 14 days back in the time zone of the profile), see ADR 0013
 * Exercise history and progress charts read performed sets with plain selects through row level security, no view and no function, see `docs/exercise-history.md`
 * Size limits on every free text and json column, and a cap on pending coach requests, enforced in the database, see ADR 0009
 * Installable app with a manifest and no service worker, nothing with health data is stored on the device outside the browser session, see `docs/pwa.md`

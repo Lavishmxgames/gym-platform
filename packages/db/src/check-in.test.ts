@@ -10,6 +10,8 @@ const alice = id(1);
 const bob = id(2);
 const coach = id(3); // accepted link with every scope there is
 const admin = id(4);
+// Days stay a day or two inside the window so a run that crosses midnight UTC cannot fail (the edges are in check-in-window.test.ts). The insert policy only accepts today and the 14 days before it (issue 82)
+const ymd = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
 const denied = /permission denied|row-level security/i;
 const checkViolation = /check constraint/i;
 
@@ -36,7 +38,7 @@ beforeAll(async () => {
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes)
       VALUES ('${coach}', '${alice}', 'accepted', '{training,nutrition,body_metrics,health_samples}');
   `);
-  const created = await run(alice, "INSERT INTO public.daily_check_ins (user_id, checked_on, sleep_hours, sleep_quality, session_effort, notes) VALUES ($1, '2025-12-04', 7.5, 4, 8, 'tired legs') RETURNING id", [alice]);
+  const created = await run(alice, "INSERT INTO public.daily_check_ins (user_id, checked_on, sleep_hours, sleep_quality, session_effort, notes) VALUES ($1, $2, 7.5, 4, 8, 'tired legs') RETURNING id", [alice, ymd(13)]);
   aliceCheckIn = (created.rows[0] as { id: string }).id;
   await run(alice, "INSERT INTO public.check_in_discomforts (check_in_id, zone, intensity) VALUES ($1, 'knee', 3)", [aliceCheckIn]);
 });
@@ -65,11 +67,11 @@ describe("the owner", () => {
 
 describe("one row per person per day", () => {
   it("refuses a second check-in for the same person and day", async () => {
-    await expect(insertCheckIn(alice, alice, "2025-12-04")).rejects.toThrow(/duplicate key|unique/i);
+    await expect(insertCheckIn(alice, alice, ymd(13))).rejects.toThrow(/duplicate key|unique/i);
   });
 
   it("lets another person have the same day", async () => {
-    await insertCheckIn(bob, bob, "2025-12-04");
+    await insertCheckIn(bob, bob, ymd(13));
     expect(await rows(bob, "SELECT id FROM public.daily_check_ins")).toHaveLength(1);
   });
 
@@ -85,7 +87,7 @@ describe("another person", () => {
   });
 
   it("cannot write for someone else or forge the owner", async () => {
-    await expect(insertCheckIn(bob, alice, "2025-12-10")).rejects.toThrow(denied);
+    await expect(insertCheckIn(bob, alice, ymd(5))).rejects.toThrow(denied);
   });
 
   it("cannot change or remove what belongs to someone else, no row matches", async () => {
@@ -104,6 +106,18 @@ describe("another person", () => {
     await expect(run(bob, "INSERT INTO public.check_in_discomforts (check_in_id, zone, intensity) VALUES ($1, 'hip', 4)", [aliceCheckIn])).rejects.toThrow(denied);
   });
 
+  it("cannot read or write the digestive tolerance of someone else (issue 82)", async () => {
+    await run(alice, "UPDATE public.daily_check_ins SET digestive_tolerance = 2 WHERE id = $1", [aliceCheckIn]);
+    expect(await rows(bob, "SELECT digestive_tolerance FROM public.daily_check_ins WHERE id = '" + aliceCheckIn + "'")).toEqual([]);
+    const update = await run(bob, "UPDATE public.daily_check_ins SET digestive_tolerance = 5 WHERE id = $1 RETURNING id", [aliceCheckIn]);
+    expect(update.rows).toEqual([]);
+    await expect(run(bob, "INSERT INTO public.daily_check_ins (user_id, checked_on, digestive_tolerance) VALUES ($1, $2, 3)", [alice, ymd(7)])).rejects.toThrow(denied);
+    expect(await rows(coach, "SELECT digestive_tolerance FROM public.daily_check_ins WHERE user_id = '" + alice + "'")).toEqual([]);
+    await expect(run(null, "SELECT digestive_tolerance FROM public.daily_check_ins", [], "anon")).rejects.toThrow(/permission denied/i);
+    await expect(run(null, "UPDATE public.daily_check_ins SET digestive_tolerance = 1", [], "anon")).rejects.toThrow(/permission denied/i);
+    expect(await rows(alice, "SELECT digestive_tolerance FROM public.daily_check_ins WHERE id = '" + aliceCheckIn + "'")).toEqual([{ digestive_tolerance: 2 }]);
+  });
+
   it("cannot hand its own row to someone else by changing the owner", async () => {
     await expect(run(bob, `UPDATE public.daily_check_ins SET user_id = '${alice}' WHERE user_id = '${bob}'`)).rejects.toThrow(denied);
   });
@@ -113,7 +127,7 @@ describe("a coach and an admin", () => {
   it("a coach with every existing scope reads nothing, writes nothing and removes nothing", async () => {
     expect(await rows(coach, "SELECT id FROM public.daily_check_ins")).toEqual([]);
     expect(await rows(coach, "SELECT zone FROM public.check_in_discomforts")).toEqual([]);
-    await expect(insertCheckIn(coach, alice, "2025-12-12")).rejects.toThrow(denied);
+    await expect(insertCheckIn(coach, alice, ymd(5))).rejects.toThrow(denied);
     await expect(run(coach, "INSERT INTO public.check_in_discomforts (check_in_id, zone, intensity) VALUES ($1, 'hip', 4)", [aliceCheckIn])).rejects.toThrow(denied);
     expect((await run(coach, "DELETE FROM public.daily_check_ins RETURNING id")).rows).toEqual([]);
     expect((await run(coach, "UPDATE public.daily_check_ins SET notes = 'x' RETURNING id")).rows).toEqual([]);
@@ -125,7 +139,7 @@ describe("a coach and an admin", () => {
   });
 
   it("a coach who is also a client keeps the own check-ins private from other coaches", async () => {
-    await insertCheckIn(coach, coach, "2025-12-04");
+    await insertCheckIn(coach, coach, ymd(13));
     expect(await rows(coach, "SELECT user_id FROM public.daily_check_ins")).toEqual([{ user_id: coach }]);
     expect(await rows(alice, "SELECT user_id FROM public.daily_check_ins")).toEqual([{ user_id: alice }]);
   });
@@ -136,7 +150,7 @@ describe("anonymous visitors", () => {
     for (const sql of [
       "SELECT * FROM public.daily_check_ins",
       "SELECT * FROM public.check_in_discomforts",
-      `INSERT INTO public.daily_check_ins (user_id, checked_on) VALUES ('${alice}', '2025-12-20')`,
+      `INSERT INTO public.daily_check_ins (user_id, checked_on) VALUES ('${alice}', '${ymd(6)}')`,
       "DELETE FROM public.daily_check_ins",
       "UPDATE public.daily_check_ins SET notes = 'x'",
     ]) {
@@ -145,13 +159,13 @@ describe("anonymous visitors", () => {
   });
 
   it("a signed in role without a subject cannot write", async () => {
-    await expect(run(null, `INSERT INTO public.daily_check_ins (user_id, checked_on) VALUES ('${alice}', '2025-12-20')`)).rejects.toThrow(denied);
-    expect(await rows(alice, "SELECT 1 AS n FROM public.daily_check_ins WHERE checked_on = '2025-12-20'")).toEqual([]);
+    await expect(run(null, `INSERT INTO public.daily_check_ins (user_id, checked_on) VALUES ('${alice}', '${ymd(6)}')`)).rejects.toThrow(denied);
+    expect(await rows(alice, `SELECT 1 AS n FROM public.daily_check_ins WHERE checked_on = '${ymd(6)}'`)).toEqual([]);
   });
 });
 
 describe("limits in the database", () => {
-  const withDay = async (n: number) => `2025-12-${String(n).padStart(2, "0")}`;
+  const withDay = async (n: number) => ymd(n);
   const tryRow = async (n: number, column: string, value: string | number | null) => {
     const day = await withDay(n);
     return run(alice, `INSERT INTO public.daily_check_ins (user_id, checked_on, ${column}) VALUES ($1, $2, $3)`, [alice, day, value]);
@@ -170,6 +184,15 @@ describe("limits in the database", () => {
     await tryRow(10, "sleep_quality", null);
   });
 
+  it("keeps the digestive tolerance between 1 and 5, or empty (issue 82)", async () => {
+    for (const [index, value] of [0, 6, -1, 10].entries()) {
+      await expect(tryRow(4 + (index % 3), "digestive_tolerance", value), String(value)).rejects.toThrow(checkViolation);
+    }
+    await tryRow(1, "digestive_tolerance", 1);
+    await tryRow(2, "digestive_tolerance", 5);
+    await tryRow(3, "digestive_tolerance", null);
+  });
+
   it("keeps the notes within 500 characters, counted as characters", async () => {
     await tryRow(11, "notes", "ñ".repeat(500));
     await expect(tryRow(12, "notes", "a".repeat(501))).rejects.toThrow(checkViolation);
@@ -183,7 +206,7 @@ describe("limits in the database", () => {
   });
 
   it("bounds the discomforts of a day by the number of zones", async () => {
-    const created = await insertCheckIn(alice, alice, "2025-12-20");
+    const created = await insertCheckIn(alice, alice, ymd(12));
     const checkInId = (created.rows[0] as { id: string }).id;
     const zones = ["neck", "shoulder", "elbow", "wrist", "upper_back", "lower_back", "hip", "knee", "ankle", "foot", "other"];
     for (const zone of zones) {
@@ -193,10 +216,10 @@ describe("limits in the database", () => {
     await expect(run(alice, "INSERT INTO public.check_in_discomforts (check_in_id, zone, intensity) VALUES ($1, 'knee', 2)", [checkInId])).rejects.toThrow(/duplicate key|unique/i);
   });
 
-  it("refuses a day before 2020 and a day later than tomorrow in UTC", async () => {
+  it("refuses a day before 2020 and, in UTC, tomorrow or 15 days back (the window has its own tests)", async () => {
     await expect(insertCheckIn(alice, alice, "2019-12-31")).rejects.toThrow(/check constraint|row-level security/i);
-    await insertCheckIn(alice, alice, await addDays(1));
-    await expect(insertCheckIn(alice, alice, await addDays(2))).rejects.toThrow(denied);
+    await expect(insertCheckIn(alice, alice, await addDays(1))).rejects.toThrow(denied);
+    await expect(insertCheckIn(alice, alice, await addDays(-15))).rejects.toThrow(denied);
     await insertCheckIn(alice, alice, await today());
   });
 

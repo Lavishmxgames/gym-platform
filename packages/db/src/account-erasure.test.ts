@@ -56,7 +56,11 @@ describe("what an erasure removes", () => {
     const uncovered = tables.filter((table) => (seeded[table]?.length ?? 0) === (baseline[table]?.length ?? 0));
     expect(uncovered, "tables without data of Alice: add them to src/testing/person-data.ts").toEqual([]);
 
+    const mine = "SELECT (SELECT count(*) FROM public.daily_check_ins WHERE digestive_tolerance IS NOT NULL AND user_id = $1)::int + (SELECT count(*) FROM public.body_metrics WHERE weight_kg IS NOT NULL AND user_id = $1)::int AS n";
+    expect((await db.query<{ n: number }>(mine, [alice])).rows[0]?.n, "digestive tolerance and weight exist before (issue 82)").toBe(2);
+
     await erase(alice);
+    expect((await db.query<{ n: number }>(mine, [alice])).rows[0]?.n, "digestive tolerance and weight are gone after (issue 82)").toBe(0);
 
     expect(await exists(alice)).toBe(false);
     const after = await pictureOfDatabase(db);

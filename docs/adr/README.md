@@ -18,3 +18,4 @@
 * [0010 Daily check-ins are readable only by their owner](0010-daily-check-in-access.md)
 * [0011 Account export and erasure without a service key](0011-account-export-and-erasure-without-a-service-key.md)
 * [0012 Privacy consent stored with the profile at sign up](0012-privacy-consent-at-sign-up.md)
+* [0013 Digestive tolerance, weekly weight and a day window for the check-in](0013-checkin-digestive-tolerance-weight-and-day-window.md)

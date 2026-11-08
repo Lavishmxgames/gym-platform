@@ -438,16 +438,16 @@
       "sleepHours": "Sleep: {hours} h",
       "sleepQuality": "Quality: {quality}",
       "sessionEffort": "Effort: {effort}/10",
-      "discomfort": "{zone} {intensity}/10"
+      "discomfort": "{zone} {intensity}/10",
+      "digestive": "Stomach: {feeling}"
     },
     "errors": {
       "invalid_input": "Check the answers. Give at least one, hours from 0 to 24 and notes up to {max} characters",
       "save_failed": "The check-in could not be saved. Try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
-      "delete_failed": "The check-in could not be removed. Try again",
-      "day_changed": "The day changed while you were filling this in. Save it under the new day or reload the page"
+      "delete_failed": "The check-in could not be removed. Try again"
     },
-    "dayInfo": "This check-in is for today in your time zone ({zone})",
+    "dayInfo": "Days are counted in your time zone ({zone})",
     "timeZoneMissing": "Your profile has no valid time zone, so UTC is used. You can set it in Settings",
     "confirmDelete": "Remove the check-in of {day}?",
     "confirmYes": "Yes, remove",
@@ -459,9 +459,40 @@
       "control_chars": "Remove the control characters from the text",
       "duplicate_zone": "A zone can only appear once",
       "empty": "Answer at least one question",
-      "invalid": "Check this value"
+      "invalid": "Check this value",
+      "day_future": "The day cannot be in the future",
+      "day_too_old": "The day can be at most {days} days back"
     },
-    "saveUnderNewDay": "Save under {day}"
+    "dayPicker": "Day to fill in",
+    "dayPickerShow": "Show this day",
+    "dayPickerHelp": "Today or up to {days} days back. Future days are not allowed",
+    "dayOutOfWindow": "That day is not allowed, so today is shown. Pick a day from today back to {days} days ago",
+    "dayTitle": "Check-in for {day}",
+    "editDayTitle": "Edit the check-in for {day}",
+    "digestiveTolerance": "How your stomach felt",
+    "digestiveHelp": "1 is very uncomfortable and 5 is very comfortable. It is only how you felt",
+    "digestive": {
+      "1": "Very uncomfortable",
+      "2": "Uncomfortable",
+      "3": "So-so",
+      "4": "Comfortable",
+      "5": "Very comfortable"
+    },
+    "weight": {
+      "title": "Weekly weight",
+      "field": "Body weight",
+      "reminder": "You have not entered your weight in the last 7 days. You can add it below whenever you like",
+      "last": "Last weight: {weight} on {day}",
+      "help": "Optional. It is saved in kg. A second weight on the same day replaces the first one",
+      "save": "Save weight",
+      "saved": "Weight saved",
+      "errors": {
+        "invalid_input": "Enter the weight as a number",
+        "out_of_range": "That weight is outside the allowed range, from 20 to 500 kg",
+        "save_failed": "The weight could not be saved. Try again",
+        "unavailable": "The service is not available right now. Try again in a few minutes"
+      }
+    }
   },
   "Progress": {
     "title": "Progress",

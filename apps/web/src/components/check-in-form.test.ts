@@ -23,7 +23,7 @@ const render = (locale: "en" | "es", messages: object, defaults = null as Parame
       onError: (error: Error) => {
         throw error;
       },
-      children: createElement(CheckInForm, { defaults, notesMax: 500, shownDay: "2026-11-04", timeZone: "Europe/Madrid", timeZoneFallback: false }),
+      children: createElement(CheckInForm, { defaults, notesMax: 500, checkedOn: "2026-11-04", dayLabel: "Wednesday, 4 November 2026", isToday: true, timeZone: "Europe/Madrid", timeZoneFallback: false }),
     }),
   );
 
@@ -43,9 +43,48 @@ describe("check-in form before hydration", () => {
   }
 
   it("renders every key it needs in both languages, with a saved entry", () => {
-    const defaults = { sleepHours: 7.5, sleepQuality: 4, sessionEffort: 8, notes: "ok", discomforts: [{ zone: "knee" as const, intensity: 8 }] };
+    const defaults = { sleepHours: 7.5, sleepQuality: 4, sessionEffort: 8, digestiveTolerance: 2, notes: "ok", discomforts: [{ zone: "knee" as const, intensity: 8 }] };
     expect(render("en", en, defaults)).toContain("Update check-in");
     expect(render("es", es, defaults)).toContain("Actualizar registro");
+  });
+
+  it("has a labelled digestive tolerance field with the five answers, in both languages (issue 82)", () => {
+    for (const [locale, messages, label, first, last] of [
+      ["en", en, "How your stomach felt", "Very uncomfortable", "Very comfortable"],
+      ["es", es, "Cómo se sintió tu estómago", "Muy incómodo", "Muy cómodo"],
+    ] as const) {
+      const html = render(locale, messages);
+      expect(html).toMatch(/<label[^>]*for="digestiveTolerance"[^>]*>/);
+      expect(html).toContain(label);
+      const select = html.match(/<select[^>]*id="digestiveTolerance"[\s\S]*?<\/select>/)?.[0] ?? "";
+      expect(select).toMatch(/name="digestiveTolerance"/);
+      expect(select).toMatch(/aria-describedby="digestive-help"/);
+      expect(select).toContain(first);
+      expect(select).toContain(last);
+      expect(html).toMatch(/id="digestive-help"/);
+    }
+  });
+
+  it("selects the saved digestive tolerance when the day already has a check-in", () => {
+    const defaults = { sleepHours: null, sleepQuality: null, sessionEffort: null, digestiveTolerance: 2, notes: null, discomforts: [] };
+    const select = render("en", en, defaults).match(/<select[^>]*id="digestiveTolerance"[\s\S]*?<\/select>/)?.[0] ?? "";
+    expect(select).toMatch(/<option value="2" selected="">/);
+  });
+
+  it("sends the chosen day in a hidden field, and the title says which day when it is not today", () => {
+    const html = render("en", en);
+    expect(html).toMatch(/<input type="hidden" name="checkedOn" value="2026-11-04"\/>/);
+    expect(html).toContain("How was today");
+    const past = renderToString(
+      createElement(NextIntlClientProvider, {
+        locale: "en",
+        messages: en,
+        timeZone: "UTC",
+        children: createElement(CheckInForm, { defaults: null, notesMax: 500, checkedOn: "2026-11-02", dayLabel: "Monday, 2 November 2026", isToday: false, timeZone: "UTC", timeZoneFallback: false }),
+      }),
+    );
+    expect(past).toContain("Check-in for Monday, 2 November 2026");
+    expect(past).toMatch(/name="checkedOn" value="2026-11-02"/);
   });
 
   it("names the time zone it uses", () => {

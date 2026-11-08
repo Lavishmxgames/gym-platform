@@ -16,6 +16,8 @@ type Props = {
   invalid: boolean;
   /** The number can be limited, for the estimator and the max form it is 2000 */
   max?: number;
+  /** Text of the label of the number. The default is the total weight on a bar, which is wrong for a body weight */
+  label?: string;
 };
 
 type Note = { kind: "converted"; text: string } | { kind: "failed" } | null;
@@ -26,7 +28,7 @@ type Note = { kind: "converted"; text: string } | { kind: "failed" } | null;
  * result is announced. If the person ignores it, the typed number stays as it is and is saved in the unit shown.
  * The fields are named weightValue and weightUnit, the actions read them.
  */
-export function WeightField({ value, onValueChange, unit, onUnitChange, describedBy, invalid, max = 2000 }: Props) {
+export function WeightField({ value, onValueChange, unit, onUnitChange, describedBy, invalid, max = 2000, label }: Props) {
   const t = useTranslations("Maxes");
   const log = useTranslations("Log");
   const noteId = useId();
@@ -56,7 +58,7 @@ export function WeightField({ value, onValueChange, unit, onUnitChange, describe
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
-          <span>{log("weight")}</span>
+          <span>{label ?? log("weight")}</span>
           <input
             ref={inputRef}
             name="weightValue"

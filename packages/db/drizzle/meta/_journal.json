@@ -176,6 +176,13 @@
       "when": 1794091693356,
       "tag": "0024_export_private_slugs",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794140694162,
+      "tag": "0025_checkin_weight_digestive_backfill",
+      "breakpoints": true
     }
   ]
 }

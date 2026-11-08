@@ -19,6 +19,20 @@ export const discomfortZoneSchema = z.enum(discomfortZones);
 export type DiscomfortZone = z.infer<typeof discomfortZoneSchema>;
 
 export const CHECK_IN_NOTES_MAX = 500;
+/** How many days back a person can fill in a day they missed. The database enforces the same window. */
+export const CHECK_IN_MAX_DAYS_BACK = 14;
+
+/** The calendar day `days` after (or before, when negative) `day`. Both are YYYY-MM-DD. */
+export function shiftDay(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Where a day is relative to the window that goes from 14 days before today to today, in the time zone of the person. */
+export function checkInDayProblem(day: string, today: string): "future" | "too_old" | null {
+  if (day > today) return "future";
+  if (day < shiftDay(today, -CHECK_IN_MAX_DAYS_BACK)) return "too_old";
+  return null;
+}
 /** From this intensity the screen asks the person to stop and consult a professional. It is a notice, not advice. */
 export const STRONG_DISCOMFORT_INTENSITY = 7;
 
@@ -56,6 +70,7 @@ export const checkInInputSchema = z
     sleepHours: sleepHoursSchema,
     sleepQuality: nullableInt(1, 5),
     sessionEffort: nullableInt(1, 10),
+    digestiveTolerance: nullableInt(1, 5),
     notes: z.string().trim().max(CHECK_IN_NOTES_MAX).refine(hasNoControlCharacters, "control_chars").nullable(),
     discomforts: z
       .array(discomfortInputSchema)
@@ -67,6 +82,7 @@ export const checkInInputSchema = z
       value.sleepHours !== null ||
       value.sleepQuality !== null ||
       value.sessionEffort !== null ||
+      value.digestiveTolerance !== null ||
       (value.notes !== null && value.notes !== "") ||
       value.discomforts.length > 0,
     "empty",
@@ -79,6 +95,7 @@ export type CheckInRecord = {
   sleep_hours: number | null;
   sleep_quality: number | null;
   session_effort: number | null;
+  digestive_tolerance: number | null;
   notes: string | null;
 };
 
@@ -87,6 +104,7 @@ export function buildCheckInRecord(input: CheckInInput): CheckInRecord {
     sleep_hours: input.sleepHours,
     sleep_quality: input.sleepQuality,
     session_effort: input.sessionEffort,
+    digestive_tolerance: input.digestiveTolerance,
     notes: input.notes === null || input.notes === "" ? null : input.notes,
   };
 }
@@ -98,6 +116,7 @@ export const checkInRowSchema = z.object({
   sleep_hours: z.coerce.number().nullable(),
   sleep_quality: z.number().int().nullable(),
   session_effort: z.number().int().nullable(),
+  digestive_tolerance: z.number().int().nullable(),
   notes: z.string().nullable(),
   check_in_discomforts: z.array(z.object({ zone: discomfortZoneSchema, intensity: z.number().int() })),
 });
@@ -112,12 +131,12 @@ export function sortDiscomforts<T extends { zone: DiscomfortZone }>(list: readon
   return [...list].sort((a, b) => discomfortZones.indexOf(a.zone) - discomfortZones.indexOf(b.zone));
 }
 
-export type CheckInField = "sleepHours" | "sleepQuality" | "sessionEffort" | "notes" | "discomforts" | "form";
-export type CheckInFieldError = "sleep_step" | "range" | "too_long" | "control_chars" | "duplicate_zone" | "empty" | "invalid";
+export type CheckInField = "checkedOn" | "sleepHours" | "sleepQuality" | "sessionEffort" | "digestiveTolerance" | "notes" | "discomforts" | "form";
+export type CheckInFieldError = "day_future" | "day_too_old" | "sleep_step" | "range" | "too_long" | "control_chars" | "duplicate_zone" | "empty" | "invalid";
 
 /** Turns the issues of a failed parse into one short code per field, so the screen can say what is wrong where. */
 export function checkInFieldErrors(issues: readonly { code: string; message: string; path: readonly PropertyKey[] }[]): Partial<Record<CheckInField, CheckInFieldError>> {
-  const fields: readonly string[] = ["sleepHours", "sleepQuality", "sessionEffort", "notes", "discomforts"];
+  const fields: readonly string[] = ["checkedOn", "sleepHours", "sleepQuality", "sessionEffort", "digestiveTolerance", "notes", "discomforts"];
   const known: readonly string[] = ["sleep_step", "control_chars", "duplicate_zone", "empty"];
   const result: Partial<Record<CheckInField, CheckInFieldError>> = {};
   for (const issue of issues) {

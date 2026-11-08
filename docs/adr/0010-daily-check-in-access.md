@@ -38,7 +38,7 @@
 ## Open decisions
 
 * Whether a coach should see check-ins at all, and with which consent text. If yes, add `check_ins` to `coach_scope` in one migration and the policies in the next, then update the consent screen. Tracked in issue 81
-* Weekly body weight, digestive tolerance and filling a missed day are tracked in issue 82
+* Weekly body weight, digestive tolerance and filling a missed day: decided in ADR 0013 (issue 82). That ADR also replaces the day rule above (tomorrow in UTC) with today and 14 days back in the time zone of the profile
 
 ## Rollback
 

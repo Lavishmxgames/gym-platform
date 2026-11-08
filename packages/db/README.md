@@ -63,7 +63,7 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * Coach: reads a client only through an `accepted` link that includes the scope, while still having the coach role. Writes only programs they created for a client who allows training. Revoking a link or removing the coach role takes effect on the next query
 * Admin: manages roles, the public exercise library and system bars, and can see coach links. Cannot read profiles, private exercises, training, nutrition or health data of other people
 * Anonymous: no access
-* Daily check-ins (`daily_check_ins`, `check_in_discomforts`): owner only. No coach scope covers them, a coach with every scope reads nothing, see ADR 0010
+* Daily check-ins (`daily_check_ins`, `check_in_discomforts`): owner only. No coach scope covers them, a coach with every scope reads nothing, see ADR 0010. Since migration 0025 the day of an insert is limited to today and the 14 days before it in the time zone of the profile, and `digestive_tolerance` is a column of `daily_check_ins` (ADR 0013)
 * References: a foreign key accepts any id, so restrictive policies check that every referenced exercise, bar, food, program or phase is visible to the caller
 
 ## Decisions worth knowing

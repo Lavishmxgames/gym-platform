@@ -4,6 +4,8 @@ import {
   checkInFieldErrors,
   checkInInputSchema,
   checkInRowSchema,
+  checkInDayProblem,
+  shiftDay,
   discomfortZones,
   hasStrongDiscomfort,
   sortDiscomforts,
@@ -15,6 +17,7 @@ const input = (overrides: Partial<CheckInInput> = {}): CheckInInput => ({
   sleepHours: 7.5,
   sleepQuality: 4,
   sessionEffort: 8,
+  digestiveTolerance: 3,
   notes: "heavy legs",
   discomforts: [{ zone: "knee", intensity: 3 }],
   ...overrides,
@@ -23,12 +26,12 @@ const input = (overrides: Partial<CheckInInput> = {}): CheckInInput => ({
 describe("checkInInputSchema", () => {
   it("accepts a full check-in and a partial one", () => {
     expect(checkInInputSchema.safeParse(input()).success).toBe(true);
-    expect(checkInInputSchema.safeParse(input({ sleepQuality: null, sessionEffort: null, notes: null, discomforts: [] })).success).toBe(true);
-    expect(checkInInputSchema.safeParse(input({ sleepHours: null, sleepQuality: null, sessionEffort: null, notes: null })).success).toBe(true);
+    expect(checkInInputSchema.safeParse(input({ sleepQuality: null, sessionEffort: null, digestiveTolerance: null, notes: null, discomforts: [] })).success).toBe(true);
+    expect(checkInInputSchema.safeParse(input({ sleepHours: null, sleepQuality: null, sessionEffort: null, digestiveTolerance: null, notes: null })).success).toBe(true);
   });
 
   it("rejects an empty check-in, also one with blank notes", () => {
-    const empty = { sleepHours: null, sleepQuality: null, sessionEffort: null, notes: null, discomforts: [] };
+    const empty = { sleepHours: null, sleepQuality: null, sessionEffort: null, digestiveTolerance: null, notes: null, discomforts: [] };
     expect(checkInInputSchema.safeParse(input(empty)).success).toBe(false);
     expect(checkInInputSchema.safeParse(input({ ...empty, notes: "   " })).success).toBe(false);
   });
@@ -44,6 +47,9 @@ describe("checkInInputSchema", () => {
       input({ sleepQuality: 3.5 }),
       input({ sessionEffort: 0 }),
       input({ sessionEffort: 11 }),
+      input({ digestiveTolerance: 0 }),
+      input({ digestiveTolerance: 6 }),
+      input({ digestiveTolerance: 2.5 }),
       input({ checkedOn: "2026-02-31" }),
       input({ notes: "a".repeat(501) }),
       input({ discomforts: [{ zone: "knee", intensity: 0 }] }),
@@ -63,6 +69,12 @@ describe("checkInInputSchema", () => {
     expect(checkInInputSchema.safeParse(input({ discomforts: [...all, { zone: "hip", intensity: 1 }] })).success).toBe(false);
   });
 
+  it("accepts a check-in that only has the digestive tolerance, from 1 to 5", () => {
+    const only = { sleepHours: null, sleepQuality: null, sessionEffort: null, notes: null, discomforts: [] };
+    for (const value of [1, 2, 3, 4, 5]) expect(checkInInputSchema.safeParse(input({ ...only, digestiveTolerance: value })).success).toBe(true);
+    expect(checkInInputSchema.safeParse(input({ ...only, digestiveTolerance: null })).success).toBe(false);
+  });
+
   it("trims the notes", () => {
     const parsed = checkInInputSchema.parse(input({ notes: "  slept badly  " }));
     expect(parsed.notes).toBe("slept badly");
@@ -76,7 +88,7 @@ describe("checkInInputSchema", () => {
 
 describe("buildCheckInRecord", () => {
   it("maps the answers to columns and never adds an owner or a day", () => {
-    expect(buildCheckInRecord(input())).toEqual({ sleep_hours: 7.5, sleep_quality: 4, session_effort: 8, notes: "heavy legs" });
+    expect(buildCheckInRecord(input())).toEqual({ sleep_hours: 7.5, sleep_quality: 4, session_effort: 8, digestive_tolerance: 3, notes: "heavy legs" });
   });
 
   it("stores blank notes as null", () => {
@@ -92,6 +104,7 @@ describe("rows and discomforts", () => {
       sleep_hours: "7.5",
       sleep_quality: null,
       session_effort: 8,
+      digestive_tolerance: 4,
       notes: null,
       check_in_discomforts: [{ zone: "knee", intensity: 3 }],
     };
@@ -126,12 +139,37 @@ describe("control characters and field errors", () => {
     };
     expect(errors(input({ sleepHours: 7.55 }))).toEqual({ sleepHours: "sleep_step" });
     expect(errors(input({ sleepHours: 25 }))).toEqual({ sleepHours: "range" });
+    expect(errors(input({ digestiveTolerance: 6 }))).toEqual({ digestiveTolerance: "range" });
+    expect(errors(input({ checkedOn: "2026-02-31" }))).toEqual({ checkedOn: "invalid" });
     expect(errors(input({ sleepQuality: 9 }))).toEqual({ sleepQuality: "range" });
     expect(errors(input({ sessionEffort: 0 }))).toEqual({ sessionEffort: "range" });
     expect(errors(input({ notes: "a".repeat(501) }))).toEqual({ notes: "too_long" });
     expect(errors(input({ notes: "a\u0000" }))).toEqual({ notes: "control_chars" });
     expect(errors(input({ discomforts: [{ zone: "knee", intensity: 11 }] }))).toEqual({ discomforts: "range" });
     expect(errors(input({ discomforts: [{ zone: "knee", intensity: 1 }, { zone: "knee", intensity: 2 }] }))).toEqual({ discomforts: "duplicate_zone" });
-    expect(errors(input({ sleepHours: null, sleepQuality: null, sessionEffort: null, notes: null, discomforts: [] }))).toEqual({ form: "empty" });
+    expect(errors(input({ sleepHours: null, sleepQuality: null, sessionEffort: null, digestiveTolerance: null, notes: null, discomforts: [] }))).toEqual({ form: "empty" });
+  });
+});
+
+describe("the window of the day", () => {
+  it("adds days across month and year edges", () => {
+    expect(shiftDay("2026-03-01", -1)).toBe("2026-02-28");
+    expect(shiftDay("2028-03-01", -1)).toBe("2028-02-29");
+    expect(shiftDay("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftDay("2026-11-15", -14)).toBe("2026-11-01");
+  });
+
+  it("accepts today and 14 days back, refuses 15 days back and tomorrow", () => {
+    const today = "2026-11-15";
+    expect(checkInDayProblem("2026-11-15", today)).toBeNull();
+    expect(checkInDayProblem("2026-11-01", today)).toBeNull();
+    expect(checkInDayProblem("2026-10-31", today)).toBe("too_old");
+    expect(checkInDayProblem("2026-11-16", today)).toBe("future");
+    expect(checkInDayProblem("2027-01-01", today)).toBe("future");
+  });
+
+  it("works over a year change", () => {
+    expect(checkInDayProblem("2025-12-18", "2026-01-01")).toBeNull();
+    expect(checkInDayProblem("2025-12-17", "2026-01-01")).toBe("too_old");
   });
 });

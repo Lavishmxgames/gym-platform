@@ -147,6 +147,13 @@ describe("the document", () => {
     expect(maxes.find((m) => m.id === a.maxCorrection)?.corrects_id).toBe(a.maxFirst);
   });
 
+  it("includes the digestive tolerance of each check-in and the weight in kg, because the rows are exported as they are (issue 82)", async () => {
+    const doc = await exportAs(alice);
+    const checkIns = doc.daily_check_ins as Array<{ digestive_tolerance: number | null; discomforts: unknown[] }>;
+    expect(checkIns.map((c) => c.digestive_tolerance)).toEqual([3]);
+    expect((doc.body_metrics as Array<{ weight_kg: string | number }>).map((m) => Number(m.weight_kg))).toEqual([80]);
+  });
+
   it("names the public exercise on a set instead of copying the library", async () => {
     const deadlift = (await db.query<{ id: string }>("SELECT id FROM public.exercises WHERE slug = 'deadlift' AND is_public")).rows[0]!.id;
     const log = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on, started_at, ended_at) VALUES ($1, '2026-11-05', now(), now()) RETURNING id", [alice])).rows[0]!.id;

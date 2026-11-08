@@ -1,13 +1,18 @@
 "use server";
 
 import {
+  bodyWeightRowSchema,
   buildCheckInRecord,
+  checkInDayProblem,
   checkInFieldErrors,
   checkInInputSchema,
   dayInTimeZone,
   discomfortZones,
   isCalendarDay,
   isValidTimeZone,
+  toKg,
+  weeklyWeightInputSchema,
+  weightUnitSchema,
   type CheckInField,
   type CheckInFieldError,
   type DiscomfortZone,
@@ -19,10 +24,13 @@ import { redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type CheckInState = {
-  error?: "invalid_input" | "save_failed" | "unavailable" | "day_changed";
+  error?: "invalid_input" | "save_failed" | "unavailable";
   fieldErrors?: Partial<Record<CheckInField, CheckInFieldError>>;
-  /** The day the server considers today, sent with day_changed so the form can offer to save under it */
-  day?: string;
+  saved?: boolean;
+};
+
+export type WeightState = {
+  error?: "invalid_input" | "out_of_range" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -37,6 +45,11 @@ function toNullableNumber(value: FormDataEntryValue | null): number | null {
 
 function toNullableText(value: FormDataEntryValue | null): string | null {
   return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+/** The time zone of the profile when PostgreSQL and JavaScript know it, UTC otherwise */
+function profileTimeZone(profile: { timezone?: unknown } | null): string {
+  return typeof profile?.timezone === "string" && isValidTimeZone(profile.timezone) ? profile.timezone : "UTC";
 }
 
 function failure(error: { code?: string | undefined }): NonNullable<CheckInState["error"]> {
@@ -54,11 +67,12 @@ function readDiscomforts(formData: FormData): { zone: DiscomfortZone; intensity:
 }
 
 /**
- * Saves the check-in of today in one call to the database function `save_check_in`, a single transaction that
- * runs as the signed in person. The day is today in the time zone of the person, computed here and never read
- * from the form. The form only sends the day it showed, and if the day changed since (a form loaded at 23:59
- * and sent at 00:01) nothing is saved and the person is told, so an answer is never filed under the wrong day.
- * The owner is not an argument of the function, it is always the caller, and the policies check every row.
+ * Saves the check-in of the chosen day in one call to the database function `save_check_in`, a single transaction
+ * that runs as the signed in person. The day comes from the form but is only accepted from today back to 14 days
+ * before it, today being the date in the time zone of the profile (UTC when there is none). The database checks
+ * the same window again, so a hand made request cannot skip it. A day that already has a check-in is edited by the
+ * function, never duplicated. The owner is not an argument of the function, it is always the caller, and the
+ * policies check every row.
  */
 export async function saveCheckInAction(_previous: CheckInState, formData: FormData): Promise<CheckInState> {
   const supabase = await createClient();
@@ -70,18 +84,19 @@ export async function saveCheckInAction(_previous: CheckInState, formData: FormD
 
   const profile = await supabase.from("profiles").select("timezone").eq("id", auth.user.id).maybeSingle();
   if (profile.error) return { error: failure(profile.error) };
-  const timeZone = typeof profile.data?.timezone === "string" && isValidTimeZone(profile.data.timezone) ? profile.data.timezone : "UTC";
-  const day = dayInTimeZone(timeZone);
+  const today = dayInTimeZone(profileTimeZone(profile.data));
 
-  const shownDay = formData.get("shownDay");
-  if (typeof shownDay !== "string" || !isCalendarDay(shownDay)) return { error: "invalid_input" };
-  if (shownDay !== day) return { error: "day_changed", day };
+  const checkedOn = formData.get("checkedOn");
+  if (typeof checkedOn !== "string" || !isCalendarDay(checkedOn)) return { error: "invalid_input", fieldErrors: { checkedOn: "invalid" } };
+  const problem = checkInDayProblem(checkedOn, today);
+  if (problem) return { error: "invalid_input", fieldErrors: { checkedOn: problem === "future" ? "day_future" : "day_too_old" } };
 
   const parsed = checkInInputSchema.safeParse({
-    checkedOn: day,
+    checkedOn,
     sleepHours: toNullableNumber(formData.get("sleepHours")),
     sleepQuality: toNullableNumber(formData.get("sleepQuality")),
     sessionEffort: toNullableNumber(formData.get("sessionEffort")),
+    digestiveTolerance: toNullableNumber(formData.get("digestiveTolerance")),
     notes: toNullableText(formData.get("notes")),
     discomforts: readDiscomforts(formData),
   });
@@ -96,9 +111,58 @@ export async function saveCheckInAction(_previous: CheckInState, formData: FormD
     p_session_effort: record.session_effort,
     p_notes: record.notes,
     p_discomforts: input.discomforts,
+    p_digestive_tolerance: record.digestive_tolerance,
   });
   if (saved.error) return { error: failure(saved.error) };
   if (!idSchema.safeParse(saved.data).success) return { error: "save_failed" };
+
+  revalidatePath(`/${await getLocale()}/app/check-in`);
+  return { saved: true };
+}
+
+/**
+ * Saves the weekly weight of today (the date in the time zone of the profile) in `body_metrics`, in kg, whatever
+ * unit the person typed it in. The weight is checked against the same 20 to 500 kg range as the database. If
+ * today already has a manual weight it is replaced instead of adding a second one. The owner is the signed in
+ * person and row level security checks it again.
+ */
+export async function saveWeeklyWeightAction(_previous: WeightState, formData: FormData): Promise<WeightState> {
+  const unit = weightUnitSchema.safeParse(formData.get("weightUnit"));
+  const value = toNullableNumber(formData.get("weightValue"));
+  if (!unit.success || value === null) return { error: "invalid_input" };
+  const parsed = weeklyWeightInputSchema.safeParse({ value, unit: unit.data });
+  // A number above zero that does not fit the range is a range problem, anything else is not a weight
+  if (!parsed.success) return { error: Number.isFinite(value) && value > 0 ? "out_of_range" : "invalid_input" };
+
+  const supabase = await createClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) {
+    redirect({ href: "/login", locale: await getLocale() });
+    return {};
+  }
+
+  const profile = await supabase.from("profiles").select("timezone").eq("id", auth.user.id).maybeSingle();
+  if (profile.error) return { error: failure(profile.error) };
+  const measuredOn = dayInTimeZone(profileTimeZone(profile.data));
+  const weightKg = toKg(parsed.data.value, parsed.data.unit);
+
+  const existing = await supabase
+    .from("body_metrics")
+    .select("id, measured_on, weight_kg")
+    .eq("user_id", auth.user.id)
+    .eq("measured_on", measuredOn)
+    .eq("source", "manual")
+    .not("weight_kg", "is", null)
+    .limit(1)
+    .maybeSingle();
+  if (existing.error) return { error: failure(existing.error) };
+
+  const found = existing.data ? bodyWeightRowSchema.safeParse(existing.data) : null;
+  if (existing.data && !found?.success) return { error: "save_failed" };
+  const written = found?.success
+    ? await supabase.from("body_metrics").update({ weight_kg: weightKg }).eq("id", found.data.id).eq("user_id", auth.user.id)
+    : await supabase.from("body_metrics").insert({ user_id: auth.user.id, measured_on: measuredOn, weight_kg: weightKg, source: "manual" });
+  if (written.error) return { error: written.error.code === "23514" ? "out_of_range" : failure(written.error) };
 
   revalidatePath(`/${await getLocale()}/app/check-in`);
   return { saved: true };

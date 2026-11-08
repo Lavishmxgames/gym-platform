@@ -2,7 +2,9 @@
 
 ## Resumen
 
-* Cada dia la persona puede anotar horas y calidad de sueno, esfuerzo de la sesion (1 a 10) y molestias por zona con intensidad (1 a 10), mas una nota corta
+* Cada dia la persona puede anotar horas y calidad de sueno, esfuerzo de la sesion (1 a 10), como se sintio su estomago (1 a 5) y molestias por zona con intensidad (1 a 10), mas una nota corta
+* Puede completar un dia que olvido: hoy o hasta 14 dias atras, nunca un dia futuro, segun su zona horaria. Un dia que ya tiene registro se edita, no se duplica. La base de datos exige la ventana
+* El peso semanal se anota en la misma pantalla y se guarda en `body_metrics` en kg, con un aviso tranquilo si no hay peso en los ultimos 7 dias. Ver ADR 0013
 * Es dato subjetivo que escribe la persona. No es lo prescrito ni un registro de entrenamiento, vive en sus propias tablas
 * Solo el dueno lo lee y lo escribe, la base de datos lo exige. Un entrenador no lo ve, ver ADR 0010
 * La pantalla muestra siempre una linea neutra: si te sientes mal, para y busca ayuda medica o emergencias. No lista sintomas ni hace triaje
@@ -11,17 +13,20 @@
 
 ## Screen
 
-* `/app/check-in`: the fixed notice, the form for today, and the last 14 days
-* The form edits today's entry if there is one. Saving twice in a day updates the same row
+* `/app/check-in`: the fixed notice, a day picker, the form for the chosen day, the weekly weight and the last 15 days (today and the 14 before it)
+* The day picker is a plain GET form (`?day=YYYY-MM-DD`), it holds no health data and works without JavaScript. Default is today, `min` is 14 days back, `max` is today, all in the time zone of the profile. A day outside the window, a future day or something that is not a date falls back to today and says so
+* The form edits the entry of the chosen day if there is one. Saving twice for a day updates the same row, the page loads the existing answers when the day already has a check-in
+* Digestive tolerance is a select from 1 to 5 with words, in the same style as the sleep quality. The scale is how the stomach felt and nothing else: 1 very uncomfortable, 2 uncomfortable, 3 so-so, 4 comfortable, 5 very comfortable (es: muy incomodo, incomodo, regular, comodo, muy comodo). The help line says it is only how the person felt. It has no diagnostic wording, no threshold and no advice. It counts as an answer, so a check-in with only this field can be saved
+* Weekly weight: a separate small form under the check-in, with the unit of the profile preselected (kg or lb, switchable per entry with the same convert button as the maxes screen). It is stored in kg in `body_metrics` with `source = manual` and the date of today in the time zone of the profile. A second weight on the same day replaces the first. Weights outside 20 to 500 kg are refused by the action and by the database. The screen shows the last weight in the unit of the profile
+* The weekly reminder is a quiet note above the weight form. It shows only when there is no weight at all or the last one is 7 days old or older (days counted in the time zone of the profile), and disappears once a weight is saved. It never shows otherwise, has no counter and does not block anything
 * Every field is optional but an empty check-in is not saved
 * The fixed notice says: if you feel unwell, stop and seek medical help or local emergency services. It has no symptom list and no triage
 * From intensity 7 in any zone (`STRONG_DISCOMFORT_INTENSITY`) the form shows an extra notice that suggests stopping and talking to a health professional. This threshold is the only place where the numbers are interpreted, there is no score, trend or advice. A person with health knowledge should review the copy and the threshold before the pilot
 * Each recent day has a Remove button, and removing a day removes its discomforts
-* Day means today in the time zone of the profile. The form shows which time zone it uses, and says so when the profile has no valid one and UTC is used
-* The day is computed on the server and never read from the form, so a past or future day cannot be written from the app
-* The form also sends the day it showed. If the server finds another day (a form loaded at 23:59 and sent at 00:01) nothing is saved and the person is asked to reload the page, so an answer is never filed under a day the person did not see
+* Today means the date in the time zone of the profile. The form shows which time zone it uses, and says so when the profile has no valid one and UTC is used
+* The form sends the chosen day in a hidden field named `checkedOn`. The action never trusts it: it computes today in the time zone of the profile and refuses a day later than today (`day_future`) or more than 14 days back (`day_too_old`) with an error next to the day title, and the database refuses it again
+* The old guard `day_changed` (the day shown differs from today) no longer exists: the day is chosen on purpose and a form loaded at 23:59 still saves under the day it showed while that day is in the window
 * Before React hydrates the submit button is disabled (and the form has `method="post"`), so a tap or the Enter key cannot do a native GET that would put the answers in the address, history, logs and Referer. A test renders the server markup and checks this, and another test checks that every form of the app has a server action or a method
-* If the day changed (`day_changed`) the form offers a button to save under the new day with the same answers
 * After a failed save the focus goes to the first field with a problem, or to the message when there is none. The word saved disappears as soon as the person edits again
 * The fields keep what the person typed after a failed save, the form is sent from a handler and not through the action prop, which would reset it
 * Each problem is shown next to its field (hours not in steps of 0.1, out of range, notes too long or with control characters, a repeated zone), linked with `aria-describedby`
@@ -29,7 +34,8 @@
 
 ## Data
 
-* `daily_check_ins`: id, user_id, checked_on, sleep_hours (0 to 24, one decimal), sleep_quality (1 to 5), session_effort (1 to 10), notes (500 characters), created_at, unique on user_id and checked_on
+* `daily_check_ins`: id, user_id, checked_on, sleep_hours (0 to 24, one decimal), sleep_quality (1 to 5), session_effort (1 to 10), digestive_tolerance (1 to 5, nullable, migration 0025), notes (500 characters), created_at, unique on user_id and checked_on
+* `body_metrics.weight_kg`: 20 to 500 kg (CHECK added NOT VALID in migration 0025, so rows from before are not refused). Weekly weights are rows with `source = manual`
 * `check_in_discomforts`: check_in_id, zone, intensity (1 to 10), primary key on check_in_id and zone. Zones: neck, shoulder, elbow, wrist, upper_back, lower_back, hip, knee, ankle, foot, other
 * `session_effort` is how hard the person felt the day's session. It is separate from `workout_logs.perceived_effort` and from the effort of each set, which stay with the performed data of a workout
 
@@ -45,28 +51,45 @@
 * Deleting the account cascades from `profiles`, so every check-in goes with it
 * Rollback: `DROP FUNCTION public.save_check_in(date, numeric, smallint, smallint, text, jsonb); DROP TABLE public.check_in_discomforts; DROP TABLE public.daily_check_ins; DROP TYPE public.discomfort_zone;`
 
+## Rules added by migration 0025 (issue 82, ADR 0013)
+
+* Column `digestive_tolerance smallint`, nullable, CHECK 1 to 5, update granted to `authenticated`
+* The insert policy of `daily_check_ins` allows `checked_on` between today minus 14 days and today, today being the date in `profiles.timezone` (UTC when PostgreSQL does not know the zone). It replaces the old bound of tomorrow in UTC. A CHECK cannot use `now()`, a policy sits where the old rule was and needs no new function. It is also evaluated for the proposed row of `INSERT ... ON CONFLICT DO UPDATE`, so an old day cannot be rewritten through the function
+* `save_check_in` has a seventh argument `p_digestive_tolerance` and checks the same window with error 23514 and the message "the day must be today or up to 14 days back". The six argument version of 0015 stays for the previous app: it does not write the digestive tolerance and is subject to the window policy. A later migration will drop it once the new app has been deployed for a while. Migration first is the safe order, the opposite is safe too
+* Days older than the window that already exist stay readable and removable, and cannot be edited. No policy was added for coaches, check-ins are still owner only (issue 81)
+* Weights: `body_metrics` keeps its policies, the owner writes and a coach reads only with the `body_metrics` scope
+* Rollback: header of `packages/db/drizzle/0025_checkin_weight_digestive_backfill.sql`
+
 ## How a save works
 
 * `checkInInputSchema` in `packages/shared` validates the answers (notes may not contain control characters, including U+0000) and `buildCheckInRecord` turns them into columns, with no owner and no day
-* The action reads the profile for the time zone, checks that the day shown is still today, validates, and makes one call to `save_check_in`. There is no other write
+* The action reads the profile for the time zone, checks the chosen day against the window, validates, and makes one call to `save_check_in`. There is no other write
 * Because it is one transaction, a failure in the middle changes nothing: the scalars and the zones stay as they were, and repeated saves of the same day never fail. That two saves at the same moment do not fail and the last one wins is reasoning about the row locks of `INSERT ... ON CONFLICT DO UPDATE`, it is not proven: the pglite tests run one statement at a time and there is no real concurrency test
-* Errors tell apart wrong data (with the field), a rejected write, a changed day and an unavailable service. A failed query on the page stops it with the error page, an empty list would invite the person to enter the day again
+* Errors tell apart wrong data (with the field, including the day), a rejected write and an unavailable service. A failed query on the page stops it with the error page, an empty list would invite the person to enter the day again
+* The weekly weight is saved by `saveWeeklyWeightAction`: it validates the number and unit with `weeklyWeightInputSchema`, converts to kg, finds a manual weight of today (update) or inserts one. It is a check then write, two taps at the same instant could leave two rows for the day, which only costs a duplicate point and is not a security issue
 * Nothing from the answers goes to logs and the error messages shown never contain the answers
 
 ## Tests
 
 * `packages/db/src/check-in.test.ts`: another person reading, writing, forging the owner, moving a row, attaching a discomfort to a check-in of someone else, a coach with every scope, an admin, anonymous visitors, the ranges and text limit, one row per day, the future day, cascades and account deletion
 * `packages/db/src/check-in-save.test.ts`: the function creates and edits, removes zones, never errors on repeated saves, leaves everything unchanged when a discomfort or a scalar fails, refuses anonymous, signed out, future days and repeated zones, has no owner argument, and runs as the caller with an empty search path
+* `packages/db/src/check-in-window.test.ts`: today and 14 days back accepted, 15 days back and tomorrow refused, by the policy and by the function, with UTC, UTC+14 and UTC-12 profiles at the edge of the day, an unknown zone falling back to UTC, old days kept readable, edit of an existing day instead of a second row
+* `packages/db/src/body-weight.test.ts`: the 20 to 500 kg range on insert and update, owner only, anonymous refused, a coach reads only with the `body_metrics` scope
+* `packages/db/src/account-export.test.ts` and `account-erasure.test.ts`: the digestive tolerance and the weight are in the export and gone after the erasure
 * `packages/db/src/check-in-contract.test.ts`: the record the app builds is accepted at the edges of every range
-* `packages/shared/src/check-in.test.ts`: validation, empty check-in, one decimal of sleep, repeated zones
-* `apps/web/src/app/actions/check-in.test.ts`: invalid input with the field, owner and day never from the form, the day changed between load and send, the single database call, outages, logs
-* `apps/web/src/app/[locale]/app/check-in/check-in-page.test.ts`: own rows only, the notice, today in the time zone, the time zone and its fallback passed to the form, outages and wrong shapes
+* `packages/shared/src/check-in.test.ts` and `body-weight.test.ts`: validation, empty check-in, one decimal of sleep, repeated zones, digestive range, the window of the day, the weight range in kg and lb, the reminder rule
+* `apps/web/src/app/actions/check-in.test.ts`: invalid input with the field, the owner never from the form, the window of the day with time zones, the digestive tolerance, the single database call, the weekly weight (kg and lb, range, replace, outages, logs)
+* `apps/web/src/app/[locale]/app/check-in/check-in-page.test.ts`: own rows only, the notice, today in the time zone, the day picker and its fallback, the reminder and the unit of the weight, outages and wrong shapes. `check-in-form.test.ts` and `weekly-weight-form.test.ts` render the server markup: POST forms, disabled button, labels in both languages
 
 ## Known limits
 
-* Weekly body weight, digestive tolerance and filling a missed day are tracked in issue 82, and a coach scope for check-ins in issue 81
+* A coach scope for check-ins is issue 81, nothing changed there
+* The check-in and the weight form are sent from a handler and their button is disabled until React hydrates (so a native submit is never a GET with health answers). Without JavaScript the person can read the page and choose a day, but cannot save. Making the save work without JavaScript needs a server action on the form and gives up keeping the typed values after an error, it is not done here
+* The progress screens (per exercise) do not show digestive tolerance or weight, there is no trend view, that belongs to the adaptation of phase 3. The recent days list shows the digestive answer as words
+* The five digestive answers and the weekly reminder need a review by a person with health knowledge before the pilot, together with the other copy
+* A profile time zone that the browser knows and PostgreSQL does not makes the app and the database disagree at the edge of the day, see the audit query in migration 0025
 * The form, the confirmation of a removal and the accessibility attributes have no component test yet (issue 56), they are checked by the build and by reading the code
 * The extra notice from intensity 7 and the fixed notice need a review by a person with health knowledge before the pilot
 * There is no trend view, that belongs to the adaptation of phase 3
 * The screens were not tried by a person in a browser yet, they are covered by tests and the build
-* Migration 0015 is applied to gym-dev (2026-11-05)
+* Migration 0015 is applied to gym-dev (2026-11-05). Migration 0025 is not applied to any database yet

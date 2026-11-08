@@ -84,7 +84,7 @@ export async function seedPerson(db: PGlite, user: string, tag: string): Promise
   await db.query("INSERT INTO public.body_metrics (user_id, measured_on, weight_kg, body_fat_percent) VALUES ($1, '2026-11-01', 80, 15)", [user]);
   const checkIn = await one(
     db,
-    "INSERT INTO public.daily_check_ins (user_id, checked_on, sleep_hours, sleep_quality, session_effort, notes) VALUES ($1, '2026-11-03', 7, 4, 6, 'knee hurts') RETURNING id",
+    "INSERT INTO public.daily_check_ins (user_id, checked_on, sleep_hours, sleep_quality, session_effort, digestive_tolerance, notes) VALUES ($1, '2026-11-03', 7, 4, 6, 3, 'knee hurts') RETURNING id",
     [user],
   );
   await db.query("INSERT INTO public.check_in_discomforts (check_in_id, zone, intensity) VALUES ($1, 'knee', 5), ($1, 'neck', 2)", [checkIn]);
