@@ -1,0 +1,1375 @@
+{
+  "version": 1,
+  "name": "Fictional 13 week block",
+  "goal": "Made up example that shows the shape of a long block. Not a recommendation and not data of a person.",
+  "weeks": 13,
+  "phases": [
+    {
+      "name": "Foundation",
+      "kind": "strength",
+      "firstWeek": 1,
+      "lastWeek": 3
+    },
+    {
+      "name": "Deload A",
+      "kind": "deload",
+      "firstWeek": 4,
+      "lastWeek": 4
+    },
+    {
+      "name": "Build",
+      "kind": "power",
+      "firstWeek": 5,
+      "lastWeek": 8
+    },
+    {
+      "name": "Deload B",
+      "kind": "deload",
+      "firstWeek": 9,
+      "lastWeek": 9
+    },
+    {
+      "name": "Peak",
+      "kind": "peak",
+      "firstWeek": 10,
+      "lastWeek": 12
+    },
+    {
+      "name": "Final test",
+      "kind": "test",
+      "firstWeek": 13,
+      "lastWeek": 13
+    }
+  ],
+  "weekLabels": [
+    "Jan 6-12",
+    "Jan 13-19",
+    "Jan 20-26",
+    "Jan 27-Feb 2",
+    "Feb 3-9",
+    "Feb 10-16",
+    "Feb 17-23",
+    "Feb 24-Mar 2",
+    "Mar 3-9",
+    "Mar 10-16",
+    "Mar 17-23",
+    "Mar 24-30",
+    "Mar 31-Apr 6"
+  ],
+  "weekNotes": [
+    "Start of the block. Easy first week, learn the movements.",
+    null,
+    null,
+    "Deload week: about half the volume, same movements.",
+    "Fast intent: the same load moved quickly. Stop a set when a rep slows down.",
+    null,
+    null,
+    null,
+    "Deload week: lighter loads, same movements.",
+    "Peak: few reps, high quality, long warm up and 3 to 4 minutes of rest.",
+    null,
+    null,
+    "Final test: same shoes, same surface and same time of day as the first week."
+  ],
+  "weekRunKm": [
+    18,
+    20,
+    22,
+    14,
+    22,
+    24,
+    24,
+    24,
+    12,
+    24,
+    18,
+    16,
+    10
+  ],
+  "coreLevels": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    1,
+    3,
+    3,
+    3,
+    null
+  ],
+  "sessions": [
+    {
+      "weekday": 1,
+      "title": "Legs and sled",
+      "sections": [
+        {
+          "label": "Warm up, 10 min",
+          "kind": "warmup",
+          "exercises": [
+            {
+              "name": "Easy bike with ankle mobility",
+              "fixed": {
+                "text": "10 min"
+              }
+            },
+            {
+              "name": "Goblet squat",
+              "fixed": {
+                "sets": 2,
+                "reps": 10
+              }
+            }
+          ]
+        },
+        {
+          "label": "Plyometrics, 8 min",
+          "kind": "plyometric",
+          "exercises": [
+            {
+              "exercise": "box-jump",
+              "fixed": {
+                "sets": 5,
+                "reps": 3
+              },
+              "cue": "Explosive and rested. If the height drops, stop."
+            },
+            {
+              "name": "Pogo jumps",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  15,
+                  20
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "label": "Leg strength, 55 min",
+          "kind": "strength",
+          "exercises": [
+            {
+              "exercise": "back-squat",
+              "loadType": "percent_1rm",
+              "progression": "squat",
+              "equipment": "Barbell",
+              "barKg": 20,
+              "cue": "Bar over the mid foot. Hips below the knees."
+            },
+            {
+              "exercise": "bulgarian-split-squat",
+              "loadType": "rpe",
+              "perSide": true,
+              "loadRule": "per_dumbbell",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  6,
+                  8
+                ],
+                "rpe": 8
+              },
+              "unit": "per leg",
+              "equipment": "Dumbbells"
+            },
+            {
+              "name": "Leg press",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  10,
+                  12
+                ]
+              },
+              "equipment": "Machine",
+              "unit": "machine reading"
+            },
+            {
+              "name": "Seated leg curl",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  10,
+                  12
+                ]
+              },
+              "equipment": "Machine"
+            }
+          ]
+        },
+        {
+          "label": "Core, 5 min",
+          "kind": "core",
+          "exercises": [
+            {
+              "exercise": "pallof-press",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  10,
+                  12
+                ]
+              },
+              "cue": "Anti rotation: the trunk does not move."
+            },
+            {
+              "exercise": "side-plank",
+              "measure": "seconds",
+              "perSide": true,
+              "fixed": {
+                "sets": 2,
+                "reps": 30
+              },
+              "unit": "per side"
+            }
+          ]
+        },
+        {
+          "label": "Sled, 12 min",
+          "kind": "sprint",
+          "exercises": [
+            {
+              "exercise": "sled-push",
+              "loadType": "fixed_kg",
+              "loadRule": "sled",
+              "measure": "meters",
+              "progression": "sled",
+              "equipment": "Loaded sled",
+              "unit": "plates only, without the empty sled",
+              "cue": "If a pass drops more than 10% from the best, close the block."
+            }
+          ]
+        },
+        {
+          "label": "Close",
+          "kind": "mobility",
+          "exercises": [
+            {
+              "name": "Neck block A",
+              "fixed": {
+                "text": "5 min"
+              },
+              "cue": "Never to failure. Stop if you feel dizzy or tingling."
+            },
+            {
+              "name": "Mobility flow",
+              "fixed": {
+                "text": "8 min"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 2,
+      "title": "Pull, throws and carries",
+      "sections": [
+        {
+          "label": "Warm up, 8 min",
+          "kind": "warmup",
+          "exercises": [
+            {
+              "name": "Rowing machine, band pull-aparts and wall slides",
+              "fixed": {
+                "text": "8 min"
+              }
+            }
+          ]
+        },
+        {
+          "label": "Throws, 10 min, fresh",
+          "kind": "strength",
+          "exercises": [
+            {
+              "name": "Target throws at 5, 10 and 15 m",
+              "fixed": {
+                "text": "30-40 throws"
+              },
+              "cue": "Before the shoulder is tired. Write down hits over total."
+            }
+          ]
+        },
+        {
+          "label": "Pull, 50 min",
+          "kind": "strength",
+          "exercises": [
+            {
+              "exercise": "pull-up",
+              "progression": "pull",
+              "cue": "Sets of 1 to 3 without failure until the target of the week is reached."
+            },
+            {
+              "name": "Negative pull-ups",
+              "fixed": {
+                "sets": 3,
+                "reps": 3
+              },
+              "unit": "5 s down"
+            },
+            {
+              "exercise": "barbell-row",
+              "loadType": "fixed_kg",
+              "fixed": {
+                "sets": 4,
+                "reps": [
+                  6,
+                  8
+                ],
+                "fixedKg": 50
+              },
+              "equipment": "Barbell",
+              "barKg": 20
+            },
+            {
+              "exercise": "lat-pulldown",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  8,
+                  12
+                ]
+              },
+              "equipment": "Cable",
+              "unit": "machine reading"
+            },
+            {
+              "exercise": "face-pull",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  12,
+                  15
+                ]
+              },
+              "equipment": "Cable"
+            }
+          ]
+        },
+        {
+          "label": "Carries, 9 min",
+          "kind": "strength",
+          "exercises": [
+            {
+              "exercise": "farmer-walk",
+              "measure": "meters",
+              "loadRule": "combined",
+              "loadType": "fixed_kg",
+              "fixed": {
+                "sets": 6,
+                "reps": [
+                  25,
+                  30
+                ],
+                "fixedKg": 60
+              },
+              "unit": "sum of both hands",
+              "cue": "Add weight only if the trunk stays vertical."
+            }
+          ]
+        },
+        {
+          "label": "Close",
+          "kind": "core",
+          "exercises": [
+            {
+              "exercise": "dead-bug",
+              "fixed": {
+                "sets": 2,
+                "reps": 8
+              },
+              "perSide": true,
+              "unit": "per side"
+            },
+            {
+              "name": "Neck block B",
+              "fixed": {
+                "text": "5 min"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 3,
+      "title": "Speed and agility",
+      "weeks": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13
+      ],
+      "sections": [
+        {
+          "label": "Warm up, 12 min",
+          "kind": "warmup",
+          "exercises": [
+            {
+              "name": "Running drills and skipping",
+              "fixed": {
+                "text": "10 min"
+              }
+            },
+            {
+              "name": "Progressive accelerations of 20 to 30 m",
+              "fixed": {
+                "sets": 3,
+                "reps": 4
+              },
+              "cue": "60%, 75%, 85%, 95%."
+            }
+          ]
+        },
+        {
+          "label": "Pure speed",
+          "kind": "sprint",
+          "exercises": [
+            {
+              "exercise": "sprint-30m",
+              "measure": "meters",
+              "loadType": "bodyweight",
+              "fixed": {
+                "sets": 6,
+                "reps": [
+                  20,
+                  30
+                ],
+                "restSeconds": 150
+              },
+              "unit": "rest 2-3 min",
+              "cue": "Full speed. If the last ones feel slow, stop."
+            }
+          ]
+        },
+        {
+          "label": "Change of direction",
+          "kind": "sprint",
+          "exercises": [
+            {
+              "name": "5-10-5 shuttle",
+              "fixed": {
+                "sets": 6,
+                "reps": 1,
+                "restSeconds": 90
+              },
+              "unit": "rest 90 s",
+              "cue": "Alternate the starting side."
+            }
+          ]
+        },
+        {
+          "label": "Repeat sprints, only in build and peak",
+          "kind": "sprint",
+          "weeks": [
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            12
+          ],
+          "exercises": [
+            {
+              "name": "Repeat sprint set of 6 x 20 m",
+              "fixed": {
+                "sets": 2,
+                "reps": 1
+              },
+              "unit": "3 min between sets"
+            }
+          ]
+        },
+        {
+          "label": "Afternoon",
+          "kind": "mobility",
+          "exercises": [
+            {
+              "name": "Regenerative zone 2 run",
+              "fixed": {
+                "text": "4 km"
+              },
+              "cue": "Hours apart from the speed work. If the morning was hard, this is a jog."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 4,
+      "title": "Hinge, posterior chain and scrum",
+      "sections": [
+        {
+          "label": "Warm up, 10 min",
+          "kind": "warmup",
+          "exercises": [
+            {
+              "name": "Bike, stick hinge and glute bridge",
+              "fixed": {
+                "text": "10 min"
+              }
+            }
+          ]
+        },
+        {
+          "label": "Plyometrics, 8 min",
+          "kind": "plyometric",
+          "exercises": [
+            {
+              "name": "Broad jumps",
+              "fixed": {
+                "sets": 5,
+                "reps": [
+                  2,
+                  3
+                ]
+              }
+            },
+            {
+              "name": "Skater jumps",
+              "fixed": {
+                "sets": 3,
+                "reps": 6
+              },
+              "perSide": true,
+              "unit": "per side"
+            }
+          ]
+        },
+        {
+          "label": "Hinge, 55 min",
+          "kind": "strength",
+          "exercises": [
+            {
+              "exercise": "trap-bar-deadlift",
+              "loadType": "percent_1rm",
+              "progression": "hex",
+              "equipment": "Hex bar",
+              "barKg": 27.5,
+              "cue": "Neutral back, vertical arms, hips at mid height."
+            },
+            {
+              "exercise": "romanian-deadlift",
+              "loadType": "rpe",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  6,
+                  8
+                ],
+                "rpe": 7
+              },
+              "equipment": "Barbell",
+              "barKg": 20,
+              "cue": "Hips go back, not down."
+            },
+            {
+              "exercise": "hip-thrust",
+              "loadType": "rpe",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  8,
+                  10
+                ],
+                "rpe": 8
+              },
+              "equipment": "Barbell",
+              "barKg": 20
+            },
+            {
+              "exercise": "walking-lunge",
+              "perSide": true,
+              "loadRule": "per_dumbbell",
+              "fixed": {
+                "sets": 3,
+                "reps": 8
+              },
+              "unit": "per leg",
+              "equipment": "Dumbbells"
+            },
+            {
+              "exercise": "standing-calf-raise",
+              "fixed": {
+                "sets": 4,
+                "reps": [
+                  12,
+                  15
+                ]
+              },
+              "equipment": "Machine or dumbbell"
+            }
+          ]
+        },
+        {
+          "label": "Core, 5 min",
+          "kind": "core",
+          "exercises": [
+            {
+              "name": "Ab wheel",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  8,
+                  10
+                ]
+              },
+              "equipment": "Wheel",
+              "cue": "If the lower back complains, go back to planks for two weeks."
+            }
+          ]
+        },
+        {
+          "label": "Scrum, 8 min",
+          "kind": "strength",
+          "exercises": [
+            {
+              "name": "Isometric scrum position",
+              "fixed": {
+                "sets": 5,
+                "reps": [
+                  20,
+                  30
+                ]
+              },
+              "measure": "seconds",
+              "equipment": "Wall or sled"
+            },
+            {
+              "name": "Banded bear hold",
+              "fixed": {
+                "sets": 3,
+                "reps": 20
+              },
+              "measure": "seconds",
+              "equipment": "Band"
+            }
+          ]
+        },
+        {
+          "label": "Close",
+          "kind": "mobility",
+          "exercises": [
+            {
+              "name": "Mobility flow",
+              "fixed": {
+                "text": "8 min"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 5,
+      "title": "Push, shoulder and suitcase carry",
+      "sections": [
+        {
+          "label": "Warm up, 8 min",
+          "kind": "warmup",
+          "exercises": [
+            {
+              "name": "Shoulder mobility and band external rotation",
+              "fixed": {
+                "text": "8 min"
+              }
+            }
+          ]
+        },
+        {
+          "label": "Push, 50 min",
+          "kind": "strength",
+          "exercises": [
+            {
+              "exercise": "incline-bench-press",
+              "loadType": "percent_1rm",
+              "progression": "press",
+              "equipment": "Barbell, bench at 30 degrees",
+              "barKg": 20,
+              "cue": "Elbows about 45 degrees from the trunk."
+            },
+            {
+              "name": "Dips",
+              "loadType": "bodyweight",
+              "progression": "dips",
+              "equipment": "Bodyweight, optional belt",
+              "unit": "extra load on a belt"
+            },
+            {
+              "exercise": "overhead-press",
+              "loadType": "rpe",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  6,
+                  8
+                ],
+                "rpe": 8
+              },
+              "equipment": "Barbell",
+              "barKg": 20
+            },
+            {
+              "name": "Lateral raises",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  12,
+                  15
+                ]
+              },
+              "loadRule": "per_dumbbell",
+              "equipment": "Dumbbells",
+              "unit": "per dumbbell"
+            },
+            {
+              "name": "Triceps pushdown",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  10,
+                  12
+                ]
+              },
+              "equipment": "Cable"
+            }
+          ]
+        },
+        {
+          "label": "Carries and core, 10 min",
+          "kind": "core",
+          "exercises": [
+            {
+              "exercise": "suitcase-carry",
+              "measure": "meters",
+              "perSide": true,
+              "loadType": "fixed_kg",
+              "fixed": {
+                "sets": 4,
+                "reps": [
+                  25,
+                  30
+                ],
+                "fixedKg": 28
+              },
+              "unit": "per side",
+              "equipment": "One dumbbell",
+              "cue": "Do not lean. If you tip over, it is too heavy."
+            }
+          ]
+        },
+        {
+          "label": "Close",
+          "kind": "mobility",
+          "exercises": [
+            {
+              "name": "Thoracic mobility",
+              "fixed": {
+                "text": "8-10 min"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 6,
+      "title": "Conditioning and medicine ball",
+      "weeks": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        13
+      ],
+      "sections": [
+        {
+          "label": "Medicine ball, 10 min",
+          "kind": "plyometric",
+          "exercises": [
+            {
+              "name": "Medicine ball slams",
+              "fixed": {
+                "sets": 5,
+                "reps": 5
+              },
+              "equipment": "Ball 6-10 kg"
+            },
+            {
+              "name": "Rotational throws",
+              "fixed": {
+                "sets": 4,
+                "reps": 3
+              },
+              "perSide": true,
+              "unit": "per side",
+              "equipment": "Ball 6-10 kg"
+            }
+          ]
+        },
+        {
+          "label": "Run of the day",
+          "kind": "sprint",
+          "exercises": [
+            {
+              "name": "Saturday run",
+              "progression": "run",
+              "cue": "In the first phase it is the long zone 2 run. Later it is an interval session."
+            }
+          ]
+        },
+        {
+          "label": "Close",
+          "kind": "mobility",
+          "exercises": [
+            {
+              "name": "Mobility flow",
+              "fixed": {
+                "text": "10 min"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 7,
+      "title": "Active rest",
+      "kind": "rest",
+      "sections": [
+        {
+          "label": "The day",
+          "kind": "mobility",
+          "exercises": [
+            {
+              "name": "Easy run or long walk",
+              "fixed": {
+                "text": "4-5 km"
+              }
+            },
+            {
+              "name": "Long mobility session",
+              "fixed": {
+                "text": "20-30 min"
+              },
+              "cue": "Hips, ankles, thoracic spine and shoulders."
+            }
+          ]
+        },
+        {
+          "label": "Weekly review",
+          "kind": "mobility",
+          "exercises": [
+            {
+              "name": "Fill in the weekly summary",
+              "fixed": {
+                "text": "5 min"
+              },
+              "cue": "Three readings: training, running and nutrition. They decide next week."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "progressions": {
+    "squat": [
+      {
+        "sets": 5,
+        "reps": 5,
+        "percent1rm": 65,
+        "restSeconds": 180
+      },
+      {
+        "sets": 5,
+        "reps": 5,
+        "percent1rm": 67.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 70,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 55,
+        "restSeconds": 120
+      },
+      {
+        "sets": 5,
+        "reps": 3,
+        "percent1rm": 72.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 5,
+        "reps": 3,
+        "percent1rm": 75,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 3,
+        "percent1rm": 77.5,
+        "restSeconds": 210
+      },
+      {
+        "sets": 4,
+        "reps": 3,
+        "percent1rm": 80,
+        "restSeconds": 210
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 55,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 2,
+        "percent1rm": 82.5,
+        "restSeconds": 240
+      },
+      {
+        "sets": 3,
+        "reps": 2,
+        "percent1rm": 85,
+        "restSeconds": 240
+      },
+      {
+        "sets": 3,
+        "reps": 1,
+        "percent1rm": 87.5,
+        "restSeconds": 240
+      },
+      null
+    ],
+    "press": [
+      {
+        "sets": 5,
+        "reps": 5,
+        "percent1rm": 60,
+        "restSeconds": 180
+      },
+      {
+        "sets": 5,
+        "reps": 5,
+        "percent1rm": 62.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 65,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 50,
+        "restSeconds": 120
+      },
+      {
+        "sets": 5,
+        "reps": 3,
+        "percent1rm": 67.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 5,
+        "reps": 3,
+        "percent1rm": 70,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 3,
+        "percent1rm": 72.5,
+        "restSeconds": 210
+      },
+      {
+        "sets": 4,
+        "reps": 3,
+        "percent1rm": 75,
+        "restSeconds": 210
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 50,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 2,
+        "percent1rm": 77.5,
+        "restSeconds": 240
+      },
+      {
+        "sets": 3,
+        "reps": 2,
+        "percent1rm": 80,
+        "restSeconds": 240
+      },
+      {
+        "sets": 3,
+        "reps": 1,
+        "percent1rm": 82.5,
+        "restSeconds": 240
+      },
+      null
+    ],
+    "hex": [
+      {
+        "sets": 5,
+        "reps": 5,
+        "percent1rm": 67.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 5,
+        "reps": 5,
+        "percent1rm": 70,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 5,
+        "percent1rm": 72.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 57.5,
+        "restSeconds": 120
+      },
+      {
+        "sets": 5,
+        "reps": 3,
+        "percent1rm": 75,
+        "restSeconds": 180
+      },
+      {
+        "sets": 5,
+        "reps": 3,
+        "percent1rm": 77.5,
+        "restSeconds": 180
+      },
+      {
+        "sets": 4,
+        "reps": 3,
+        "percent1rm": 80,
+        "restSeconds": 210
+      },
+      {
+        "sets": 4,
+        "reps": 3,
+        "percent1rm": 82.5,
+        "restSeconds": 210
+      },
+      {
+        "sets": 3,
+        "reps": 5,
+        "percent1rm": 57.5,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 2,
+        "percent1rm": 85,
+        "restSeconds": 240
+      },
+      {
+        "sets": 3,
+        "reps": 2,
+        "percent1rm": 87.5,
+        "restSeconds": 240
+      },
+      {
+        "sets": 3,
+        "reps": 1,
+        "percent1rm": 90,
+        "restSeconds": 240
+      },
+      null
+    ],
+    "sled": [
+      {
+        "sets": 5,
+        "reps": 40,
+        "fixedKg": 80,
+        "restSeconds": 120
+      },
+      {
+        "sets": 5,
+        "reps": 40,
+        "fixedKg": 80,
+        "restSeconds": 120
+      },
+      {
+        "sets": 5,
+        "reps": 40,
+        "fixedKg": 85,
+        "restSeconds": 120
+      },
+      {
+        "sets": 3,
+        "reps": 40,
+        "fixedKg": 60,
+        "restSeconds": 120
+      },
+      {
+        "sets": 5,
+        "reps": 40,
+        "fixedKg": 85,
+        "restSeconds": 120
+      },
+      {
+        "sets": 5,
+        "reps": 40,
+        "fixedKg": 90,
+        "restSeconds": 120
+      },
+      {
+        "sets": 6,
+        "reps": 30,
+        "fixedKg": 90,
+        "restSeconds": 120
+      },
+      {
+        "sets": 6,
+        "reps": 30,
+        "fixedKg": 95,
+        "restSeconds": 120
+      },
+      {
+        "text": "as available"
+      },
+      {
+        "sets": 4,
+        "reps": 30,
+        "fixedKg": 80,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 30,
+        "fixedKg": 80,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 30,
+        "fixedKg": 85,
+        "restSeconds": 120
+      },
+      {
+        "sets": 4,
+        "reps": 30,
+        "fixedKg": 85,
+        "restSeconds": 120
+      }
+    ],
+    "pull": [
+      {
+        "text": "24 reps in total"
+      },
+      {
+        "text": "26 reps in total"
+      },
+      {
+        "text": "28 reps in total"
+      },
+      {
+        "text": "16 reps in total"
+      },
+      {
+        "text": "30 reps in total"
+      },
+      {
+        "text": "32 reps in total"
+      },
+      {
+        "text": "34 reps in total"
+      },
+      {
+        "text": "36 reps in total"
+      },
+      {
+        "text": "18 reps in total"
+      },
+      {
+        "text": "38 reps in total"
+      },
+      {
+        "text": "40 reps in total"
+      },
+      {
+        "text": "40 reps in total"
+      },
+      {
+        "text": "max reps"
+      }
+    ],
+    "dips": [
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ],
+        "fixedKg": 5
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ],
+        "fixedKg": 5
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ],
+        "fixedKg": 5
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ],
+        "fixedKg": 7.5
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ],
+        "fixedKg": 7.5
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ]
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ],
+        "fixedKg": 7.5
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ],
+        "fixedKg": 10
+      },
+      {
+        "sets": 4,
+        "reps": [
+          5,
+          8
+        ],
+        "fixedKg": 10
+      },
+      null
+    ],
+    "run": [
+      {
+        "text": "Long run, zone 2, 10 km"
+      },
+      {
+        "text": "Long run, zone 2, 11 km"
+      },
+      {
+        "text": "Long run, zone 2, 12 km"
+      },
+      {
+        "text": "Long run, zone 2, 13 km"
+      },
+      {
+        "text": "Easy run 8 km"
+      },
+      {
+        "text": "Intervals 8 x 1 min hard"
+      },
+      {
+        "text": "Intervals 6 x 400 m"
+      },
+      {
+        "text": "Whatever feels good"
+      },
+      {
+        "text": "Whatever feels good"
+      },
+      {
+        "text": "Intervals 6 x 400 m"
+      },
+      {
+        "text": "Intervals 10 x 100 m"
+      },
+      {
+        "text": "Race pace repeats"
+      },
+      {
+        "text": "5 km time trial"
+      }
+    ]
+  }
+}

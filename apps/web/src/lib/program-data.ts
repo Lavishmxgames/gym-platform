@@ -42,7 +42,13 @@ const lineSchema = z.object({
   target_rpe: numeric.nullable(),
   rest_seconds: z.number().int().nullable(),
   tempo: z.string().nullable(),
+  // The cue of the line
   notes: z.string().nullable(),
+  // Written by a file import (issue 140): free text prescription, how the amount is read, equipment, weight of the bar
+  prescription_text: z.string().nullish(),
+  unit_text: z.string().nullish(),
+  equipment: z.string().nullish(),
+  bar_kg: numeric.nullish(),
 });
 export type LineRow = z.infer<typeof lineSchema>;
 
@@ -68,6 +74,8 @@ export const weekRowSchema = z.object({
   week_number: z.number().int(),
   notes: z.string().nullable(),
   core_level: z.number().int().min(1).max(10).nullable().default(null),
+  label: z.string().nullable().default(null),
+  target_run_km: numeric.nullable().default(null),
   workouts: z.array(plannedWorkoutRowSchema),
 });
 export type PlannedWorkoutRow = z.infer<typeof plannedWorkoutRowSchema>;

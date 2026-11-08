@@ -24,7 +24,7 @@ import { SetForm, type PlannedLineOption } from "@/components/set-form";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay, weekdayName } from "@/lib/format";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
-import { prescriptionText, repsText, snapshotText } from "@/lib/prescription";
+import { equipmentText, prescriptionText, repsText, snapshotText } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -131,7 +131,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     const planResult = await supabase
       .from("workouts")
       .select(
-        "id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes))",
+        "id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg))",
       )
       .eq("id", log.data.workout_id)
       .maybeSingle();
@@ -225,7 +225,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   const errorKey = error === "delete_failed" || error === "finish_failed" ? error : null;
 
   const hasPlan = fromSnapshot || plan !== null;
-  type PlannedItem = { id: string; exerciseId: string; text: string; comparison: LineComparison; line: LineRow | null };
+  type PlannedItem = { id: string; exerciseId: string; text: string; extra?: string; comparison: LineComparison; line: LineRow | null };
   type PlannedGroup = { id: string; label: string | null; items: PlannedItem[] };
   const performedOf = (done: SetRow[]) => done.map((set): PerformedSet => ({ reps: set.reps, load_kg: set.load_kg, measure: set.measure }));
 
@@ -260,6 +260,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                     id: line.id,
                     exerciseId: line.exercise_id,
                     text: prescriptionText(line, maxKg, unit, tp) || repsText(line) || t("noPrescription"),
+                    extra: [equipmentText(line, unit, tp), line.notes].filter(Boolean).join(" · "),
                     comparison: compareLine(line, prescribedLoadKg(line, maxKg, unit), performedOf(plannedSets.get(line.id) ?? []), unit),
                     line,
                   };
@@ -298,6 +299,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                         <div>
                           <dt className="text-xs text-neutral-600">{t("prescribed")}</dt>
                           <dd>{item.text}</dd>
+                          {item.extra ? <dd className="text-xs text-neutral-600">{item.extra}</dd> : null}
                         </div>
                         <div>
                           <dt className="text-xs text-neutral-600">{t("performed")}</dt>

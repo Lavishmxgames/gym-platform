@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { deleteProgramAction } from "@/app/actions/programs";
 import { ProgramForm } from "@/components/program-form";
+import { Button } from "@/components/ui/button";
 import { ProgramStatus } from "@/components/program-status";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay } from "@/lib/format";
@@ -85,6 +86,12 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">{t("createTitle")}</h2>
         <ProgramForm />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <Button href="/app/programs/import" variant="secondary" className="self-start">
+          {t("importRoutine")}
+        </Button>
       </section>
 
       <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">

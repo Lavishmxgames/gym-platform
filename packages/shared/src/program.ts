@@ -37,20 +37,30 @@ export const workoutKinds = ["gym", "run", "rest", "mobility"] as const;
 export type WorkoutKind = (typeof workoutKinds)[number];
 
 export type PlannedExercise = {
+  // The slug of a library exercise. An import by name uses a key made from the name (see program-import-match.ts), the
+  // caller maps every key to an id
   slug: string;
   position: number;
-  sets: number;
-  repsMin: number;
-  repsMax: number;
+  // Null on a line written as free text only (issue 140), then prescriptionText says what to do
+  sets: number | null;
+  repsMin: number | null;
+  repsMax: number | null;
   loadType: "percent_1rm" | "fixed_kg" | "bodyweight" | "rpe";
   percent1rm: number | null;
   fixedKg: number | null;
   targetRpe: number | null;
-  restSeconds: number;
+  restSeconds: number | null;
   // What reps count, per side and how the load is read. Missing keeps the database defaults (reps, both sides, total)
   measure?: PrescriptionMeasure;
   perSide?: boolean;
   loadRule?: LoadRule;
+  // Written by a file import (issue 140, ADR 0016). The cue of the line, free text prescription, how the amount is read,
+  // the equipment as written and the weight of the bar when the load is the total with the bar
+  notes?: string | null;
+  prescriptionText?: string | null;
+  unitText?: string | null;
+  equipment?: string | null;
+  barKg?: number | null;
 };
 
 export type PlannedSection = {
@@ -74,6 +84,9 @@ export type PlannedWeek = {
   notes: string | null;
   // Core work level of the week, 1 to 10. Missing means the program does not use it
   coreLevel?: number | null;
+  // Free label of the week, for example the dates, and the target of running kilometers (file import, issue 140)
+  label?: string | null;
+  runKm?: number | null;
   workouts: PlannedWorkout[];
 };
 
@@ -93,25 +106,31 @@ const planInt = (min: number, max: number) => z.number().int().min(min).max(max)
  */
 export const plannedExerciseSchema = z
   .object({
-    slug: z.string().min(1).max(80),
+    slug: z.string().min(1).max(140),
     position: planInt(1, 30),
-    sets: planInt(1, 100),
-    repsMin: planInt(1, MEASURE_CEILING.seconds),
-    repsMax: planInt(1, MEASURE_CEILING.seconds),
+    sets: planInt(1, 100).nullable(),
+    repsMin: planInt(1, MEASURE_CEILING.seconds).nullable(),
+    repsMax: planInt(1, MEASURE_CEILING.seconds).nullable(),
     loadType: z.enum(["percent_1rm", "fixed_kg", "bodyweight", "rpe"]),
     percent1rm: z.number().gt(0).max(120).nullable(),
     fixedKg: z.number().min(0).max(2000).nullable(),
     targetRpe: z.number().min(1).max(10).nullable(),
-    restSeconds: planInt(0, 7200),
+    restSeconds: planInt(0, 7200).nullable(),
     measure: z.enum(prescriptionMeasures).optional(),
     perSide: z.boolean().optional(),
     loadRule: z.enum(loadRules).optional(),
+    notes: z.string().max(500).nullish(),
+    prescriptionText: z.string().max(120).nullish(),
+    unitText: z.string().max(120).nullish(),
+    equipment: z.string().max(80).nullish(),
+    barKg: z.number().gt(0).max(100).nullish(),
   })
   .superRefine((line, ctx) => {
     const measure = line.measure ?? "reps";
     const ceiling = MEASURE_CEILING[measure];
-    if (line.repsMin > line.repsMax) ctx.addIssue({ code: "custom", path: ["repsMin"], message: "the minimum is above the maximum" });
-    if (line.repsMax > ceiling) ctx.addIssue({ code: "custom", path: ["repsMax"], message: `above ${ceiling} for ${measure}` });
+    if (line.repsMin !== null && line.repsMax !== null && line.repsMin > line.repsMax) ctx.addIssue({ code: "custom", path: ["repsMin"], message: "the minimum is above the maximum" });
+    if (line.repsMax !== null && line.repsMax > ceiling) ctx.addIssue({ code: "custom", path: ["repsMax"], message: `above ${ceiling} for ${measure}` });
+    if (line.repsMin !== null && line.repsMin > ceiling) ctx.addIssue({ code: "custom", path: ["repsMin"], message: `above ${ceiling} for ${measure}` });
   });
 
 const plannedSectionSchema = z.object({
@@ -134,6 +153,8 @@ const plannedWeekSchema = z.object({
   phaseIndex: planInt(0, 60),
   notes: z.string().max(1000).nullable(),
   coreLevel: planInt(1, 10).nullish(),
+  label: z.string().max(60).nullish(),
+  runKm: z.number().min(0).max(500).nullish(),
   workouts: z.array(plannedWorkoutSchema).max(14),
 });
 
@@ -424,19 +445,44 @@ export function prescribedLoadInUnit(line: PrescribedLine, oneRepMaxKg: number |
  * The plan in the shape the database function `create_program` reads, with the id of each library exercise.
  * It throws when an exercise is missing, a program must not be created without one of its lines.
  */
-export function programPlanPayload(plan: ProgramPlan, exerciseIds: ReadonlyMap<string, string>) {
+export type NewExercise = { key: string; slug: string; category: ExerciseCategory; nameEs: string; nameEn: string };
+export const exerciseCategories = ["strength", "plyometric", "sprint", "core", "mobility", "neck", "conditioning"] as const;
+export type ExerciseCategory = (typeof exerciseCategories)[number];
+
+const newExerciseSchema = z.object({
+  key: z.string().min(1).max(140),
+  slug: z.string().min(1).max(80).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  category: z.enum(exerciseCategories),
+  nameEs: z.string().min(1).max(120),
+  nameEn: z.string().min(1).max(120),
+});
+
+/**
+ * `newExercises` are private exercises to create together with the program (file import, issue 140): a line whose slug is the
+ * key of one of them is sent with `new_exercise_key` and the function `create_program` creates the exercise as the caller.
+ */
+export function programPlanPayload(plan: ProgramPlan, exerciseIds: ReadonlyMap<string, string>, newExercises: readonly NewExercise[] = []) {
+  const created = z.array(newExerciseSchema).max(200).safeParse(newExercises);
+  if (!created.success) throw new Error("invalid new exercises");
+  const newKeys = new Set(created.data.map((item) => item.key));
+  if (newKeys.size !== created.data.length) throw new Error("invalid new exercises");
   // Never trust the plan: a value outside the ranges of the database stops here, with the path of the first problem
   const checked = programPlanSchema.safeParse(plan);
   if (!checked.success) throw new Error(`invalid plan at ${checked.error.issues[0]?.path.join(".") ?? ""}`);
   // What was validated is exactly what is sent: the payload is built from the parsed data
   const valid = checked.data;
   return {
+    ...(created.data.length > 0
+      ? { new_exercises: created.data.map((item) => ({ key: item.key, slug: item.slug, category: item.category, name_es: item.nameEs, name_en: item.nameEn })) }
+      : {}),
     phases: valid.phases.map((phase) => ({ name: phase.name, kind: phase.kind, first_week: phase.firstWeek, last_week: phase.lastWeek })),
     weeks: valid.weeks.map((week) => ({
       week_number: week.weekNumber,
       phase_index: valid.phases.length > 0 ? week.phaseIndex : null,
       notes: week.notes,
       ...(week.coreLevel != null ? { core_level: week.coreLevel } : {}),
+      ...(week.label ? { label: week.label } : {}),
+      ...(week.runKm != null ? { run_km: week.runKm } : {}),
       workouts: week.workouts.map((workout) => ({
         weekday: workout.weekday,
         title: workout.title,
@@ -448,9 +494,12 @@ export function programPlanPayload(plan: ProgramPlan, exerciseIds: ReadonlyMap<s
           duration_minutes: section.durationMinutes,
           exercises: section.exercises.map((line) => {
             const exerciseId = exerciseIds.get(line.slug);
-            if (!exerciseId) throw new Error(`missing exercise ${line.slug}`);
+            const isNew = newKeys.has(line.slug);
+            const found: { exercise_id?: string; new_exercise_key?: string } | null = isNew ? { new_exercise_key: line.slug } : exerciseId ? { exercise_id: exerciseId } : null;
+            if (!found) throw new Error(`missing exercise ${line.slug}`);
+            const reference = found;
             return {
-              exercise_id: exerciseId,
+              ...reference,
               position: line.position,
               sets: line.sets,
               reps_min: line.repsMin,
@@ -463,6 +512,11 @@ export function programPlanPayload(plan: ProgramPlan, exerciseIds: ReadonlyMap<s
               ...(line.measure !== undefined ? { measure: line.measure } : {}),
               ...(line.perSide !== undefined ? { per_side: line.perSide } : {}),
               ...(line.loadRule !== undefined ? { load_rule: line.loadRule } : {}),
+              ...(line.notes ? { notes: line.notes } : {}),
+              ...(line.prescriptionText ? { prescription_text: line.prescriptionText } : {}),
+              ...(line.unitText ? { unit_text: line.unitText } : {}),
+              ...(line.equipment ? { equipment: line.equipment } : {}),
+              ...(line.barKg != null ? { bar_kg: line.barKg } : {}),
             };
           }),
         })),

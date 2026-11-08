@@ -234,12 +234,12 @@ describe("a limit and a value out of range", () => {
 describe("the size of the plan", () => {
   const withPadding = (bytes: number) => JSON.stringify({ phases: [], weeks: [], padding: "x".repeat(bytes) });
 
-  it("accepts a plan below 200000 bytes", async () => {
-    await expect(q(alice, "SELECT public.create_program('size', NULL, $1::jsonb)", [withPadding(150_000)])).resolves.toBeDefined();
+  it("accepts a plan below 600000 bytes (the limit was 200000 before migration 0027)", async () => {
+    await expect(q(alice, "SELECT public.create_program('size', NULL, $1::jsonb)", [withPadding(450_000)])).resolves.toBeDefined();
   });
 
-  it("refuses a plan above 200000 bytes with the limit message, before writing anything", async () => {
-    const error = await failure(() => q(alice, "SELECT public.create_program('size', NULL, $1::jsonb)", [withPadding(250_000)]));
+  it("refuses a plan above 600000 bytes with the limit message, before writing anything", async () => {
+    const error = await failure(() => q(alice, "SELECT public.create_program('size', NULL, $1::jsonb)", [withPadding(650_000)]));
     expect(error?.code).toBe("23514");
     expect(error?.message).toBe("limit_reached: plan too large");
   });

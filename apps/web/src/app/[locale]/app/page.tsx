@@ -66,7 +66,7 @@ const MAXES_SHOWN = 3;
 const SESSIONS_SHOWN = 5;
 
 const PLANNED_WEEK_COLUMNS =
-  "id, week_number, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes)))";
+  "id, week_number, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg)))";
 
 const plannedWeekSchema = z.object({ id: z.uuid(), week_number: z.number().int(), workouts: z.array(plannedWorkoutRowSchema) });
 

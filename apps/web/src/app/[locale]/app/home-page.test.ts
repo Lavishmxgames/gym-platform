@@ -931,3 +931,27 @@ describe("order of the weight reads and words of judgment", () => {
     }
   });
 });
+
+describe("imported lines on the home panel (issue 140)", () => {
+  it("asks for the free text columns and shows a text line as written, not as no prescription", async () => {
+    fullSeed({
+      program_weeks: [
+        {
+          data: plannedWeek([
+            session(workoutA, 3, "Strength A", [
+              line(lineSquat, squat, 1, { sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "10 min easy bike", unit_text: "zone 2" }),
+              line(lineBench, bench, 2, { prescription_text: "heavy single at the end" }),
+            ]),
+          ]),
+        },
+      ],
+    });
+    const html = await page();
+    const prescribed = text(region(html, `prescribed-${workoutA}`));
+    expect(prescribed).toContain("10 min easy bike · zone 2");
+    expect(prescribed).toContain("3 sets of 5 · heavy single at the end · 75% of 1RM, 60 kg");
+    expect(prescribed).not.toContain("No prescription");
+    const selects = callsOf("program_weeks").filter((call) => call.method === "select").map((call) => String(call.args[0]));
+    for (const column of ["prescription_text", "unit_text", "equipment", "bar_kg"]) expect(selects.join(" ")).toContain(column);
+  });
+});

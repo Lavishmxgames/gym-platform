@@ -469,3 +469,37 @@ describe("workout page of a finished workout whose program changed or was delete
     expect(tablesRead()).not.toContain("workout_sections");
   });
 });
+
+describe("workout page with an imported line (issue 140)", () => {
+  const imported = {
+    ...plan,
+    workout_sections: [
+      {
+        ...plan.workout_sections[0]!,
+        workout_exercises: [
+          line({ id: squatLine, exercise_id: squat, sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "10 min easy bike", unit_text: "zone 2" }),
+          line({ id: plankLine, exercise_id: plank, position: 2, prescription_text: "heavy single at the end", equipment: "Hex bar", bar_kg: 27.5, notes: "Neutral back" }),
+        ],
+      },
+    ],
+  };
+
+  it("asks for the free text columns", async () => {
+    arrange({ planResult: { data: imported } });
+    await render();
+    const selects = mocks.recorded.filter((entry) => entry.table === "workouts").flatMap((entry) => entry.calls.filter((call) => call.method === "select").map((call) => String(call.args[0])));
+    for (const column of ["prescription_text", "unit_text", "equipment", "bar_kg"]) expect(selects.join(" ")).toContain(column);
+  });
+
+  it("shows the text, the unit, both with sets, the equipment and the cue; never no prescription", async () => {
+    arrange({ planResult: { data: imported } });
+    const html = await render();
+    expect(html).toContain("10 min easy bike · zone 2");
+    expect(html).toContain("heavy single at the end");
+    expect(html).toContain("setsReps");
+    expect(html).toContain("Hex bar");
+    expect(html).toContain("barWeight");
+    expect(html).toContain("Neutral back");
+    expect(html).not.toContain("noPrescription");
+  });
+});

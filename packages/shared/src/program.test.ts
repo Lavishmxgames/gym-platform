@@ -50,7 +50,7 @@ describe("full body template", () => {
       for (const workout of week.workouts) {
         for (const section of workout.sections) {
           for (const line of section.exercises) {
-            expect(line.repsMin).toBeLessThanOrEqual(line.repsMax);
+            expect(line.repsMin ?? 0).toBeLessThanOrEqual(line.repsMax ?? 0);
             if (line.loadType === "percent_1rm") expect(line.percent1rm).toBeGreaterThan(0);
             if (line.loadType === "rpe") expect(line.targetRpe).toBeGreaterThanOrEqual(1);
             if (line.loadType === "bodyweight") expect(line.percent1rm).toBeNull();
@@ -101,7 +101,7 @@ describe("plan payload", () => {
     const payload = programPlanPayload(plan, ids);
     expect(payload.weeks).toHaveLength(4);
     const lines = payload.weeks.flatMap((week) => week.workouts.flatMap((w) => w.sections.flatMap((s) => s.exercises)));
-    expect(lines.every((line) => line.exercise_id.startsWith("id-"))).toBe(true);
+    expect(lines.every((line) => (line.exercise_id ?? "").startsWith("id-"))).toBe(true);
     expect(JSON.stringify(payload)).not.toMatch(/user_id|origin|created_by/);
   });
 

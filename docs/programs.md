@@ -40,6 +40,39 @@
 * The function runs as the person (SECURITY INVOKER), so row level security, the checks and the caps apply to every row. The owner is always the caller, the origin is always manual and the creator the same person. Nothing in the form or in the plan can change that
 * An answer that never arrives leaves the question of whether the program exists, the list shows the truth, the person does not have to retry blindly
 
+## Importing a routine from the app (issue 140, ADR 0016)
+
+### Resumen
+
+* En Rutinas, "Importar una rutina desde un archivo" abre `/app/programs/import`: se elige un archivo JSON o se pega su texto y se pulsa "Revisar el archivo"
+* La vista previa muestra lo que se va a crear (semanas, sesiones, lineas, fases, una semana a la vez con las cargas calculadas desde el 1RM), los errores con su linea y los avisos, por ejemplo que falta el 1RM
+* Los ejercicios que no estan en la biblioteca se listan para elegir uno o crearlo como ejercicio propio. Nada se adivina y no se puede guardar hasta responder todos
+* "Guardar como borrador" crea el programa en una sola llamada a `create_program` con la sesion de la persona. Siempre es un borrador, luego se activa como cualquier otro
+* La pantalla trae un texto de ejemplo para dar a Claude, con las reglas del formato y un ejemplo pequeno
+* El ejemplo ficticio de 13 semanas esta en `docs/examples/routine-import.example.json`. Los archivos reales nunca van al repositorio
+
+### Summary
+
+* Reading: `parseRoutineText(text, locale)` in `packages/shared/src/program-import-parse.ts` checks the size (200 KB in bytes), the nesting depth (14), a `__proto__` key and the strict schema `programImportSchema`, and answers with up to 30 problems, each with the line of the file, the place of the value and a message in es or en. The browser runs it, so the text leaves the device only when the person confirms. The server runs it again
+* Matching: `exerciseRefs`, `matchExercises` and `resolveExercises` (`program-import-match.ts`). Slug first, then name ignoring case and accents in either language, own exercise over public. Unknown names come with up to three suggestions that are never selected for the person. A decision is `use` (an exercise the person can see) or `create`
+* Preview: `buildImportPreview` (`program-import-preview.ts`) and `analyzeImport` (`apps/web/src/lib/import-analysis.ts`). A line of the preview is a stored line (`previewLineRow`) read by the same `prescriptionText` as the program page
+* Saving: `importProgramAction` (`apps/web/src/app/actions/program-import.ts`) reads the library with the session, calls `prepareImport` (`program-import-prepare.ts`) and then `create_program`. Errors: `invalid_file`, `unresolved`, `too_large`, `conflict` (a slug taken at the same time), `limit_reached`, `value_out_of_range`, `save_failed`, `unavailable`
+* Migration 0027 (additive): `program_weeks.label`, `workout_exercises.prescription_text`, `unit_text`, `equipment`, `bar_kg`, and `create_program` reads them plus `run_km`, `notes` and `new_exercises` (private exercises created in the same transaction). Same signature and grants, plan limit 600000 bytes. The previous app keeps working, see the header of the migration
+
+### The format (version 1, additions of issue 140 are optional)
+
+* Top level: `version`, `name`, `goal`, `weeks`, `phases`, `weekLabels`, `weekNotes`, `weekRunKm`, `coreLevels`, `sessions`, `progressions`. Lists with one entry per week must have exactly `weeks` entries
+* `sessions[]`: `weekday` (1 Monday to 7 Sunday, one session per weekday), `title`, `kind` (`gym`, `run`, `rest`, `mobility`), optional `weeks` (the weeks it applies to), `sections[]`
+* `sections[]` (the titled blocks): `label`, `kind`, optional `durationMinutes` and `weeks`, `exercises[]`
+* `exercises[]`: `exercise` (slug) or `name`, `loadType` (`percent_1rm`, `fixed_kg`, `bodyweight`, `rpe`; `bodyweight` by default), `measure`, `perSide`, `loadRule`, `unit`, `cue`, `equipment`, `barKg`, and exactly one of `fixed` (one step for every week) or `progression` (the name of a table)
+* A step: `sets` and `reps` (a number or `[min, max]`) together, or `text` for what is not sets and reps, plus `percent1rm`, `fixedKg`, `rpe` and `restSeconds`. On a bodyweight exercise `fixedKg` is the load added to the body
+* Loads of lifts that depend on the 1RM are a percent, never kilograms. The format has no field for a 1RM or a body weight
+* Never in the repository: the real routine of a person, their 1RM and any health data. The tests use the made up fixture
+
+### Tests
+
+* `packages/shared/src/routine-import.test.ts` (schema, limits, hostile input, expansion, matching, preview, payload), `packages/db/src/routine-import.test.ts` (the real function and policies: draft, owner, other people untouched, atomic, free text, new private exercises, a full import of the fixture, the migration on existing data), `apps/web/src/app/actions/program-import.test.ts`, `apps/web/src/components/program-import.test.ts` (es and en, escaped text), `apps/web/src/lib/import-analysis.test.ts`
+
 ## Importing a program from a file
 
 ### Resumen
@@ -58,7 +91,7 @@
 * `coreLevels` (1 to 10) and `weekNotes` have one entry per week and are optional
 * The values follow the database ranges and caps (percent above 0 up to 120, sets 1 to 100, reps up to 200, 3600 seconds or 2000 meters, 14 sessions per week, 12 sections per session, 30 lines per section), so a file that passes the schema does not hit a cap by surprise
 * `expandProgramImport(file)` returns the plan that `programPlanPayload` turns into the payload of `create_program`
-* `importProgram(db, file)` validates, looks up the exercises of the library visible to the person (an unknown one stops everything; when a private slug equals a public one, the own exercise of the person always wins), checks the 200000 byte limit of the plan (counted in bytes as an early estimate, the database check is the authoritative one) and calls `create_program`. The connection must act as the owner: the function uses the signed in person, so the owner, the origin and row level security are not decided by the file
+* `importProgram(db, file)` validates, looks up the exercises of the library visible to the person (an unknown one stops everything; when a private slug equals a public one, the own exercise of the person always wins), checks the 600000 byte limit (200000 before migration 0027) of the plan (counted in bytes as an early estimate, the database check is the authoritative one) and calls `create_program`. The connection must act as the owner: the function uses the signed in person, so the owner, the origin and row level security are not decided by the file
 
 ### Where personal data lives
 
@@ -135,7 +168,7 @@ const result = await importProgram(db, JSON.parse(readFileSync("programs-private
 * Lock order: a line takes the lock of the lines of its program first and the lock of its section second, always in that order, so two transactions on the same program cannot deadlock (40P01). Looking the program up before locking is safe because a row can no longer change parent. The other levels take one lock each
 * Known weak spot, accepted: the cap trigger is SECURITY DEFINER, so a signed in person who inserts a line with the id of a section that is not theirs gets 23514 if that section is full and 42501 otherwise, a weak oracle on whether a random uuid is a full section. It needs a guessed uuid and leaks nothing else. It is the pattern of migration 0011
 * Rollback: roll back the app together with the migration. The new app against a schema without 0021 would show "value out of range" for a reached cap, because the old messages have no `limit_reached:` prefix
-* The json of a plan is limited to 200000 bytes by `pg_column_size`, measured on the value as it arrives (a plan of repeated characters is not smaller for the check)
+* The json of a plan is limited to 600000 bytes (200000 before migration 0027) by `pg_column_size`, measured on the value as it arrives (a plan of repeated characters is not smaller for the check)
 
 ### What the tests cannot prove
 
@@ -149,7 +182,7 @@ const result = await importProgram(db, JSON.parse(readFileSync("programs-private
 * Procedure on gym-dev with a test account, never with data of a real person. Sign in to get an access token, then
   1. `curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/create_program" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: application/json" -d '{"p_name":"check","p_goal":null,"p_plan":{"phases":[],"weeks":[]}}'` answers 200 with a uuid
   2. The same call with the anon key as `Authorization` answers 401 or 403, never a uuid
-  3. A plan with a `padding` text above 200000 bytes answers 400 with `code` 23514 and a message that starts with `limit_reached:`
+  3. A plan with a `padding` text above 600000 bytes answers 400 with `code` 23514 and a message that starts with `limit_reached:`
   4. A plan with a line of `target_rpe` 11 answers 400 with `code` 23514 and a message about a check constraint. Use the id of any public exercise of the library as `<EXERCISE_ID>` (`GET /rest/v1/exercises?is_public=eq.true&select=id,slug&limit=1`):
      `{"p_name":"check","p_goal":null,"p_plan":{"phases":[{"name":"Block","kind":"strength","first_week":1,"last_week":1}],"weeks":[{"week_number":1,"phase_index":0,"workouts":[{"weekday":1,"title":"Day 1","kind":"gym","sections":[{"position":1,"label":"Main","kind":"strength","duration_minutes":40,"exercises":[{"exercise_id":"<EXERCISE_ID>","position":1,"sets":3,"reps_min":5,"reps_max":5,"load_type":"rpe","target_rpe":11}]}]}]}]}}`
   5. If the function is not found (404, PGRST202) reload the schema cache with `NOTIFY pgrst, 'reload schema';`

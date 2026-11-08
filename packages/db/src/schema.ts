@@ -276,9 +276,12 @@ export const programWeeks = pgTable(
     // Core work level of the week, 1 (lightest) to 10, null when the program does not use it
     coreLevel: smallint("core_level"),
     notes: text("notes"),
+    // Free label of the week as the person writes it, for example the dates "2-8 nov" (issue 140, ADR 0016)
+    label: text("label"),
   },
   (t) => [
     maxChars("program_weeks_notes_len", t.notes, 1000),
+    maxChars("program_weeks_label_len", t.label, 60),
     check("program_weeks_core_level_range", sql`${t.coreLevel} IS NULL OR ${t.coreLevel} BETWEEN 1 AND 10`),
     check("program_weeks_run_km_range", sql`${t.targetRunKm} IS NULL OR (${t.targetRunKm} >= 0 AND ${t.targetRunKm} <= 500)`),
     check("program_weeks_number_range", sql`${t.weekNumber} BETWEEN 1 AND 60`),
@@ -337,8 +340,20 @@ export const workoutExercises = pgTable("workout_exercises", {
   restSeconds: smallint("rest_seconds"),
   tempo: text("tempo"),
   notes: text("notes"),
+  // Free text prescription for lines that are not sets of reps, for example "10 min" or "6 x 40 m @ 130 kg" (issue 140, ADR 0016)
+  prescriptionText: text("prescription_text"),
+  // How the amount is read, for example "each leg" or "rest 2-3 min"
+  unitText: text("unit_text"),
+  // The equipment the line is done with, as the person wrote it, for example "hex bar"
+  equipment: text("equipment"),
+  // Weight of the bar when the load is the total weight with the bar, for example a hex bar of 27.5 kg
+  barKg: numeric("bar_kg", { precision: 5, scale: 2, mode: "number" }),
 }, (t) => [
     maxChars("workout_exercises_tempo_len", t.tempo, 20),
+    maxChars("workout_exercises_prescription_text_len", t.prescriptionText, 120),
+    maxChars("workout_exercises_unit_text_len", t.unitText, 120),
+    maxChars("workout_exercises_equipment_len", t.equipment, 80),
+    check("workout_exercises_bar_kg_range", sql`${t.barKg} IS NULL OR (${t.barKg} > 0 AND ${t.barKg} <= 100)`),
     maxChars("workout_exercises_notes_len", t.notes, 500),
     // A percent of zero or above 120 cannot be turned into a load, the page would fail on it
     check("workout_exercises_percent_range", sql`${t.percent1rm} IS NULL OR (${t.percent1rm} > 0 AND ${t.percent1rm} <= 120)`),

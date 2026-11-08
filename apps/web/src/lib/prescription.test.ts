@@ -25,6 +25,19 @@ const line = (overrides: Partial<LineRow> = {}): LineRow => ({
   ...overrides,
 });
 
+describe("a line with a free text (issue 140)", () => {
+  it("shows the sets and the text together, and the unit after the load", () => {
+    expect(prescriptionText(line({ prescription_text: "heavy single at the end", unit_text: "per leg", rest_seconds: 90 }), 100, "kg", t)).toBe(
+      "setsReps:4|measureValue.reps:5 · heavy single at the end · percentLoad:75|75 kg · per leg · rest:90",
+    );
+  });
+
+  it("shows the text alone, without a bodyweight label, when the line has no sets", () => {
+    const text = line({ sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "10 min easy bike" });
+    expect(prescriptionText(text, null, "kg", t)).toBe("10 min easy bike");
+  });
+});
+
 describe("repsText and targetText", () => {
   it("writes a single number, a range, or nothing", () => {
     expect(repsText(line())).toBe("5");

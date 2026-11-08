@@ -47,11 +47,27 @@ export function loadText(line: LoadLine, maxKg: number | null, unit: WeightUnit,
 export function prescriptionText(line: LineRow, maxKg: number | null, unit: WeightUnit, t: Translate): string {
   const parts: string[] = [];
   const target = targetText(line, t);
+  // Sets and reps first, then the text as the person wrote it ("10 min", or "heavy single at the end" next to 3 x 5)
   if (line.sets !== null && target) parts.push(t("setsReps", { sets: line.sets, reps: target }));
+  if (line.prescription_text) parts.push(line.prescription_text);
+  // "bodyweight" next to "10 min" says nothing, it only shows on a line with sets and reps
   const load = loadText(line, maxKg, unit, t);
-  if (load !== null) parts.push(load);
+  if (load !== null && !(line.prescription_text && line.load_type === "bodyweight")) parts.push(load);
+  if (line.unit_text) parts.push(line.unit_text);
   if (line.rest_seconds !== null) parts.push(t("rest", { seconds: line.rest_seconds }));
   return parts.join(" · ");
+}
+
+/** The equipment of a line and, when the load is the total with the bar, the weight of the bar. Empty when the line has neither. */
+export function equipmentText(line: Pick<LineRow, "equipment" | "bar_kg">, unit: WeightUnit, t: Translate): string {
+  const parts: string[] = [];
+  if (line.equipment) parts.push(line.equipment);
+  if (line.bar_kg != null) parts.push(t("barWeight", { weight: formatWeight(prescribedBarInUnit(line.bar_kg, unit), unit) }));
+  return parts.join(" · ");
+}
+
+function prescribedBarInUnit(barKg: number, unit: WeightUnit): number {
+  return prescribedLoadInUnit({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: barKg }, null, unit) ?? barKg;
 }
 
 /**
