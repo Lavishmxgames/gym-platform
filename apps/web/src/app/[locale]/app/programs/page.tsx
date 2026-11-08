@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { deleteProgramAction } from "@/app/actions/programs";
 import { ProgramForm } from "@/components/program-form";
 import { Link, redirect } from "@/i18n/navigation";
@@ -19,7 +19,6 @@ type Props = {
 export default async function ProgramsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const { error } = await searchParams;
-  setRequestLocale(locale);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();

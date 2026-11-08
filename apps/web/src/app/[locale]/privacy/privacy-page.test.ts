@@ -11,7 +11,6 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers(request.countr
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/components/locale-switcher", () => ({ LocaleSwitcher: () => null }));
 vi.mock("next-intl/server", () => ({
-  setRequestLocale: () => undefined,
   getTranslations: async (arg: string | { locale: string; namespace: string }) => {
     const namespace = typeof arg === "string" ? arg : arg.namespace;
     return createTranslator({ locale: current.locale, messages: current.messages, namespace } as never);
@@ -24,7 +23,7 @@ import PrivacyPage from "./page";
 const html = async (locale: "es" | "en") => {
   current.locale = locale;
   current.messages = locale === "es" ? es : en;
-  return renderToString(await PrivacyPage({ params: Promise.resolve({ locale }) }));
+  return renderToString(await PrivacyPage());
 };
 
 const cases = [

@@ -16,7 +16,7 @@ import {
   type PrescriptionSnapshot,
   type WeightUnit,
 } from "@gym/shared";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { deleteSetAction, finishWorkoutAction } from "@/app/actions/workouts";
@@ -50,7 +50,6 @@ type Props = {
 export default async function WorkoutPage({ params, searchParams }: Props) {
   const { locale, id } = await params;
   const { error } = await searchParams;
-  setRequestLocale(locale);
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();

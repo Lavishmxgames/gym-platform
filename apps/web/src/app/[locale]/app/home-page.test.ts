@@ -8,7 +8,6 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/i18n/navigation", () => ({ redirect: vi.fn(), Link: "a" }));
 vi.mock("@/app/actions/auth", () => ({ signOutAction: () => undefined }));
 vi.mock("next-intl/server", () => ({
-  setRequestLocale: () => undefined,
   getTranslations: async () => (key: string) => key,
 }));
 

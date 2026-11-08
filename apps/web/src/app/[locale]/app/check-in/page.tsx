@@ -7,7 +7,7 @@ import {
   sortDiscomforts,
   type CheckInRow,
 } from "@gym/shared";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { CheckInForm } from "@/components/check-in-form";
 import { RemoveCheckIn } from "@/components/remove-check-in";
 import { Link, redirect } from "@/i18n/navigation";
@@ -30,7 +30,6 @@ const RECENT_DAYS = 14;
 export default async function CheckInPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const { error } = await searchParams;
-  setRequestLocale(locale);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();

@@ -35,7 +35,6 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a" }));
 vi.mock("next-intl/server", () => ({
-  setRequestLocale: () => undefined,
   getTranslations: async () => (key: string) => key,
 }));
 vi.mock("@/app/actions/maxes", () => ({ deleteMaxAction: () => undefined }));

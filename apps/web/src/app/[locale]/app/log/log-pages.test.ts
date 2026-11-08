@@ -37,7 +37,6 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a" }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 vi.mock("next-intl/server", () => ({
-  setRequestLocale: () => undefined,
   // Keys with their values, so the test can read what the page would say
   getTranslations: async () => (key: string, values?: Record<string, unknown>) => (values ? `${key}${JSON.stringify(values)}` : key),
 }));

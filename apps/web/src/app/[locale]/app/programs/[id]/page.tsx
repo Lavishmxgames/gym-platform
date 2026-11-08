@@ -1,5 +1,5 @@
 import { currentMaxes, profileRowSchema, type WeightUnit } from "@gym/shared";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { startPlannedWorkoutAction } from "@/app/actions/workouts";
@@ -26,7 +26,6 @@ export default async function ProgramPage({ params, searchParams }: Props) {
   const { week, error, open } = await searchParams;
   const openId = z.uuid().safeParse(open);
   const startError = error === "start_failed" || error === "open_workout" ? error : null;
-  setRequestLocale(locale);
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();

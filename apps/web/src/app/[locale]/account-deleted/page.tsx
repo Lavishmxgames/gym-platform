@@ -1,14 +1,8 @@
 import { useTranslations } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
-import { use } from "react";
 import { Link } from "@/i18n/navigation";
 
-type Props = { params: Promise<{ locale: string }> };
-
 /** Where the person lands after erasing their account. Public: it shows no data and asks nothing from the session. */
-export default function AccountDeletedPage({ params }: Props) {
-  const { locale } = use(params);
-  setRequestLocale(locale);
+export default function AccountDeletedPage() {
   const t = useTranslations("AccountDeleted");
 
   return (

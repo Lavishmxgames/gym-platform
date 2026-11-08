@@ -1,5 +1,5 @@
 import { buildHistory, profileRowSchema, type WeightUnit } from "@gym/shared";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { HistoryVariant } from "@/components/history-variant";
@@ -17,7 +17,6 @@ type Props = { params: Promise<{ locale: string; exerciseId: string }> };
  */
 export default async function ExerciseProgressPage({ params }: Props) {
   const { locale, exerciseId } = await params;
-  setRequestLocale(locale);
   if (!z.uuid().safeParse(exerciseId).success) notFound();
 
   const supabase = await createClient();

@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatShortDay } from "@/lib/format";
@@ -19,7 +19,6 @@ const listRowSchema = z.object({
  */
 export default async function ProgressPage({ params }: Props) {
   const { locale } = await params;
-  setRequestLocale(locale);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();

@@ -1,6 +1,6 @@
 import { PRIVACY_FACTS, PRIVACY_NOTICE_UPDATED, PRIVACY_NOTICE_VERSION, privacySectionOrder, type PrivacySection } from "@gym/shared";
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Link } from "@/i18n/navigation";
@@ -32,9 +32,7 @@ const LISTS = {
  * request data it uses is the country header of the host, to choose which legal section comes first: both are always shown.
  * Facts we do not have yet come from packages/shared/src/privacy.ts as visible markers, never from the messages.
  */
-export default async function PrivacyPage({ params }: Props) {
-  const { locale } = await params;
-  setRequestLocale(locale);
+export default async function PrivacyPage() {
   const t = await getTranslations("Privacy");
   const order = privacySectionOrder((await headers()).get("x-vercel-ip-country"));
 

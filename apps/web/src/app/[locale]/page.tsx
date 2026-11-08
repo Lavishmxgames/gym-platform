@@ -1,14 +1,8 @@
 import { useTranslations } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
-import { use } from "react";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Link } from "@/i18n/navigation";
 
-type Props = { params: Promise<{ locale: string }> };
-
-export default function HomePage({ params }: Props) {
-  const { locale } = use(params);
-  setRequestLocale(locale);
+export default function HomePage() {
   const t = useTranslations("Home");
 
   return (

@@ -1,17 +1,12 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { AuthForm } from "@/components/auth-form";
 import { Link } from "@/i18n/navigation";
 import { parseCallbackFailure } from "@/lib/callback-failure";
 
-type Props = {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string }>;
-};
+type Props = { searchParams: Promise<{ error?: string }> };
 
-export default async function LoginPage({ params, searchParams }: Props) {
-  const { locale } = await params;
+export default async function LoginPage({ searchParams }: Props) {
   const { error } = await searchParams;
-  setRequestLocale(locale);
   const t = await getTranslations("Auth");
   // The value comes from the address, only the ones the callback can produce are believed
   const failure = parseCallbackFailure(error);

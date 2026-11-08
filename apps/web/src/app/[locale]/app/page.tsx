@@ -1,4 +1,4 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { signOutAction } from "@/app/actions/auth";
 import { Link, redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +11,6 @@ type Props = { params: Promise<{ locale: string }> };
  */
 export default async function PrivateHomePage({ params }: Props) {
   const { locale } = await params;
-  setRequestLocale(locale);
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();

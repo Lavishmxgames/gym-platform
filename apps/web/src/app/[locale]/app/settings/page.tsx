@@ -1,5 +1,5 @@
 import { profileRowSchema } from "@gym/shared";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "@/components/profile-form";
 import { Link, redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +13,6 @@ type Props = {
 export default async function SettingsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const { saved } = await searchParams;
-  setRequestLocale(locale);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();

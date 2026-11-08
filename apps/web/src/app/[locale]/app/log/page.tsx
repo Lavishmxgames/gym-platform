@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { startWorkoutAction } from "@/app/actions/workouts";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay } from "@/lib/format";
@@ -19,7 +19,6 @@ export default async function LogPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const { error, open } = await searchParams;
   const openId = z.uuid().safeParse(open);
-  setRequestLocale(locale);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();

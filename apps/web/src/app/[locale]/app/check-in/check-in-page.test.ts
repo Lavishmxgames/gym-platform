@@ -33,7 +33,6 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a" }));
 vi.mock("next-intl/server", () => ({
-  setRequestLocale: () => undefined,
   getTranslations: async () => (key: string, values?: Record<string, unknown>) => (values ? `${key}${JSON.stringify(values)}` : key),
 }));
 vi.mock("@/components/check-in-form", () => ({ CheckInForm: () => null }));

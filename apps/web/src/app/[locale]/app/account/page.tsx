@@ -1,4 +1,4 @@
-import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { EmailForm, PasswordForm } from "@/components/account-forms";
 import { EraseForm, ExportForm } from "@/components/account-data-forms";
 import { Link, redirect } from "@/i18n/navigation";
@@ -17,7 +17,6 @@ type Props = {
 export default async function AccountPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const { reset } = await searchParams;
-  setRequestLocale(locale);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();

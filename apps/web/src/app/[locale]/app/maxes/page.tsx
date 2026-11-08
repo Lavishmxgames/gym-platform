@@ -10,7 +10,7 @@ import {
   replacedIds,
   type WeightUnit,
 } from "@gym/shared";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { deleteMaxAction } from "@/app/actions/maxes";
 import { MaxAnnouncer } from "@/components/max-announcer";
 import { MaxCorrectionForm } from "@/components/max-correction-form";
@@ -34,7 +34,6 @@ type Props = {
 export default async function MaxesPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const { error } = await searchParams;
-  setRequestLocale(locale);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
