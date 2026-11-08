@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { AccessLayout } from "@/components/access-layout";
 import { AuthForm } from "@/components/auth-form";
 import { Link } from "@/i18n/navigation";
 import { parseCallbackFailure } from "@/lib/callback-failure";
@@ -12,23 +13,24 @@ export default async function LoginPage({ searchParams }: Props) {
   const failure = parseCallbackFailure(error);
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("loginTitle")}</h1>
+    <AccessLayout screen="login" title={t("loginTitle")}>
       {failure ? (
-        <p role="alert" className="text-sm text-red-800">
+        <p role="alert" className="text-base text-red-800">
           {t(`errors.${failure}`)}
         </p>
       ) : null}
       <AuthForm mode="login" />
-      <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm underline">
-        {t("forgotLink")}
-      </Link>
-      <p className="text-sm text-neutral-600">
-        {t("noAccount")}{" "}
-        <Link href="/signup" className="inline-flex min-h-11 items-center underline">
-          {t("signupTitle")}
+      <div className="flex flex-col gap-1">
+        <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-base font-semibold">
+          {t("forgotLink")}
         </Link>
-      </p>
-    </main>
+        <p className="text-base text-gray">
+          {t("noAccount")}{" "}
+          <Link href="/signup" className="inline-flex min-h-11 items-center font-semibold">
+            {t("signupTitle")}
+          </Link>
+        </p>
+      </div>
+    </AccessLayout>
   );
 }

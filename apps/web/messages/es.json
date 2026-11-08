@@ -142,6 +142,27 @@
     "consentLabel": "Doy mi consentimiento explícito para que traten mis datos de salud como describe el <link>aviso de privacidad</link>",
     "consentNewTab": "se abre en una pestaña nueva"
   },
+  "Access": {
+    "eyebrow": "Piloto privado",
+    "privacy": "Aviso de privacidad",
+    "legalNav": "Información legal",
+    "login": {
+      "headline": "Bienvenido de vuelta.",
+      "line": "Tu entrenamiento, tu registro del día y tus datos, donde los dejaste."
+    },
+    "signup": {
+      "headline": "Empieza con calma.",
+      "line": "El piloto es privado. Antes de guardar datos de salud te pedimos tu consentimiento."
+    },
+    "forgot": {
+      "headline": "Recupera tu acceso.",
+      "line": "Te ayudamos a volver a entrar a tu cuenta, sin prisa."
+    },
+    "deleted": {
+      "headline": "Hasta pronto.",
+      "line": "Gracias por haber probado el piloto."
+    }
+  },
   "Dashboard": {
     "greeting": "Hola, {name}",
     "greetingAnonymous": "Hola",

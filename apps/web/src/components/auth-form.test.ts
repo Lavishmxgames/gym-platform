@@ -60,3 +60,40 @@ describe("the sign up form, server rendered", () => {
     expect(source).toMatch(/name=\{PRIVACY_CONSENT_FIELD\}/);
   });
 });
+
+describe("the look of the forms, same behavior", () => {
+  const sources = ["auth-form.tsx", "forgot-password-form.tsx"].map((file) => readFileSync(join(import.meta.dirname, file), "utf8"));
+
+  it("submits with the shared Button in the royal primary variant and keeps pending disabling it", () => {
+    for (const source of sources) {
+      expect(source).toMatch(/<Button type="submit" size="lg" disabled=\{pending\}/);
+      expect(source).not.toMatch(/bg-neutral|text-white|<button/);
+    }
+    expect(renderLogin()).toMatch(/<button type="submit"[^>]*class="[^"]*bg-primary[^"]*text-on-primary/);
+  });
+
+  it("keeps the names, autocomplete values and the status region wired to every field", () => {
+    const html = renderLogin();
+    expect(html).toMatch(/<input[^>]*name="email"[^>]*autoComplete="email"|<input[^>]*autoComplete="email"[^>]*name="email"/i);
+    expect(html).toMatch(/name="password"/);
+    expect(html).toMatch(/autoComplete="current-password"/i);
+    const status = html.match(/<div id="([^"]+)" aria-live="polite"/)?.[1];
+    expect(status).toBeTruthy();
+    for (const input of html.match(/<input\b[^>]*>/g) ?? []) expect(input).toContain(`aria-describedby="${status}`);
+    const signup = render("en", en, "signup");
+    expect(signup).toMatch(/autoComplete="new-password"/i);
+    expect(signup).toMatch(/minLength="10"/i);
+  });
+
+  it("keeps fields at 52 px, 16 px text and a 1.5 px border, and support text at 14 px or more", () => {
+    for (const source of sources) {
+      expect(source).toMatch(/const inputClass = "[^"]*min-h-13[^"]*text-base[^"]*"/);
+      expect(source).toContain("border-[1.5px]");
+      expect(source).not.toMatch(/text-xs|style=/);
+    }
+  });
+});
+
+function renderLogin() {
+  return render("en", en, "login");
+}

@@ -177,3 +177,14 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 * A day counts as done if any log with `ended_at` points at that workout during the week, even if it was done on another day. Otherwise: Partial (sets without a finished workout), Missed (a day before today), Today or Pending (days to come). Each state has a word and its own icon
 * Sessions of the same day are ordered by the position of their sections in the plan (`workouts` has no position of its own), never by title
 * Pages of the area use `max-w-3xl` (`max-w-4xl` for the program) with no `min-h-screen`, so they use the panel width and the mobile header causes no extra scroll. `error.tsx` is unchanged: it renders outside the shell
+
+## Step 2b part 1: access screens
+
+* Log in, sign up, forgot password and account deleted share one layout, `apps/web/src/components/access-layout.tsx`. A new access screen must use it and add its headline and line under `Access.<screen>` in both message files
+* From 1024 px it is a split screen: a navy panel on the left (name as a link home, eyebrow, headline, one line, privacy notice link) and the form on stone on the right. Below 1024 px the panel becomes a navy band on top with the name, the headline and the line, and the form follows. The eyebrow and the privacy nav of the panel hide below 1024 px, a privacy link sits under the form there
+* One h1 per page, the form title. The headline of the panel is a `p` styled as a heading, so the outline keeps a single heading. One `main` named by the h1, one banner, one labelled nav
+* The headline uses Space Grotesk, the serif stays on the public home page only. Support text is 16 px, the smallest text is the 14 px eyebrow and password hint
+* Decoration is `aria-hidden`. Under light text only royal: the royal circle is behind the text on purpose (surface on royal 9.71, tint on royal is added to the contrast test). The sky circle sits in the top right corner, right of the 460 px headline column, and hides below 1280 px like on the home page. Measured with boxes of the text lines at 1280 and 1440 px: no overlap with sky
+* Fields are 52 px tall with a 1.5 px gray border (gray on stone 6.97, on surface 8.15, both above the 3 to 1 of non text contrast), 16 px text and the royal focus ring of the base styles. The submit is the shared `Button`, primary, large and full width
+* No motion on these screens. The only transition left is the colour change on hover of the shared Button, which was already there
+* Behavior is unchanged: same server actions, validation, status regions, autocomplete values, field names and form posts that work before hydration. The reset password step lives inside the private area (`/app/account?reset=1`) and is restyled with the account screens

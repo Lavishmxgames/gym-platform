@@ -142,6 +142,27 @@
     "consentLabel": "I give my explicit consent for my health data to be processed as described in the <link>privacy notice</link>",
     "consentNewTab": "opens in a new tab"
   },
+  "Access": {
+    "eyebrow": "Private pilot",
+    "privacy": "Privacy notice",
+    "legalNav": "Legal information",
+    "login": {
+      "headline": "Welcome back.",
+      "line": "Your training, your daily check-in and your data, right where you left them."
+    },
+    "signup": {
+      "headline": "Start calmly.",
+      "line": "The pilot is private. Before we store health data we ask for your consent."
+    },
+    "forgot": {
+      "headline": "Get back in.",
+      "line": "We help you return to your account, no rush."
+    },
+    "deleted": {
+      "headline": "See you soon.",
+      "line": "Thank you for trying the pilot."
+    }
+  },
   "Dashboard": {
     "greeting": "Hello, {name}",
     "greetingAnonymous": "Hello",

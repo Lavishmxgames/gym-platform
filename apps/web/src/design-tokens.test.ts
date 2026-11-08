@@ -41,6 +41,8 @@ const PAIRS: Pair[] = [
   { text: "royal", on: "surface", use: "outline buttons on a card" },
   { text: "stone", on: "ink", use: "footer text" },
   { text: "surface", on: "ink", use: "footer links and name" },
+  { text: "tint", on: "royal", use: "line of the access panel over its royal circle" },
+  { text: "sky", on: "royal", use: "eyebrow of the access panel if the royal circle ever reaches it" },
   { text: "ink", on: "tint", use: "text of the check-in card on the dashboard" },
   { text: "navy", on: "tint", use: "badge of the check-in card, title of cards on tint" },
   { text: "navy", on: "surface", use: "partial pill on a tint card" },
@@ -74,6 +76,25 @@ describe("the stone and royal blue tokens", () => {
     expect(contrast("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
     // A pair that must fail as text: sky on royal is only 4.55 and sky on stone is lower than 3
     expect(contrast(tokens.sky!, tokens.stone!)).toBeLessThan(3);
+  });
+});
+
+describe("the form fields of the access screens", () => {
+  it("has a field border (gray) with at least 3 to 1 against the stone page and the surface field, WCAG 1.4.11", () => {
+    expect(contrast(tokens.gray!, tokens.stone!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens.gray!, tokens.surface!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("draws the fields with that border, 1.5 px, 52 px tall, in both forms", () => {
+    for (const file of ["components/auth-form.tsx", "components/forgot-password-form.tsx"]) {
+      const source = readFileSync(join(import.meta.dirname, file), "utf8");
+      const field = source.match(/const inputClass = "([^"]*)"/)?.[1] ?? "";
+      expect(field, file).toContain("border-[1.5px]");
+      expect(field, file).toContain("border-gray");
+      expect(field, file).toContain("bg-surface");
+      expect(field, file).toContain("min-h-13");
+      expect(field, file).toContain("text-base");
+    }
   });
 });
 
@@ -132,7 +153,7 @@ describe("the base styles", () => {
 describe("the classes the design components use", () => {
   const alias: Record<string, string> = { primary: "royal", "on-primary": "surface", accent: "sky", "on-accent": "ink", muted: "gray", focus: "royal" };
   const hex = (name: string) => tokens[alias[name] ?? name];
-  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/dashboard/today-card.tsx", "components/dashboard/check-in-card.tsx", "components/dashboard/maxes-card.tsx", "components/dashboard/progress-card.tsx", "components/dashboard/week-card.tsx", "components/dashboard/status-pill.tsx", "app/[locale]/app/page.tsx"];
+  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/dashboard/today-card.tsx", "components/dashboard/check-in-card.tsx", "components/dashboard/maxes-card.tsx", "components/dashboard/progress-card.tsx", "components/dashboard/week-card.tsx", "components/dashboard/status-pill.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx"];
 
   it("keeps 4.5 to 1 for every text and background pair that sits in the same class string and state", () => {
     let checked = 0;

@@ -2,7 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
+import { Button } from "@/components/ui/button";
 import { requestPasswordResetAction, type AuthState } from "@/app/actions/auth";
+
+// Fields: 52 px tall, a 1.5 px gray border (6.97 to 1 on stone, 8.15 to 1 on surface), 16 px text. The royal focus ring comes from globals.css
+const inputClass = "min-h-13 w-full rounded-[14px] border-[1.5px] border-gray bg-surface px-4 text-base text-ink";
+const labelClass = "flex flex-col gap-2";
+const labelText = "text-[15px] font-semibold";
 
 export function ForgotPasswordForm() {
   const t = useTranslations("Auth");
@@ -11,8 +17,8 @@ export function ForgotPasswordForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("email")}</span>
+      <label className={labelClass}>
+        <span className={labelText}>{t("email")}</span>
         <input
           name="email"
           type="email"
@@ -22,18 +28,18 @@ export function ForgotPasswordForm() {
           maxLength={254}
           aria-describedby={statusId}
           aria-invalid={state.error === "invalid_input" ? true : undefined}
-          className="min-h-11 rounded border border-neutral-500 px-3 py-2 text-base"
+          className={inputClass}
         />
       </label>
 
-      <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
+      <div id={statusId} aria-live="polite" className="min-h-5 text-base">
         {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
         {state.notice ? <p className="text-green-800">{t(`notices.${state.notice}`)}</p> : null}
       </div>
 
-      <button type="submit" disabled={pending} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <Button type="submit" size="lg" disabled={pending} className="w-full disabled:opacity-60">
         {t("forgotSubmit")}
-      </button>
+      </Button>
     </form>
   );
 }

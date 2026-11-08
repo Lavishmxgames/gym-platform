@@ -1,17 +1,19 @@
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { AccessLayout } from "@/components/access-layout";
+import { Button } from "@/components/ui/button";
 
 /** Where the person lands after erasing their account. Public: it shows no data and asks nothing from the session. */
 export default function AccountDeletedPage() {
   const t = useTranslations("AccountDeleted");
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <p role="status">{t("body")}</p>
-      <Link href="/" className="inline-flex min-h-11 items-center underline">
+    <AccessLayout screen="deleted" title={t("title")}>
+      <p role="status" className="text-base">
+        {t("body")}
+      </p>
+      <Button href="/" variant="secondary" className="self-start">
         {t("home")}
-      </Link>
-    </main>
+      </Button>
+    </AccessLayout>
   );
 }
