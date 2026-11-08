@@ -16,17 +16,24 @@ import {
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { CheckInCard } from "@/components/dashboard/check-in-card";
+import { KeyDataCard } from "@/components/dashboard/key-data-card";
 import { MaxesCard } from "@/components/dashboard/maxes-card";
 import { ProgressCard } from "@/components/dashboard/progress-card";
 import { TodayCard } from "@/components/dashboard/today-card";
-import type { MaxItem, ProgressModel, TodayLine, TodayModel, TodayWorkout, WeekModel } from "@/components/dashboard/types";
+import type { KeyDataModel, MaxItem, ProgressModel, TodayLine, TodayModel, TodayWorkout, WeekModel } from "@/components/dashboard/types";
 import { WeekCard } from "@/components/dashboard/week-card";
 import { redirect } from "@/i18n/navigation";
 import {
   buildWeek,
+  CHECK_IN_WINDOW_DAYS,
+  checkInDayRowSchema,
+  checkInWindowStart,
+  countCheckInDays,
   currentProgramWeek,
   DASHBOARD_HISTORY_LIMIT,
   dashboardProgramSchema,
+  FINISHED_LOG_COLUMNS,
+  finishedLogRowSchema,
   lineState,
   pickProgram,
   PROGRAM_COLUMNS,
@@ -35,6 +42,12 @@ import {
   weekDays,
   weekdayOf,
   weekLogRowSchema,
+  WEIGHT_SPARK_BOX,
+  WEIGHT_TREND_LIMIT,
+  weightSparkline,
+  weightTrend,
+  weightTrendRowSchema,
+  weightTrendStart,
   type DashboardSet,
 } from "@/lib/dashboard-data";
 import { formatDay, formatShortDay, weekdayName } from "@/lib/format";
@@ -100,10 +113,11 @@ export default async function PrivateHomePage({ params }: Props) {
   const today = dayInTimeZone(zone);
   const days = weekDays(today);
 
-  const [programsResult, checkInResult, weightResult, logsResult, maxesResult, correctionsResult, latestSetResult] = await Promise.all([
+  const [programsResult, checkInResult, weightResult, logsResult, maxesResult, correctionsResult, latestSetResult, trendResult, finishedResult, openResult] = await Promise.all([
     supabase.from("programs").select(PROGRAM_COLUMNS).eq("user_id", userId).neq("status", "finished").order("created_at", { ascending: false }).limit(20),
-    supabase.from("daily_check_ins").select("id").eq("user_id", userId).eq("checked_on", today).limit(1),
-    supabase.from("body_metrics").select("id, measured_on, weight_kg").eq("user_id", userId).not("weight_kg", "is", null).order("measured_on", { ascending: false }).limit(1),
+    // The check-ins of the last seven days: today's one is among them, and the count for the key data comes from the same rows
+    supabase.from("daily_check_ins").select("checked_on").eq("user_id", userId).gte("checked_on", checkInWindowStart(today)).lte("checked_on", today).limit(CHECK_IN_WINDOW_DAYS * 2),
+    supabase.from("body_metrics").select("id, measured_on, weight_kg").eq("user_id", userId).not("weight_kg", "is", null).order("measured_on", { ascending: false }).order("id", { ascending: false }).limit(1),
     supabase
       .from("workout_logs")
       .select(WEEK_LOG_COLUMNS)
@@ -123,8 +137,22 @@ export default async function PrivateHomePage({ params }: Props) {
       .eq("completed", true)
       .order("created_at", { ascending: false })
       .limit(1),
+    // The weights of the last 90 days for the small chart, newest first so a limit never cuts the latest ones
+    supabase
+      .from("body_metrics")
+      .select("id, measured_on, weight_kg")
+      .eq("user_id", userId)
+      .not("weight_kg", "is", null)
+      .gte("measured_on", weightTrendStart(today))
+      .lte("measured_on", today)
+      .order("measured_on", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(WEIGHT_TREND_LIMIT),
+    // The most recent workout that was finished, and one still in progress if there is one
+    supabase.from("workout_logs").select(FINISHED_LOG_COLUMNS).eq("user_id", userId).not("ended_at", "is", null).order("performed_on", { ascending: false }).order("ended_at", { ascending: false }).limit(1),
+    supabase.from("workout_logs").select("id").eq("user_id", userId).is("ended_at", null).order("started_at", { ascending: false }).limit(1),
   ]);
-  for (const result of [programsResult, checkInResult, weightResult, logsResult, maxesResult, correctionsResult, latestSetResult]) {
+  for (const result of [programsResult, checkInResult, weightResult, logsResult, maxesResult, correctionsResult, latestSetResult, trendResult, finishedResult, openResult]) {
     if (result.error) throw outage();
   }
 
@@ -237,13 +265,49 @@ export default async function PrivateHomePage({ params }: Props) {
   };
 
   const lastWeight = parseRows(bodyWeightRowSchema, weightResult.data)[0] ?? null;
+  const checkInDays = parseRows(checkInDayRowSchema, checkInResult.data);
   const checkIn = {
-    done: (checkInResult.data ?? []).length > 0,
+    done: checkInDays.some((row) => row.checked_on === today),
     weight: {
       // The rule of the check-in page, one function in packages/shared
       due: weightReminderDue(lastWeight?.measured_on ?? null, today),
-      last: lastWeight ? { day: formatShortDay(lastWeight.measured_on, locale), days: daysBetween(lastWeight.measured_on, today) } : null,
+      last: lastWeight ? { day: formatShortDay(lastWeight.measured_on, locale), days: daysBetween(lastWeight.measured_on, today), text: formatWeight(displayWeight(lastWeight.weight_kg, unit), unit) } : null,
     },
+  };
+
+  // Key data: values and dates only. The weight has no change, goal or colour, see ADR 0014 "Dashboard key data"
+  const agoOf = (day: string) => {
+    const days = daysBetween(day, today);
+    return days >= 0 ? days : null;
+  };
+  const trendPoints = weightTrend(parseRows(weightTrendRowSchema, trendResult.data), today, unit);
+  const spark = weightSparkline(trendPoints, today, unit, WEIGHT_SPARK_BOX);
+  const trendValues = trendPoints.map((point) => point.value);
+  const finishedLog = parseRows(finishedLogRowSchema, finishedResult.data)[0] ?? null;
+  const openLog = parseRows(z.object({ id: z.uuid() }), openResult.data)[0] ?? null;
+  const keyData: KeyDataModel = {
+    weight: lastWeight
+      ? {
+          value: formatWeight(displayWeight(lastWeight.weight_kg, unit), unit),
+          day: formatShortDay(lastWeight.measured_on, locale),
+          ago: agoOf(lastWeight.measured_on),
+          trend: spark
+            ? {
+                count: trendPoints.length,
+                low: formatWeight(Math.min(...trendValues), unit),
+                high: formatWeight(Math.max(...trendValues), unit),
+                path: spark.path,
+                dots: spark.dots,
+                rows: trendPoints.map((point) => ({ day: formatShortDay(point.day, locale), text: formatWeight(point.value, unit) })),
+              }
+            : null,
+        }
+      : null,
+    workout: {
+      last: finishedLog ? { id: finishedLog.id, title: finishedLog.workouts?.title ?? null, day: formatShortDay(finishedLog.performed_on, locale), ago: agoOf(finishedLog.performed_on) } : null,
+      openId: openLog?.id ?? null,
+    },
+    checkIns: { count: countCheckInDays(checkInDays, today), total: CHECK_IN_WINDOW_DAYS },
   };
 
   const maxes: MaxItem[] = newestMaxes.map((max) => ({ id: max.id, name: nameOf(max.exercise_id), weight: maxWeightText(max, unit), day: formatShortDay(max.measured_on, locale) }));
@@ -292,6 +356,8 @@ export default async function PrivateHomePage({ params }: Props) {
         <p className="text-sm font-semibold uppercase tracking-widest text-gray">{eyebrow}</p>
         <h1 className="text-4xl font-bold tracking-tight lg:text-5xl">{name ? t("greeting", { name }) : t("greetingAnonymous")}</h1>
       </header>
+
+      <KeyDataCard model={keyData} />
 
       <div className="grid items-start gap-5 xl:grid-cols-3">
         <div className="xl:col-span-2">

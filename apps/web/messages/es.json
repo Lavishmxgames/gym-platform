@@ -207,7 +207,7 @@
       "weightNever": "Todavía no has anotado tu peso.",
       "weightDue": "Tu último peso fue el {day}, hace {days, plural, one {# día} other {# días}}.",
       "weightDo": "Anotar el peso",
-      "weightOkTitle": "Tu peso está al día",
+      "weightOkTitle": "Último peso: {weight}",
       "weightOk": "Último peso anotado el {day}."
     },
     "maxes": {
@@ -238,6 +238,43 @@
       "startsOn": "Empieza el {day}",
       "empty": "Cuando tengas un programa verás aquí los días de tu semana.",
       "emptyLink": "Crear un programa"
+    },
+    "keyData": {
+      "title": "Datos clave",
+      "weight": {
+        "label": "Peso",
+        "date": "{day}, {days, plural, =0 {hoy} =1 {ayer} other {hace # días}}",
+        "dateOnly": "{day}",
+        "update": "Anotar o actualizar tu peso",
+        "emptyTitle": "Anota tu peso",
+        "emptyText": "Tu último peso aparecerá aquí, con su fecha.",
+        "add": "Anotar tu peso",
+        "chartLabel": "Peso en los últimos {days} días: {count} registros, de {low} a {high}",
+        "range": "Últimos {days} días, {count} registros, de {low} a {high}",
+        "values": "Ver todos los valores",
+        "columnDate": "Fecha",
+        "columnWeight": "Peso"
+      },
+      "workout": {
+        "label": "Último entrenamiento",
+        "date": "{day}, {days, plural, =0 {hoy} =1 {ayer} other {hace # días}}",
+        "dateOnly": "{day}",
+        "untitled": "Entrenamiento libre",
+        "open": "Ver este entrenamiento",
+        "emptyTitle": "Aún sin entrenamientos terminados",
+        "emptyText": "Aún no has terminado ningún entrenamiento. El primero aparecerá aquí.",
+        "emptyLink": "Ver tus programas",
+        "inProgress": "Entrenamiento en curso",
+        "continue": "Continuar"
+      },
+      "checkIns": {
+        "label": "Check-ins, últimos 7 días",
+        "value": "{count} de {total} días",
+        "context": "Días con check-in, contando hoy.",
+        "none": "Sin check-ins en los últimos 7 días. Cuando te venga bien.",
+        "open": "Ver el check-in",
+        "start": "Hacer el check-in"
+      }
     }
   },
   "AppShell": {

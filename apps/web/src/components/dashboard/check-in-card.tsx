@@ -27,7 +27,7 @@ export function CheckInCard({ model }: { model: CheckInModel }) {
 
       <section aria-labelledby="weight-title" className="flex flex-col gap-3 rounded-3xl border border-gray/25 bg-surface p-6 text-gray">
         <h2 id="weight-title" className="text-xl font-bold tracking-tight text-ink">
-          {weight.due ? t("weightTitle") : t("weightOkTitle")}
+          {weight.due ? t("weightTitle") : t("weightOkTitle", { weight: weight.last?.text ?? "" })}
         </h2>
         <p className="text-base">
           {weight.due

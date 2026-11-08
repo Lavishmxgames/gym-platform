@@ -27,7 +27,7 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.recorded.push({ table, calls });
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "neq", "gte", "lte", "not", "in", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "eq", "neq", "gte", "lte", "not", "is", "in", "order", "limit", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ method, args });
           return builder;
@@ -169,7 +169,7 @@ function fullSeed(over: Record<string, Result[]> = {}) {
   seed({
     profiles: [{ data: profile() }],
     programs: [{ data: [program()] }],
-    daily_check_ins: [{ data: [{ id: id(70) }] }],
+    daily_check_ins: [{ data: [{ checked_on: "2026-11-04" }] }],
     body_metrics: [{ data: [{ id: id(71), measured_on: "2026-10-27", weight_kg: "80.5" }] }],
     workout_logs: [
       {
@@ -279,7 +279,7 @@ describe("dashboard of a person with no data", () => {
     expect(html.match(/<main\b/g)).toHaveLength(1);
     expect(html).toMatch(/<main id="main-content" tabindex="-1"/);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    for (const heading of ["today-title", "checkin-title", "weight-title", "maxes-title", "progress-title", "week-title"]) {
+    for (const heading of ["keydata-title", "today-title", "checkin-title", "weight-title", "maxes-title", "progress-title", "week-title"]) {
       expect(html).toMatch(new RegExp(`<h2 id="${heading}"`));
     }
   });
@@ -463,7 +463,7 @@ describe("a profile with an invalid time zone", () => {
     const html = await page();
     expect(text(html)).toContain("Wednesday, November 4, 2026");
     const checkIn = callsOf("daily_check_ins");
-    expect(checkIn.find((call) => call.method === "eq" && call.args[0] === "checked_on")?.args[1]).toBe("2026-11-04");
+    expect(checkIn.find((call) => call.method === "lte" && call.args[0] === "checked_on")?.args[1]).toBe("2026-11-04");
   });
 
   it("also falls back when the profile row cannot be read as a profile", async () => {
@@ -481,19 +481,20 @@ describe("check-in and weight", () => {
     expect(text(region(html, "weight-title"))).toContain("8 days ago");
   });
 
-  it("uses the shared reminder rule: a weight of 6 days ago is up to date", async () => {
+  it("uses the shared reminder rule: a weight of 6 days ago shows the last weight, not a reminder", async () => {
     fullSeed({ body_metrics: [{ data: [{ id: id(71), measured_on: "2026-10-29", weight_kg: 80 }] }] });
     const html = await page();
-    expect(text(region(html, "weight-title"))).toContain("Your weight is up to date");
+    expect(text(region(html, "weight-title"))).toContain("Last weight: 80 kg");
     expect(region(html, "weight-title")).not.toContain("<a");
   });
 
-  it("asks for the check-in of today in the time zone of the person", async () => {
+  it("asks for the check-ins up to today in the time zone of the person", async () => {
     fullSeed({ profiles: [{ data: { ...profile(), timezone: "Pacific/Auckland" } }] });
     await page();
     const checkIn = callsOf("daily_check_ins");
     // 12:00 UTC on the 4th is already the 5th in Auckland
-    expect(checkIn.find((call) => call.method === "eq" && call.args[0] === "checked_on")?.args[1]).toBe("2026-11-05");
+    expect(checkIn.find((call) => call.method === "lte" && call.args[0] === "checked_on")?.args[1]).toBe("2026-11-05");
+    expect(checkIn.find((call) => call.method === "gte" && call.args[0] === "checked_on")?.args[1]).toBe("2026-10-30");
   });
 });
 
@@ -642,8 +643,291 @@ describe("a failed query is an outage, not an empty dashboard", () => {
     });
   }
 
+  it("stops the page when the weight chart or the workout queries fail", async () => {
+    fullSeed({ body_metrics: [{ data: [] }, { error: { message: "boom" } }] });
+    await expect(page()).rejects.toThrow("dashboard unavailable");
+    fullSeed({ workout_logs: [{ data: [] }, { error: { message: "boom" } }] });
+    await expect(page()).rejects.toThrow("dashboard unavailable");
+    fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { error: { message: "boom" } }] });
+    await expect(page()).rejects.toThrow("dashboard unavailable");
+  });
+
   it("stops the page on a row of an unexpected shape", async () => {
     fullSeed({ programs: [{ data: [{ id: "not a uuid" }] }] });
     await expect(page()).rejects.toThrow();
+  });
+});
+
+describe("key data at the top", () => {
+  const key = (html: string) => region(html, "keydata-title");
+  const tileHtml = (html: string) => [...key(html).matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) => match[1]!);
+  const tiles = (html: string) => tileHtml(html).map(text);
+  const finished = (over: Record<string, unknown> = {}) => ({ id: id(80), performed_on: "2026-11-02", workouts: { title: "Strength B" }, ...over });
+  const trend = (...rows: [string, number][]) => rows.map(([measured_on, weight_kg], index) => ({ id: id(600 + index), measured_on, weight_kg }));
+
+  it("is the first region after the h1, with a name and one h2, and the order of headings stays", async () => {
+    fullSeed();
+    const html = await page();
+    expect(html.indexOf('id="keydata-title"')).toBeGreaterThan(html.indexOf("<h1"));
+    expect(html.indexOf('id="keydata-title"')).toBeLessThan(html.indexOf('id="today-title"'));
+    expect(html.match(/<main\b/g)).toHaveLength(1);
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(text(key(html))).toContain("Key data");
+    expect(key(html).match(/<h2\b/g)).toHaveLength(1);
+    expect(tiles(html)).toHaveLength(3);
+    fullSeed();
+    expect(text(await page("es"))).toContain("Datos clave");
+  });
+
+  it("shows the latest weight with its date and a link to enter it, in kg", async () => {
+    fullSeed();
+    const html = await page();
+    const [weight] = tiles(html);
+    expect(weight).toContain("Weight");
+    expect(weight).toContain("80.5 kg");
+    expect(weight).toContain("Oct 27, 2026, 8 days ago");
+    expect(tileHtml(html)[0]).toContain('href="/app/check-in"');
+  });
+
+  it("shows the weight in lb for a person who uses lb, and the date in Spanish", async () => {
+    fullSeed({ profiles: [{ data: profile("lb") }] });
+    expect(tiles(await page())[0]).toContain("177.5 lb");
+    fullSeed();
+    const spanish = tiles(await page("es"))[0]!;
+    expect(spanish).toContain("Peso");
+    expect(spanish).toContain("27 oct 2026, hace 8 días");
+    fullSeed({ body_metrics: [{ data: [{ id: id(71), measured_on: "2026-11-04", weight_kg: 80 }] }] });
+    expect(tiles(await page())[0]).toContain("Nov 4, 2026, today");
+    fullSeed({ body_metrics: [{ data: [{ id: id(71), measured_on: "2026-11-03", weight_kg: 80 }] }] });
+    expect(tiles(await page("es"))[0]).toContain("ayer");
+  });
+
+  it("says Log your weight with a link and shows no number when there is none", async () => {
+    fullSeed({ body_metrics: [{ data: [] }, { data: [] }] });
+    const html = await page();
+    expect(tiles(html)[0]).toContain("Log your weight");
+    expect(tiles(html)[0]).not.toMatch(/\d/);
+    expect(tileHtml(html)[0]).toContain('href="/app/check-in"');
+    fullSeed({ body_metrics: [{ data: [] }, { data: [] }] });
+    expect(tiles(await page("es"))[0]).toContain("Anota tu peso");
+  });
+
+  it("shows the weight as a data point: no arrow, no change, no goal, no percentage and no colour of judgment", async () => {
+    fullSeed({ body_metrics: [{ data: [{ id: id(71), measured_on: "2026-11-03", weight_kg: 79 }] }, { data: trend(["2026-10-01", 85], ["2026-11-03", 79]) }] });
+    const html = await page();
+    const weight = tileHtml(html)[0]!;
+    expect(weight).toContain("<svg");
+    expect(weight).not.toMatch(/[↑↓▲▼↗↘+%]/);
+    expect(text(weight)).not.toMatch(/\b(arrow|since|change|goal|target|lost|gained|better|worse|up|down)\b/i);
+    expect(weight).not.toMatch(/\b(?:text|bg|fill|stroke|border)-(?:red|green|amber|yellow|emerald|rose|orange|lime|teal)/);
+    for (const cls of (weight.match(/class="[^"]*"/g) ?? []).join(" ").match(/\b(?:stroke|fill)-[a-z0-9/-]+/g) ?? []) expect(cls).toMatch(/^(stroke|fill)-(royal|gray\/40)$/);
+    fullSeed({ body_metrics: [{ data: [{ id: id(71), measured_on: "2026-11-03", weight_kg: 79 }] }, { data: trend(["2026-10-01", 85], ["2026-11-03", 79]) }] });
+    expect(text(tileHtml(await page("es"))[0]!)).not.toMatch(/\b(flecha|desde|cambio|meta|objetivo|bajaste|subiste|mejor|peor)\b/i);
+  });
+
+  it("draws no chart with none or one weight, only the value and its date", async () => {
+    fullSeed({ body_metrics: [{ data: [{ id: id(71), measured_on: "2026-11-03", weight_kg: 79 }] }, { data: trend(["2026-11-03", 79]) }] });
+    const one = key(await page());
+    expect(one).not.toContain("<svg");
+    expect(one).not.toContain("<details");
+    fullSeed({ body_metrics: [{ data: [] }, { data: [] }] });
+    expect(key(await page())).not.toContain("<svg");
+  });
+
+  it("draws one royal line with dots, an aria-label, a visible range and the same values as a table", async () => {
+    const rows = trend(["2026-09-10", 82], ["2026-10-10", 80.1], ["2026-11-03", 79]);
+    fullSeed({ body_metrics: [{ data: [rows[2]!] }, { data: rows }] });
+    const weight = tileHtml(await page())[0]!;
+    const svg = weight.match(/<svg\b[^>]*>/)![0];
+    expect(svg).toContain('role="img"');
+    expect(svg).toContain('aria-label="Weight over the last 90 days: 3 records, from 79 kg to 82 kg"');
+    expect(weight.match(/<circle\b/g)).toHaveLength(3);
+    expect(weight.match(/<path\b/g)).toHaveLength(1);
+    expect(weight).toContain("stroke-royal");
+    expect(text(weight)).toContain("Last 90 days, 3 records, from 79 kg to 82 kg");
+    const table = [...weight.matchAll(/<tr[^>]*><td[^>]*>([^<]*)<\/td><td[^>]*>([^<]*)<\/td><\/tr>/g)].map((match) => [match[1], match[2]]);
+    expect(table).toEqual([
+      ["Sep 10, 2026", "82 kg"],
+      ["Oct 10, 2026", "80 kg"],
+      ["Nov 3, 2026", "79 kg"],
+    ]);
+    // The text and the drawing say the same: one dot per row
+    expect(table).toHaveLength(weight.match(/<circle\b/g)!.length);
+    // No goal line and no area: the only line element is the baseline and the path is not filled
+    expect(weight.match(/<line\b/g)).toHaveLength(1);
+    expect(weight).toMatch(/<path[^>]*fill="none"/);
+    fullSeed({ body_metrics: [{ data: [rows[2]!] }, { data: rows }] });
+    expect(text(tileHtml(await page("es"))[0]!)).toContain("Últimos 90 días, 3 registros, de 79 kg a 82 kg");
+  });
+
+  it("uses the last weight of a day when there are two, and the unit of the person", async () => {
+    const rows = trend(["2026-10-10", 80], ["2026-10-10", 81], ["2026-11-03", 79]);
+    fullSeed({ profiles: [{ data: profile("lb") }], body_metrics: [{ data: [rows[2]!] }, { data: rows }] });
+    const weight = tileHtml(await page())[0]!;
+    expect(weight.match(/<circle\b/g)).toHaveLength(2);
+    expect(text(weight)).toContain("Oct 10, 2026 178.5 lb");
+    expect(text(weight)).not.toContain("176.5 lb");
+  });
+
+  it("draws only the line past forty records", async () => {
+    const rows = Array.from({ length: 45 }, (_, index) => ({
+      id: id(700 + index),
+      measured_on: new Date(Date.UTC(2026, 8, 20 + index)).toISOString().slice(0, 10),
+      weight_kg: 80 + (index % 2),
+    }));
+    fullSeed({ body_metrics: [{ data: [rows[44]!] }, { data: rows }] });
+    const weight = tileHtml(await page())[0]!;
+    expect(weight).toContain("<path");
+    expect(weight).not.toContain("<circle");
+    // Every record is still written as text: a header row and 45 values
+    expect(weight.match(/<tr\b/g)).toHaveLength(46);
+  });
+
+  it("asks for 90 days of weights ending today, in the day of the person, with the own id", async () => {
+    fullSeed({ profiles: [{ data: { ...profile(), timezone: "Pacific/Auckland" } }] });
+    await page();
+    const lists = mocks.recorded.filter((entry) => entry.table === "body_metrics").map((entry) => entry.calls);
+    const trendCalls = lists.find((list) => list.some((call) => call.method === "gte"))!;
+    // 12:00 UTC on the 4th is the 5th in Auckland, and 90 days ending there start on 2026-08-08
+    expect(trendCalls.find((call) => call.method === "gte")?.args).toEqual(["measured_on", "2026-08-08"]);
+    expect(trendCalls.find((call) => call.method === "lte")?.args).toEqual(["measured_on", "2026-11-05"]);
+    expect(trendCalls.find((call) => call.method === "eq")?.args).toEqual(["user_id", user]);
+  });
+
+  it("shows the last finished workout with its date and title, and a link to it", async () => {
+    fullSeed({ workout_logs: [{ data: [] }, { data: [finished()] }, { data: [] }] });
+    const html = await page();
+    expect(tiles(html)[1]).toContain("Last workout");
+    expect(tiles(html)[1]).toContain("Strength B");
+    expect(tiles(html)[1]).toContain("Nov 2, 2026, 2 days ago");
+    expect(tiles(html)[1]).not.toContain("in progress");
+    expect(tileHtml(html)[1]).toContain(`href="/app/log/${id(80)}"`);
+    fullSeed({ workout_logs: [{ data: [] }, { data: [finished()] }, { data: [] }] });
+    expect(tiles(await page("es"))[1]).toContain("2 nov 2026, hace 2 días");
+  });
+
+  it("names a free workout and says when one is in progress, with an icon and a word", async () => {
+    fullSeed({ workout_logs: [{ data: [] }, { data: [finished({ workouts: null })] }, { data: [{ id: id(81) }] }] });
+    const html = await page();
+    expect(tiles(html)[1]).toContain("Free workout");
+    expect(tiles(html)[1]).toContain("Workout in progress");
+    expect(tileHtml(html)[1]).toMatch(/<span data-state="pending"[^>]*><svg[^>]*aria-hidden="true"/);
+    expect(tileHtml(html)[1]).toContain(`href="/app/log/${id(81)}"`);
+  });
+
+  it("has a useful empty state for the workout, with a link to the programs", async () => {
+    fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [] }] });
+    const html = await page();
+    expect(tiles(html)[1]).toContain("You have not finished any workout yet");
+    expect(tiles(html)[1]).not.toMatch(/\d/);
+    expect(tileHtml(html)[1]).toContain('href="/app/programs"');
+    fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [] }] });
+    expect(tiles(await page("es"))[1]).toContain("Aún no has terminado ningún entrenamiento");
+  });
+
+  it("counts the days with a check-in out of seven as text, with a link", async () => {
+    fullSeed({ daily_check_ins: [{ data: ["2026-11-04", "2026-11-03", "2026-11-01", "2026-10-29"].map((checked_on) => ({ checked_on })) }] });
+    const html = await page();
+    expect(tiles(html)[2]).toContain("Check-ins, last 7 days");
+    expect(tiles(html)[2]).toContain("4 of 7 days");
+    expect(tileHtml(html)[2]).toContain('href="/app/check-in"');
+    fullSeed({ daily_check_ins: [{ data: [{ checked_on: "2026-11-04" }] }] });
+    expect(tiles(await page("es"))[2]).toContain("1 de 7 días");
+  });
+
+  it("counts across a time zone boundary: the window follows the day of the person", async () => {
+    // 12:00 UTC on the 4th is the 5th in Auckland: the window is the 30th to the 5th and the 29th is out
+    fullSeed({ profiles: [{ data: { ...profile(), timezone: "Pacific/Auckland" } }], daily_check_ins: [{ data: ["2026-11-05", "2026-10-30", "2026-10-29"].map((checked_on) => ({ checked_on })) }] });
+    expect(tiles(await page())[2]).toContain("2 of 7 days");
+    fullSeed({ daily_check_ins: [{ data: ["2026-11-04", "2026-10-30", "2026-10-29"].map((checked_on) => ({ checked_on })) }] });
+    expect(tiles(await page())[2]).toContain("3 of 7 days");
+  });
+
+  it("has an honest empty state for the check-ins", async () => {
+    fullSeed({ daily_check_ins: [{ data: [] }] });
+    const html = await page();
+    expect(tiles(html)[2]).toContain("0 of 7 days");
+    expect(tiles(html)[2]).toContain("No check-ins in the last 7 days");
+    expect(text(region(html, "checkin-title"))).toContain("Pending");
+  });
+
+  it("reads its own rows only, with the session", async () => {
+    fullSeed();
+    await page();
+    for (const entry of mocks.recorded.filter((item) => ["workout_logs", "daily_check_ins", "body_metrics"].includes(item.table))) {
+      const eq = entry.calls.find((call) => call.method === "eq" && call.args[0] === "user_id");
+      expect(eq?.args[1], entry.table).toBe(user);
+    }
+    const finishedQuery = mocks.recorded.filter((entry) => entry.table === "workout_logs").find((entry) => entry.calls.some((call) => call.method === "not" && call.args[0] === "ended_at"));
+    expect(finishedQuery?.calls.find((call) => call.method === "select")?.args[0]).toBe("id, performed_on, workouts(title)");
+  });
+
+  it("has no style attribute and no motion", async () => {
+    fullSeed();
+    const html = key(await page());
+    expect(html).not.toMatch(/\sstyle=/);
+    expect(html).not.toMatch(/animate|transition|card-lift/);
+  });
+});
+
+describe("order of the weight reads and words of judgment", () => {
+  const orders = (table: string) => mocks.recorded.filter((entry) => entry.table === table).map((entry) => entry.calls.filter((call) => call.method === "order").map((call) => call.args));
+
+  it("breaks ties by id on the latest weight and reads the chart newest first", async () => {
+    fullSeed();
+    await page();
+    const [latest, chart] = orders("body_metrics");
+    expect(latest).toEqual([
+      ["measured_on", { ascending: false }],
+      ["id", { ascending: false }],
+    ]);
+    expect(chart).toEqual([
+      ["measured_on", { ascending: false }],
+      ["id", { ascending: false }],
+    ]);
+  });
+
+  it("keeps the big number and the last point of the chart on the same row when a day has two weights", async () => {
+    const rows = [
+      { id: id(602), measured_on: "2026-11-03", weight_kg: 81 },
+      { id: id(601), measured_on: "2026-11-03", weight_kg: 80 },
+      { id: id(600), measured_on: "2026-10-10", weight_kg: 82 },
+    ];
+    fullSeed({ body_metrics: [{ data: [rows[0]!] }, { data: rows }] });
+    const html = await page();
+    const weight = text(region(html, "keydata-title"));
+    expect(weight).toContain("81 kg Nov 3, 2026");
+    expect(weight).toContain("Nov 3, 2026 81 kg");
+    expect(weight).not.toContain("Nov 3, 2026 80 kg");
+  });
+
+  // Every text of the key data block, in both languages, must stay a plain data point with no verdict
+  const values = (tree: Record<string, unknown>): string[] => Object.values(tree).flatMap((value) => (typeof value === "string" ? [value] : values(value as Record<string, unknown>)));
+  // Letter aware boundaries: the word boundary of regular expressions does not see an accented letter as a letter
+  const verdict = (words: string) => new RegExp(`(?<!\\p{L})(${words})(?!\\p{L})`, "iu");
+  const verdicts = {
+    en: verdict("went up|went down|gained|lost|since|change|goal|target|ideal|healthy|unhealthy|too much|too little|better|worse|well done|on track|arrow"),
+    es: verdict("subió|bajó|subiste|bajaste|ganaste|perdiste|desde|cambio|meta|objetivo|ideal|saludable|demasiado|mejor|peor|genial|excelente|flecha"),
+  };
+
+  it("uses no word of judgment in any text of the key data block, in English and in Spanish", () => {
+    const english = values(en.Dashboard.keyData);
+    const spanish = values(es.Dashboard.keyData);
+    expect(english.length).toBeGreaterThan(20);
+    expect(spanish).toHaveLength(english.length);
+    for (const text_ of english) expect(text_, text_).not.toMatch(verdicts.en);
+    for (const text_ of spanish) expect(text_, text_).not.toMatch(verdicts.es);
+  });
+
+  it("uses none of those words in the rendered weight tile either", async () => {
+    const rows = [
+      { id: id(601), measured_on: "2026-11-03", weight_kg: 79 },
+      { id: id(600), measured_on: "2026-10-10", weight_kg: 85 },
+    ];
+    for (const locale of ["en", "es"] as const) {
+      fullSeed({ body_metrics: [{ data: [rows[0]!] }, { data: rows }] });
+      const tile = text(region(await page(locale), "keydata-title"));
+      expect(tile).not.toMatch(verdicts[locale]);
+    }
   });
 });

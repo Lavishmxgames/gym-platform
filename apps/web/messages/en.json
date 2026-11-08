@@ -207,7 +207,7 @@
       "weightNever": "You have not entered your weight yet.",
       "weightDue": "Your last weight was on {day}, {days, plural, one {# day} other {# days}} ago.",
       "weightDo": "Enter the weight",
-      "weightOkTitle": "Your weight is up to date",
+      "weightOkTitle": "Last weight: {weight}",
       "weightOk": "Last weight entered on {day}."
     },
     "maxes": {
@@ -238,6 +238,43 @@
       "startsOn": "Starts on {day}",
       "empty": "Once you have a program you will see the days of your week here.",
       "emptyLink": "Create a program"
+    },
+    "keyData": {
+      "title": "Key data",
+      "weight": {
+        "label": "Weight",
+        "date": "{day}, {days, plural, =0 {today} =1 {yesterday} other {# days ago}}",
+        "dateOnly": "{day}",
+        "update": "Log or update your weight",
+        "emptyTitle": "Log your weight",
+        "emptyText": "Your latest weight will show here, with its date.",
+        "add": "Log your weight",
+        "chartLabel": "Weight over the last {days} days: {count} records, from {low} to {high}",
+        "range": "Last {days} days, {count} records, from {low} to {high}",
+        "values": "See every value",
+        "columnDate": "Date",
+        "columnWeight": "Weight"
+      },
+      "workout": {
+        "label": "Last workout",
+        "date": "{day}, {days, plural, =0 {today} =1 {yesterday} other {# days ago}}",
+        "dateOnly": "{day}",
+        "untitled": "Free workout",
+        "open": "See this workout",
+        "emptyTitle": "No finished workout yet",
+        "emptyText": "You have not finished any workout yet. Your first one will show here.",
+        "emptyLink": "See your programs",
+        "inProgress": "Workout in progress",
+        "continue": "Continue it"
+      },
+      "checkIns": {
+        "label": "Check-ins, last 7 days",
+        "value": "{count} of {total} days",
+        "context": "Days with a check-in, today included.",
+        "none": "No check-ins in the last 7 days. Whenever you are ready.",
+        "open": "See the check-in",
+        "start": "Do the check-in"
+      }
     }
   },
   "AppShell": {

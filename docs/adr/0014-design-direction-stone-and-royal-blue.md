@@ -208,3 +208,26 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 * `Button` gained a `danger` variant (confirm removal) and passes `aria-label`, `aria-describedby` and `autoFocus` to a real button
 * A native select cannot wrap its text. Very long exercise names can still be cut inside the closed select on a 360 px phone, the open list shows them whole
 * Measured in Chrome headless on a temporary preview with fictitious data (deleted) at 375, 768, 1024, 1280 and 1440 px, in es and en: no horizontal scroll, one h1, every field at least 52 px, no text under 14 px, no cut select text, primary buttons royal
+
+## Dashboard key data (issue 132)
+
+### Resumen
+
+* El panel abre con una region "Datos clave" (un h2) y tres teselas: peso mas reciente, ultimo entrenamiento terminado y check-ins de los ultimos 7 dias. Todo se lee en el servidor con la sesion de la persona y con el id propio en cada consulta, sin clave de servicio, funciones ni migraciones
+* Regla del peso: se muestra como un dato, no como una nota. Solo el valor y su fecha, en la unidad del perfil y con el mismo redondeo que la pagina de check-in. Sin flechas, sin cambio respecto al peso anterior, sin colores de bueno o malo, sin meta, sin porcentaje y sin comparacion. Si no hay peso: "Anota tu peso" con el enlace, sin numero
+* Grafica del peso: una sola linea azul rey (`royal`) con puntos pequenos, dibujada en el servidor como SVG, con los pesos de los ultimos 90 dias en la zona horaria de la persona. Con un solo peso o ninguno no se dibuja. Sin linea de meta, sin area de color, sin ejes con cifras, sin flechas ni diferencia, sin colores de juicio
+* La escala vertical se centra en el rango de los datos y nunca es mas estrecha que 2 kg o 4 lb, con un margen de una decima arriba y abajo, para que una variacion pequena no parezca grande
+* La grafica es accesible: `role="img"` con un `aria-label` (registros, minimo y maximo), el rango escrito como texto visible de 14 px y una tabla de fecha y peso dentro de un `details`. Con mas de 40 registros se dibuja solo la linea. Si un dia tiene mas de un peso se usa el ultimo recibido
+* Pendiente de decidir (issues 132 y 136): dejar que cada persona oculte el peso, y su grafica, del panel desde sus preferencias. Necesita un ajuste guardado en el perfil y no se implementa aqui. Hasta entonces el peso se muestra siempre en el panel de su propia persona
+* Check-ins: dias distintos con check-in entre hoy y los 6 dias anteriores, en la zona horaria de la persona, como texto "N de 7 dias". Ultimo entrenamiento: fecha y titulo del ultimo registro con `ended_at`, o "Entrenamiento libre" si no seguia un entrenamiento del programa, y un aviso con icono y palabra si hay uno en curso
+
+### Summary
+
+* The dashboard opens with a "Key data" region (one h2) and three tiles: latest weight, last finished workout and check-ins of the last 7 days. All of it is read on the server with the session of the person and the own id in every query, with no service key, no function and no migration
+* Weight rule: weight is shown as a data point, not as a grade. Only the value and its date, in the unit of the profile and with the same rounding as the check-in page. No arrows, no change since the previous weight, no colours of good or bad, no goal, no percentage and no comparison. With no weight it says "Log your weight" with the link and shows no number
+* Weight chart: a single royal blue line with small dots, drawn on the server as SVG, with the weights of the last 90 days in the time zone of the person. With one weight or none it is not drawn. No goal line, no coloured area, no axis with numbers, no arrows or difference, no colours of judgment
+* The vertical scale is centred on the range of the data and is never narrower than 2 kg or 4 lb, with a tenth of margin above and below, so a small change does not look big
+* The chart is accessible: `role="img"` with an `aria-label` (records, lowest and highest), the range written as visible 14 px text and a date and weight table inside a `details`. Past 40 records only the line is drawn. When a day has more than one weight the last one received is used (`body_metrics` has no time of its own, rows are ordered by day and id)
+* Pending decision (issues 132 and 136): let each person hide the weight, and its chart, from the dashboard in their preferences. It needs a stored profile setting and is not implemented here. Until then the weight always shows on the dashboard of its own person
+* Check-ins: different days with a check-in from today back 6 days, in the time zone of the person, as the text "N of 7 days". Last workout: date and title of the latest log with `ended_at`, or "Free workout" when it did not follow a planned session, and a notice with icon and word when one is in progress
+* Colour pairs: ink, gray and royal on surface, already in the contrast table. The scan of class strings now also reads `key-data-card.tsx` and `weight-sparkline.tsx`

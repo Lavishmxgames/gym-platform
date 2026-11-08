@@ -11,6 +11,7 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined }));
 
 import { CheckInCard } from "./check-in-card";
+import { KeyDataCard } from "./key-data-card";
 import { MaxesCard } from "./maxes-card";
 import { MiniLineChart } from "./mini-line-chart";
 import { ProgressCard } from "./progress-card";
@@ -52,6 +53,17 @@ describe("empty states of every section, in both languages", () => {
       expect(checkIn).toMatch(/<h2 id="checkin-title"/);
       expect(checkIn).toMatch(/<h2 id="weight-title"/);
       expect(checkIn).toContain('href="/app/check-in"');
+    });
+  }
+
+  for (const locale of ["en", "es"] as const) {
+    it(`gives the key data a name and a next step for each empty tile (${locale})`, () => {
+      const html = render(createElement(KeyDataCard, { model: { weight: null, workout: { last: null, openId: null }, checkIns: { count: 0, total: 7 } } }), locale);
+      expect(html).toMatch(/<section aria-labelledby="keydata-title"/);
+      expect(html.match(/<h2 /g)).toHaveLength(1);
+      expect(html.match(/<dt /g)).toHaveLength(3);
+      for (const href of ["/app/check-in", "/app/programs"]) expect(html).toContain(`href="${href}"`);
+      expect(html).not.toContain("<svg");
     });
   }
 

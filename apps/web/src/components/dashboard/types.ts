@@ -36,7 +36,7 @@ export type TodayModel = {
 
 export type CheckInModel = {
   done: boolean;
-  weight: { due: boolean; last: { day: string; days: number } | null };
+  weight: { due: boolean; last: { day: string; days: number; text: string } | null };
 };
 
 export type MaxItem = { id: string; name: string; weight: string; day: string };
@@ -59,3 +59,23 @@ export type WeekModel = {
 };
 
 export type { LineState };
+
+/** The small weight chart: geometry plus the same values as text. Only built with two or more weights. */
+export type WeightTrendModel = {
+  count: number;
+  /** Lowest and highest weight of the window, with the unit */
+  low: string;
+  high: string;
+  path: string;
+  /** Empty when there are too many records for a dot each */
+  dots: { day: string; x: number; y: number }[];
+  /** Every weight as text, oldest first */
+  rows: { day: string; text: string }[];
+};
+
+/** Three facts at the top of the dashboard. `ago` is whole days since the date, null when the date is in the future. */
+export type KeyDataModel = {
+  weight: { value: string; day: string; ago: number | null; trend: WeightTrendModel | null } | null;
+  workout: { last: { id: string; title: string | null; day: string; ago: number | null } | null; openId: string | null };
+  checkIns: { count: number; total: number };
+};

@@ -1,4 +1,4 @@
-import { daysBetween, isCalendarDay, shiftDay, weightUnitSchema } from "@gym/shared";
+import { bodyWeightRowSchema, daysBetween, displayWeight, isCalendarDay, shiftDay, weightUnitSchema, type ChartPoint, type WeightUnit } from "@gym/shared";
 import { z } from "zod";
 import { programRowSchema, type ProgramRow } from "@/lib/program-data";
 
@@ -130,4 +130,94 @@ export function buildWeek(today: string, workouts: readonly { id: string; weekda
       planned.length === 0 ? "rest" : done ? "done" : partial ? "partial" : day < today ? "missed" : isToday ? "today" : "pending";
     return { day, weekday, isToday, titles: planned.map((workout) => workout.title), status };
   });
+}
+
+/** Days the check-in count looks at, today included */
+export const CHECK_IN_WINDOW_DAYS = 7;
+
+/** First day of the window of check-ins that ends today, in the days of the person */
+export function checkInWindowStart(today: string): string {
+  return shiftDay(today, -(CHECK_IN_WINDOW_DAYS - 1));
+}
+
+export const checkInDayRowSchema = z.object({ checked_on: z.string().refine(isCalendarDay) });
+
+/** How many different days of the window have a check-in. Rows outside the window and repeated days do not count. */
+export function countCheckInDays(rows: readonly { checked_on: string }[], today: string): number {
+  const from = checkInWindowStart(today);
+  return new Set(rows.map((row) => row.checked_on).filter((day) => day >= from && day <= today)).size;
+}
+
+/** The last workout that was finished, with the title of the planned session when it followed one. A free workout has none. */
+export const FINISHED_LOG_COLUMNS = "id, performed_on, workouts(title)";
+export const finishedLogRowSchema = z.object({
+  id: z.uuid(),
+  performed_on: z.string().refine(isCalendarDay),
+  workouts: z.object({ title: z.string() }).nullable(),
+});
+
+/** Days of weights the small chart draws, today included */
+export const WEIGHT_TREND_DAYS = 90;
+/** Above this many points the chart draws the line only, a dot per record would crowd it */
+export const WEIGHT_TREND_MAX_DOTS = 40;
+/** Rows read for the chart, newest first, so a long history cuts the oldest rows and never the latest. One a day is the normal case */
+export const WEIGHT_TREND_LIMIT = 400;
+
+/** Narrowest span the vertical scale shows, so a small change never looks big: 2 kg or 4 lb */
+const MIN_RANGE: Record<WeightUnit, number> = { kg: 2, lb: 4 };
+
+export const weightTrendRowSchema = bodyWeightRowSchema;
+
+/** First day of the weights of the chart for `today` */
+export function weightTrendStart(today: string): string {
+  return shiftDay(today, -(WEIGHT_TREND_DAYS - 1));
+}
+
+/**
+ * The weights of the last 90 days, oldest first, in the unit of the person and with the same rounding as the check-in
+ * page. When a day has more than one weight the one with the highest id wins, the same one the latest weight query
+ * picks (day then id, newest first), so the big number and the last point always agree. The rows may come in any order.
+ * Days outside the window are dropped.
+ */
+export function weightTrend(rows: readonly { id: string; measured_on: string; weight_kg: number }[], today: string, unit: WeightUnit): ChartPoint[] {
+  const from = weightTrendStart(today);
+  const byDay = new Map<string, { id: string; value: number }>();
+  for (const row of rows) {
+    if (row.measured_on < from || row.measured_on > today) continue;
+    const seen = byDay.get(row.measured_on);
+    if (!seen || row.id > seen.id) byDay.set(row.measured_on, { id: row.id, value: displayWeight(row.weight_kg, unit) });
+  }
+  return [...byDay.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([day, entry]) => ({ day, value: entry.value }));
+}
+
+/** Size of the box of the weight chart, in SVG units. The component draws it with the same numbers */
+export const WEIGHT_SPARK_BOX = { width: 320, height: 96, pad: 8 } as const;
+
+export type WeightSparkGeometry = { path: string; dots: { day: string; x: number; y: number }[]; min: number; max: number };
+
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * Places the weights in a box. Left to right is the calendar of the last 90 days. The vertical scale is centred on the
+ * range of the values and is never narrower than 2 kg or 4 lb, with a tenth of margin above and below, so a small change
+ * stays a small change. There are no ticks, no goal line and no area. Returns null with fewer than two points.
+ */
+export function weightSparkline(points: readonly ChartPoint[], today: string, unit: WeightUnit, box: { width: number; height: number; pad: number }): WeightSparkGeometry | null {
+  if (points.length < 2) return null;
+  const values = points.map((point) => point.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = Math.max(max - min, MIN_RANGE[unit]) * 1.2;
+  const middle = (min + max) / 2;
+  const bottom = middle - span / 2;
+  const from = weightTrendStart(today);
+  const x = (day: string) => round1(box.pad + (daysBetween(from, day) / (WEIGHT_TREND_DAYS - 1)) * (box.width - 2 * box.pad));
+  const y = (value: number) => round1(box.pad + (box.height - 2 * box.pad) * (1 - (value - bottom) / span));
+  const laidOut = points.map((point) => ({ day: point.day, x: x(point.day), y: y(point.value) }));
+  return {
+    path: laidOut.map((point, index) => `${index === 0 ? "M" : "L"}${point.x} ${point.y}`).join(" "),
+    dots: laidOut.length > WEIGHT_TREND_MAX_DOTS ? [] : laidOut,
+    min,
+    max,
+  };
 }
