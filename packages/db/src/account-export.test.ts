@@ -219,6 +219,72 @@ describe("only the person, nothing about anybody else", () => {
     }
   });
 
+  // Issue 107. Today exercises_select (0001) lets a person read only public exercises and their own, so a coach with consent
+  // does NOT see the private exercise of a client and the subquery of the slugs already returns NULL for it. The filter in the
+  // function is a second lock (like the explicit user filters): it must hold even if a later policy widens who reads exercises.
+  const exerciseSlugsOfCoach = async (widenPolicy: boolean) => {
+    // Declared before the try so the finally cleans up whatever was created even if an insert in the middle fails
+    let own: string | undefined;
+    let program: string | undefined;
+    let log: string | undefined;
+    const exercises: string[] = [];
+    try {
+      const publicId = (await db.query<{ id: string }>("SELECT id FROM public.exercises WHERE slug = 'deadlift' AND is_public")).rows[0]!.id;
+      own = (await db.query<{ id: string }>("INSERT INTO public.exercises (slug, category, is_public, created_by) VALUES ('private-coach', 'strength', false, $1) RETURNING id", [coach])).rows[0]!.id;
+      // The rows are written as the owner of the database: a person cannot point a line at an exercise they cannot read
+      program = (await db.query<{ id: string }>("INSERT INTO public.programs (user_id, created_by, name, origin) VALUES ($1, $1, 'Coach own', 'manual') RETURNING id", [coach])).rows[0]!.id;
+      const week = (await db.query<{ id: string }>("INSERT INTO public.program_weeks (program_id, week_number) VALUES ($1, 1) RETURNING id", [program])).rows[0]!.id;
+      const workout = (await db.query<{ id: string }>("INSERT INTO public.workouts (program_week_id, weekday, title) VALUES ($1, 1, 'Day') RETURNING id", [week])).rows[0]!.id;
+      const section = (await db.query<{ id: string }>("INSERT INTO public.workout_sections (workout_id, position, label, kind) VALUES ($1, 1, 'main', 'strength') RETURNING id", [workout])).rows[0]!.id;
+      log = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on, started_at, ended_at) VALUES ($1, '2026-11-05', now(), now()) RETURNING id", [coach])).rows[0]!.id;
+      exercises.push(a.exercise, publicId, own);
+      for (const [i, exercise] of exercises.entries()) {
+        await db.query("INSERT INTO public.workout_exercises (section_id, exercise_id, position, sets, reps_min, reps_max) VALUES ($1, $2, $3, 3, 5, 5)", [section, exercise, i + 1]);
+        await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, $3, 3, 100)", [log, exercise, i + 1]);
+        await db.query("INSERT INTO public.one_rep_maxes (user_id, exercise_id, value_kg, measured_on, source) VALUES ($1, $2, 100, $3, 'manual')", [coach, exercise, `2026-10-0${i + 1}`]);
+      }
+      if (widenPolicy) await db.exec("CREATE POLICY tmp_widened_exercises ON public.exercises FOR SELECT TO authenticated USING (true)");
+      const seen = await asSession(db, coach, () => db.query("SELECT slug FROM public.exercises WHERE id = $1", [a.exercise]));
+      const doc = await exportAs(coach);
+      const slugs = (rows: unknown[]) => rows.map((row) => (row as { exercise_slug: string | null }).exercise_slug);
+      return {
+        coachReadsIt: seen.rows.length === 1,
+        text: JSON.stringify(doc),
+        lines: slugs(doc.programs.flatMap((p) => p.weeks.flatMap((w) => w.workouts.flatMap((wo) => wo.sections.flatMap((s) => s.lines))))),
+        sets: slugs(doc.workout_logs.flatMap((entry) => entry.sets)),
+        maxes: slugs(doc.one_rep_maxes as unknown[]),
+      };
+    } finally {
+      await db.exec("DROP POLICY IF EXISTS tmp_widened_exercises ON public.exercises");
+      if (log) await db.query("DELETE FROM public.workout_logs WHERE id = $1", [log]);
+      // Only the maxes this test wrote, on the exercises it used, not every max of the coach
+      if (exercises.length > 0) await db.query("DELETE FROM public.one_rep_maxes WHERE user_id = $1 AND exercise_id = ANY($2::uuid[])", [coach, exercises]);
+      if (program) await db.query("DELETE FROM public.programs WHERE id = $1", [program]);
+      if (own) await db.query("DELETE FROM public.exercises WHERE id = $1", [own]);
+      await resetCounter(coach);
+    }
+  };
+
+  const expectOnlyAllowedSlugs = (result: Awaited<ReturnType<typeof exerciseSlugsOfCoach>>) => {
+    expect(result.text.includes("private-alice")).toBe(false);
+    for (const found of [result.lines, result.sets, result.maxes]) {
+      // The public exercise and the coach's own private one keep their slug, the one of Alice is null
+      expect(found.slice().sort(), JSON.stringify(found)).toEqual([null, "deadlift", "private-coach"].sort());
+    }
+  };
+
+  it("a coach with consent cannot read the private exercise of a client, so the slug of it is not in the coach export (issue 107)", async () => {
+    const result = await exerciseSlugsOfCoach(false);
+    expect(result.coachReadsIt).toBe(false);
+    expectOnlyAllowedSlugs(result);
+  });
+
+  it("keeps the slug of a private exercise of another person out of the export even if a policy let the coach read it (issue 107)", async () => {
+    const result = await exerciseSlugsOfCoach(true);
+    expect(result.coachReadsIt).toBe(true);
+    expectOnlyAllowedSlugs(result);
+  });
+
   it("does not name the coach in the program the coach made for Alice", async () => {
     await resetCounter(alice);
     const doc = await exportAs(alice);

@@ -169,6 +169,13 @@
       "when": 1794069374615,
       "tag": "0023_privacy_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794091693356,
+      "tag": "0024_export_private_slugs",
+      "breakpoints": true
     }
   ]
 }
