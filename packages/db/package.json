@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:migrate:dev": "node --env-file=.env.dev.local node_modules/drizzle-kit/bin.cjs migrate",
+    "db:migrate:qae": "node --env-file=.env.qae.local node_modules/drizzle-kit/bin.cjs migrate"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

@@ -35,9 +35,12 @@ pnpm install
   * `NEXT_PUBLIC_SUPABASE_URL`
   * `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
   * `CSP_ENFORCE` es opcional, con `true` la politica de contenido bloquea en vez de solo avisar, ver ADR 0008
-* `packages/db/.env.local`, solo para migraciones:
-  * `DATABASE_URL`, la cadena de conexion del Session pooler
+* `packages/db/.env.dev.local` y `packages/db/.env.qae.local`, solo para migraciones, uno por base de datos:
+  * `.env.dev.local` apunta a gym-dev, la base de la app publicada, asi que cualquier cosa que se aplique ahi llega a la gente del piloto
+  * `.env.qae.local` apunta a gym-QAE, la base de pruebas, para ensayar migraciones y pruebas de extremo a extremo
+  * `DATABASE_URL`, la cadena de conexion del Session pooler, una sola linea en cada archivo
   * Da acceso total a la base, nunca lleva el prefijo `NEXT_PUBLIC_`
+  * `pnpm db:migrate:qae` y `pnpm db:migrate:dev` cargan cada archivo, `pnpm db:migrate` a secas solo lee `DATABASE_URL` del entorno (CI y servidores). Se ensaya siempre primero en QAE
 
 Donde encontrar cada valor en el panel de Supabase:
 
@@ -47,7 +50,8 @@ Donde encontrar cada valor en el panel de Supabase:
 
 Reglas:
 
-* La contrasena no va en el chat, en un issue ni en un commit, solo en `.env.local`
+* La contrasena no va en el chat, en un issue ni en un commit, solo en los archivos `.env.dev.local` y `.env.qae.local` de `packages/db`
+* El nombre del archivo no puede llevar espacios: uno con espacio no lo ignora git
 * La clave secreta de Supabase no se usa todavia, no la crees
 
 ### Correr la aplicacion
@@ -82,7 +86,7 @@ Las cuatro deben pasar antes de abrir un PR.
 * Todo el flujo esta en `packages/db`, ver su README
 * Cambia `src/schema.ts` y corre `pnpm db:generate` para crear la migracion
 * Para politicas y funciones: `pnpm exec drizzle-kit generate --custom --name=nombre`
-* `pnpm db:migrate` aplica las migraciones a `DATABASE_URL`, corre ambos comandos dentro de `packages/db`
+* `pnpm db:migrate:qae` aplica las migraciones a gym-QAE y `pnpm db:migrate:dev` a gym-dev (la base de la app publicada), `pnpm db:migrate` a secas usa el `DATABASE_URL` del entorno. Corre estos comandos dentro de `packages/db`
 * Una migracion ya aplicada nunca se edita, se corrige hacia adelante con una nueva
 * Aplica migraciones solo desde un `main` limpio
 * Revisa antes los datos existentes que la migracion pueda afectar
@@ -138,9 +142,12 @@ pnpm install
   * `NEXT_PUBLIC_SUPABASE_URL`
   * `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
   * `CSP_ENFORCE` is optional, with `true` the content policy blocks instead of only reporting, see ADR 0008
-* `packages/db/.env.local`, for migrations only:
-  * `DATABASE_URL`, the Session pooler connection string
+* `packages/db/.env.dev.local` and `packages/db/.env.qae.local`, for migrations only, one per database:
+  * `.env.dev.local` points to gym-dev, the database of the published app, so anything applied there reaches the pilot people
+  * `.env.qae.local` points to gym-QAE, the test database, to rehearse migrations and end to end tests
+  * `DATABASE_URL`, the Session pooler connection string, a single line in each file
   * It gives full access to the database, never use the `NEXT_PUBLIC_` prefix
+  * `pnpm db:migrate:qae` and `pnpm db:migrate:dev` load each file, plain `pnpm db:migrate` only reads `DATABASE_URL` from the environment (CI and servers). Always rehearse on QAE first
 
 Where to find each value in the Supabase dashboard:
 
@@ -150,7 +157,8 @@ Where to find each value in the Supabase dashboard:
 
 Rules:
 
-* The password never goes in the chat, in an issue or in a commit, only in `.env.local`
+* The password never goes in the chat, in an issue or in a commit, only in the `.env.dev.local` and `.env.qae.local` files of `packages/db`
+* The file name must not contain spaces: git does not ignore a name with a space
 * The Supabase secret key is not used yet, do not create it
 
 ### Run the app
@@ -185,7 +193,7 @@ All four must pass before opening a PR.
 * The whole flow lives in `packages/db`, see its README
 * Change `src/schema.ts` and run `pnpm db:generate` to create the migration
 * For policies and functions: `pnpm exec drizzle-kit generate --custom --name=my_change`
-* `pnpm db:migrate` applies the migrations to `DATABASE_URL`, run these commands inside `packages/db`
+* `pnpm db:migrate:qae` applies the migrations to gym-QAE and `pnpm db:migrate:dev` to gym-dev (the database of the published app), plain `pnpm db:migrate` uses the `DATABASE_URL` of the environment. Run these commands inside `packages/db`
 * A migration that already ran is never edited, fix forward with a new one
 * Apply migrations only from a clean `main`
 * Check first the existing data the migration may affect

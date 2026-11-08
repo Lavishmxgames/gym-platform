@@ -13,7 +13,9 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * `pnpm test` runs the policy tests, no database or Docker needed
 * `pnpm db:generate` creates a migration from changes in `src/schema.ts`
 * `pnpm exec drizzle-kit generate --custom --name=my_change` creates an empty SQL migration for policies and functions
-* `pnpm db:migrate` applies the migrations to the database in `DATABASE_URL`, read from `packages/db/.env.local`
+* `pnpm db:migrate:qae` applies the migrations to gym-QAE, the test database, with the connection in `packages/db/.env.qae.local`
+* `pnpm db:migrate:dev` applies them to gym-dev, the database of the published app, with `packages/db/.env.dev.local`. Rehearse on QAE and audit first
+* `pnpm db:migrate` applies them to the database in the `DATABASE_URL` of the environment, for CI and servers. It reads no file on purpose
 
 ## Concurrency check on real PostgreSQL
 
@@ -44,7 +46,7 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 ## Applying migrations
 
 * Use the Supabase Session pooler connection string, it works on IPv4 networks
-* The password never goes in the chat, in an issue or in a commit, only in `.env.local`
+* The password never goes in the chat, in an issue or in a commit, only in `.env.dev.local` and `.env.qae.local`, with no spaces in the file name
 * Run the tests first, then migrate, then check the result against the real project
 * A migration that already ran is never edited, fix forward with a new one
 

@@ -1,12 +1,8 @@
 import { defineConfig } from "drizzle-kit";
 
-// Local runs read DATABASE_URL from packages/db/.env.local. CI and servers set it directly.
-try {
-  process.loadEnvFile(".env.local");
-} catch {
-  // no local file, rely on the environment
-}
-
+// DATABASE_URL comes from the environment, never from a default file, so nobody migrates a database by accident.
+// Locally use `pnpm db:migrate:dev` or `pnpm db:migrate:qae`, which load packages/db/.env.dev.local or .env.qae.local.
+// CI and servers set DATABASE_URL directly and call `pnpm db:migrate`.
 const url = process.env.DATABASE_URL;
 
 export default defineConfig({
