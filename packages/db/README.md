@@ -15,6 +15,19 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * `pnpm exec drizzle-kit generate --custom --name=my_change` creates an empty SQL migration for policies and functions
 * `pnpm db:migrate` applies the migrations to the database in `DATABASE_URL`, read from `packages/db/.env.local`
 
+## Concurrency check on real PostgreSQL
+
+* Resumen: PGlite tiene una sola conexion, asi que dos admins a la vez se prueban con un PostgreSQL 17 local de verdad (ADR 0011)
+* Crea un cluster desechable (`initdb -U postgres --auth=trust -E UTF8`), arrancalo en localhost, por ejemplo en el puerto 54329, y corre `CONCURRENCY_DATABASE_URL=postgres://postgres@localhost:54329/postgres node packages/db/scripts/admin-concurrency.mjs`
+* Control negativo: `--without-lock` quita el candado de copias locales de las dos funciones (se restauran al final) y debe llegar a cero admins, imprime `CONTROL OK`. Resultado: 10 de 10 repeticiones de los escenarios a y b
+* El script se niega a correr si el host no es `localhost` o `127.0.0.1`, porque borra usuarios entre escenarios. Nunca lo apuntes a un proyecto de Supabase
+* Si la base esta vacia, aplica un reemplazo minimo de Supabase y todas las migraciones. `CONCURRENCY_REPETITIONS` cambia las repeticiones (5 por defecto). Sale con codigo distinto de cero si algun escenario falla
+* Summary: PGlite has one connection, so two admins acting at once is checked on a real local PostgreSQL 17 (ADR 0011)
+* Create a throwaway cluster (`initdb -U postgres --auth=trust -E UTF8`), start it on localhost, for example on port 54329, and run `CONCURRENCY_DATABASE_URL=postgres://postgres@localhost:54329/postgres node packages/db/scripts/admin-concurrency.mjs`
+* Negative control: `--without-lock` removes the lock from local copies of both functions (restored at the end) and must reach zero admins, it prints `CONTROL OK`. Result: 10 of 10 runs of scenarios a and b
+* The script refuses to run when the host is not `localhost` or `127.0.0.1`, because it deletes users between scenarios. Never point it at a Supabase project
+* On an empty database it applies a minimal Supabase stand in and every migration. `CONCURRENCY_REPETITIONS` changes the runs (5 by default). It exits non zero when a scenario fails
+
 ## Applying migrations
 
 * Use the Supabase Session pooler connection string, it works on IPv4 networks

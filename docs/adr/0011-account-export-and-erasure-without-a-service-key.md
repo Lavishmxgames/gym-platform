@@ -57,7 +57,23 @@
 ### The last admin
 
 * The database never ends with zero admins. `erase_my_account` refuses the only admin (`55000`, "cannot erase the last admin"), and the person must make someone else an admin first
-* `app.set_role` is replaced with the same signature and rules plus the same advisory lock, the admin check again after the lock, and a final check that one admin remains. Without the lock, two admins demoting each other at the same time passed the old check and left zero. PGlite runs one connection, so the concurrency itself is not exercised in the tests, the tests check the lock is taken in both functions and the sequential outcomes
+* `app.set_role` is replaced with the same signature and rules plus the same advisory lock, the admin check again after the lock, and a final check that one admin remains. Without the lock, two admins demoting each other at the same time passed the old check and left zero. PGlite runs one connection, so the unit tests check the lock is taken in both functions and the sequential outcomes. The concurrency itself was verified on a real PostgreSQL 17 on 2026-11-08, see below
+
+#### Concurrency verified on real PostgreSQL / Concurrencia verificada en PostgreSQL real
+
+* Resumen: el 2026-11-08 se probo en un PostgreSQL 17 local y desechable (no un proyecto de Supabase) con `packages/db/scripts/admin-concurrency.mjs`: dos conexiones reales, la primera mantiene el candado con `pg_sleep` dentro de la transaccion y la segunda empieza 300 ms despues y espera. Cinco escenarios, cinco repeticiones cada uno, todos PASS y nunca cero admins
+* Dos admins que se degradan entre si: uno lo logra, el otro falla. El error observado fue `42501` "only an admin can change roles", no `55000`: tras el candado la segunda sesion ya no es admin y la segunda comprobacion la frena. El `55000` final queda como red de seguridad
+* Dos admins que se borran a la vez: uno lo logra, el otro falla con `55000` "cannot erase the last admin"
+* A degrada a B mientras B se borra: en ambos ordenes queda A como admin, el que llega segundo recibe `P0002` o termina bien
+* Control con tres admins: las dos acciones funcionan y queda un admin. Doble clic de la misma persona: una funciona, la otra recibe `P0002` y no queda ningun estado a medias
+* Summary: on 2026-11-08 this was tested on a local throwaway PostgreSQL 17 (not a Supabase project) with `packages/db/scripts/admin-concurrency.mjs`: two real connections, the first holds the lock with `pg_sleep` inside its transaction, the second starts 300 ms later and waits. Five scenarios, five runs each, all PASS and never zero admins
+* Two admins demoting each other: one succeeds, the other fails. The observed error was `42501` "only an admin can change roles", not `55000`: after the lock the second session is no longer an admin and the second check stops it. The final `55000` stays as a safety net
+* Two admins erasing at once: one succeeds, the other fails with `55000` "cannot erase the last admin"
+* A demotes B while B erases: in both orders A stays admin, the one that arrives second gets `P0002` or ends fine
+* Control with three admins: both actions succeed and one admin remains. Double click of the same person: one succeeds, the other gets `P0002` and no half state is left
+* Negative control (`--without-lock`): with the lock line removed from local copies of both functions, the same overlap left ZERO admins in 10 of 10 runs of scenarios a and b (the second call no longer waits and both succeed), so those scenarios do prove the lock matters. Scenario c cannot reach zero by design (A is never demoted or erased)
+* Control negativo (`--without-lock`): sin la linea del candado en copias locales de ambas funciones, el mismo cruce dejo CERO admins en 10 de 10 repeticiones de los escenarios a y b (la segunda llamada ya no espera y ambas funcionan), asi que esos escenarios si demuestran que el candado importa. El escenario c no puede llegar a cero por diseno (A nunca se degrada ni se borra)
+* Not covered: the script uses a stand in for Supabase (not gym-dev), and it forces the overlap on the advisory lock only, it does not fuzz other interleavings
 
 ### What is and is not erased
 
