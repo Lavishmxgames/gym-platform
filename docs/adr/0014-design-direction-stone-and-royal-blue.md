@@ -188,3 +188,23 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 * Fields are 52 px tall with a 1.5 px gray border (gray on stone 6.97, on surface 8.15, both above the 3 to 1 of non text contrast), 16 px text and the royal focus ring of the base styles. The submit is the shared `Button`, primary, large and full width
 * No motion on these screens. The only transition left is the colour change on hover of the shared Button, which was already there
 * Behavior is unchanged: same server actions, validation, status regions, autocomplete values, field names and form posts that work before hydration. The reset password step lives inside the private area (`/app/account?reset=1`) and is restyled with the account screens
+
+## Step 2b part 2: check-in and maxes
+
+### Resumen
+
+* `/app/check-in` y `/app/maxes` usan el nuevo `PageHeader` (eyebrow, un solo h1, intro en gris de 16 px), tarjetas `Panel` y el `Button` compartido. Solo cambia lo visual: acciones, validacion, ids, `aria-describedby`, regiones en vivo y el envio protegido (ADR 0010) quedan igual
+* Piezas nuevas en `components/ui`: `Field` (etiqueta con `htmlFor`, ayuda debajo, error con icono y texto), clases `inputClass`, `selectClass` y `textareaClass` (52 px, borde gris de 1,5 px, 16 px), `FormMessage`, `Panel`, `PageHeader` e iconos decorativos
+* Dos colores nuevos en los tokens: `danger` (`#991b1b`) y `success` (`#166534`), los mismos rojo 800 y verde 800 que ya se usaban, ahora con nombre y con sus pares en el test de contraste. Un error o un guardado siempre lleva icono y palabras
+* Los campos del check-in van en una columna en pantallas estrechas y en dos desde 768 px. Las zonas de molestia van en una columna por debajo de 360 px, en dos hasta 1024 px y en tres desde ahi. Las etiquetas se parten en lineas, nunca se cortan
+* "Sin barra (mancuernas o maquina)" no cabia en un select de movil. En los maximos la opcion ahora dice "Sin barra" y la explicacion va como ayuda debajo (`Maxes.noBar`, `Maxes.barHelp`). La pagina de registro sigue con su texto
+* Regla: las demas paginas privadas adoptan estas piezas de una en una en los pasos siguientes. No se crean estilos de campo nuevos
+
+### Summary
+
+* Shared pieces: `Field` takes a render prop and gives the control `id`, `aria-describedby` (help, error, extra ids, in that order) and `aria-invalid`. The scan tests treat a control inside a `Field` that spreads `{...control}` as labelled and described, and `ui.test.ts` checks the wiring itself
+* `Panel` has no hover lift: private screens stay calm. The safety notice is a tint `Panel` that stays an `aside` with `aria-labelledby` as before, with an info icon and the same fixed text
+* Maxes: current maxes are a list with the exercise on the left and the value plus the type as words on the right, each row opens the percent table. Register and estimate are cards. The unit select and the kg or lb conversion are unchanged. The estimate button is the secondary variant, the register button the primary one
+* `Button` gained a `danger` variant (confirm removal) and passes `aria-label`, `aria-describedby` and `autoFocus` to a real button
+* A native select cannot wrap its text. Very long exercise names can still be cut inside the closed select on a 360 px phone, the open list shows them whole
+* Measured in Chrome headless on a temporary preview with fictitious data (deleted) at 375, 768, 1024, 1280 and 1440 px, in es and en: no horizontal scroll, one h1, every field at least 52 px, no text under 14 px, no cut select text, primary buttons royal

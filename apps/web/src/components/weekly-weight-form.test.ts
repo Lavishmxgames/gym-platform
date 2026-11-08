@@ -41,7 +41,10 @@ describe("weekly weight form", () => {
 
     it(`has a labelled weight field and unit in kg and lb (${locale})`, () => {
       const html = render(locale, messages);
-      expect(html).toMatch(/<label[^>]*><span>(Body weight|Peso corporal)<\/span><input[^>]*name="weightValue"/);
+      // The label points at the input with for and id, and the input is described by the status and the conversion note
+      const label = html.match(/<label for="([^"]+)"[^>]*>(Body weight|Peso corporal)<\/label>/);
+      expect(label).not.toBeNull();
+      expect(html).toMatch(new RegExp(`<input id="${label![1]}"[^>]*aria-describedby="[^"]+"[^>]*name="weightValue"`));
       expect(html).toMatch(/<select[^>]*name="weightUnit"/);
       expect(html).toContain('<option value="kg"');
       expect(html).toContain('<option value="lb"');

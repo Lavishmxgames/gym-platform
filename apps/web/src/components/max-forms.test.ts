@@ -46,12 +46,12 @@ describe("max forms, server rendered", () => {
       expect(hintTag?.[0]).not.toMatch(/hidden|sr-only/);
     });
 
-    it(`keeps every field at text-base and min-h-11, with a name and no GET path (${locale})`, () => {
+    it(`keeps every field at text-base and min-h-13 (52 px), with a name and no GET path (${locale})`, () => {
       const html = render(locale, messages, createElement(MaxForms, { exercises: [exercise], bars, unit: "lb", today: "2026-11-04" }));
       expect(forms(html)).toHaveLength(2);
       for (const tag of html.match(/<(input|select)\b[^>]*>/g) ?? []) {
         if (/type="hidden"/.test(tag)) continue;
-        expect(tag, tag).toMatch(/min-h-11/);
+        expect(tag, tag).toMatch(/min-h-13/);
         expect(tag, tag).toMatch(/text-base/);
       }
       for (const form of html.match(/<form[^>]*>/g) ?? []) expect(form).not.toMatch(/method="get"/i);

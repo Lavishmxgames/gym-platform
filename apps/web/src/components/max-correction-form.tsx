@@ -6,10 +6,10 @@ import { useActionState, useId, useState } from "react";
 import { correctMaxAction, type MaxState } from "@/app/actions/maxes";
 import type { BarOption } from "@/components/set-form";
 import { announceMax } from "@/components/max-announcer";
+import { Button } from "@/components/ui/button";
+import { Field, FormMessage, helpClass, inputClass, selectClass } from "@/components/ui/field";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 import { WeightField } from "@/components/weight-field";
-
-const field = "min-h-11 min-w-0 rounded border border-neutral-500 px-3 py-2 text-base";
 
 type Props = {
   /** The row that is replaced. It is never edited. */
@@ -41,42 +41,50 @@ export function MaxCorrectionForm({ correctsId, bars, initial, today, unit }: Pr
   const [barId, setBarId] = useState(initial.barId);
 
   return (
-    <form method="post" onSubmit={guard.onSubmit} className="mt-2 flex flex-col gap-3 rounded border border-neutral-200 p-3" noValidate>
-      <p className="text-xs text-neutral-600">{t("correctHelp")}</p>
+    <form method="post" onSubmit={guard.onSubmit} className="mt-3 flex flex-col gap-5 border-t border-gray/25 pt-5 sm:rounded-2xl sm:border-t-0 sm:bg-stone sm:p-5" noValidate>
+      <p className={helpClass}>{t("correctHelp")}</p>
       <input type="hidden" name="correctsId" value={correctsId} />
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{log("bar")}</span>
-        <select name="barId" value={barId} onChange={(event) => setBarId(event.target.value)} className={field}>
-          <option value="">{log("noBar")}</option>
-          {bars.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name} ({formatWeight(displayWeight(option.weightKg, unit), unit)})
-            </option>
-          ))}
-        </select>
-      </label>
-      <WeightField value={value} onValueChange={setValue} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={statusId} invalid={Boolean(state.error)} />
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t("date")}</span>
-          <input name="measuredOn" autoComplete="off" type="date" max={today} defaultValue={initial.day} required className={field} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t("source")}</span>
-          <select name="source" defaultValue={initial.source} className={field}>
-            <option value="test">{t("sources.test")}</option>
-            <option value="manual">{t("sources.manual")}</option>
+      <Field label={log("bar")} help={t("barHelp")}>
+        {(control) => (
+          <select {...control} name="barId" value={barId} onChange={(event) => setBarId(event.target.value)} className={selectClass}>
+            <option value="">{t("noBar")}</option>
+            {bars.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name} ({formatWeight(displayWeight(option.weightKg, unit), unit)})
+              </option>
+            ))}
           </select>
-        </label>
+        )}
+      </Field>
+      <WeightField value={value} onValueChange={setValue} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={statusId} invalid={Boolean(state.error)} />
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <Field label={t("date")} help={t("correctDateHint")}>
+          {(control) => <input {...control} name="measuredOn" autoComplete="off" type="date" max={today} defaultValue={initial.day} required className={inputClass} />}
+        </Field>
+        <Field label={t("source")}>
+          {(control) => (
+            <select {...control} name="source" defaultValue={initial.source} className={selectClass}>
+              <option value="test">{t("sources.test")}</option>
+              <option value="manual">{t("sources.manual")}</option>
+            </select>
+          )}
+        </Field>
       </div>
-      <p className="text-xs text-neutral-600">{t("correctDateHint")}</p>
-      <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
-        {state.saved && !state.error ? <p className="text-green-800">{t("corrected")}</p> : null}
+      <div id={statusId} aria-live="polite" className="min-h-6 text-base">
+        {state.error ? (
+          <FormMessage tone="error" size="base">
+            {t(`errors.${state.error}`)}
+          </FormMessage>
+        ) : null}
+        {state.saved && !state.error ? (
+          <FormMessage tone="success" size="base">
+            {t("corrected")}
+          </FormMessage>
+        ) : null}
       </div>
-      <button type="submit" disabled={pending || !guard.ready} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <Button type="submit" disabled={pending || !guard.ready} className="w-full disabled:opacity-60 sm:w-auto">
         {t("saveCorrection")}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -5,19 +5,28 @@ import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addMaxAction, saveEstimateAction, type MaxState } from "@/app/actions/maxes";
 import type { BarOption, ExerciseOption } from "@/components/set-form";
+import { Button } from "@/components/ui/button";
+import { Field, FormMessage, helpClass, inputClass, selectClass } from "@/components/ui/field";
+import { panelClass, panelTitleClass } from "@/components/ui/panel";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 import { WeightField } from "@/components/weight-field";
 
 type Props = { exercises: ExerciseOption[]; bars: BarOption[]; unit: WeightUnit; today: string };
 
-const field = "min-h-11 min-w-0 rounded border border-neutral-500 px-3 py-2 text-base";
-
 function Messages({ state, id }: { state: MaxState; id: string }) {
   const t = useTranslations("Maxes");
   return (
-    <div id={id} aria-live="polite" className="min-h-5 text-sm">
-      {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
-      {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
+    <div id={id} aria-live="polite" className="min-h-6 text-base">
+      {state.error ? (
+        <FormMessage tone="error" size="base">
+          {t(`errors.${state.error}`)}
+        </FormMessage>
+      ) : null}
+      {state.saved && !state.error ? (
+        <FormMessage tone="success" size="base">
+          {t("saved")}
+        </FormMessage>
+      ) : null}
     </div>
   );
 }
@@ -26,22 +35,23 @@ function ExerciseSelect({ exercises, value, onChange }: { exercises: ExerciseOpt
   const t = useTranslations("Log");
   const categories = [...new Set(exercises.map((exercise) => exercise.category))];
   return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span>{t("exercise")}</span>
-      <select name="exerciseId" value={value} onChange={(event) => onChange(event.target.value)} className={field}>
-        {categories.map((category) => (
-          <optgroup key={category} label={t(`categories.${category}`)}>
-            {exercises
-              .filter((exercise) => exercise.category === category)
-              .map((exercise) => (
-                <option key={exercise.id} value={exercise.id}>
-                  {exercise.name}
-                </option>
-              ))}
-          </optgroup>
-        ))}
-      </select>
-    </label>
+    <Field label={t("exercise")}>
+      {(control) => (
+        <select {...control} name="exerciseId" value={value} onChange={(event) => onChange(event.target.value)} className={selectClass}>
+          {categories.map((category) => (
+            <optgroup key={category} label={t(`categories.${category}`)}>
+              {exercises
+                .filter((exercise) => exercise.category === category)
+                .map((exercise) => (
+                  <option key={exercise.id} value={exercise.id}>
+                    {exercise.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      )}
+    </Field>
   );
 }
 
@@ -84,9 +94,9 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
       : null;
 
   return (
-    <div className="flex flex-col gap-8">
-      <form method="post" onSubmit={addGuard.onSubmit} className="flex flex-col gap-4" noValidate>
-        <h2 className="text-lg font-medium">{t("addTitle")}</h2>
+    <div className="flex flex-col gap-6">
+      <form method="post" onSubmit={addGuard.onSubmit} className={panelClass} noValidate>
+        <h2 className={panelTitleClass}>{t("addTitle")}</h2>
         <ExerciseSelect
           exercises={exercises}
           value={addExercise}
@@ -95,40 +105,41 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
             setBarId(exercises.find((exercise) => exercise.id === id)?.defaultBarId ?? "");
           }}
         />
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{log("bar")}</span>
-          <select name="barId" value={barId} onChange={(event) => setBarId(event.target.value)} className={field}>
-            <option value="">{log("noBar")}</option>
-            {bars.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name} ({formatWeight(displayWeight(option.weightKg, weightUnit), weightUnit)})
-              </option>
-            ))}
-          </select>
-        </label>
-        <WeightField value={addWeight} onValueChange={setAddWeight} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={addStatusId} invalid={Boolean(addState.error)} />
-        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{t("date")}</span>
-            <input name="measuredOn" autoComplete="off" type="date" max={today} defaultValue={today} required className={field} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{t("source")}</span>
-            <select name="source" defaultValue="test" className={field}>
-              <option value="test">{t("sources.test")}</option>
-              <option value="manual">{t("sources.manual")}</option>
+        <Field label={log("bar")} help={t("barHelp")}>
+          {(control) => (
+            <select {...control} name="barId" value={barId} onChange={(event) => setBarId(event.target.value)} className={selectClass}>
+              <option value="">{t("noBar")}</option>
+              {bars.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name} ({formatWeight(displayWeight(option.weightKg, weightUnit), weightUnit)})
+                </option>
+              ))}
             </select>
-          </label>
+          )}
+        </Field>
+        <WeightField value={addWeight} onValueChange={setAddWeight} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={addStatusId} invalid={Boolean(addState.error)} />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label={t("date")}>
+            {(control) => <input {...control} name="measuredOn" autoComplete="off" type="date" max={today} defaultValue={today} required className={inputClass} />}
+          </Field>
+          <Field label={t("source")}>
+            {(control) => (
+              <select {...control} name="source" defaultValue="test" className={selectClass}>
+                <option value="test">{t("sources.test")}</option>
+                <option value="manual">{t("sources.manual")}</option>
+              </select>
+            )}
+          </Field>
         </div>
         <Messages state={addState} id={addStatusId} />
-        <button type="submit" disabled={addPending || !addGuard.ready} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+        <Button type="submit" size="lg" disabled={addPending || !addGuard.ready} className="w-full disabled:opacity-60 sm:w-auto">
           {t("add")}
-        </button>
+        </Button>
       </form>
 
-      <form method="post" onSubmit={estimateGuard.onSubmit} className="flex flex-col gap-4" noValidate>
-        <h2 className="text-lg font-medium">{t("estimateTitle")}</h2>
-        <p className="text-sm text-neutral-600">{t("estimateHelp", { max: MAX_ESTIMATE_REPS })}</p>
+      <form method="post" onSubmit={estimateGuard.onSubmit} className={panelClass} noValidate>
+        <h2 className={panelTitleClass}>{t("estimateTitle")}</h2>
+        <p className={helpClass}>{t("estimateHelp", { max: MAX_ESTIMATE_REPS })}</p>
         <ExerciseSelect exercises={exercises} value={estimateExercise} onChange={setEstimateExercise} />
         <WeightField
           value={estimateWeight}
@@ -138,12 +149,12 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
           describedBy={estimateStatusId}
           invalid={Boolean(estimateState.error)}
         />
-        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{log("reps")}</span>
+        <Field label={log("reps")} describedBy={estimateStatusId} className="sm:max-w-xs">
+          {(control) => (
             <input
-              name="reps" autoComplete="off"
-              aria-describedby={estimateStatusId}
+              {...control}
+              name="reps"
+              autoComplete="off"
               aria-invalid={estimateState.error ? true : undefined}
               type="number"
               inputMode="numeric"
@@ -153,26 +164,28 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
               required
               value={estimateReps}
               onChange={(event) => setEstimateReps(event.target.value)}
-              className={field}
+              className={inputClass}
             />
-          </label>
-        </div>
-        <p aria-live="polite" className="min-h-5 text-sm text-neutral-600">
+          )}
+        </Field>
+        <p aria-live="polite" className="min-h-6 text-base font-semibold text-ink">
           {estimateKg !== null ? t("estimateResult", { weight: formatWeight(displayWeight(estimateKg, estimateUnit), estimateUnit) }) : null}
         </p>
         <Messages state={estimateState} id={estimateStatusId} />
         {/* Visible, so nobody has to guess why the button does nothing. It is linked to the button while it is disabled */}
-        <p id={hintId} className="text-sm text-neutral-600">
+        <p id={hintId} className={helpClass}>
           {estimateKg === null ? t("estimateDisabledHint", { max: MAX_ESTIMATE_REPS }) : null}
         </p>
-        <button
+        <Button
           type="submit"
+          size="lg"
+          variant="secondary"
           disabled={estimatePending || estimateKg === null || !estimateGuard.ready}
           aria-describedby={estimateKg === null ? hintId : undefined}
-          className="min-h-11 rounded border border-neutral-900 px-4 py-2 disabled:opacity-60"
+          className="w-full disabled:opacity-60 sm:w-auto"
         >
           {t("saveEstimate")}
-        </button>
+        </Button>
       </form>
     </div>
   );

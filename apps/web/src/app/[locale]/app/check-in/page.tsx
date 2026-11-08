@@ -18,8 +18,13 @@ import {
 import { getTranslations } from "next-intl/server";
 import { CheckInForm } from "@/components/check-in-form";
 import { RemoveCheckIn } from "@/components/remove-check-in";
+import { Button } from "@/components/ui/button";
+import { FormMessage, helpClass, inputClass, labelClass } from "@/components/ui/field";
+import { InfoIcon } from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel, panelClass, panelTitleClass } from "@/components/ui/panel";
 import { WeeklyWeightForm } from "@/components/weekly-weight-form";
-import { Link, redirect } from "@/i18n/navigation";
+import { redirect } from "@/i18n/navigation";
 import { formatDay, formatShortDay } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { parseRows } from "@/lib/workout-data";
@@ -95,28 +100,33 @@ export default async function CheckInPage({ params, searchParams }: Props) {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <p className="text-sm text-neutral-600">{t("intro")}</p>
+    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-8 lg:py-10">
+      <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
 
-      <aside aria-labelledby="check-in-notice" className="rounded border border-neutral-500 bg-neutral-50 px-4 py-3 text-sm">
-        <h2 id="check-in-notice" className="font-medium">
-          {t("noticeTitle")}
-        </h2>
-        <p className="mt-1">{t("notice")}</p>
-      </aside>
+      {/* The safety notice stays prominent and calm: a tint card with an icon and the fixed text. It has no symptom list and no triage */}
+      <Panel tone="tint" as="aside" aria-labelledby="check-in-notice">
+        <div className="flex items-start gap-4">
+          <InfoIcon className="mt-0.5 size-6 text-royal" />
+          <div className="flex flex-col gap-1">
+            <h2 id="check-in-notice" className="text-lg font-bold tracking-tight text-navy">
+              {t("noticeTitle")}
+            </h2>
+            <p className="text-base">{t("notice")}</p>
+          </div>
+        </div>
+      </Panel>
 
       {error === "delete_failed" ? (
-        <p role="alert" className="text-sm text-red-800">
+        <FormMessage tone="error" size="base" role="alert">
           {t("errors.delete_failed")}
-        </p>
+        </FormMessage>
       ) : null}
 
-      <form method="get" className="flex flex-col gap-2 rounded border border-neutral-300 px-4 py-3">
-        <label htmlFor="day" className="text-sm font-medium">
-          {t("dayPicker")}
-        </label>
-        <div className="flex flex-wrap items-center gap-2">
+      <form method="get" className={panelClass}>
+        <div className="flex flex-col gap-2 sm:max-w-xs">
+          <label htmlFor="day" className={labelClass}>
+            {t("dayPicker")}
+          </label>
           <input
             id="day"
             name="day"
@@ -128,20 +138,20 @@ export default async function CheckInPage({ params, searchParams }: Props) {
             defaultValue={chosen}
             aria-describedby={dayOutOfWindow ? "day-help day-error" : "day-help"}
             aria-invalid={dayOutOfWindow ? true : undefined}
-            className="min-h-11 rounded border border-neutral-500 px-3 py-2 text-base"
+            className={inputClass}
           />
-          <button type="submit" className="min-h-11 rounded border border-neutral-900 px-4">
-            {t("dayPickerShow")}
-          </button>
-        </div>
-        <p id="day-help" className="text-xs text-neutral-600">
-          {t("dayPickerHelp", { days: CHECK_IN_MAX_DAYS_BACK })}
-        </p>
-        {dayOutOfWindow ? (
-          <p id="day-error" role="alert" className="text-sm text-red-800">
-            {t("dayOutOfWindow", { days: CHECK_IN_MAX_DAYS_BACK })}
+          <p id="day-help" className={helpClass}>
+            {t("dayPickerHelp", { days: CHECK_IN_MAX_DAYS_BACK })}
           </p>
-        ) : null}
+          {dayOutOfWindow ? (
+            <FormMessage tone="error" id="day-error" role="alert">
+              {t("dayOutOfWindow", { days: CHECK_IN_MAX_DAYS_BACK })}
+            </FormMessage>
+          ) : null}
+        </div>
+        <Button type="submit" variant="secondary" className="self-start">
+          {t("dayPickerShow")}
+        </Button>
       </form>
 
       <CheckInForm
@@ -176,39 +186,39 @@ export default async function CheckInPage({ params, searchParams }: Props) {
         }
       />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{t("recentTitle")}</h2>
+      <Panel>
+        <h2 className={panelTitleClass}>{t("recentTitle")}</h2>
         {checkIns.length === 0 ? (
-          <p className="text-sm text-neutral-600">{t("empty")}</p>
+          <p className="text-base text-gray">{t("empty")}</p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col">
             {checkIns.map((item) => (
-              <li key={item.id} className="rounded border border-neutral-200 px-4 py-3 text-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium">
+              <li key={item.id} className="flex flex-col gap-1 border-b border-gray/25 py-4 text-base first:pt-0 last:border-b-0 last:pb-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="font-semibold">
                     {formatDay(item.checked_on, locale)}
                     {item.checked_on === today ? ` · ${t("today")}` : ""}
                   </p>
                   <RemoveCheckIn checkInId={item.id} dayLabel={formatDay(item.checked_on, locale)} />
                 </div>
-                {summary(item).length > 0 ? <p className="mt-1">{summary(item).join(" · ")}</p> : null}
+                {summary(item).length > 0 ? <p>{summary(item).join(" · ")}</p> : null}
                 {item.check_in_discomforts.length > 0 ? (
-                  <p className="mt-1">
+                  <p>
                     {sortDiscomforts(item.check_in_discomforts)
                       .map((discomfort) => t("summary.discomfort", { zone: t(`zones.${discomfort.zone}`), intensity: discomfort.intensity }))
                       .join(" · ")}
                   </p>
                 ) : null}
-                {item.notes ? <p className="mt-1 whitespace-pre-wrap text-neutral-700">{item.notes}</p> : null}
+                {item.notes ? <p className="whitespace-pre-wrap text-gray">{item.notes}</p> : null}
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
 
-      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
+      <Button href="/app" variant="secondary" className="self-start">
         {t("back")}
-      </Link>
+      </Button>
     </main>
   );
 }

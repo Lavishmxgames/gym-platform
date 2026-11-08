@@ -21,7 +21,7 @@ const contrast = (a: string, b: string): number => {
   return (light + 0.05) / (dark + 0.05);
 };
 
-type Name = "stone" | "surface" | "ink" | "gray" | "royal" | "navy" | "sky" | "tint";
+type Name = "stone" | "surface" | "ink" | "gray" | "royal" | "navy" | "sky" | "tint" | "danger" | "success";
 type Pair = { text: Name; on: Name; use: string; large?: true; documented?: number };
 
 // Every text and background pair the design uses. `large` means 24 px, or 19 px bold, or more, or a graphic: 3 to 1
@@ -48,13 +48,23 @@ const PAIRS: Pair[] = [
   { text: "navy", on: "surface", use: "partial pill on a tint card" },
   { text: "navy", on: "tint", use: "partial pill on a light card" },
   { text: "tint", on: "royal", use: "idle sidebar item on hover" },
+  // Messages of the private forms: always with an icon and words, never colour alone
+  { text: "danger", on: "stone", use: "error text on the page" },
+  { text: "danger", on: "surface", use: "error text on a card, destructive outline button" },
+  { text: "danger", on: "tint", use: "error text on a tinted card" },
+  { text: "success", on: "stone", use: "saved text on the page" },
+  { text: "success", on: "surface", use: "saved text on a card" },
+  { text: "surface", on: "danger", use: "destructive outline button on hover" },
+  { text: "gray", on: "tint", use: "support text on a tinted card" },
+  { text: "ink", on: "stone", use: "text of a correction form on stone" },
+  { text: "royal", on: "tint", use: "icon of the safety notice" },
   { text: "royal", on: "sky", use: "focus ring on the marquee strip, a control and not text", large: true },
   { text: "sky", on: "royal", use: "decorative only, never text", large: true, documented: 4.55 },
 ];
 
 describe("the stone and royal blue tokens", () => {
-  it("define the eight colours of the palette in globals.css", () => {
-    expect(tokens).toEqual({ stone: "#e5e4dc", surface: "#f6f5f0", ink: "#141414", gray: "#4a4a47", royal: "#0033a0", navy: "#0a1b4d", sky: "#8fa9e8", tint: "#dce5f8" });
+  it("define the eight colours of the palette and the two message colours in globals.css", () => {
+    expect(tokens).toEqual({ stone: "#e5e4dc", surface: "#f6f5f0", ink: "#141414", gray: "#4a4a47", royal: "#0033a0", navy: "#0a1b4d", sky: "#8fa9e8", tint: "#dce5f8", danger: "#991b1b", success: "#166534" });
   });
 
   for (const pair of PAIRS) {
@@ -95,6 +105,29 @@ describe("the form fields of the access screens", () => {
       expect(field, file).toContain("min-h-13");
       expect(field, file).toContain("text-base");
     }
+  });
+});
+
+describe("the form fields of the private app", () => {
+  const field = readFileSync(join(import.meta.dirname, "components/ui/field.tsx"), "utf8");
+  const classOf = (name: string) => field.match(new RegExp(`export const ${name} = "([^"]*)"`))?.[1] ?? "";
+
+  it("uses the same look as the access fields: 52 px, 1.5 px gray border, surface background, 16 px text", () => {
+    for (const name of ["inputClass", "selectClass", "textareaClass"]) {
+      const classes = classOf(name);
+      for (const expected of ["min-h-13", "border-[1.5px]", "border-gray", "bg-surface", "text-base", "text-ink", "w-full", "min-w-0"]) expect(classes, `${name} ${expected}`).toContain(expected);
+    }
+  });
+
+  it("keeps the border at 3 to 1 against stone and surface, and the message colours at 4.5 to 1 against stone, surface and tint", () => {
+    expect(contrast(tokens.gray!, tokens.stone!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens.gray!, tokens.surface!)).toBeGreaterThanOrEqual(3);
+    for (const colour of ["danger", "success"]) for (const on of ["stone", "surface"]) expect(contrast(tokens[colour]!, tokens[on]!), `${colour} on ${on}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokens.danger!, tokens.tint!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("shows an invalid field with a danger border as well as the words and the icon of the message", () => {
+    expect(classOf("inputClass")).toContain("aria-[invalid=true]:border-danger");
   });
 });
 
@@ -153,7 +186,7 @@ describe("the base styles", () => {
 describe("the classes the design components use", () => {
   const alias: Record<string, string> = { primary: "royal", "on-primary": "surface", accent: "sky", "on-accent": "ink", muted: "gray", focus: "royal" };
   const hex = (name: string) => tokens[alias[name] ?? name];
-  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/dashboard/today-card.tsx", "components/dashboard/check-in-card.tsx", "components/dashboard/maxes-card.tsx", "components/dashboard/progress-card.tsx", "components/dashboard/week-card.tsx", "components/dashboard/status-pill.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx"];
+  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/dashboard/today-card.tsx", "components/dashboard/check-in-card.tsx", "components/dashboard/maxes-card.tsx", "components/dashboard/progress-card.tsx", "components/dashboard/week-card.tsx", "components/dashboard/status-pill.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx"];
 
   it("keeps 4.5 to 1 for every text and background pair that sits in the same class string and state", () => {
     let checked = 0;

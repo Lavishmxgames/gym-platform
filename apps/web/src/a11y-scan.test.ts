@@ -50,6 +50,27 @@ function constants(source: string): Map<string, string> {
   return map;
 }
 
+/** The classes the shared form pieces export (inputClass and so on), so a field that uses them is read like one with its own classes */
+const sharedConsts = constants(readFileSync(join(root, "components", "ui", "field.tsx"), "utf8"));
+const withShared = (source: string) => new Map([...sharedConsts, ...constants(source)]);
+
+/**
+ * True when the position is inside a `Field` of components/ui/field.tsx, which renders the label with htmlFor and wires aria-describedby
+ * (tested in ui.test.ts). A self closing `<Field ... />` opens nothing, so it is not counted.
+ */
+const insideField = (source: string, position: number) => {
+  const opened = tagsOf(source, "Field").filter((tag) => tag.index < position && !/\/>$/.test(tag.text)).length;
+  const closed = source.slice(0, position).match(/<\/Field>/g)?.length ?? 0;
+  return opened > closed;
+};
+
+/**
+ * A control that takes its id and aria-describedby from the Field: it spreads `{...control}`, sits inside a Field, and does not write its
+ * own id or aria-describedby after the spread (that would override the wiring). Such a control is checked like any other instead.
+ */
+const wiredByField = (source: string, tag: Tag) =>
+  /\{\.\.\.control\}/.test(tag.text) && insideField(source, tag.index) && !attr(tag.text, "id") && !attr(tag.text, "aria-describedby");
+
 function classesOf(tag: string, consts: Map<string, string>): string {
   const literal = tag.match(/className="([^"]*)"/)?.[1];
   if (literal !== undefined) return literal;
@@ -70,7 +91,7 @@ describe("accessibility scan of the screens", () => {
         for (const tag of tagsOf(source, name)) {
           if (/type="hidden"/.test(tag.text)) continue;
           const before = source.slice(0, tag.index);
-          const insideLabel = (before.match(/<label\b/g)?.length ?? 0) > (before.match(/<\/label>/g)?.length ?? 0);
+          const insideLabel = (before.match(/<label\b/g)?.length ?? 0) > (before.match(/<\/label>/g)?.length ?? 0) || wiredByField(source, tag);
           // The id is a string or a template, and the label points at it with the same text
           const id = tag.text.match(/\sid=("[^"]+"|\{`[^`]+`\})/)?.[1];
           const labelled = id !== undefined && source.includes(`htmlFor=${id}`);
@@ -121,7 +142,7 @@ describe("accessibility scan of the screens", () => {
     const offenders: string[] = [];
     for (const file of files) {
       const source = readFileSync(file, "utf8");
-      const consts = constants(source);
+      const consts = withShared(source);
       for (const name of ["input", "select", "textarea"]) {
         for (const tag of tagsOf(source, name)) {
           if (/type="hidden"/.test(tag.text)) continue;
@@ -137,7 +158,7 @@ describe("accessibility scan of the screens", () => {
     const offenders: string[] = [];
     for (const file of files) {
       const source = readFileSync(file, "utf8");
-      const consts = constants(source);
+      const consts = withShared(source);
       for (const name of ["button", "Link", "summary"]) {
         for (const tag of tagsOf(source, name)) {
           if (!MIN_HEIGHT.test(classesOf(tag.text, consts))) offenders.push(where(file, tag));
@@ -155,7 +176,7 @@ describe("accessibility scan of the screens", () => {
       for (const name of ["input", "textarea"]) {
         for (const tag of tagsOf(source, name)) {
           if (/type="hidden"|type="date"/.test(tag.text)) continue;
-          if (!attr(tag.text, "aria-describedby")) offenders.push(where(file, tag));
+          if (!attr(tag.text, "aria-describedby") && !wiredByField(source, tag)) offenders.push(where(file, tag));
         }
       }
     }
@@ -207,6 +228,26 @@ describe("accessibility scan of the screens", () => {
 });
 
 describe("the scan itself", () => {
+  it("does not count a self closing Field as an open one", () => {
+    const source = '<Field label="a" /> <input id="x" />';
+    expect(insideField(source, source.indexOf("<input"))).toBe(false);
+    const open = '<Field label="a">{(control) => <input {...control} />}</Field>';
+    expect(insideField(open, open.indexOf("<input"))).toBe(true);
+    expect(insideField(open, open.length)).toBe(false);
+  });
+
+  it("only trusts the spread of control inside a Field, and not when the control writes its own id or aria-describedby", () => {
+    const inside = '<Field label="a">{(control) => <input {...control} name="n" />}</Field>';
+    const tag = (source: string) => tagsOf(source, "input")[0]!;
+    expect(wiredByField(inside, tag(inside))).toBe(true);
+    const outside = '<input {...control} name="n" />';
+    expect(wiredByField(outside, tag(outside))).toBe(false);
+    const ownId = '<Field label="a">{(control) => <input {...control} id="mine" />}</Field>';
+    expect(wiredByField(ownId, tag(ownId))).toBe(false);
+    const ownDescribed = '<Field label="a">{(control) => <input {...control} aria-describedby="other" />}</Field>';
+    expect(wiredByField(ownDescribed, tag(ownDescribed))).toBe(false);
+  });
+
   it("reads a tag with an arrow function and a greater than sign inside", () => {
     const tag = tagsOf('<select onChange={(event) => go(a > b)} className="x">', "select")[0];
     expect(tag?.text).toBe('<select onChange={(event) => go(a > b)} className="x">');

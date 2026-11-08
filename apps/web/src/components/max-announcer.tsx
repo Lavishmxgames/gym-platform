@@ -30,7 +30,7 @@ export function MaxAnnouncer() {
     if (text) ref.current?.focus();
   }, [text]);
   return (
-    <div ref={ref} tabIndex={-1} aria-live="polite" data-testid="max-announcer" className="min-h-5 text-sm text-green-800">
+    <div ref={ref} tabIndex={-1} aria-live="polite" data-testid="max-announcer" className="min-h-6 text-base font-medium text-success">
       {text}
     </div>
   );

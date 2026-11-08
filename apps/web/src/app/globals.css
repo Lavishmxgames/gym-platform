@@ -17,6 +17,9 @@
   /* Sky is light: ink on it, never light text. Accent and details on navy */
   --color-sky: #8fa9e8;
   --color-tint: #dce5f8;
+  /* Message colours for the private forms, always with an icon and words. Danger is the red-800 and success the green-800 the app already used: both pass 4.5 to 1 on stone, surface and tint */
+  --color-danger: #991b1b;
+  --color-success: #166534;
 }
 
 /* Semantic names: components ask for a role, not for a colour */

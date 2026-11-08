@@ -331,6 +331,9 @@
     "openWorkoutLink": "Go to the workout in progress"
   },
   "Maxes": {
+    "eyebrow": "Progress",
+    "noBar": "No bar",
+    "barHelp": "Choose no bar if you use dumbbells or a machine",
     "title": "One rep max",
     "intro": "Your best single for each lift. Loads by percent are calculated from it and rounded to the plates",
     "currentTitle": "Current maxes",
@@ -578,6 +581,7 @@
     "consentMissing": "Your account is older than the notice and has no recorded consent"
   },
   "CheckIn": {
+    "eyebrow": "Check-in",
     "title": "Daily check-in",
     "intro": "A few quick answers about your day. Everything is optional, only you can see it",
     "noticeTitle": "When to stop",

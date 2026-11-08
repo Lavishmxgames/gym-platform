@@ -4,6 +4,10 @@ import { CHECK_IN_MAX_DAYS_BACK, discomfortZones, hasStrongDiscomfort, type Chec
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { saveCheckInAction, type CheckInState } from "@/app/actions/check-in";
+import { Button } from "@/components/ui/button";
+import { Field, FormMessage, helpClass, inputClass, labelClass, selectClass, textareaClass } from "@/components/ui/field";
+import { AlertIcon } from "@/components/ui/icons";
+import { panelClass } from "@/components/ui/panel";
 
 export type CheckInDefaults = {
   sleepHours: number | null;
@@ -45,7 +49,6 @@ const focusOrder: [CheckInField, string][] = [
   ["notes", "notes"],
 ];
 
-const field = "min-h-11 min-w-0 rounded border border-neutral-500 px-3 py-2 text-base";
 const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 
 export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, timeZone, timeZoneFallback }: Props) {
@@ -92,186 +95,152 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
     return code ? t(`fieldErrors.${code}`, { max: notesMax, days: CHECK_IN_MAX_DAYS_BACK }) : null;
   };
   const describe = (name: CheckInField, extra?: string) => [extra, fieldErrors[name] ? `${name}-error` : undefined].filter(Boolean).join(" ") || undefined;
-  const fieldError = (name: CheckInField) => {
-    const message = errorOf(name);
-    return message ? (
-      <p id={`${name}-error`} className="text-sm text-red-800">
-        {message}
-      </p>
-    ) : null;
-  };
+  const checkedOnError = errorOf("checkedOn");
+  const discomfortsError = errorOf("discomforts");
 
   return (
-    <form method="post" onSubmit={onSubmit} onChange={() => setEdited(true)} className="flex flex-col gap-5" noValidate>
-      <h2 id="checkedOn-heading" tabIndex={-1} aria-describedby={describe("checkedOn")} className="text-lg font-medium outline-offset-2">
+    <form method="post" onSubmit={onSubmit} onChange={() => setEdited(true)} className={panelClass} noValidate>
+      <h2 id="checkedOn-heading" tabIndex={-1} aria-describedby={describe("checkedOn")} className="text-xl font-bold tracking-tight outline-offset-2">
         {isToday ? (defaults ? t("editTitle") : t("todayTitle")) : defaults ? t("editDayTitle", { day: dayLabel }) : t("dayTitle", { day: dayLabel })}
       </h2>
-      {fieldError("checkedOn")}
+      {checkedOnError ? (
+        <FormMessage tone="error" id="checkedOn-error">
+          {checkedOnError}
+        </FormMessage>
+      ) : null}
       <input type="hidden" name="checkedOn" value={checkedOn} />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="sleepHours" className="text-sm">
-            {t("sleepHours")}
-          </label>
-          <input
-            id="sleepHours"
-            name="sleepHours" autoComplete="off"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={24}
-            step={0.1}
-            defaultValue={defaults?.sleepHours ?? ""}
-            aria-invalid={fieldErrors.sleepHours ? true : undefined}
-            aria-describedby={describe("sleepHours")}
-            className={field}
-          />
-          {fieldError("sleepHours")}
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="sleepQuality" className="text-sm">
-            {t("sleepQuality")}
-          </label>
-          <select
-            id="sleepQuality"
-            name="sleepQuality"
-            defaultValue={defaults?.sleepQuality ?? ""}
-            aria-invalid={fieldErrors.sleepQuality ? true : undefined}
-            aria-describedby={describe("sleepQuality")}
-            className={field}
-          >
+      {/* One column on narrow screens, two from 768 px. The effort field has the longest label and its help, so it takes the whole row */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <Field id="sleepHours" label={t("sleepHours")} error={errorOf("sleepHours")}>
+          {(control) => (
+            <input
+              {...control}
+              name="sleepHours"
+              autoComplete="off"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={24}
+              step={0.1}
+              defaultValue={defaults?.sleepHours ?? ""}
+              className={inputClass}
+            />
+          )}
+        </Field>
+        <Field id="sleepQuality" label={t("sleepQuality")} error={errorOf("sleepQuality")}>
+          {(control) => (
+            <select {...control} name="sleepQuality" defaultValue={defaults?.sleepQuality ?? ""} className={selectClass}>
+              <option value="">{t("noAnswer")}</option>
+              {numbers(5).map((value) => (
+                <option key={value} value={value}>
+                  {value} · {t(`quality.${value}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field id="sessionEffort" label={t("sessionEffort")} help={t("effortHelp")} helpId="effort-help" error={errorOf("sessionEffort")} className="md:col-span-2">
+          {(control) => (
+            <select {...control} name="sessionEffort" defaultValue={defaults?.sessionEffort ?? ""} className={selectClass}>
+              <option value="">{t("noAnswer")}</option>
+              {numbers(10).map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+
+      <Field id="digestiveTolerance" label={t("digestiveTolerance")} help={t("digestiveHelp")} helpId="digestive-help" error={errorOf("digestiveTolerance")}>
+        {(control) => (
+          <select {...control} name="digestiveTolerance" defaultValue={defaults?.digestiveTolerance ?? ""} className={selectClass}>
             <option value="">{t("noAnswer")}</option>
             {numbers(5).map((value) => (
               <option key={value} value={value}>
-                {value} · {t(`quality.${value}`)}
+                {value} · {t(`digestive.${value}`)}
               </option>
             ))}
           </select>
-          {fieldError("sleepQuality")}
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="sessionEffort" className="text-sm">
-            {t("sessionEffort")}
-          </label>
-          <select
-            id="sessionEffort"
-            name="sessionEffort"
-            defaultValue={defaults?.sessionEffort ?? ""}
-            aria-invalid={fieldErrors.sessionEffort ? true : undefined}
-            aria-describedby={describe("sessionEffort", "effort-help")}
-            className={field}
-          >
-            <option value="">{t("noAnswer")}</option>
-            {numbers(10).map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-          {fieldError("sessionEffort")}
-        </div>
-      </div>
-      <p id="effort-help" className="-mt-3 text-xs text-neutral-600">
-        {t("effortHelp")}
-      </p>
+        )}
+      </Field>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="digestiveTolerance" className="text-sm">
-          {t("digestiveTolerance")}
-        </label>
-        <select
-          id="digestiveTolerance"
-          name="digestiveTolerance"
-          defaultValue={defaults?.digestiveTolerance ?? ""}
-          aria-invalid={fieldErrors.digestiveTolerance ? true : undefined}
-          aria-describedby={describe("digestiveTolerance", "digestive-help")}
-          className={field}
-        >
-          <option value="">{t("noAnswer")}</option>
-          {numbers(5).map((value) => (
-            <option key={value} value={value}>
-              {value} · {t(`digestive.${value}`)}
-            </option>
-          ))}
-        </select>
-        <p id="digestive-help" className="text-xs text-neutral-600">
-          {t("digestiveHelp")}
-        </p>
-        {fieldError("digestiveTolerance")}
-      </div>
-
-      <fieldset className="flex flex-col gap-3" aria-describedby={describe("discomforts", "discomfort-help")}>
-        <legend className="text-sm font-medium">{t("discomfortTitle")}</legend>
-        <p id="discomfort-help" className="text-xs text-neutral-600">
+      <fieldset className="flex min-w-0 flex-col gap-4" aria-describedby={describe("discomforts", "discomfort-help")}>
+        <legend className={`${labelClass} mb-2`}>{t("discomfortTitle")}</legend>
+        <p id="discomfort-help" className={helpClass}>
           {t("discomfortHelp")}
         </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* Two columns on narrow screens, three from 1024 px. Each zone is a full field with its own label */}
+        <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-3">
           {discomfortZones.map((zone) => (
-            <div key={zone} className="flex flex-col gap-1">
-              <label htmlFor={`discomfort_${zone}`} className="text-sm">
-                {t(`zones.${zone}`)}
-              </label>
-              <select
-                id={`discomfort_${zone}`}
-                name={`discomfort_${zone}`}
-                value={intensities[zone] ?? ""}
-                onChange={(event) => setIntensities((previous) => ({ ...previous, [zone]: event.target.value }))}
-                className={field}
-              >
-                <option value="">{t("noDiscomfort")}</option>
-                {numbers(10).map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Field key={zone} id={`discomfort_${zone}`} label={t(`zones.${zone}`)}>
+              {(control) => (
+                <select
+                  {...control}
+                  name={`discomfort_${zone}`}
+                  value={intensities[zone] ?? ""}
+                  onChange={(event) => setIntensities((previous) => ({ ...previous, [zone]: event.target.value }))}
+                  className={selectClass}
+                >
+                  <option value="">{t("noDiscomfort")}</option>
+                  {numbers(10).map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
           ))}
         </div>
-        {fieldError("discomforts")}
+        {discomfortsError ? (
+          <FormMessage tone="error" id="discomforts-error">
+            {discomfortsError}
+          </FormMessage>
+        ) : null}
       </fieldset>
 
       <div role="status">
-        {strong ? <p className="rounded border border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-950">{t("strongNotice")}</p> : null}
+        {strong ? (
+          <p className="flex items-start gap-3 rounded-2xl border-[1.5px] border-amber-800 bg-amber-50 px-4 py-3 text-base text-amber-950">
+            <AlertIcon className="mt-0.5" />
+            <span>{t("strongNotice")}</span>
+          </p>
+        ) : null}
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="notes" className="text-sm">
-          {t("notes")}
-        </label>
-        <textarea
-          id="notes"
-          name="notes" autoComplete="off"
-          rows={3}
-          maxLength={notesMax}
-          defaultValue={defaults?.notes ?? ""}
-          aria-invalid={fieldErrors.notes ? true : undefined}
-          aria-describedby={describe("notes", "notes-help")}
-          className="min-h-11 rounded border border-neutral-500 px-3 py-2 text-base"
-        />
-        <span id="notes-help" className="text-xs text-neutral-600">
-          {t("notesHelp", { max: notesMax })}
-        </span>
-        {fieldError("notes")}
-      </div>
+      <Field id="notes" label={t("notes")} help={t("notesHelp", { max: notesMax })} helpId="notes-help" error={errorOf("notes")}>
+        {(control) => <textarea {...control} name="notes" autoComplete="off" rows={3} maxLength={notesMax} defaultValue={defaults?.notes ?? ""} className={textareaClass} />}
+      </Field>
 
-      <p className="text-xs text-neutral-600">
+      <p className={helpClass}>
         {t("dayInfo", { zone: timeZone })}
         {timeZoneFallback ? ` ${t("timeZoneMissing")}` : ""}
       </p>
 
-      <div ref={statusRef} tabIndex={-1} role="status" className="min-h-5 text-sm outline-offset-2">
-        {fieldErrors.form ? <p className="text-red-800">{errorOf("form")}</p> : null}
-        {state.error ? (
-          <p className="text-red-800">{state.error === "invalid_input" ? t("errors.invalid_input", { max: notesMax }) : t(`errors.${state.error}`)}</p>
+      <div ref={statusRef} tabIndex={-1} role="status" className="flex min-h-6 flex-col gap-1 text-base outline-offset-2">
+        {fieldErrors.form ? (
+          <FormMessage tone="error" size="base">
+            {errorOf("form")}
+          </FormMessage>
         ) : null}
-        {state.saved && !state.error && !edited ? <p className="text-green-800">{t("saved")}</p> : null}
+        {state.error ? (
+          <FormMessage tone="error" size="base">
+            {state.error === "invalid_input" ? t("errors.invalid_input", { max: notesMax }) : t(`errors.${state.error}`)}
+          </FormMessage>
+        ) : null}
+        {state.saved && !state.error && !edited ? (
+          <FormMessage tone="success" size="base">
+            {t("saved")}
+          </FormMessage>
+        ) : null}
       </div>
 
-      <button type="submit" disabled={pending || !ready} className="min-h-11 rounded bg-neutral-900 px-4 py-3 text-white disabled:opacity-60">
+      <Button type="submit" size="lg" disabled={pending || !ready} className="w-full disabled:opacity-60 sm:w-auto">
         {defaults ? t("update") : t("save")}
-      </button>
+      </Button>
     </form>
   );
 }

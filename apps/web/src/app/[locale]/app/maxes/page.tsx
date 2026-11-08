@@ -15,7 +15,12 @@ import { deleteMaxAction } from "@/app/actions/maxes";
 import { MaxAnnouncer } from "@/components/max-announcer";
 import { MaxCorrectionForm } from "@/components/max-correction-form";
 import { MaxForms } from "@/components/max-forms";
-import { Link, redirect } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
+import { FormMessage, helpClass } from "@/components/ui/field";
+import { ChevronIcon } from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel, panelTitleClass } from "@/components/ui/panel";
+import { redirect } from "@/i18n/navigation";
 import { formatDay } from "@/lib/format";
 import { MAX_COLUMNS, maxWeightText, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows, type MaxRow } from "@/lib/maxes-data";
 import { createClient } from "@/lib/supabase/server";
@@ -114,69 +119,92 @@ export default async function MaxesPage({ params, searchParams }: Props) {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <p className="text-sm text-neutral-600">{t("intro")}</p>
+    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-8 lg:py-10">
+      <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
       <MaxAnnouncer />
-      {truncated ? <p role="status" className="text-sm text-amber-950">{t("truncated", { count: MAX_WINDOW })}</p> : null}
-      {error === "delete_failed" ? <p className="text-sm text-red-800">{t("errors.delete_failed")}</p> : null}
+      {truncated ? (
+        <p role="status" className="rounded-2xl bg-tint px-4 py-3 text-base text-ink">
+          {t("truncated", { count: MAX_WINDOW })}
+        </p>
+      ) : null}
+      {error === "delete_failed" ? (
+        <FormMessage tone="error" size="base">
+          {t("errors.delete_failed")}
+        </FormMessage>
+      ) : null}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{t("currentTitle")}</h2>
+      <Panel aria-labelledby="current-title">
+        <h2 id="current-title" className={panelTitleClass}>
+          {t("currentTitle")}
+        </h2>
         {current.length === 0 ? (
-          <p className="text-sm text-neutral-600">{t("empty")}</p>
+          <p className="text-base text-gray">{t("empty")}</p>
         ) : (
-          current.map((max) => (
-            <details key={max.id} className="rounded border border-neutral-200 px-4 py-3">
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2">
-                <span className="font-medium">{nameOf(max.exercise_id)}</span>
-                <span className="text-sm">
-                  {weightText(max)} · {t(`sources.${max.source}`)}
-                </span>
-              </summary>
-              <p className="mt-2 text-xs text-neutral-600">{t("roundedNote")}</p>
-              <table className="mt-2 w-full text-sm">
-                <tbody>
-                  {percentTable(max.value_kg, unit).map((row) => (
-                    <tr key={row.percent}>
-                      <th scope="row" className="py-0.5 text-left font-normal">
-                        {row.percent}%
-                      </th>
-                      <td className="py-0.5 text-right">{formatWeight(displayWeight(row.loadKg, unit), unit)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          ))
+          <ul className="flex flex-col">
+            {current.map((max) => (
+              <li key={max.id} className="border-b border-gray/25 last:border-b-0">
+                <details className="group">
+                  <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 py-2">
+                    <span className="min-w-0 text-base font-semibold [overflow-wrap:anywhere]">{nameOf(max.exercise_id)}</span>
+                    <span className="flex shrink-0 items-center gap-3">
+                      <span className="flex flex-col items-end text-right">
+                        <span className="font-display text-lg font-bold">{weightText(max)}</span>
+                        <span className="text-sm text-gray">{t(`sources.${max.source}`)}</span>
+                      </span>
+                      <ChevronIcon className="text-royal" />
+                    </span>
+                  </summary>
+                  <div className="flex flex-col gap-2 pb-4">
+                    <p className={helpClass}>{t("roundedNote")}</p>
+                    <table className="w-full text-base">
+                      <tbody>
+                        {percentTable(max.value_kg, unit).map((row) => (
+                          <tr key={row.percent} className="border-t border-gray/25 first:border-t-0">
+                            <th scope="row" className="py-1.5 text-left font-normal">
+                              {row.percent}%
+                            </th>
+                            <td className="py-1.5 text-right font-semibold">{formatWeight(displayWeight(row.loadKg, unit), unit)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
         )}
-      </section>
+      </Panel>
 
       <MaxForms exercises={options} bars={bars} unit={unit} today={today} />
 
       {maxes.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-medium">{t("historyTitle")}</h2>
-          <p className="text-xs text-neutral-600">{t("historyOrder")}</p>
-          <ul className="flex flex-col gap-2 text-sm">
+        <Panel aria-labelledby="history-title">
+          <div className="flex flex-col gap-1">
+            <h2 id="history-title" className={panelTitleClass}>
+              {t("historyTitle")}
+            </h2>
+            <p className={helpClass}>{t("historyOrder")}</p>
+          </div>
+          <ul className="flex flex-col">
             {maxes.map((max) => {
               const isReplaced = replaced.has(max.id);
               const isCurrent = !uncertain.has(max.exercise_id) && currentRows.get(max.exercise_id)?.id === max.id;
               return (
-                <li key={max.id} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={isReplaced ? "text-neutral-600 line-through" : undefined}>
+                <li key={max.id} className="flex flex-col gap-1 border-b border-gray/25 py-4 first:pt-0 last:border-b-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <span className={`min-w-0 flex-1 basis-56 text-base [overflow-wrap:anywhere] ${isReplaced ? "text-gray line-through" : ""}`}>
                       {formatDay(max.measured_on, locale)} · {nameOf(max.exercise_id)} · {weightText(max)} · {t(`sources.${max.source}`)}
                     </span>
                     <form action={deleteMaxAction}>
                       <input type="hidden" name="maxId" value={max.id} />
-                      <button type="submit" className="min-h-11 px-2 text-xs underline" aria-label={t("deleteMaxOf", { exercise: nameOf(max.exercise_id), day: formatDay(max.measured_on, locale) })}>
+                      <Button type="submit" variant="secondary" aria-label={t("deleteMaxOf", { exercise: nameOf(max.exercise_id), day: formatDay(max.measured_on, locale) })}>
                         {t("delete")}
-                      </button>
+                      </Button>
                     </form>
                   </div>
                   {isCurrent || isReplaced || max.corrects_id ? (
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-sm font-semibold text-navy">
                       {[isCurrent ? t("currentBadge") : null, max.corrects_id ? t("correctionBadge") : null, isReplaced ? t("replacedBadge") : null]
                         .filter((label): label is string => label !== null)
                         .join(" · ")}
@@ -186,7 +214,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
                     <details>
                       <summary
                         aria-label={t("correctOf", { exercise: nameOf(max.exercise_id), day: formatDay(max.measured_on, locale) })}
-                        className="inline-flex min-h-11 cursor-pointer items-center text-xs underline"
+                        className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold text-royal underline underline-offset-4"
                       >
                         {t("correct")}
                       </summary>
@@ -197,12 +225,12 @@ export default async function MaxesPage({ params, searchParams }: Props) {
               );
             })}
           </ul>
-        </section>
+        </Panel>
       ) : null}
 
-      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
+      <Button href="/app" variant="secondary" className="self-start">
         {t("back")}
-      </Link>
+      </Button>
     </main>
   );
 }

@@ -4,6 +4,10 @@ import { type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { saveWeeklyWeightAction, type WeightState } from "@/app/actions/check-in";
+import { Button } from "@/components/ui/button";
+import { FormMessage, helpClass } from "@/components/ui/field";
+import { InfoIcon } from "@/components/ui/icons";
+import { Panel, panelTitleClass } from "@/components/ui/panel";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 import { WeightField } from "@/components/weight-field";
 
@@ -34,27 +38,36 @@ export function WeeklyWeightForm({ unit, reminderDue, lastWeight }: Props) {
   const guard = useGuardedSubmit(action);
 
   return (
-    <section aria-labelledby="weight-title" className="flex flex-col gap-3">
-      <h2 id="weight-title" className="text-lg font-medium">
+    <Panel aria-labelledby="weight-title">
+      <h2 id="weight-title" className={panelTitleClass}>
         {t("title")}
       </h2>
       {reminderDue && !state.saved ? (
-        <p role="note" className="rounded border border-neutral-400 bg-neutral-50 px-3 py-2 text-sm">
-          {t("reminder")}
+        <p role="note" className="flex items-start gap-3 rounded-2xl bg-tint px-4 py-3 text-base text-ink">
+          <InfoIcon className="mt-0.5 text-royal" />
+          <span>{t("reminder")}</span>
         </p>
       ) : null}
-      {lastWeight ? <p className="text-sm text-neutral-600">{t("last", { weight: lastWeight.text, day: lastWeight.day })}</p> : null}
-      <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-3" noValidate>
+      {lastWeight ? <p className="text-base text-gray">{t("last", { weight: lastWeight.text, day: lastWeight.day })}</p> : null}
+      <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-4" noValidate>
         <WeightField value={value} onValueChange={setValue} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={statusId} invalid={Boolean(state.error)} label={t("field")} max={weightUnit === "kg" ? 500 : 1102} />
-        <p className="text-xs text-neutral-600">{t("help")}</p>
-        <div id={statusId} role="status" className="min-h-5 text-sm">
-          {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
-          {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
+        <p className={helpClass}>{t("help")}</p>
+        <div id={statusId} role="status" className="min-h-6 text-base">
+          {state.error ? (
+            <FormMessage tone="error" size="base">
+              {t(`errors.${state.error}`)}
+            </FormMessage>
+          ) : null}
+          {state.saved && !state.error ? (
+            <FormMessage tone="success" size="base">
+              {t("saved")}
+            </FormMessage>
+          ) : null}
         </div>
-        <button type="submit" disabled={pending || !guard.ready} className="min-h-11 rounded bg-neutral-900 px-4 py-3 text-white disabled:opacity-60">
+        <Button type="submit" size="lg" disabled={pending || !guard.ready} className="w-full disabled:opacity-60 sm:w-auto">
           {t("save")}
-        </button>
+        </Button>
       </form>
-    </section>
+    </Panel>
   );
 }

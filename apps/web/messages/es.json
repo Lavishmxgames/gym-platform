@@ -331,6 +331,9 @@
     "openWorkoutLink": "Ir al entrenamiento en curso"
   },
   "Maxes": {
+    "eyebrow": "Progreso",
+    "noBar": "Sin barra",
+    "barHelp": "Elige sin barra si usas mancuernas o una máquina",
     "title": "Una repetición máxima",
     "intro": "Tu mejor repetición única en cada ejercicio. Las cargas por porcentaje se calculan desde ella y se redondean a los discos",
     "currentTitle": "Máximos actuales",
@@ -578,6 +581,7 @@
     "consentMissing": "Tu cuenta es anterior al aviso y no tiene un consentimiento registrado"
   },
   "CheckIn": {
+    "eyebrow": "Check-in",
     "title": "Registro diario",
     "intro": "Unas respuestas rápidas sobre tu día. Todo es opcional y solo tú puedes verlo",
     "noticeTitle": "Cuándo parar",
