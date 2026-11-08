@@ -142,18 +142,95 @@
     "consentLabel": "Doy mi consentimiento explícito para que traten mis datos de salud como describe el <link>aviso de privacidad</link>",
     "consentNewTab": "se abre en una pestaña nueva"
   },
-  "PrivateHome": {
-    "title": "Tu espacio",
-    "signedInAs": "Sesión iniciada como",
+  "Dashboard": {
+    "greeting": "Hola, {name}",
+    "greetingAnonymous": "Hola",
+    "weekOfProgram": "Semana {week} de {total}",
+    "today": {
+      "title": "Entrenamiento de hoy",
+      "program": "Programa: {name}",
+      "firstWeekNote": "Este programa no tiene fecha de inicio, por eso se muestra su primera semana.",
+      "prescribedTitle": "Prescrito",
+      "prescribedNote": "Lo que pide tu programa",
+      "performedTitle": "Realizado",
+      "performedNote": "Lo que registraste hoy",
+      "done": "Hecho",
+      "pending": "Pendiente",
+      "setsOfTotal": "{done} de {total} series",
+      "nothingLogged": "Sin series registradas",
+      "noPrescription": "Sin prescripción",
+      "logSets": "Registrar series",
+      "openLog": "Abrir el registro de hoy",
+      "noLogHere": "Este tipo de sesión todavía no se registra aquí.",
+      "noLines": "Esta sesión todavía no tiene ejercicios.",
+      "restTitle": "Hoy es día de descanso",
+      "restText": "Tu programa no tiene entrenamiento para hoy.",
+      "noProgramTitle": "Crea tu primer programa",
+      "noProgramText": "Con un programa verás aquí el entrenamiento de cada día, con la carga calculada desde tu 1RM.",
+      "createProgram": "Crear un programa",
+      "noWeeksText": "Tu programa todavía no tiene semanas.",
+      "endedText": "Tu programa ya recorrió todas sus semanas. Puedes crear otro.",
+      "startsOn": "Empieza el {day}",
+      "openProgram": "Ver el programa",
+      "openPrograms": "Ver tus programas"
+    },
+    "checkIn": {
+      "title": "Check-in de hoy",
+      "done": "Hecho",
+      "pending": "Pendiente",
+      "doneText": "Ya registraste tu día. Puedes revisarlo o cambiarlo.",
+      "pendingText": "Sueño, esfuerzo y cómo te sientes. Un minuto.",
+      "doPending": "Hacer el check-in",
+      "doDone": "Ver el check-in",
+      "weightTitle": "Toca pesarte esta semana",
+      "weightNever": "Todavía no has anotado tu peso.",
+      "weightDue": "Tu último peso fue el {day}, hace {days, plural, one {# día} other {# días}}.",
+      "weightDo": "Anotar el peso",
+      "weightOkTitle": "Tu peso está al día",
+      "weightOk": "Último peso anotado el {day}."
+    },
+    "maxes": {
+      "title": "Tus máximos (1RM)",
+      "empty": "Todavía no has registrado ningún máximo. Con uno, tus cargas por porcentaje se calculan solas.",
+      "add": "Registrar un máximo",
+      "all": "Ver todos los máximos",
+      "measuredOn": "Anotado el {day}"
+    },
+    "progress": {
+      "title": "Progreso",
+      "loadHeading": "{exercise}: carga máxima por sesión",
+      "valueHeading": "{exercise}: mejor marca por sesión",
+      "chartLabel": "{exercise}, {count, plural, one {última sesión} other {últimas # sesiones}}: {values}",
+      "valuesText": "{count, plural, one {Última sesión} other {Últimas # sesiones}}: {values}.",
+      "empty": "Cuando registres entrenamientos verás aquí cómo evoluciona tu carga.",
+      "start": "Ir a tus entrenamientos",
+      "more": "Ver el progreso de este ejercicio"
+    },
+    "week": {
+      "title": "Tu semana",
+      "rest": "Descanso",
+      "done": "Hecho",
+      "pending": "Pendiente",
+      "today": "Hoy",
+      "missed": "Sin hacer",
+      "partial": "Parcial",
+      "startsOn": "Empieza el {day}",
+      "empty": "Cuando tengas un programa verás aquí los días de tu semana.",
+      "emptyLink": "Crear un programa"
+    }
+  },
+  "AppShell": {
+    "brand": "Gym Platform",
+    "navLabel": "Principal",
     "settings": "Ajustes",
-    "workouts": "Entrenamientos",
     "signOut": "Cerrar sesión",
-    "maxes": "Máximos",
-    "programs": "Programas",
-    "account": "Cuenta",
-    "checkIn": "Registro diario",
-    "progress": "Progreso",
-    "navLabel": "Secciones"
+    "nav": {
+      "today": "Hoy",
+      "programs": "Rutinas",
+      "progress": "Progreso",
+      "checkIn": "Check-in",
+      "account": "Mi cuenta"
+    }
   },
   "Log": {
     "title": "Entrenamientos",

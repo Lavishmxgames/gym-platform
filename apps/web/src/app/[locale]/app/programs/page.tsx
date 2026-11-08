@@ -40,7 +40,7 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
   const t = await getTranslations("Programs");
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-neutral-600">{t("intro")}</p>
       {error === "delete_failed" ? <p className="text-sm text-red-800">{t("errors.delete_failed")}</p> : null}

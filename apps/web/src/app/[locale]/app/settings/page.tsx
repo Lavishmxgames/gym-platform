@@ -34,7 +34,7 @@ export default async function SettingsPage({ params, searchParams }: Props) {
   if (parsed.success && !timeZones.includes(parsed.data.timezone)) timeZones.unshift(parsed.data.timezone);
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col justify-center gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       {parsed.success ? (
         <ProfileForm initial={parsed.data} timeZones={timeZones} saved={saved === "1"} />

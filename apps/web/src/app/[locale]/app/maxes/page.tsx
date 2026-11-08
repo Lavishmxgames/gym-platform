@@ -17,7 +17,7 @@ import { MaxCorrectionForm } from "@/components/max-correction-form";
 import { MaxForms } from "@/components/max-forms";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay } from "@/lib/format";
-import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows, type MaxRow } from "@/lib/maxes-data";
+import { MAX_COLUMNS, maxWeightText, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows, type MaxRow } from "@/lib/maxes-data";
 import { createClient } from "@/lib/supabase/server";
 import { barRowSchema, exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
@@ -83,15 +83,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
   const t = await getTranslations("Maxes");
   const nameOf = (exerciseId: string) => options.find((option) => option.id === exerciseId)?.name ?? t("unknownExercise");
 
-  /**
-   * What the person typed, in the unit they typed it: 80 lb stays 80 lb. When that is not their unit of the profile the
-   * equivalent follows in brackets. An estimate has no typed value, it is shown in the unit of the profile.
-   */
-  function weightText(max: MaxRow): string {
-    if (max.entered_value === null || max.entered_unit === null) return formatWeight(displayWeight(max.value_kg, unit), unit);
-    const typed = formatWeight(max.entered_value, max.entered_unit);
-    return max.entered_unit === unit ? typed : `${typed} (${formatWeight(displayWeight(max.value_kg, unit), unit)})`;
-  }
+  const weightText = (max: MaxRow) => maxWeightText(max, unit);
 
   const today = dayInTimeZone(zone);
   const currentRows = currentMaxes(maxes);
@@ -122,7 +114,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p className="text-sm text-neutral-600">{t("intro")}</p>
       <MaxAnnouncer />

@@ -1,4 +1,4 @@
-import { weightUnitSchema } from "@gym/shared";
+import { displayWeight, formatWeight, weightUnitSchema, type WeightUnit } from "@gym/shared";
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -44,4 +44,14 @@ export function mergeMaxRows(window: MaxRow[], corrections: MaxRow[]): MaxRow[] 
   const byId = new Map<string, MaxRow>();
   for (const row of [...window, ...corrections]) byId.set(row.id, row);
   return [...byId.values()];
+}
+
+/**
+ * What the person typed, in the unit they typed it: 80 lb stays 80 lb. When that is not their unit of the profile the
+ * equivalent follows in brackets. An estimate has no typed value, it is shown in the unit of the profile.
+ */
+export function maxWeightText(max: Pick<MaxRow, "value_kg" | "entered_value" | "entered_unit">, unit: WeightUnit): string {
+  if (max.entered_value === null || max.entered_unit === null) return formatWeight(displayWeight(max.value_kg, unit), unit);
+  const typed = formatWeight(max.entered_value, max.entered_unit);
+  return max.entered_unit === unit ? typed : `${typed} (${formatWeight(displayWeight(max.value_kg, unit), unit)})`;
 }

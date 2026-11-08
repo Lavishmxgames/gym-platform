@@ -142,18 +142,95 @@
     "consentLabel": "I give my explicit consent for my health data to be processed as described in the <link>privacy notice</link>",
     "consentNewTab": "opens in a new tab"
   },
-  "PrivateHome": {
-    "title": "Your space",
-    "signedInAs": "Signed in as",
+  "Dashboard": {
+    "greeting": "Hello, {name}",
+    "greetingAnonymous": "Hello",
+    "weekOfProgram": "Week {week} of {total}",
+    "today": {
+      "title": "Today's workout",
+      "program": "Program: {name}",
+      "firstWeekNote": "This program has no start date, so its first week is shown.",
+      "prescribedTitle": "Prescribed",
+      "prescribedNote": "What your program asks for",
+      "performedTitle": "Performed",
+      "performedNote": "What you logged today",
+      "done": "Done",
+      "pending": "Pending",
+      "setsOfTotal": "{done} of {total} sets",
+      "nothingLogged": "No sets logged",
+      "noPrescription": "No prescription",
+      "logSets": "Log sets",
+      "openLog": "Open today's log",
+      "noLogHere": "This kind of session is not logged here yet.",
+      "noLines": "This session has no exercises yet.",
+      "restTitle": "Today is a rest day",
+      "restText": "Your program has no workout for today.",
+      "noProgramTitle": "Create your first program",
+      "noProgramText": "With a program you will see each day's workout here, with the load worked out from your 1RM.",
+      "createProgram": "Create a program",
+      "noWeeksText": "Your program has no weeks yet.",
+      "endedText": "Your program has gone through all its weeks. You can create another one.",
+      "startsOn": "Starts on {day}",
+      "openProgram": "See the program",
+      "openPrograms": "See your programs"
+    },
+    "checkIn": {
+      "title": "Today's check-in",
+      "done": "Done",
+      "pending": "Pending",
+      "doneText": "You already logged your day. You can review or change it.",
+      "pendingText": "Sleep, effort and how you feel. One minute.",
+      "doPending": "Do the check-in",
+      "doDone": "See the check-in",
+      "weightTitle": "Time to weigh yourself this week",
+      "weightNever": "You have not entered your weight yet.",
+      "weightDue": "Your last weight was on {day}, {days, plural, one {# day} other {# days}} ago.",
+      "weightDo": "Enter the weight",
+      "weightOkTitle": "Your weight is up to date",
+      "weightOk": "Last weight entered on {day}."
+    },
+    "maxes": {
+      "title": "Your maxes (1RM)",
+      "empty": "You have not logged any max yet. With one, your percent loads work themselves out.",
+      "add": "Log a max",
+      "all": "See all maxes",
+      "measuredOn": "Entered on {day}"
+    },
+    "progress": {
+      "title": "Progress",
+      "loadHeading": "{exercise}: top load per session",
+      "valueHeading": "{exercise}: best mark per session",
+      "chartLabel": "{exercise}, {count, plural, one {last session} other {last # sessions}}: {values}",
+      "valuesText": "{count, plural, one {Last session} other {Last # sessions}}: {values}.",
+      "empty": "Once you log workouts you will see here how your load moves.",
+      "start": "Go to your workouts",
+      "more": "See the progress of this exercise"
+    },
+    "week": {
+      "title": "Your week",
+      "rest": "Rest",
+      "done": "Done",
+      "pending": "Pending",
+      "today": "Today",
+      "missed": "Missed",
+      "partial": "Partial",
+      "startsOn": "Starts on {day}",
+      "empty": "Once you have a program you will see the days of your week here.",
+      "emptyLink": "Create a program"
+    }
+  },
+  "AppShell": {
+    "brand": "Gym Platform",
+    "navLabel": "Main",
     "settings": "Settings",
-    "workouts": "Workouts",
     "signOut": "Sign out",
-    "maxes": "One rep max",
-    "programs": "Programs",
-    "account": "Account",
-    "checkIn": "Daily check-in",
-    "progress": "Progress",
-    "navLabel": "Sections"
+    "nav": {
+      "today": "Today",
+      "programs": "Routines",
+      "progress": "Progress",
+      "checkIn": "Check-in",
+      "account": "My account"
+    }
   },
   "Log": {
     "title": "Workouts",

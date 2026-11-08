@@ -41,6 +41,11 @@ const PAIRS: Pair[] = [
   { text: "royal", on: "surface", use: "outline buttons on a card" },
   { text: "stone", on: "ink", use: "footer text" },
   { text: "surface", on: "ink", use: "footer links and name" },
+  { text: "ink", on: "tint", use: "text of the check-in card on the dashboard" },
+  { text: "navy", on: "tint", use: "badge of the check-in card, title of cards on tint" },
+  { text: "navy", on: "surface", use: "partial pill on a tint card" },
+  { text: "navy", on: "tint", use: "partial pill on a light card" },
+  { text: "tint", on: "royal", use: "idle sidebar item on hover" },
   { text: "royal", on: "sky", use: "focus ring on the marquee strip, a control and not text", large: true },
   { text: "sky", on: "royal", use: "decorative only, never text", large: true, documented: 4.55 },
 ];
@@ -127,7 +132,7 @@ describe("the base styles", () => {
 describe("the classes the design components use", () => {
   const alias: Record<string, string> = { primary: "royal", "on-primary": "surface", accent: "sky", "on-accent": "ink", muted: "gray", focus: "royal" };
   const hex = (name: string) => tokens[alias[name] ?? name];
-  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx"];
+  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/dashboard/today-card.tsx", "components/dashboard/check-in-card.tsx", "components/dashboard/maxes-card.tsx", "components/dashboard/progress-card.tsx", "components/dashboard/week-card.tsx", "components/dashboard/status-pill.tsx", "app/[locale]/app/page.tsx"];
 
   it("keeps 4.5 to 1 for every text and background pair that sits in the same class string and state", () => {
     let checked = 0;

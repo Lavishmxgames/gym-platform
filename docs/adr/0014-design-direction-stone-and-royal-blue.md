@@ -146,3 +146,34 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 * Add real photography to the home page
 * The exercise animations are issue 48
 * The mascot is issue 86
+
+## Step 2a: app shell and dashboard (issue 84)
+
+### Resumen
+
+* Todas las rutas bajo `/[locale]/app/**` comparten un marco: barra lateral azul marino desde 1024 px y barra inferior por debajo. Vive en `app/[locale]/app/layout.tsx` y solo dibuja navegacion, no lee datos ni autoriza. Cada pagina sigue pidiendo la sesion y la base de datos sigue aplicando RLS
+* Items: Hoy, Rutinas, Progreso, Check-in, Mi cuenta. Rutinas incluye `/app/programs` y `/app/log`, Progreso incluye `/app/progress` y `/app/maxes`, Mi cuenta incluye `/app/account` y `/app/settings`. Ajustes, idioma y cerrar sesion van en el pie de la barra lateral y en la cabecera en pantallas estrechas
+* `/app` es ahora el panel: entrenamiento de hoy (prescrito y realizado en regiones separadas), check-in y recordatorio de peso, maximos, progreso y semana. Todo se lee en el servidor con la sesion de la persona, sin clave de servicio ni funciones nuevas
+* Decisiones para el dueno: la app no puede marcar un programa como activo ni fijar `starts_on`. El panel sigue el programa activo y, si no hay, el borrador mas nuevo. Sin fecha de inicio muestra la primera semana y lo dice en pantalla
+
+### Summary
+
+* Shell: `AppShell` (server) plus `AppNav` (client, only to read the path and set `aria-current="page"`). The sidebar and the bottom bar are the same list, the stylesheet hides one, so there is a single navigation for assistive technology. The pages keep their own `main`, the skip link of the locale layout still points at it
+* Data: profile, programs with their week numbers, today's check-in, latest weight, logs of the week with their sets, maxes with corrections, then the planned week, the history of the exercise trained last, exercise names and the maxes of today's lines. Every query names the own person. A failed query throws (no empty box for an outage), an empty answer is an empty state with a next step
+* Reused: `prescriptionText` (same prescribed load as the program page), `currentMaxes` and `correctionRows`, `maxWeightText` (moved from the maxes page to `lib/maxes-data.ts`), `weightReminderDue` (same rule as the check-in page), `buildHistory` and `chartSeries`, `startPlannedWorkoutAction` for the log button
+* Rules of the panel, in `lib/dashboard-data.ts`: a line is done when the sets performed reach the sets prescribed; a day is done when each of its sessions has a finished log in the week; the week of the program comes from `starts_on`, the first week without it, and "ended" past the last week
+* Chart: plain SVG on the server, `role="img"` with an `aria-label`, and the same values as a visible list. If the last exercise has no load it draws the best value per session
+* Colour pairs added to the contrast test: ink on tint, navy on tint, tint on royal. The scan of class strings now also reads the shell and the dashboard components
+* Not checked by eye with a real session: the data driven pages need Supabase. The components were looked at on a temporary preview page (deleted) at 1440, 1024 and 390 px
+
+### Corrections after review
+
+* Un programa con `starts_on` futuro es "por empezar": el panel dice "Empieza el {fecha}" y no muestra el entrenamiento de hoy. El programa empieza el mismo dia de `starts_on`
+* Un dia cuenta como hecho si cualquier log con `ended_at` apunta a ese entrenamiento durante la semana, aunque se hiciera otro dia. Si no: Parcial (hay series sin terminar), Sin hacer (dia anterior a hoy), Hoy o Pendiente (dias que vienen). Cada estado lleva palabra e icono distinto
+* Las sesiones del mismo dia se ordenan por la posicion de sus secciones en el plan (la tabla `workouts` no tiene posicion propia), nunca por titulo
+* Las paginas del area usan `max-w-3xl` (`max-w-4xl` el programa) sin `min-h-screen`, para usar el ancho del panel y no forzar scroll con la cabecera movil. `error.tsx` no cambia: esta fuera del marco
+
+* A program whose `starts_on` is in the future is "upcoming": the dashboard says "Starts on {date}" and shows no workout of today. A program begins on its `starts_on` day
+* A day counts as done if any log with `ended_at` points at that workout during the week, even if it was done on another day. Otherwise: Partial (sets without a finished workout), Missed (a day before today), Today or Pending (days to come). Each state has a word and its own icon
+* Sessions of the same day are ordered by the position of their sections in the plan (`workouts` has no position of its own), never by title
+* Pages of the area use `max-w-3xl` (`max-w-4xl` for the program) with no `min-h-screen`, so they use the panel width and the mobile header causes no extra scroll. `error.tsx` is unchanged: it renders outside the shell

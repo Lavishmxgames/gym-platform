@@ -40,7 +40,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
     .maybeSingle();
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-8 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-8 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       {reset === "1" ? <p className="rounded border border-neutral-500 px-4 py-3 text-sm">{t("resetBanner")}</p> : null}
 

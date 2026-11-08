@@ -41,7 +41,7 @@ export default async function LogPage({ params, searchParams }: Props) {
   const t = await getTranslations("Log");
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
 
       <form action={startWorkoutAction}>
