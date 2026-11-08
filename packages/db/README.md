@@ -28,6 +28,19 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * The script refuses to run when the host is not `localhost` or `127.0.0.1`, because it deletes users between scenarios. Never point it at a Supabase project
 * On an empty database it applies a minimal Supabase stand in and every migration. `CONCURRENCY_REPETITIONS` changes the runs (5 by default). It exits non zero when a scenario fails
 
+## Export timing on real PostgreSQL
+
+* Resumen: mide `public.export_my_data()` con cuentas sinteticas grandes y un `statement_timeout` fijo (issue 106, ADR 0011)
+* Con el mismo cluster desechable de arriba (puerto 54330 en el ejemplo): `EXPORT_TIMING_DATABASE_URL=postgres://postgres@localhost:54330/postgres node packages/db/scripts/export-timing.mjs`
+* Crea una persona sintetica por tamano (1k, 10k, 25k, 45k, 50.5k filas y otras formas), llama a la funcion como `authenticated` con un inicio de sesion reciente y anota milisegundos, respuesta, tamano, si salio 57014 y si se cobro el contador. Luego fuerza el corte con 50 ms
+* `EXPORT_TIMING_TIMEOUT` cambia el limite (8s por defecto, un valor supuesto de Supabase que hay que confirmar en el panel) y `EXPORT_TIMING_REPEATS` las repeticiones (3 por defecto)
+* Se niega a correr si el host no es `localhost` o `127.0.0.1`, y borra a las personas que crea. Nunca lo apuntes a un proyecto de Supabase. Los resultados estan en el ADR 0011
+* Summary: it times `public.export_my_data()` with large synthetic accounts and a fixed `statement_timeout` (issue 106, ADR 0011)
+* With the same throwaway cluster as above (port 54330 in the example): `EXPORT_TIMING_DATABASE_URL=postgres://postgres@localhost:54330/postgres node packages/db/scripts/export-timing.mjs`
+* It creates one synthetic person per size (1k, 10k, 25k, 45k, 50.5k rows and other shapes), calls the function as `authenticated` with a recent sign in and records milliseconds, answer, size, whether 57014 came out and whether the counter was charged. Then it forces the cut with 50 ms
+* `EXPORT_TIMING_TIMEOUT` changes the limit (8s by default, an assumed Supabase value to confirm in the dashboard) and `EXPORT_TIMING_REPEATS` the runs (3 by default)
+* It refuses to run when the host is not `localhost` or `127.0.0.1`, and it deletes the people it creates. Never point it at a Supabase project. The results are in ADR 0011
+
 ## Applying migrations
 
 * Use the Supabase Session pooler connection string, it works on IPv4 networks

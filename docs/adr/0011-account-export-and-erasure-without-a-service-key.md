@@ -116,6 +116,50 @@
 * Whether a coach should be told when a client erases the account. Today the link just disappears
 * Whether support access by admins needs its own audit log before real users exist
 
+## Export timing measured (issue 106)
+
+### Resumen
+
+* Fecha: 2026-11-08. Script: `packages/db/scripts/export-timing.mjs` (como correrlo en `packages/db/README.md`)
+* Aviso de la maquina: PostgreSQL 17.11 local en una laptop (Intel Core Ultra 9 285K, 24 hilos, 31 GiB, `shared_buffers` 128MB), datos en cache. No es el hardware de Supabase, los numeros son orientativos. El limite de 8 s para `authenticated` es una suposicion, hay que confirmarlo en el panel de Supabase (no se leyo de ningun proyecto)
+* Cada fila es una persona sintetica con 3 llamadas (el contador se reinicia antes de cada una). Mucha salud (70% `health_samples`) salvo donde se indica
+* Resultado: lo mas lento fue 332 ms para un documento de 7.70 MiB (25k filas). Es unas 24 veces menos que 8 s. Las respuestas "demasiado grande" tardan entre 12 y 145 ms
+* El limite de 8 MiB manda antes que el de 50000 filas: con muestras de salud, una cuenta de unas 26k filas ya no cabe. El tope de filas solo se alcanza con filas pequenas
+* Un corte a mitad (57014, forzado con 50 ms) revierte la transaccion: el contador queda en 0 de 3 en las 5 llamadas seguidas, es decir, mediciones gratis repetidas. La ruta responde 500 `failed` (el codigo no esta en su `switch`)
+* Con los datos de hoy no hay un problema real: ninguna cuenta que cabe, ni una que se rechaza, se acerca a 8 s. Pero no hay margen medido para un hardware mucho mas lento ni para una cache fria
+
+### Results
+
+| Size | Rows | ms per run | Median ms | Answer | Document MiB | 57014 | Charged |
+|---|---|---|---|---|---|---|---|
+| 1k | 1012 | 37 / 36 / 37 | 37 | document | 0.31 | no | yes |
+| 10k | 10018 | 141 / 142 / 148 | 142 | document | 3.08 | no | yes |
+| 25k | 25056 | 330 / 332 / 333 | 332 | document | 7.70 | no | yes |
+| 45k | 45088 | 105 / 104 / 105 | 105 | too large (measured) | 9.71 estimated | no | yes |
+| 50.5k, count passes, total does not | 50602 | 118 / 120 / 119 | 119 | too large (measured) | 10.90 estimated | no | yes |
+| 52k, health samples only | 52094 | 12 / 12 / 12 | 12 | too large (counted) | none | no | yes |
+| Sets heavy, 18000 sets | 30986 | 145 / 145 / 145 | 145 | too large (measured) | 8.14 estimated | no | yes |
+| Body metrics heavy, 40000 small rows | 40151 | 215 / 218 / 219 | 218 | document | 7.49 | no | yes |
+
+* Statement timeout 8s on every row above. "Charged" is the counter of 3 per hour after the call
+* "Rows" counts the tables the function reads, plus the profile. The health samples are 70% of the rows in the first five lines
+* Forced cut, 45k account, `statement_timeout = 50ms`, 5 calls in a row: all five end with `57014` after 51 to 66 ms and the counter stays at 0 of 3 after each. A later call with 8s answers "too large" in 109 ms and charges once
+* What is not measured: the network, PostgREST, the transfer and parsing of up to 8 MiB of json, a cold cache, a busy server. Supabase small instances are slower than this machine
+
+### Reading it
+
+* The cut in the middle is real and reproducible: it is not charged and the route says `failed`. Nobody gets the data from it, the cost is a repeated measurement of the size without using one of the 3 per hour, plus a vague message for the person
+* It is not reachable with today's numbers at 8 s: the ratio is about 24 to 1 in the worst fitting case. It could become reachable on slower hardware, with a cold cache, with a loaded database, or if the cap grows
+* The refusals are cheap (12 to 145 ms), the expensive path is a document that fits and gets built
+
+### Options (no change in this branch, the owner decides in a follow up issue)
+
+* Raise the limit for this function only: `ALTER FUNCTION public.export_my_data() SET statement_timeout = '30s'`. One line, it matches `maxDuration = 30` of the route. Check that a function level setting is allowed for the migration role on Supabase
+* Charge the attempt even when it fails: today the charge and the work share a transaction. Doing it in another one needs a second call from the route (a function that only charges, then the export) or an extension, and it adds a state to explain
+* Export in parts, by table or by date range: no single statement gets near the limit, and it removes the 8 MiB cap as a hard wall. More work, and the route has to join the parts
+* Lower the row cap: it does not help, the 8 MiB limit already binds first and the work is bounded by the size, not by the rows
+* Show a clearer message: map `57014` in the route to its own answer (for example 503 `timeout`) with text in es and en, instead of 500 `failed`. Independent of the options above, and small
+
 ## Rollback
 
 * There is no reverse migration. Order: roll the app back first, then the schema, the steps are in the header of `packages/db/drizzle/0022_account_export_erasure.sql`. An erasure that already happened cannot be undone
