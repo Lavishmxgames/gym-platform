@@ -13,3 +13,10 @@ allowBuilds:
 
 # Supply chain: ignore versions published in the last 24 hours (minutes)
 minimumReleaseAge: 1440
+
+# Advisories in development tools whose own latest version still pulls the old package (issue 111).
+# esbuild 0.18.20 comes from drizzle-kit through @esbuild-kit, the fix is 0.25.0 (GHSA-67mh-4wv8-2f99)
+# minimatch 10.2.6 comes from eslint, the fix is 11.0.1 (GHSA-g3hv-75wg-m249)
+overrides:
+  "@esbuild-kit/core-utils>esbuild": "^0.25.4"
+  "minimatch@^10.2.4": "^11.0.1"
