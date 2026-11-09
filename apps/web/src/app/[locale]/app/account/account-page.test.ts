@@ -1,0 +1,198 @@
+import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
+import { createElement, type ReactElement } from "react";
+import { renderToString } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import en from "../../../../../messages/en.json";
+import es from "../../../../../messages/es.json";
+
+// My account is one screen with sections (issue 136): profile, preferences, security, privacy and data, and a separate danger zone.
+// The page asks for the session itself, reads only the own row, and the one filled button is the save of the profile and preferences.
+
+const mocks = vi.hoisted(() => ({
+  getUser: vi.fn(),
+  getClaims: vi.fn(),
+  redirect: vi.fn(),
+  profile: { data: null as unknown },
+  locale: "es",
+  filters: [] as { method: string; args: unknown[] }[],
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: mocks.getUser, getClaims: mocks.getClaims },
+    from: (table: string) => {
+      const builder: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "maybeSingle"]) {
+        builder[method] = (...args: unknown[]) => {
+          mocks.filters.push({ method: `${table}.${method}`, args });
+          return builder;
+        };
+      }
+      builder.then = (resolve: (value: unknown) => unknown) => resolve({ error: null, ...mocks.profile });
+      return builder;
+    },
+  }),
+}));
+vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a", usePathname: () => "/app/account" }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (namespace: string) => createTranslator({ locale: mocks.locale, messages: mocks.locale === "en" ? en : es, namespace } as never),
+  getFormatter: async () => createFormatter({ locale: mocks.locale, timeZone: "UTC" }),
+}));
+vi.mock("@/app/actions/account", () => ({ changeEmailAction: async () => ({}), updatePasswordAction: async () => ({}), eraseAccountAction: async () => ({}) }));
+vi.mock("@/app/actions/profile", () => ({ saveProfileAction: async () => ({}) }));
+
+import AccountPage from "./page";
+
+const row = {
+  display_name: "Alex Rivera",
+  locale: "es",
+  weight_unit: "kg",
+  distance_unit: "km",
+  timezone: "UTC",
+  hide_weight: false,
+  privacy_consent_at: "2026-10-01T12:00:00Z",
+  privacy_notice_version: "2026-10",
+};
+
+const render = async (locale: "es" | "en", search: { reset?: string; saved?: string } = {}) => {
+  mocks.locale = locale;
+  const page = (await AccountPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(search) })) as ReactElement;
+  return renderToString(
+    createElement(NextIntlClientProvider, {
+      locale,
+      messages: locale === "en" ? en : es,
+      timeZone: "UTC",
+      onError: (error: Error) => {
+        throw error;
+      },
+      children: page,
+    }),
+  );
+};
+
+beforeEach(() => {
+  mocks.filters.length = 0;
+  mocks.redirect.mockReset();
+  mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: "u1", email: "alex@example.com" } }, error: null });
+  mocks.getClaims.mockReset().mockResolvedValue({ data: null, error: new Error("no claims") });
+  mocks.profile = { data: row };
+});
+
+describe("the My account page", () => {
+  for (const [locale, titles] of [
+    ["es", ["Perfil", "Preferencias", "Seguridad", "Privacidad y datos", "Eliminar mi cuenta"]],
+    ["en", ["Profile", "Preferences", "Security", "Privacy and data", "Delete my account"]],
+  ] as const) {
+    it(`has one h1 and the sections in order: profile, preferences, security, privacy and data, then the danger zone (${locale})`, async () => {
+      const html = await render(locale);
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      expect(html).toContain(locale === "es" ? "Mi cuenta" : "My account");
+      const headings = [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((match) => match[1]);
+      expect(headings).toEqual(titles);
+      expect(html.match(/<main\b/g)).toHaveLength(1);
+      // Each section is a named region
+      expect(html.match(/<section\b[^>]*aria-labelledby=/g)).toHaveLength(5);
+    });
+  }
+
+  it("holds every existing action: profile, password, email, export and erasure are five forms", async () => {
+    const html = await render("en");
+    expect(html.match(/<form\b/g)).toHaveLength(5);
+    for (const name of ["displayName", "locale", "weightUnit", "distanceUnit", "timeZone", "hideWeight", "password", "confirm", "email", "confirmation"]) {
+      expect(html, name).toContain(`name="${name}"`);
+    }
+    expect(html.match(/name="currentPassword"/g)?.length).toBe(4);
+  });
+
+  it("merges the settings: name, units, language, time zone and the hide weight setting are in the one profile form", async () => {
+    const html = await render("en");
+    const form = html.match(/<form\b[\s\S]*?<\/form>/)?.[0] ?? "";
+    for (const name of ["displayName", "locale", "weightUnit", "distanceUnit", "timeZone", "hideWeight"]) expect(form, name).toContain(`name="${name}"`);
+    expect(form).toContain("Save changes");
+    expect(form).toContain('id="settings"');
+  });
+
+  it("has exactly one filled button: the save of the profile and preferences", async () => {
+    for (const locale of ["es", "en"] as const) {
+      const html = await render(locale);
+      const filled = (html.match(/<button\b[^>]*>/g) ?? []).filter((tag) => /(^|[\s"])bg-(primary|royal|navy|accent|sky|danger)\b/.test(tag));
+      expect(filled).toHaveLength(1);
+      expect(html).not.toContain("bg-neutral-900");
+      expect(html).not.toContain("bg-red-800");
+      const buttons = html.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+      expect(buttons.find((button) => /bg-primary/.test(button))).toContain(locale === "es" ? "Guardar cambios" : "Save changes");
+    }
+  });
+
+  it("draws white cards on the white page, and a dashed danger zone apart", async () => {
+    const html = await render("en");
+    expect(html.match(/<section\b[^>]*bg-paper/g)).toHaveLength(5);
+    const danger = html.match(/<section\b[^>]*id="delete"[^>]*>/)?.[0] ?? "";
+    expect(danger).toContain("border-dashed");
+    expect(danger).toContain("border-danger");
+    expect(html).not.toMatch(/\sstyle=/);
+  });
+
+  it("shows the email with a link that leads to the change email form, which is in the security card", async () => {
+    const html = await render("es");
+    expect(html).toContain("alex@example.com");
+    expect(html).toMatch(/<a href="#change-email"[^>]*>Cambiar correo<\/a>/);
+    const security = html.match(/<section\b[^>]*id="security"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(security).toContain('id="change-email"');
+    expect(security).toContain('id="change-password"');
+    // Without script a summary opens and closes its block
+    expect(security.match(/<summary\b/g)).toHaveLength(2);
+    expect(security).not.toMatch(/<details[^>]*\sopen/);
+  });
+
+  it("opens the password block after a reset link, and says so", async () => {
+    const html = await render("en", { reset: "1" });
+    expect(html).toMatch(/<details[^>]*id="change-password"[^>]*\sopen|<details[^>]*\sopen[^>]*id="change-password"/);
+    expect(html).toContain("Choose your new password");
+    expect(await render("en")).not.toContain("Choose your new password");
+  });
+
+  it("tells who sees the data, the recorded consent, the export and the notice link", async () => {
+    const es_ = await render("es");
+    const privacy = es_.match(/<section\b[^>]*id="privacy"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(privacy).toContain("Quién ve tus datos");
+    expect(privacy).toContain("versión 2026-10");
+    expect(privacy).toContain("equipo de administración ve solo una lista de soporte");
+    expect(privacy).toContain("nunca datos de salud");
+    expect(privacy).toContain("acceso técnico");
+    expect(privacy).toContain("Exportar mis datos");
+    expect(privacy).toContain('href="/privacy"');
+    const missing = (mocks.profile = { data: { ...row, privacy_consent_at: null, privacy_notice_version: null } });
+    expect(missing.data.privacy_consent_at).toBeNull();
+    const english = await render("en");
+    expect(english).toContain("has no recorded consent");
+    expect(english).toContain("admin team sees only a support list");
+    expect(english).toContain("technical access");
+  });
+
+  it("shows the saved message after a save and nothing before it", async () => {
+    expect(await render("en", { saved: "1" })).toContain("Changes saved");
+    expect(await render("en")).not.toContain("Changes saved");
+  });
+
+  it("asks for the session itself, and sends a person who is not signed in to the login", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    const result = await AccountPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) });
+    expect(result).toBeNull();
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "en" });
+  });
+
+  it("reads only the own row", async () => {
+    await render("en");
+    expect(mocks.filters.filter((call) => call.method === "profiles.eq")).toEqual([{ method: "profiles.eq", args: ["id", "u1"] }]);
+  });
+
+  it("keeps the credentials and the danger zone when the profile cannot be read, and says why", async () => {
+    mocks.profile = { data: null };
+    const html = await render("en");
+    expect(html).toContain("Your settings could not be loaded");
+    expect(html).not.toContain('name="displayName"');
+    expect(html).toContain('id="change-password"');
+    expect(html).toContain('id="delete"');
+  });
+});

@@ -21,7 +21,7 @@ const contrast = (a: string, b: string): number => {
   return (light + 0.05) / (dark + 0.05);
 };
 
-type Name = "stone" | "surface" | "ink" | "gray" | "royal" | "navy" | "sky" | "tint" | "danger" | "success";
+type Name = "stone" | "surface" | "ink" | "gray" | "royal" | "navy" | "sky" | "tint" | "danger" | "success" | "paper";
 type Pair = { text: Name; on: Name; use: string; large?: true; documented?: number };
 
 // Every text and background pair the design uses. `large` means 24 px, or 19 px bold, or more, or a graphic: 3 to 1
@@ -68,13 +68,27 @@ const PAIRS: Pair[] = [
   { text: "royal", on: "stone", use: "text link on the page" },
   { text: "royal", on: "surface", use: "text link on a secondary card" },
   { text: "danger", on: "surface", use: "icon of the error state of a block" },
+  // The white page of My account and the panel of the account menu (issue 136): a named token, "paper"
+  { text: "ink", on: "paper", use: "text of the account page, name and email in the menu, menu rows" },
+  { text: "gray", on: "paper", use: "support text and labels on the account page and in the menu" },
+  { text: "royal", on: "paper", use: "links and outline buttons on the account page, focus ring on the white page and in the menu" },
+  { text: "navy", on: "paper", use: "section name in the top bar, current language in the menu" },
+  { text: "danger", on: "paper", use: "error text, delete button and title of the danger zone on the white page" },
+  { text: "success", on: "paper", use: "saved and done messages on the white page" },
+  { text: "surface", on: "danger", use: "delete button on hover on the white page" },
+  { text: "ink", on: "tint", use: "current row and name of the avatar pill in the account menu and the top bar" },
+  { text: "navy", on: "tint", use: "current row of the account menu" },
+  { text: "ink", on: "sky", use: "initials of the avatar on the navy top bar" },
+  { text: "surface", on: "navy", use: "initials of the avatar on the light top bar, brand and name on the mobile top bar" },
+  { text: "surface", on: "royal", use: "avatar button when the account page is the current one, on the mobile top bar" },
+  { text: "ink", on: "surface", use: "name of the section in the light top bar" },
   { text: "royal", on: "sky", use: "focus ring on the marquee strip, a control and not text", large: true },
   { text: "sky", on: "royal", use: "decorative only, never text", large: true, documented: 4.55 },
 ];
 
 describe("the stone and royal blue tokens", () => {
-  it("define the eight colours of the palette and the two message colours in globals.css", () => {
-    expect(tokens).toEqual({ stone: "#e5e4dc", surface: "#f6f5f0", ink: "#141414", gray: "#4a4a47", royal: "#0033a0", navy: "#0a1b4d", sky: "#8fa9e8", tint: "#dce5f8", danger: "#991b1b", success: "#166534" });
+  it("define the eight colours of the palette, the two message colours and the white of the account page in globals.css", () => {
+    expect(tokens).toEqual({ stone: "#e5e4dc", surface: "#f6f5f0", ink: "#141414", gray: "#4a4a47", royal: "#0033a0", navy: "#0a1b4d", sky: "#8fa9e8", tint: "#dce5f8", danger: "#991b1b", success: "#166534", paper: "#ffffff" });
   });
 
   for (const pair of PAIRS) {
@@ -115,6 +129,25 @@ describe("the form fields of the access screens", () => {
       expect(field, file).toContain("min-h-13");
       expect(field, file).toContain("text-base");
     }
+  });
+});
+
+describe("the white of the account page (issue 136)", () => {
+  it("is pure white, a named token, and the base of the page is still stone", () => {
+    expect(tokens.paper).toBe("#ffffff");
+    expect(css).toMatch(/--color-paper:\s*#ffffff/);
+    expect(css).toMatch(/background-color:\s*var\(--color-stone\)/);
+  });
+
+  it("keeps the border of the cards and the fields visible on it, 3 to 1 for the fields, and the card border is only decoration", () => {
+    expect(contrast(tokens.gray!, tokens.paper!)).toBeGreaterThanOrEqual(3);
+    // Fields keep the surface fill with a gray border: surface on paper is a soft step, the border is what shows the edge
+    expect(contrast(tokens.gray!, tokens.surface!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps the focus ring (royal) visible on white, 3 to 1 for a control", () => {
+    expect(contrast(tokens.royal!, tokens.paper!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens.surface!, tokens.navy!)).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -219,7 +252,7 @@ describe("the base styles", () => {
 describe("the classes the design components use", () => {
   const alias: Record<string, string> = { primary: "royal", "on-primary": "surface", accent: "sky", "on-accent": "ink", muted: "gray", focus: "royal" };
   const hex = (name: string) => tokens[alias[name] ?? name];
-  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/ui/page.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/weight-sparkline.tsx", "app/[locale]/app/progress/page.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "app/[locale]/app/programs/page.tsx", "app/[locale]/app/programs/[id]/page.tsx", "app/[locale]/app/programs/new/page.tsx", "app/[locale]/app/programs/[id]/sessions/[workoutId]/page.tsx"];
+  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/account-menu.tsx", "components/shell-column.tsx", "components/section-name.tsx", "components/ui/page.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/weight-sparkline.tsx", "app/[locale]/app/progress/page.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "app/[locale]/app/programs/page.tsx", "app/[locale]/app/programs/[id]/page.tsx", "app/[locale]/app/programs/new/page.tsx", "app/[locale]/app/programs/[id]/sessions/[workoutId]/page.tsx"];
 
   it("keeps 4.5 to 1 for every text and background pair that sits in the same class string and state", () => {
     let checked = 0;

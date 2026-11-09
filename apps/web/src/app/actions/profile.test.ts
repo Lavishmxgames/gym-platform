@@ -84,7 +84,7 @@ describe("saveProfileAction", () => {
 
   it("goes to the same screen in the language that was chosen", async () => {
     await saveProfileAction({}, form(valid));
-    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/settings?saved=1", locale: "en" });
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/account?saved=1", locale: "en" });
   });
 
   it("stores an empty name as null", async () => {

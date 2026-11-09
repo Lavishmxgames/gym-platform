@@ -20,6 +20,9 @@
   /* Message colours for the private forms, always with an icon and words. Danger is the red-800 and success the green-800 the app already used: both pass 4.5 to 1 on stone, surface and tint */
   --color-danger: #991b1b;
   --color-success: #166534;
+  /* Paper is pure white. It only paints the My account page (its column, its top bar and its cards) and the panel of the account menu,
+     issue 136. Everything else stays on stone and surface. Ink, gray, royal, navy, danger and success all pass 4.5 to 1 on it */
+  --color-paper: #ffffff;
 
   /* One breakpoint more, for the twelve column Today grid of proposal E (issue 132). It is a token so its variant sorts after `md:` */
   --breakpoint-wide: 73.75rem;

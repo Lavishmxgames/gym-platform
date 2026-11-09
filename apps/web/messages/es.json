@@ -278,14 +278,22 @@
   "AppShell": {
     "brand": "Gym Platform",
     "navLabel": "Principal",
-    "settings": "Ajustes",
-    "signOut": "Cerrar sesión",
     "nav": {
       "today": "Hoy",
       "programs": "Rutinas",
       "progress": "Progreso",
       "checkIn": "Check-in",
       "account": "Mi cuenta"
+    },
+    "menu": {
+      "button": "Menú de la cuenta",
+      "settings": "Ajustes",
+      "language": "Idioma",
+      "signOut": "Cerrar sesión",
+      "languages": {
+        "es": "Español",
+        "en": "English"
+      }
     }
   },
   "Log": {
@@ -426,12 +434,11 @@
     "correctDateHint": "Si cambias la fecha a una anterior a otro máximo del mismo ejercicio, la corrección no será el máximo actual"
   },
   "Settings": {
-    "title": "Ajustes",
     "displayName": "Nombre",
     "language": "Idioma",
     "languages": {
       "es": "Español",
-      "en": "Inglés"
+      "en": "English"
     },
     "weightUnit": "Unidad de peso",
     "distanceUnit": "Unidad de distancia",
@@ -444,14 +451,20 @@
     "timeZone": "Zona horaria",
     "hideWeight": "No mostrar mi peso",
     "hideWeightHelp": "Quita tu peso, su gráfica y el aviso semanal del panel y del check-in. Tus registros se conservan y puedes volver a mostrarlo cuando quieras.",
-    "save": "Guardar",
+    "save": "Guardar cambios",
     "saved": "Cambios guardados",
-    "back": "Volver",
     "errors": {
       "invalid_input": "Revisa los datos. El nombre admite hasta 60 caracteres",
       "save_failed": "No se pudieron guardar los cambios. Inténtalo de nuevo",
       "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
       "load_failed": "No se pudieron cargar tus ajustes. Inténtalo de nuevo"
+    },
+    "timeZoneHelp": "Define el día de tu check-in y de tus entrenamientos",
+    "unitShort": {
+      "kg": "kg",
+      "lb": "lb",
+      "km": "km",
+      "mi": "mi"
     }
   },
   "ErrorPage": {
@@ -798,16 +811,13 @@
     "confirm": "Sí, descartar"
   },
   "Account": {
-    "title": "Cuenta",
-    "back": "Volver",
+    "title": "Mi cuenta",
     "resetBanner": "Elige tu contraseña nueva",
-    "passwordTitle": "Contraseña",
     "newPassword": "Contraseña nueva",
     "confirmPassword": "Repite la contraseña nueva",
     "passwordHint": "Entre {min} y {max} caracteres",
     "changePassword": "Cambiar contraseña",
     "passwordSaved": "Contraseña cambiada. Cerramos tus otras sesiones",
-    "emailTitle": "Correo electrónico",
     "emailHelp": "Te enviaremos un enlace para confirmar el cambio. Si tu proyecto lo pide, también al correo actual: confirma desde los dos",
     "currentEmail": "Correo actual",
     "newEmail": "Correo nuevo",
@@ -880,11 +890,22 @@
       "unconfirmed": "No pudimos confirmar el resultado. Intenta iniciar sesión: si no puedes entrar, la cuenta ya fue eliminada",
       "save_failed": "No se pudo eliminar la cuenta. No se borró nada. Inténtalo de nuevo"
     },
-    "privacyTitle": "Privacidad",
     "privacyHelp": "El aviso explica qué datos guardamos, quién puede verlos, cuánto tiempo los conservamos y cómo ejercer tus derechos",
     "privacyLink": "Leer el aviso de privacidad",
     "consentRecorded": "Diste tu consentimiento el {date} con la versión {version} del aviso",
-    "consentMissing": "Tu cuenta es anterior al aviso y no tiene un consentimiento registrado"
+    "consentMissing": "Tu cuenta es anterior al aviso y no tiene un consentimiento registrado",
+    "intro": "Tus datos, tus preferencias y tu seguridad en un solo lugar",
+    "profileTitle": "Perfil",
+    "preferencesTitle": "Preferencias",
+    "securityTitle": "Seguridad",
+    "privacyDataTitle": "Privacidad y datos",
+    "emailLabel": "Correo",
+    "changeEmailLink": "Cambiar correo",
+    "savedTogether": "Perfil y Preferencias se guardan juntos",
+    "whoSeesTitle": "Quién ve tus datos",
+    "whoSees": "Tú, siempre. Tu entrenador, solo si aceptaste su solicitud. El equipo de administración ve solo una lista de soporte (identificador, rol, fecha, nombre e idioma), nunca datos de salud, y quien administra la base de datos tiene acceso técnico. El detalle está en el aviso de privacidad",
+    "savePassword": "Guardar contraseña",
+    "saveEmail": "Pedir el cambio de correo"
   },
   "CheckIn": {
     "eyebrow": "Check-in",

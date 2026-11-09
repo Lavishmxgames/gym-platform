@@ -278,14 +278,22 @@
   "AppShell": {
     "brand": "Gym Platform",
     "navLabel": "Main",
-    "settings": "Settings",
-    "signOut": "Sign out",
     "nav": {
       "today": "Today",
       "programs": "Routines",
       "progress": "Progress",
       "checkIn": "Check-in",
       "account": "My account"
+    },
+    "menu": {
+      "button": "Account menu",
+      "settings": "Settings",
+      "language": "Language",
+      "signOut": "Sign out",
+      "languages": {
+        "es": "Español",
+        "en": "English"
+      }
     }
   },
   "Log": {
@@ -426,11 +434,10 @@
     "correctDateHint": "If you change the date to one before another max of the same exercise, the correction will not be the current max"
   },
   "Settings": {
-    "title": "Settings",
     "displayName": "Name",
     "language": "Language",
     "languages": {
-      "es": "Spanish",
+      "es": "Español",
       "en": "English"
     },
     "weightUnit": "Weight unit",
@@ -444,14 +451,20 @@
     "timeZone": "Time zone",
     "hideWeight": "Do not show my weight",
     "hideWeightHelp": "Removes your weight, its chart and the weekly reminder from the dashboard and the check-in. Your records are kept and you can show it again at any time.",
-    "save": "Save",
+    "save": "Save changes",
     "saved": "Changes saved",
-    "back": "Back",
     "errors": {
       "invalid_input": "Check the details. The name allows up to 60 characters",
       "save_failed": "The changes could not be saved. Try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "load_failed": "Your settings could not be loaded. Try again"
+    },
+    "timeZoneHelp": "It sets the day of your check-in and of your workouts",
+    "unitShort": {
+      "kg": "kg",
+      "lb": "lb",
+      "km": "km",
+      "mi": "mi"
     }
   },
   "ErrorPage": {
@@ -798,16 +811,13 @@
     "confirm": "Yes, discard"
   },
   "Account": {
-    "title": "Account",
-    "back": "Back",
+    "title": "My account",
     "resetBanner": "Choose your new password",
-    "passwordTitle": "Password",
     "newPassword": "New password",
     "confirmPassword": "Repeat the new password",
     "passwordHint": "Between {min} and {max} characters",
     "changePassword": "Change password",
     "passwordSaved": "Password changed. We signed out your other sessions",
-    "emailTitle": "Email",
     "emailHelp": "We will send a link to confirm the change. If your project asks for it, also to the current email: confirm from both",
     "currentEmail": "Current email",
     "newEmail": "New email",
@@ -880,11 +890,22 @@
       "unconfirmed": "We could not confirm the result. Try to sign in: if you cannot, the account was deleted",
       "save_failed": "The account could not be deleted. Nothing was removed. Try again"
     },
-    "privacyTitle": "Privacy",
     "privacyHelp": "The notice explains what data we keep, who can see it, how long we keep it and how to exercise your rights",
     "privacyLink": "Read the privacy notice",
     "consentRecorded": "You gave your consent on {date} with version {version} of the notice",
-    "consentMissing": "Your account is older than the notice and has no recorded consent"
+    "consentMissing": "Your account is older than the notice and has no recorded consent",
+    "intro": "Your details, your preferences and your security in one place",
+    "profileTitle": "Profile",
+    "preferencesTitle": "Preferences",
+    "securityTitle": "Security",
+    "privacyDataTitle": "Privacy and data",
+    "emailLabel": "Email",
+    "changeEmailLink": "Change email",
+    "savedTogether": "Profile and Preferences are saved together",
+    "whoSeesTitle": "Who can see your data",
+    "whoSees": "You, always. Your coach, only if you accepted their request. The admin team sees only a support list (identifier, role, date, name and language), never health data, and whoever administers the database has technical access. The notice has the details",
+    "savePassword": "Save password",
+    "saveEmail": "Request the email change"
   },
   "CheckIn": {
     "eyebrow": "Check-in",

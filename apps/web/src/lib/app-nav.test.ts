@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_NAV_ITEMS, currentNavId } from "./app-nav";
+import { APP_NAV_ITEMS, currentNavId, currentSectionId, isAccountPath } from "./app-nav";
 
 describe("currentNavId", () => {
   it("marks Today only on the dashboard itself", () => {
@@ -14,8 +14,23 @@ describe("currentNavId", () => {
     expect(currentNavId("/app/progress/11111111-1111-4111-8111-111111111111")).toBe("progress");
     expect(currentNavId("/app/maxes")).toBe("progress");
     expect(currentNavId("/app/check-in")).toBe("checkIn");
-    expect(currentNavId("/app/account")).toBe("account");
-    expect(currentNavId("/app/settings")).toBe("account");
+  });
+
+  it("has four entries, and My account is not one of them: no entry is current on the account page", () => {
+    expect(APP_NAV_ITEMS.map((item) => item.id)).toEqual(["today", "programs", "progress", "checkIn"]);
+    expect(currentNavId("/app/account")).toBeNull();
+    expect(currentNavId("/app/settings")).toBeNull();
+  });
+
+  it("knows the account page for the top bar and the white surface", () => {
+    expect(isAccountPath("/app/account")).toBe(true);
+    expect(isAccountPath("/app/account/")).toBe(true);
+    expect(isAccountPath("/app/settings")).toBe(true);
+    expect(isAccountPath("/app/accountx")).toBe(false);
+    expect(isAccountPath("/app/programs")).toBe(false);
+    expect(currentSectionId("/app/account")).toBe("account");
+    expect(currentSectionId("/app/progress/abc")).toBe("progress");
+    expect(currentSectionId("/privacy")).toBeNull();
   });
 
   it("does not match a longer name that only starts the same", () => {

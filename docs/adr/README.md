@@ -24,3 +24,4 @@
 * [0016 Canonical JSON format to import a routine](0016-canonical-routine-import-format.md)
 * [0017 Preference to hide the weight, and free text in the finished workout copy](0017-hide-weight-preference-and-finished-workout-text.md)
 * [0018 Markdown format to import a routine](0018-markdown-routine-format.md)
+* [0019 Avatar menu in the top bar and one My account page](0019-account-menu-and-one-account-page.md)

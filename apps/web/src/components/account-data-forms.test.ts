@@ -42,6 +42,8 @@ describe("the export and erase forms, server rendered", () => {
         const button = html.match(/<button[^>]*type="submit"[^>]*>/)?.[0] ?? "";
         expect(button).toMatch(/disabled/);
         expect(button).toMatch(/min-h-11/);
+        // The outline and danger buttons of the account page: the only filled button there is the save of the profile (ADR 0019)
+        expect(button).not.toMatch(/(^|[\s"])bg-(primary|royal|accent|sky|danger|neutral-900)\b/);
       }
     });
 
@@ -51,7 +53,8 @@ describe("the export and erase forms, server rendered", () => {
         const fields = html.match(/<input\b[^>]*>/g) ?? [];
         expect(fields.length).toBeGreaterThan(0);
         for (const tag of fields) {
-          expect(tag, tag).toMatch(/min-h-11/);
+          // The shared field of the private app is 52 px tall, min-h-13, above the 44 px floor
+          expect(tag, tag).toMatch(/min-h-(11|13)/);
           expect(tag, tag).toMatch(/text-base/);
           expect(tag, tag).toMatch(/aria-describedby="[^"]+"/);
           expect(tag, tag).toMatch(/autoComplete|autocomplete/i);
@@ -90,8 +93,10 @@ describe("the export and erase forms, server rendered", () => {
   it("marks the erase button as the dangerous one, apart from the export button", () => {
     const erase = render("en", en, createElement(EraseForm));
     const exportHtml = render("en", en, createElement(ExportForm));
-    expect(erase.match(/<button[^>]*>/)?.[0]).toMatch(/bg-red-800/);
-    expect(exportHtml.match(/<button[^>]*>/)?.[0]).not.toMatch(/bg-red/);
+    // The danger variant: a danger outline and danger text, never the filled look of the primary button
+    expect(erase.match(/<button[^>]*>/)?.[0]).toMatch(/border-danger/);
+    expect(erase.match(/<button[^>]*>/)?.[0]).toMatch(/text-danger/);
+    expect(exportHtml.match(/<button[^>]*>/)?.[0]).not.toMatch(/danger/);
   });
 });
 

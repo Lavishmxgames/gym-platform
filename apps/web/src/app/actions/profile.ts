@@ -44,7 +44,7 @@ export async function saveProfileAction(_previous: ProfileState, formData: FormD
   // Row level security hides rows that are not yours instead of failing, so no row back means no change
   if (!data || data.length !== 1) return { error: "save_failed" };
 
-  // The language is part of the address, so a change of language moves to the same screen in the new one
-  redirect({ href: "/app/settings?saved=1", locale: parsed.data.locale });
+  // The language is part of the address, so a change of language moves to the same page (My account, where the settings live) in the new one
+  redirect({ href: "/app/account?saved=1", locale: parsed.data.locale });
   return { saved: true };
 }

@@ -10,8 +10,9 @@ type Props = {
   variant: "sidebar" | "bottom";
 };
 
-// Decorative icons, the word beside each one is the name of the link. 24 px grid, drawn with strokes
-const ICONS: Record<AppNavId, string> = {
+// Decorative icons, the word beside each one is the name of the link. 24 px grid, drawn with strokes. The account icon is for the
+// top bar and the menu, it is not an entry of the navigation
+const ICONS: Record<AppNavId | "account", string> = {
   today: "M4 11l8-6 8 6v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z",
   programs: "M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10",
   progress: "M4 19V9M10 19V5M16 19v-7M22 19H2",
@@ -24,6 +25,15 @@ const sidebarCurrent = "flex min-h-12 items-center gap-3 rounded-2xl border-l-4 
 const sidebarIdle = "flex min-h-12 items-center gap-3 rounded-2xl border-l-4 border-transparent px-4 text-base font-medium text-tint no-underline transition-colors hover:bg-royal hover:text-surface";
 const bottomCurrent = "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl bg-tint px-1 text-sm font-semibold text-royal no-underline";
 const bottomIdle = "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-sm font-medium text-gray no-underline hover:bg-tint hover:text-royal";
+
+/** A decorative icon of a section. The word beside it is the name */
+export function NavIcon({ id, size = 20, strokeWidth = 2 }: { id: AppNavId | "account"; size?: number; strokeWidth?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0">
+      <path d={ICONS[id]} />
+    </svg>
+  );
+}
 
 /**
  * The links of the app shell. It is a client component only to read the current path, which a server layout cannot see.
@@ -41,20 +51,7 @@ export function AppNav({ label, labels, variant }: Props) {
           return (
             <li key={item.id} className={sidebar ? "" : "flex flex-1"}>
               <Link href={item.href} aria-current={isCurrent ? "page" : undefined} className={sidebar ? (isCurrent ? sidebarCurrent : sidebarIdle) : isCurrent ? bottomCurrent : bottomIdle}>
-                <svg
-                  width={sidebar ? 20 : 22}
-                  height={sidebar ? 20 : 22}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={isCurrent ? 2.2 : 2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d={ICONS[item.id]} />
-                </svg>
+                <NavIcon id={item.id} size={sidebar ? 20 : 22} strokeWidth={isCurrent ? 2.2 : 2} />
                 {labels[item.id]}
               </Link>
             </li>

@@ -4,74 +4,41 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import { changeEmailAction, updatePasswordAction, type EmailState, type PasswordState } from "@/app/actions/account";
-
-const input = "min-h-11 rounded border border-neutral-500 px-3 py-2 text-base";
-const button = "min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60";
+import { Button } from "@/components/ui/button";
+import { Field, FormMessage, inputClass } from "@/components/ui/field";
 
 /**
  * `askCurrent` only decides what is shown. The server decides again from the verified session, so removing the field
  * from the page changes nothing: without the current password a normal session cannot change its password.
+ * The submit is the outline button: the one filled button of the account page is the save of the profile (ADR 0014, ADR 0019).
  */
 export function PasswordForm({ askCurrent }: { askCurrent: boolean }) {
   const t = useTranslations("Account");
   const [state, formAction, pending] = useActionState<PasswordState, FormData>(updatePasswordAction, {});
-  const hintId = useId();
   const statusId = useId();
+  // Errors about the new password sit under that field, the one about the current password under its own, the rest in the status region
+  const onNew = state.error === "invalid_input" || state.error === "weak_password" || state.error === "same_password";
 
   return (
-    <form action={formAction} className="flex flex-col gap-3" noValidate>
+    <form action={formAction} className="flex flex-col gap-5" noValidate>
       {askCurrent ? (
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t("currentPassword")}</span>
-          <input
-            name="currentPassword"
-            type="password"
-            required
-            autoComplete="current-password"
-            maxLength={PASSWORD_MAX_LENGTH}
-            aria-describedby={statusId}
-            aria-invalid={state.error === "wrong_password" ? true : undefined}
-            className={input}
-          />
-        </label>
+        <Field label={t("currentPassword")} describedBy={statusId} error={state.error === "wrong_password" ? t("passwordErrors.wrong_password", { minutes: state.retryMinutes ?? 30 }) : undefined}>
+          {(control) => <input {...control} name="currentPassword" type="password" required autoComplete="current-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
+        </Field>
       ) : null}
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("newPassword")}</span>
-        <input
-          name="password"
-          type="password"
-          required
-          autoComplete="new-password"
-          minLength={PASSWORD_MIN_LENGTH}
-          maxLength={PASSWORD_MAX_LENGTH}
-          aria-describedby={`${hintId} ${statusId}`}
-          aria-invalid={state.error ? true : undefined}
-          className={input}
-        />
-        <span id={hintId} className="text-xs text-neutral-600">
-          {t("passwordHint", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })}
-        </span>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("confirmPassword")}</span>
-        <input
-          name="confirm"
-          type="password"
-          required
-          autoComplete="new-password"
-          maxLength={PASSWORD_MAX_LENGTH}
-          aria-describedby={statusId}
-          aria-invalid={state.error ? true : undefined}
-          className={input}
-        />
-      </label>
-      <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-800">{t(`passwordErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
-        {state.saved ? <p className="text-green-800">{t(state.othersOpen ? "passwordSavedOthersOpen" : "passwordSaved")}</p> : null}
+      <Field label={t("newPassword")} help={t("passwordHint", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })} describedBy={statusId} error={onNew && state.error ? t(`passwordErrors.${state.error}`, { minutes: 30 }) : undefined}>
+        {(control) => <input {...control} name="password" type="password" required autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
+      </Field>
+      <Field label={t("confirmPassword")} describedBy={statusId}>
+        {(control) => <input {...control} name="confirm" type="password" required autoComplete="new-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
+      </Field>
+      <div id={statusId} aria-live="polite" className="min-h-5">
+        {state.error && state.error !== "wrong_password" && !onNew ? <FormMessage tone="error">{t(`passwordErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</FormMessage> : null}
+        {state.saved ? <FormMessage tone="success">{t(state.othersOpen ? "passwordSavedOthersOpen" : "passwordSaved")}</FormMessage> : null}
       </div>
-      <button type="submit" disabled={pending} className={button}>
-        {t("changePassword")}
-      </button>
+      <Button type="submit" variant="secondary" disabled={pending} className="self-start disabled:opacity-60 max-sm:w-full">
+        {t("savePassword")}
+      </Button>
     </form>
   );
 }
@@ -82,46 +49,25 @@ export function EmailForm({ current }: { current: string | null }) {
   const statusId = useId();
 
   return (
-    <form action={formAction} className="flex flex-col gap-3" noValidate>
+    <form action={formAction} className="flex flex-col gap-5" noValidate>
       {current ? (
-        <p className="text-sm text-neutral-600">
-          {t("currentEmail")}: <span className="font-medium">{current}</span>
+        <p className="text-sm text-gray">
+          {t("currentEmail")}: <span className="font-medium break-all text-ink">{current}</span>
         </p>
       ) : null}
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("newEmail")}</span>
-        <input
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          inputMode="email"
-          maxLength={254}
-          aria-describedby={statusId}
-          aria-invalid={state.error === "invalid_input" ? true : undefined}
-          className={input}
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("currentPassword")}</span>
-        <input
-          name="currentPassword"
-          type="password"
-          required
-          autoComplete="current-password"
-          maxLength={PASSWORD_MAX_LENGTH}
-          aria-describedby={statusId}
-          aria-invalid={state.error === "wrong_password" ? true : undefined}
-          className={input}
-        />
-      </label>
-      <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-800">{t(`emailErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
-        {state.notice ? <p className="text-green-800">{t(`notices.${state.notice}`)}</p> : null}
+      <Field label={t("newEmail")} help={t("emailHelp")} describedBy={statusId} error={state.error === "invalid_input" ? t("emailErrors.invalid_input", { minutes: state.retryMinutes ?? 30 }) : undefined}>
+        {(control) => <input {...control} name="email" type="email" required autoComplete="email" inputMode="email" maxLength={254} className={inputClass} />}
+      </Field>
+      <Field label={t("currentPassword")} describedBy={statusId} error={state.error === "wrong_password" ? t("emailErrors.wrong_password", { minutes: state.retryMinutes ?? 30 }) : undefined}>
+        {(control) => <input {...control} name="currentPassword" type="password" required autoComplete="current-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
+      </Field>
+      <div id={statusId} aria-live="polite" className="min-h-5">
+        {state.error && state.error !== "invalid_input" && state.error !== "wrong_password" ? <FormMessage tone="error">{t(`emailErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</FormMessage> : null}
+        {state.notice ? <FormMessage tone="success">{t(`notices.${state.notice}`)}</FormMessage> : null}
       </div>
-      <button type="submit" disabled={pending} className={button}>
-        {t("changeEmail")}
-      </button>
+      <Button type="submit" variant="secondary" disabled={pending} className="self-start disabled:opacity-60 max-sm:w-full">
+        {t("saveEmail")}
+      </Button>
     </form>
   );
 }

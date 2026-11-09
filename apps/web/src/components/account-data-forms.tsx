@@ -4,12 +4,11 @@ import { erasePhrase, PASSWORD_MAX_LENGTH } from "@gym/shared";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useId, useRef, useState } from "react";
 import { eraseAccountAction, type EraseState } from "@/app/actions/account";
+import { Button } from "@/components/ui/button";
+import { Field, FormMessage, helpClass, inputClass } from "@/components/ui/field";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 import { exportErrorSchema, exportPath, fileNameFrom, type ExportError } from "@/lib/account-export";
 
-const input = "min-h-11 rounded border border-neutral-500 px-3 py-2 text-base";
-const button = "min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60";
-const dangerButton = "min-h-11 rounded bg-red-800 px-4 py-2 text-white disabled:opacity-60";
 
 type ExportState = { status: "idle" | "working" | "done" } | { status: "error"; error: ExportError; retryMinutes?: number | undefined };
 
@@ -68,29 +67,22 @@ export function ExportForm() {
   const working = state.status === "working";
 
   return (
-    <form ref={formRef} method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-3" noValidate>
-      <p className="text-xs text-neutral-600">{t("exportHelp")}</p>
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("currentPassword")}</span>
-        <input
-          name="currentPassword"
-          type="password"
-          required
-          autoComplete="current-password"
-          maxLength={PASSWORD_MAX_LENGTH}
-          aria-describedby={statusId}
-          aria-invalid={state.status === "error" && (state.error === "wrong_password" || state.error === "invalid_input") ? true : undefined}
-          className={input}
-        />
-      </label>
-      <div id={statusId} role="status" aria-live="polite" className="min-h-5 text-sm">
-        {working ? <p>{t("exportWorking")}</p> : null}
-        {state.status === "error" ? <p className="text-red-800">{t(`exportErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
-        {state.status === "done" ? <p className="text-green-800">{t("exportDone")}</p> : null}
+    <form ref={formRef} method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-5" noValidate>
+      <p className={helpClass}>{t("exportHelp")}</p>
+      <Field
+        label={t("currentPassword")}
+        describedBy={statusId}
+        error={state.status === "error" && (state.error === "wrong_password" || state.error === "invalid_input") ? t(`exportErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 }) : undefined}>
+        {(control) => <input {...control} name="currentPassword" type="password" required autoComplete="current-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
+      </Field>
+      <div id={statusId} role="status" aria-live="polite" className="min-h-5">
+        {working ? <p className="text-sm text-gray">{t("exportWorking")}</p> : null}
+        {state.status === "error" && state.error !== "wrong_password" && state.error !== "invalid_input" ? <FormMessage tone="error">{t(`exportErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</FormMessage> : null}
+        {state.status === "done" ? <FormMessage tone="success">{t("exportDone")}</FormMessage> : null}
       </div>
-      <button type="submit" disabled={working || !guard.ready} className={button}>
+      <Button type="submit" variant="secondary" disabled={working || !guard.ready} className="self-start disabled:opacity-60 max-sm:w-full">
         {t("exportButton")}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -106,16 +98,15 @@ export function EraseForm() {
   const phrase = erasePhrase(locale);
   const [state, formAction, pending] = useActionState<EraseState, FormData>(eraseAccountAction, {});
   const guard = useGuardedSubmit(formAction);
-  const hintId = useId();
   const statusId = useId();
   const listId = useId();
 
   return (
-    <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-3" noValidate aria-describedby={listId}>
-      <div id={listId} className="flex flex-col gap-2 text-sm">
-        <p className="font-medium text-red-800">{t("deleteWarning")}</p>
-        <p className="font-medium">{t("deleteWhatTitle")}</p>
-        <ul className="list-disc pl-5 text-neutral-700">
+    <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-5" noValidate aria-describedby={listId}>
+      <div id={listId} className="flex flex-col gap-3 text-base text-ink">
+        <p className="font-semibold text-danger">{t("deleteWarning")}</p>
+        <p className="font-semibold">{t("deleteWhatTitle")}</p>
+        <ul className="list-disc pl-5 text-gray">
           <li>{t("deleteWhat1")}</li>
           <li>{t("deleteWhat2")}</li>
           <li>{t("deleteWhat3")}</li>
@@ -124,44 +115,27 @@ export function EraseForm() {
         </ul>
         <p>{t("deleteExportFirst")}</p>
       </div>
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("deleteConfirmLabel", { phrase })}</span>
-        <input
-          name="confirmation"
-          type="text"
-          required
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={100}
-          aria-describedby={`${hintId} ${statusId}`}
-          aria-invalid={state.error === "wrong_confirmation" || state.error === "invalid_input" ? true : undefined}
-          className={input}
-        />
-        <span id={hintId} className="text-xs text-neutral-600">
-          {t("deleteConfirmHint")}
-        </span>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("currentPassword")}</span>
-        <input
-          name="currentPassword"
-          type="password"
-          required
-          autoComplete="current-password"
-          maxLength={PASSWORD_MAX_LENGTH}
-          aria-describedby={statusId}
-          aria-invalid={state.error === "wrong_password" ? true : undefined}
-          className={input}
-        />
-      </label>
-      <div id={statusId} role="status" aria-live="polite" className="min-h-5 text-sm">
-        {pending ? <p>{t("deleteWorking")}</p> : null}
-        {state.error ? <p className="text-red-800">{t(`deleteErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</p> : null}
+      <Field
+        label={t("deleteConfirmLabel", { phrase })}
+        help={t("deleteConfirmHint")}
+        describedBy={statusId}
+        error={state.error === "wrong_confirmation" || state.error === "invalid_input" ? t(`deleteErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 }) : undefined}>
+        {(control) => (
+          <input {...control} name="confirmation" type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={100} className={inputClass} />
+        )}
+      </Field>
+      <Field label={t("currentPassword")} describedBy={statusId} error={state.error === "wrong_password" ? t("deleteErrors.wrong_password", { minutes: state.retryMinutes ?? 30 }) : undefined}>
+        {(control) => <input {...control} name="currentPassword" type="password" required autoComplete="current-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
+      </Field>
+      <div id={statusId} role="status" aria-live="polite" className="min-h-5">
+        {pending ? <p className="text-sm text-gray">{t("deleteWorking")}</p> : null}
+        {state.error && state.error !== "wrong_confirmation" && state.error !== "invalid_input" && state.error !== "wrong_password" ? (
+          <FormMessage tone="error">{t(`deleteErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</FormMessage>
+        ) : null}
       </div>
-      <button type="submit" disabled={pending || !guard.ready} className={dangerButton}>
+      <Button type="submit" variant="danger" disabled={pending || !guard.ready} className="self-start disabled:opacity-60 max-sm:w-full">
         {t("deleteButton")}
-      </button>
+      </Button>
     </form>
   );
 }
