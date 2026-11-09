@@ -41,7 +41,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string, values?: Record<string, unknown>) => (values ? `${key}${JSON.stringify(values)}` : key),
 }));
 vi.mock("@/components/set-form", () => ({ SetForm: () => null }));
-vi.mock("@/app/actions/workouts", () => ({ deleteSetAction: () => undefined, finishWorkoutAction: () => undefined, startWorkoutAction: () => undefined }));
+vi.mock("@/app/actions/workouts", () => ({ deleteSetAction: () => undefined, finishWorkoutAction: () => undefined, discardWorkoutAction: () => undefined, startWorkoutAction: () => undefined }));
 
 import WorkoutPage from "./[id]/page";
 
@@ -407,6 +407,15 @@ describe("workout page of a finished workout", () => {
 });
 
 describe("workout page of an open workout", () => {
+  it("offers the discard control with the number of sets, and none once the workout is finished", async () => {
+    arrange({ sets: [set(1, {}), set(2, {})] });
+    expect(await render()).toContain(`"logId":"${log}","sets":2,"tone":"light"`);
+    arrange();
+    expect(await render()).toContain(`"logId":"${log}","sets":0`);
+    arrangeFinished();
+    expect(await render()).not.toContain('"logId"');
+  });
+
   it("never reads the snapshot table, it compares with the program as it is now", async () => {
     arrange();
     mocks.results.set("workout_log_prescriptions", [{ data: [snapshotRow()] }]);

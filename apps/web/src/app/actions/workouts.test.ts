@@ -36,7 +36,7 @@ vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "es" }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
-import { addSetAction, deleteSetAction, finishWorkoutAction, startPlannedWorkoutAction, startWorkoutAction } from "./workouts";
+import { addSetAction, deleteSetAction, discardWorkoutAction, finishWorkoutAction, startPlannedWorkoutAction, startWorkoutAction } from "./workouts";
 
 const ids = {
   user: "00000000-0000-4000-8000-0000000000a1",
@@ -611,5 +611,175 @@ describe("addSetAction against a planned line", () => {
     queue("workout_logs", plannedLog);
     queue("workout_exercises", { error: { code: "57P01" } });
     expect(await addSetAction({}, linked())).toEqual({ error: "unavailable" });
+  });
+});
+
+describe("discardWorkoutAction", () => {
+  const home = { href: "/app", locale: "es" };
+  const own = { data: { id: ids.log } };
+  const argsOf = (table: string, method: string) => callsOn(table, method).map((call) => call.args);
+
+  it("discards an open log with no sets directly, filtered by id, owner and open, and revalidates Today, the logs and the routines", async () => {
+    queue("workout_logs", own, { data: [{ id: ids.log }] });
+    queue("set_logs", { count: 0 }, { count: 0 });
+    await discardWorkoutAction(form({ workoutLogId: ids.log }));
+    expect(callsOn("workout_logs", "delete")).toHaveLength(1);
+    expect(argsOf("workout_logs", "eq")).toEqual(expect.arrayContaining([["id", ids.log], ["user_id", ids.user]]));
+    expect(argsOf("workout_logs", "is")).toContainEqual(["ended_at", null]);
+    // Only the log is deleted, the sets go with it by the cascade of the database. No other table is written
+    for (const table of ["set_logs", "workouts", "workout_exercises", "workout_log_prescriptions", "programs"]) {
+      for (const method of ["delete", "update", "insert"]) expect(callsOn(table, method)).toHaveLength(0);
+    }
+    const paths = mocks.revalidatePath.mock.calls.map((call) => call[0]);
+    expect(paths).toEqual(expect.arrayContaining(["/es/app", "/es/app/log", `/es/app/log/${ids.log}`, "/[locale]/app/programs/[id]", "/[locale]/app/programs/[id]/sessions/[workoutId]"]));
+    expect(mocks.redirect).toHaveBeenCalledWith(home);
+  });
+
+  it("refuses a log with sets when the form does not carry the confirmation, so a stale page deletes nothing", async () => {
+    queue("workout_logs", own);
+    queue("set_logs", { count: 3 });
+    await discardWorkoutAction(form({ workoutLogId: ids.log }));
+    for (const value of ["no", "true", "YES", ""]) {
+      queue("workout_logs", own);
+      queue("set_logs", { count: 3 });
+      await discardWorkoutAction(form({ workoutLogId: ids.log, confirm: value }));
+    }
+    expect(callsOn("workout_logs", "delete")).toHaveLength(0);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=discard_confirm`, locale: "es" });
+    expect(mocks.redirect).not.toHaveBeenCalledWith(home);
+  });
+
+  it("discards a log with sets when the confirmation is present", async () => {
+    queue("workout_logs", own, { data: [{ id: ids.log }] });
+    queue("set_logs", { count: 3 });
+    await discardWorkoutAction(form({ workoutLogId: ids.log, confirm: "yes" }));
+    expect(callsOn("workout_logs", "delete")).toHaveLength(1);
+    expect(mocks.redirect).toHaveBeenCalledWith(home);
+  });
+
+  it("does not touch the log of someone else, a finished one or a missing one, and answers the same for all", async () => {
+    // Row level security and the filters leave no row: the three cases look the same from here
+    queue("workout_logs", { data: null });
+    await discardWorkoutAction(form({ workoutLogId: ids.log, confirm: "yes" }));
+    expect(argsOf("workout_logs", "eq")).toEqual(expect.arrayContaining([["user_id", ids.user]]));
+    expect(argsOf("workout_logs", "is")).toContainEqual(["ended_at", null]);
+    expect(callsOn("workout_logs", "delete")).toHaveLength(0);
+    expect(mocks.recorded.map((entry) => entry.table)).not.toContain("set_logs");
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenCalledWith(home);
+  });
+
+  it("filters the delete too, so a log finished between the check and the delete is not removed and says nothing", async () => {
+    queue("workout_logs", own, { data: [] });
+    queue("set_logs", { count: 0 }, { count: 0 });
+    await discardWorkoutAction(form({ workoutLogId: ids.log }));
+    const deleteEntry = mocks.recorded.filter((entry) => entry.table === "workout_logs").find((entry) => entry.calls.some((call) => call.method === "delete"));
+    expect(deleteEntry?.calls).toEqual(expect.arrayContaining([{ method: "eq", args: ["user_id", ids.user] }, { method: "is", args: ["ended_at", null] }]));
+    expect(mocks.redirect).toHaveBeenCalledWith(home);
+  });
+
+  it("ignores an id that is not a UUID without touching the database", async () => {
+    for (const value of ["x", "", "00000000-0000-4000-8000-0000000000b1' or 1=1"]) await discardWorkoutAction(form({ workoutLogId: value, confirm: "yes" }));
+    await discardWorkoutAction(new FormData());
+    expect(mocks.recorded).toHaveLength(0);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("sends the person to login without a session and touches nothing", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    await discardWorkoutAction(form({ workoutLogId: ids.log, confirm: "yes" }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+    expect(mocks.recorded).toHaveLength(0);
+  });
+
+  it("says so when the sets cannot be counted or the delete fails, and never deletes after an unknown count", async () => {
+    queue("workout_logs", own);
+    queue("set_logs", { error: { code: "57P01" } });
+    await discardWorkoutAction(form({ workoutLogId: ids.log, confirm: "yes" }));
+    expect(callsOn("workout_logs", "delete")).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=discard_failed`, locale: "es" });
+    mocks.redirect.mockReset();
+    mocks.recorded.length = 0;
+    queue("workout_logs", own, { error: { code: "42501" } });
+    queue("set_logs", { count: 0 }, { count: 0 });
+    await discardWorkoutAction(form({ workoutLogId: ids.log }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=discard_failed`, locale: "es" });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("discards a log with sets only for exactly one confirm=yes: a repeated field, a file or another value are refused", async () => {
+    const attempts: FormData[] = [];
+    const repeated = form({ workoutLogId: ids.log, confirm: "no" });
+    repeated.append("confirm", "yes");
+    attempts.push(repeated);
+    const reversed = form({ workoutLogId: ids.log, confirm: "yes" });
+    reversed.append("confirm", "no");
+    attempts.push(reversed);
+    const twice = form({ workoutLogId: ids.log, confirm: "yes" });
+    twice.append("confirm", "yes");
+    attempts.push(twice);
+    const file = form({ workoutLogId: ids.log });
+    file.set("confirm", new File(["yes"], "yes"));
+    attempts.push(file);
+    for (const attempt of attempts) {
+      queue("workout_logs", own);
+      queue("set_logs", { count: 2 }, { count: 2 });
+      await discardWorkoutAction(attempt);
+    }
+    expect(callsOn("workout_logs", "delete")).toHaveLength(0);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("deletes with the confirmation even when there are no sets", async () => {
+    queue("workout_logs", own, { data: [{ id: ids.log }] });
+    queue("set_logs", { count: 0 });
+    await discardWorkoutAction(form({ workoutLogId: ids.log, confirm: "yes" }));
+    expect(callsOn("workout_logs", "delete")).toHaveLength(1);
+    expect(mocks.redirect).toHaveBeenCalledWith(home);
+  });
+
+  it("counts again right before an unconfirmed delete and refuses if a set appeared in between", async () => {
+    queue("workout_logs", own);
+    queue("set_logs", { count: 0 }, { count: 1 });
+    await discardWorkoutAction(form({ workoutLogId: ids.log }));
+    expect(callsOn("workout_logs", "delete")).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=discard_confirm`, locale: "es" });
+    // A failed second count is an outage and deletes nothing either
+    mocks.redirect.mockReset();
+    queue("workout_logs", own);
+    queue("set_logs", { count: 0 }, { error: { code: "57P01" } });
+    await discardWorkoutAction(form({ workoutLogId: ids.log }));
+    expect(callsOn("workout_logs", "delete")).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=discard_failed`, locale: "es" });
+  });
+
+  it("tells an outage of the first read apart from a log that is not there", async () => {
+    queue("workout_logs", { error: { code: "57P01" } });
+    await discardWorkoutAction(form({ workoutLogId: ids.log }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=discard_failed`, locale: "es" });
+    expect(callsOn("workout_logs", "delete")).toHaveLength(0);
+  });
+
+  it("has no route handler that imports the action and no link that points to it", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const root = join(import.meta.dirname, "..", "..");
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (/\.(ts|tsx)$/.test(name) && !/\.test\./.test(name)) {
+          const source = readFileSync(path, "utf8");
+          if (/^route\.tsx?$/.test(name) && source.includes("discardWorkoutAction")) offenders.push(`${path}: route handler`);
+          if (/href=\{?["`][^"`]*discard/i.test(source)) offenders.push(`${path}: link`);
+        }
+      }
+    };
+    walk(root);
+    expect(offenders).toEqual([]);
   });
 });

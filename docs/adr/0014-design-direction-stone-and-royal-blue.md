@@ -359,7 +359,7 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 #### Open points
 
-* Discard an open workout: needs its own action with the confirmation of the board (only when sets are logged, "Discard? N logged sets are lost", Yes or Cancel). The database policy already allows the owner to delete it. To be decided with the owner
+* Discard an open workout: done in issue 155 as `discardWorkoutAction` and the `DiscardWorkout` control, an outlined control (never filled) inside the Today card and the start panel, and on the log page. No sets: one tap. With sets: a native `details` opens "Discard this log? N logged sets are lost" with Yes and Cancel, no client JavaScript, and the server refuses a log with sets unless the form carries `confirm=yes`. Known limit accepted for the pilot: a set added in another tab within the milliseconds between the last count and the delete of a log that showed no sets would go with the log. The action counts again right before an unconfirmed delete; closing the rest needs a Postgres function that counts and deletes atomically
 * History (issue 152), Exercises (issue 143) and supersets (issue 146, needs a new field) are not part of this delivery
 * The program page has no filled button when the program is active, as in the board: opening a session is an outline button and the filled one lives on the session
 * The board shows "edited 2 days ago" on drafts, but `programs` has no edit date, so the row shows the creation day

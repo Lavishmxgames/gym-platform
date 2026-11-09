@@ -119,7 +119,7 @@ export default async function PrivateHomePage({ params }: Props) {
       .limit(100),
     // The most recent workout that was finished, and one still in progress if there is one, wherever it was opened
     supabase.from("workout_logs").select(FINISHED_LOG_COLUMNS).eq("user_id", userId).not("ended_at", "is", null).order("performed_on", { ascending: false }).order("ended_at", { ascending: false }).limit(1),
-    supabase.from("workout_logs").select(OPEN_LOG_COLUMNS).eq("user_id", userId).is("ended_at", null).eq("set_logs.completed", true).order("started_at", { ascending: false }).limit(1),
+    supabase.from("workout_logs").select(OPEN_LOG_COLUMNS).eq("user_id", userId).is("ended_at", null).order("started_at", { ascending: false }).limit(1),
   ]);
 
   const program = programsResult.error ? null : pickProgram(parseRows(dashboardProgramSchema, programsResult.data));
@@ -211,7 +211,7 @@ export default async function PrivateHomePage({ params }: Props) {
       };
     }
 
-    const startedIds = new Set(openLog?.set_logs.map((set) => set.workout_exercise_id).filter((value): value is string => value !== null));
+    const startedIds = new Set(openLog?.set_logs.filter((set) => set.completed).map((set) => set.workout_exercise_id).filter((value): value is string => value !== null));
     const open: OpenWorkout | null = openLog
       ? {
           id: openLog.id,
@@ -221,6 +221,7 @@ export default async function PrivateHomePage({ params }: Props) {
           time: formatTime(openLog.started_at, locale, zone),
           started: primary && primary.id === openLog.workout_id ? exerciseLines.filter((line) => startedIds.has(line.id)).length : 0,
           total: exerciseLines.length,
+          sets: openLog.set_logs.length,
         }
       : null;
 

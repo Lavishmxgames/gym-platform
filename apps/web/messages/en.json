@@ -328,6 +328,8 @@
       "workout_finished": "This workout is already finished, sets can no longer be added",
       "delete_failed": "The set could not be removed. Try again",
       "finish_failed": "The workout could not be finished. Try again",
+      "discard_failed": "The log could not be discarded. Try again",
+      "discard_confirm": "This log has sets. Open the discard control below and confirm to remove it",
       "open_workout": "You have another workout in progress. Finish it first"
     },
     "finishedNotice": "Workout finished",
@@ -788,6 +790,12 @@
         "run": "Run"
       }
     }
+  },
+  "DiscardWorkout": {
+    "discard": "Discard this log",
+    "cancel": "Cancel",
+    "question": "Discard this log? {count, plural, one {# logged set is lost} other {# logged sets are lost}}",
+    "confirm": "Yes, discard"
   },
   "Account": {
     "title": "Account",

@@ -14,7 +14,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: vi.fn(), Link: "a" }));
-vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, deleteSetAction: () => undefined, finishWorkoutAction: () => undefined }));
+vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, deleteSetAction: () => undefined, finishWorkoutAction: () => undefined, discardWorkoutAction: () => undefined }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));

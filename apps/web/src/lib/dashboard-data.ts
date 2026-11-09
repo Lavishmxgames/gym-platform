@@ -162,14 +162,15 @@ export function todayAction(input: { workoutId: string; canLog: boolean; finishe
 }
 
 /** The workout log that is still open: the newest one with no end, with the sets that count for "exercises started" */
-export const OPEN_LOG_COLUMNS = "id, workout_id, performed_on, started_at, workouts(title), set_logs(workout_exercise_id)";
+export const OPEN_LOG_COLUMNS = "id, workout_id, performed_on, started_at, workouts(title), set_logs(workout_exercise_id, completed)";
 export const openLogRowSchema = z.object({
   id: z.uuid(),
   workout_id: z.uuid().nullable(),
   performed_on: z.string().refine(isCalendarDay),
   started_at: z.string(),
   workouts: z.object({ title: z.string() }).nullable(),
-  set_logs: z.array(z.object({ workout_exercise_id: z.uuid().nullable() })),
+  // Every set of the log counts for the discard confirmation, `completed` (true by default in the database) only for "exercises started"
+  set_logs: z.array(z.object({ workout_exercise_id: z.uuid().nullable(), completed: z.boolean().default(true) })),
 });
 export type OpenLogRow = z.infer<typeof openLogRowSchema>;
 

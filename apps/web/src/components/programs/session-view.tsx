@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { panelTintClass } from "@/components/ui/panel";
 import { StatusChip, StatusIcon } from "@/components/ui/status-chip";
 import { TextLink } from "@/components/ui/text-link";
+import { DiscardWorkout } from "@/components/workout/discard-workout";
 import type { Loaded, NoteKind, SessionBlockModel, SessionLineModel, StartModel } from "./types";
 
 // The session: the blocks of a day as numbered cards and the start panel. It shows what the program PRESCRIBES. What was performed
@@ -17,7 +18,7 @@ const frame = "lg:col-start-2 lg:row-start-1 lg:self-start lg:sticky lg:top-8";
 /**
  * The start panel with its three states and the ONE filled button of the screen. The state is `todayAction`, the rules of Today:
  * nothing open, this one is open (Continue), another is open (it says so plainly and offers Continue for that one). Never two start
- * buttons: an open workout anywhere wins. Discarding an open workout is not offered here, see ADR 0014 "Routines tab".
+ * buttons: an open workout anywhere wins. Discarding the open workout is a quiet outlined control inside the same panel (issue 155).
  */
 export function StartPanel({ model, programId }: { model: Loaded<StartModel>; programId: string }) {
   const t = useTranslations("Programs.session");
@@ -87,6 +88,7 @@ function ContinuePanel({ open }: { open: NonNullable<StartModel["open"]> }) {
         <StatusIcon state="active" className="mr-2.5" />
         {t("continue")}
       </Button>
+      <DiscardWorkout logId={open.id} sets={open.sets} tone="dark" />
     </Card>
   );
 }
@@ -108,6 +110,7 @@ function OtherPanel({ model, open }: { model: StartModel; open: NonNullable<Star
         <StatusIcon state="active" className="mr-2.5" />
         {open.title === null ? t("continueOtherFree") : t("continueOther", { title: open.title })}
       </Button>
+      <DiscardWorkout logId={open.id} sets={open.sets} tone="light" />
     </section>
   );
 }

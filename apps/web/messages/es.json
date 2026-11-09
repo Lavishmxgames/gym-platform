@@ -328,6 +328,8 @@
       "workout_finished": "Este entrenamiento ya terminó, no se le pueden añadir series",
       "delete_failed": "No se pudo quitar la serie. Inténtalo de nuevo",
       "finish_failed": "No se pudo terminar el entrenamiento. Inténtalo de nuevo",
+      "discard_failed": "No se pudo descartar el registro. Inténtalo de nuevo",
+      "discard_confirm": "Este registro tiene series. Abre el control de descartar de abajo y confirma para quitarlo",
       "open_workout": "Tienes otro entrenamiento en curso. Termínalo primero"
     },
     "finishedNotice": "Entrenamiento terminado",
@@ -788,6 +790,12 @@
         "run": "Carrera"
       }
     }
+  },
+  "DiscardWorkout": {
+    "discard": "Descartar este registro",
+    "cancel": "Cancelar",
+    "question": "¿Descartar este registro? Se {count, plural, one {pierde # serie registrada} other {pierden # series registradas}}",
+    "confirm": "Sí, descartar"
   },
   "Account": {
     "title": "Cuenta",

@@ -23,6 +23,7 @@
 ### Summary
 
 * `startPlannedWorkoutAction` takes the id of a session, checks that it is a gym session of a program of the signed in person, and inserts a log with `workout_id`. An open workout of the same session is resumed. Another open workout asks the person to finish it first, so two are never open at once
+* `discardWorkoutAction` deletes an open log of the signed in person (filters `id`, `user_id` and `ended_at IS NULL`, plus row level security: policy `workout_logs_delete`, migration 0001). The sets go with it by `ON DELETE CASCADE` (migration 0000), so no migration is needed. A log with sets is deleted only when the form carries `confirm=yes`. A finished, missing or foreign log is not touched and the person is sent to Today with no hint of which one it was
 * `/app/log/[id]` reads the session through `workout_id` and the current 1RM of the exercises of the own person. If the program was removed (`workout_id` became null) or the session is not visible, the workout is shown as a free one and its sets keep their data
 * Each line shows `Prescribed` and `Performed`: sets done out of sets prescribed, and for every set whether the reps (or seconds, or meters) and the load are below, met or above the target (`compareLine` in `packages/shared/src/planned.ts`). The words carry the meaning, not only a color
 * Sets without a line, or an exercise added by hand, are listed below as in a free workout

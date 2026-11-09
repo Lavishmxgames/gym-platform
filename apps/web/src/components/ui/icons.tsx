@@ -32,6 +32,15 @@ export function InfoIcon({ className = "" }: { className?: string }) {
   );
 }
 
+/** A bin: remove something for good. Always next to the word */
+export function TrashIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg {...common} className={`shrink-0 ${className}`}>
+      <path d="M3.5 5.5h13M8 5.5V3.5h4v2M5.5 5.5l.8 11h7.4l.8-11M8.5 9v4.5M11.5 9v4.5" />
+    </svg>
+  );
+}
+
 /** A chevron that points down, and up while its `details` is open (the parent has the class `group`) */
 export function ChevronIcon({ className = "" }: { className?: string }) {
   return (

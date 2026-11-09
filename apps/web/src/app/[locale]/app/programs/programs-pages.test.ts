@@ -41,7 +41,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/components/program-form", () => ({ ProgramForm: () => null }));
 vi.mock("@/app/actions/programs", () => ({ deleteProgramAction: () => undefined, activateProgramAction: () => ({}), finishProgramAction: () => ({}) }));
-vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined }));
+vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, discardWorkoutAction: () => undefined }));
 
 import ProgramPage from "./[id]/page";
 import ProgramsPage from "./page";

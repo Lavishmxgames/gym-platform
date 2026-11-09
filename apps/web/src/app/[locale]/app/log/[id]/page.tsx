@@ -21,6 +21,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { deleteSetAction, finishWorkoutAction } from "@/app/actions/workouts";
 import { SetForm, type PlannedLineOption } from "@/components/set-form";
+import { DiscardWorkout } from "@/components/workout/discard-workout";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay, weekdayName } from "@/lib/format";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
@@ -222,7 +223,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     };
   }
 
-  const errorKey = error === "delete_failed" || error === "finish_failed" ? error : null;
+  const errorKey = error === "delete_failed" || error === "finish_failed" || error === "discard_failed" || error === "discard_confirm" ? error : null;
 
   const hasPlan = fromSnapshot || plan !== null;
   type PlannedItem = { id: string; exerciseId: string; text: string; extra?: string; comparison: LineComparison; line: LineRow | null };
@@ -405,6 +406,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
           {t("back")}
         </Link>
       </div>
+      {finished ? null : <DiscardWorkout logId={log.data.id} sets={sets.length} tone="light" />}
     </main>
   );
 }

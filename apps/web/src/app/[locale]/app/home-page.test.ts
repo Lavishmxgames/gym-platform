@@ -41,7 +41,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a", usePathname: () => "/app" }));
-vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined }));
+vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, discardWorkoutAction: () => undefined }));
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
   return {
@@ -286,7 +286,8 @@ describe("Today of a person with no data: an empty state with a next step in eve
   });
 
   it("shows no maxes list and no weight chart: both moved to Progress", async () => {
-    fullSeed();
+    // No open workout here, so no discard control either: a details would be a real bug
+    fullSeed({ workout_logs: [{ data: [weekLog(todayLog, workoutA, "2026-11-04", null, 3), weekLog(id(51), workoutB, "2026-11-02", "2026-11-02T18:00:00Z")] }, { data: [finishedLogRow()] }, { data: [] }] });
     const html = await page();
     expect(html).not.toContain("1RM)");
     expect(text(html)).not.toMatch(/Your maxes|Maxes|See all maxes/);
@@ -376,13 +377,29 @@ describe("the Today card: start, continue and another workout open", () => {
     expect(filledButtons(html)).toEqual(["Continue workout"]);
     expect(card).toContain(`href="/app/log/${todayLog}"`);
     expect(text(card)).toContain("You opened this workout today at 9:15 AM. You have sets logged in 1 of 2 exercises.");
+    // The only form is the discard one: the log and its confirmation, never a start
+    expect(html.match(/<form\b/g)).toHaveLength(1);
+    expect(html).toContain(`name="workoutLogId" value="${todayLog}"`);
+    expect(html).toContain('name="confirm" value="yes"');
     expect(card).toContain('data-state="active"');
     expect(text(card)).toContain("In progress");
-    expect(html).not.toContain("<form");
+    expect(html).not.toContain('name="workoutId"');
     expect(text(html)).not.toContain("Start workout");
     // A set of a free exercise or of a line that is not listed does not count
     fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [openLogRow({}, [id(999)])] }] });
     expect(text(region(await page(), "today-title"))).toContain("You have sets logged in 0 of 2 exercises.");
+  });
+
+  it("counts every set of the open log for the discard question, completed or not, while started counts completed ones", async () => {
+    const sets = [
+      { workout_exercise_id: lineSquat, completed: true },
+      { workout_exercise_id: lineBench, completed: false },
+      { workout_exercise_id: null, completed: true },
+    ];
+    fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [openLogRow({ set_logs: sets })] }] });
+    const card = text(region(await page(), "today-title"));
+    expect(card).toContain("Discard this log? 3 logged sets are lost");
+    expect(card).toContain("You have sets logged in 1 of 2 exercises.");
   });
 
   it("says it in Spanish and names the day when it was opened on another day", async () => {
@@ -400,7 +417,10 @@ describe("the Today card: start, continue and another workout open", () => {
     expect(text(card)).toContain("You have another workout open: Strength B. Continue it or finish it before starting this one.");
     expect(filledButtons(html)).toEqual(["Continue the open workout"]);
     expect(card).toContain(`href="/app/log/${id(77)}"`);
-    expect(html).not.toContain("<form");
+    expect(html.match(/<form\b/g)).toHaveLength(1);
+    expect(html).toContain(`name="workoutLogId" value="${id(77)}"`);
+    expect(html).toContain('name="confirm" value="yes"');
+    expect(html).not.toContain('name="workoutId"');
     expect(text(html)).not.toContain("Start workout");
     expect(card).not.toContain('data-state="active"');
     // The session of today is still described, with a way to read it
@@ -1006,7 +1026,10 @@ describe("privacy and safety of the reads", () => {
     const html = await page();
     // Links carry ids only, never a weight, a date of birth or a note
     for (const href of html.matchAll(/href="([^"]*)"/g)) expect(href[1]).toMatch(/^\/app(\/[a-z-]+)?(\/[0-9a-f-]{36}(\/sessions\/[0-9a-f-]{36})?)?$/);
-    expect(html).not.toContain("<script");
+    // The only script allowed is the one React adds for any form with an action, it replays a submit made before hydration
+    // The allowlist is anchored to React's own form replay script only (it starts with the submit listener and holds $$reactFormReplay). Any other script still fails.
+    // Its nonce: React writes it with the nonce Next.js reads from the Content-Security-Policy header that proxy.ts sets on the request (ADR 0008)
+    expect(html.replace(/<script>addEventListener\("submit"(?:(?!<\/script>)[\s\S])*?\$\$reactFormReplay[\s\S]*?<\/script>/, "")).not.toContain("<script");
     expect(html).not.toMatch(/\sstyle=/);
     // The only transition is the colour change of the shared Button on hover, which was already there
     expect(html).not.toMatch(/animate|card-lift|transition-(?!colors)/);

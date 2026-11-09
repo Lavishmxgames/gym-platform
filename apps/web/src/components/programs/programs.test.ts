@@ -6,7 +6,7 @@ import en from "../../../messages/en.json";
 import es from "../../../messages/es.json";
 
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
-vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined }));
+vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, discardWorkoutAction: () => undefined }));
 vi.mock("@/app/actions/programs", () => ({ deleteProgramAction: () => undefined }));
 
 import { ProgramAbout } from "./program-about";
@@ -288,7 +288,7 @@ describe("the session blocks", () => {
 
 describe("the start panel", () => {
   const base: StartModel = { workoutId: "w1", programId: "p1", title: "Strength B", action: { kind: "start" }, open: null, finishedLogId: null };
-  const open = { id: "log1", title: "Strength A", today: true, day: "Nov 9, 2026", time: "6:42 PM", started: 2, total: 6 };
+  const open = { id: "log1", title: "Strength A", today: true, day: "Nov 9, 2026", time: "6:42 PM", started: 2, total: 6, sets: 5 };
   const panel = (over: Partial<StartModel>, locale: "en" | "es" = "en") => render(createElement(StartPanel, { programId: "p1", model: { ok: true, value: { ...base, ...over } } }), locale);
 
   it("with nothing open offers Start, posting the session and the program, and nothing else filled", () => {
@@ -315,7 +315,10 @@ describe("the start panel", () => {
     expect(plain(html)).toContain("Strength A, which you opened on Nov 9, 2026 at 6:42 PM. Finish it before starting Strength B");
     expect(html).toMatch(/<a href="\/app\/log\/log1"[^>]*>[\s\S]*Continue Strength A/);
     expect(plain(html)).not.toContain("Start workout");
-    expect(html).not.toContain("<form");
+    expect(html.match(/<form\b/g)).toHaveLength(1);
+    expect(html).toContain('name="workoutLogId" value="log1"');
+    expect(html).toContain('name="confirm" value="yes"');
+    expect(html).not.toContain('name="workoutId"');
     expect(filled(html)).toBe(1);
   });
 
@@ -336,9 +339,13 @@ describe("the start panel", () => {
     expect(plain(panel({ action: { kind: "none" } }))).toContain("not logged here");
   });
 
-  it("offers no discard: no destructive action for an open workout exists yet", () => {
-    for (const state of [{}, { action: { kind: "continue" as const }, open }, { action: { kind: "other" as const }, open }]) {
-      expect(plain(panel(state)).toLowerCase()).not.toContain("discard");
+  it("offers Discard only when a workout is open: not when ready, finished or not logged", () => {
+    expect(plain(panel({})).toLowerCase()).not.toContain("discard");
+    expect(plain(panel({ action: { kind: "finished" }, finishedLogId: "log2" })).toLowerCase()).not.toContain("discard");
+    for (const state of [{ action: { kind: "continue" as const }, open }, { action: { kind: "other" as const }, open }]) {
+      const html = panel(state);
+      expect(plain(html)).toContain("Discard this log");
+      expect(filled(html)).toBe(1);
     }
   });
 

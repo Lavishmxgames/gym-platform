@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/section";
 import { StatusChip, StatusIcon } from "@/components/ui/status-chip";
 import { TextLink } from "@/components/ui/text-link";
+import { DiscardWorkout } from "@/components/workout/discard-workout";
 import { formatShortDay } from "@/lib/format";
 import type { Loaded, OpenWorkout, TodayModel, TodayWorkout } from "./types";
 
@@ -71,6 +72,7 @@ function EmptyCard({ model }: { model: TodayModel }) {
           {link.label}
         </Button>
       </div>
+      {open ? <DiscardWorkout logId={open.id} sets={open.sets} tone="light" /> : null}
     </Card>
   );
 }
@@ -142,6 +144,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
           {t("seeSession")}
         </TextLink>
       </div>
+      {(action.kind === "continue" || action.kind === "other") && open ? <DiscardWorkout logId={open.id} sets={open.sets} tone="dark" /> : null}
       {action.kind === "start" ? <p className="text-sm text-tint">{t("startNote")}</p> : null}
       {action.kind === "none" ? <p className="text-sm text-tint">{t("noLogHere")}</p> : null}
     </Card>

@@ -360,3 +360,79 @@ export async function finishWorkoutAction(formData: FormData): Promise<void> {
   revalidatePath(`/${locale}/app/log/${logId.data}`);
   redirect({ href: "/app/log", locale });
 }
+
+/**
+ * Discards a workout that is still open: the log is deleted and its sets go with it (ON DELETE CASCADE of
+ * `set_logs.workout_log_id`, migration 0000). No migration is needed: the owner may already DELETE `workout_logs`
+ * (policy `workout_logs_delete` of 0001, `user_id = auth.uid()`) and the cascade removes the sets and the saved prescription rows.
+ * Only the own, open log is touched: the delete carries `id`, `user_id` and `ended_at IS NULL` besides row level
+ * security, so a finished log, a missing one and someone else's end the same way and nothing tells them apart.
+ * The sets are counted first. A log with sets is deleted only when the form carries exactly one `confirm` field with
+ * the value `yes`, so a stale page can never remove sets with one tap. Without confirmation the sets are counted
+ * again right before the delete. What is left is a window of milliseconds between that count and the delete, a known
+ * limit accepted for the pilot: closing it needs a Postgres function that counts and deletes in one statement. Nothing about the discarded log is kept. The prescription of the program
+ * is never read nor written here, and a finished log is never reachable.
+ */
+export async function discardWorkoutAction(formData: FormData): Promise<void> {
+  const logId = idSchema.safeParse(formData.get("workoutLogId"));
+  if (!logId.success) return;
+  // One field with the exact value, anything else (no, a repeated field, a file) is not a confirmation
+  const confirmValues = formData.getAll("confirm");
+  const confirmed = confirmValues.length === 1 && confirmValues[0] === "yes";
+
+  const locale = await getLocale();
+  const { supabase, user } = await currentUser();
+  if (!user) {
+    redirect({ href: "/login", locale });
+    return;
+  }
+
+  // The same neutral end for a missing, finished or foreign log: back to Today, no message, no hint
+  const neutral = () => redirect({ href: "/app", locale });
+
+  const found = await supabase.from("workout_logs").select("id").eq("id", logId.data).eq("user_id", user.id).is("ended_at", null).maybeSingle();
+  if (found.error) {
+    // An outage is not "nothing to discard": say so on the log, which the person can still open
+    redirect({ href: `/app/log/${logId.data}?error=discard_failed`, locale });
+    return;
+  }
+  if (!found.data) {
+    neutral();
+    return;
+  }
+
+  // From here on the log is the own open one, so the answers may name it
+  const counted = await supabase.from("set_logs").select("id", { count: "exact", head: true }).eq("workout_log_id", logId.data);
+  if (counted.error || typeof counted.count !== "number") {
+    redirect({ href: `/app/log/${logId.data}?error=discard_failed`, locale });
+    return;
+  }
+  if (counted.count > 0 && !confirmed) {
+    redirect({ href: `/app/log/${logId.data}?error=discard_confirm`, locale });
+    return;
+  }
+
+  if (!confirmed) {
+    // A set may have been added since the first count (another tab): look again right before deleting
+    const again = await supabase.from("set_logs").select("id", { count: "exact", head: true }).eq("workout_log_id", logId.data);
+    if (again.error || again.count !== 0) {
+      redirect({ href: `/app/log/${logId.data}?error=${again.error ? "discard_failed" : "discard_confirm"}`, locale });
+      return;
+    }
+  }
+
+  const removed = await supabase.from("workout_logs").delete().eq("id", logId.data).eq("user_id", user.id).is("ended_at", null).select("id");
+  if (removed.error) {
+    redirect({ href: `/app/log/${logId.data}?error=discard_failed`, locale });
+    return;
+  }
+
+  // Today, the log list and the log, the routines and the session pages that show the open workout
+  revalidatePath(`/${locale}/app`);
+  revalidatePath(`/${locale}/app/log`);
+  revalidatePath(`/${locale}/app/log/${logId.data}`);
+  revalidatePath("/[locale]/app/programs", "page");
+  revalidatePath("/[locale]/app/programs/[id]", "page");
+  revalidatePath("/[locale]/app/programs/[id]/sessions/[workoutId]", "page");
+  neutral();
+}

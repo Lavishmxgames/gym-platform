@@ -39,6 +39,8 @@ export type OpenWorkout = {
   /** Exercises of the open session with sets logged, and how many there are. Only when it is today's session */
   started: number;
   total: number;
+  /** Sets logged in this workout, of any exercise. Decides whether discarding asks for a confirmation */
+  sets: number;
 };
 
 export type TodayModel = {

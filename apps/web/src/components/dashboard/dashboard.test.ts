@@ -8,7 +8,7 @@ import en from "../../../messages/en.json";
 import es from "../../../messages/es.json";
 
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
-vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined }));
+vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, discardWorkoutAction: () => undefined }));
 
 import { KeyData } from "./key-data";
 import { TodayCard } from "./today-card";
@@ -44,7 +44,7 @@ const workout: TodayWorkout = {
   more: 2,
 };
 const base: TodayModel = { program: { id: "p1", name: "Program" }, week: { kind: "week", week: 1, position: 3, total: 4, fromStart: true }, workout, also: [], open: null, action: { kind: "start" }, finishedLogId: null };
-const open = { id: "log1", title: "Other", today: true, day: "Nov 4, 2026", time: "9:15 AM", started: 1, total: 3 };
+const open = { id: "log1", title: "Other", today: true, day: "Nov 4, 2026", time: "9:15 AM", started: 1, total: 3, sets: 4 };
 const today = (over: Partial<TodayModel>, locale: "en" | "es" = "en") => render(createElement(TodayCard, { model: { ok: true, value: { ...base, ...over } } }), locale);
 
 describe("the Today card", () => {
@@ -72,7 +72,11 @@ describe("the Today card", () => {
     for (const kind of ["continue", "other"] as const) {
       const html = today({ action: { kind }, open });
       expect(plain(html)).not.toContain("Start workout");
-      expect(html).not.toContain("<form");
+      // The one form is the discard one, with its confirmation: the log id, never a session
+      expect(html.match(/<form\b/g)).toHaveLength(1);
+      expect(html).toContain('name="workoutLogId" value="log1"');
+      expect(html).toContain('name="confirm" value="yes"');
+      expect(html).not.toContain('name="workoutId"');
       expect(html).toContain('href="/app/log/log1"');
     }
   });
@@ -126,6 +130,26 @@ describe("the Today card", () => {
     expect(filled(html)).toBe(1);
     expect(plain(html)).toContain("You have a workout open: Other.");
     expect(html).toContain('href="/app/log/log1"');
+  });
+
+  it("offers Discard only in the open states, as a quiet outline inside the same card and never a second filled button", () => {
+    for (const model of [{ action: { kind: "continue" as const }, open }, { action: { kind: "other" as const }, open }, { workout: null, open, action: { kind: "none" as const } }]) {
+      const html = today(model);
+      expect(plain(html)).toContain("Discard this log");
+      expect(plain(html)).toContain("Discard this log? 4 logged sets are lost");
+      expect(filled(html)).toBe(1);
+      expect(html.match(/<details\b/g)).toHaveLength(1);
+      expect(html).toContain('name="workoutLogId" value="log1"');
+    }
+    // No sets: one tap, no details
+    const direct = today({ action: { kind: "continue" }, open: { ...open, sets: 0 } });
+    expect(plain(direct)).toContain("Discard this log");
+    expect(direct).not.toContain("<details");
+    expect(direct).not.toContain('name="confirm"');
+    for (const model of [{}, { action: { kind: "finished" as const }, finishedLogId: "log2" }, { action: { kind: "none" as const } }]) {
+      expect(plain(today(model)).toLowerCase()).not.toContain("discard");
+    }
+    expect(plain(today({ action: { kind: "continue" }, open }, "es"))).toContain("¿Descartar este registro? Se pierden 4 series registradas");
   });
 
   it("has an error state with a link that loads the page again, and no button", () => {

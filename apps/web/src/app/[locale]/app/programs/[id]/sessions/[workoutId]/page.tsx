@@ -89,7 +89,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
   const canLog = canLogSession(session);
 
   const [openResult, finishedResult, exercisesResult, maxesResult, correctionsResult] = await Promise.all([
-    supabase.from("workout_logs").select(OPEN_LOG_COLUMNS).eq("user_id", userId).is("ended_at", null).eq("set_logs.completed", true).order("started_at", { ascending: false }).limit(1),
+    supabase.from("workout_logs").select(OPEN_LOG_COLUMNS).eq("user_id", userId).is("ended_at", null).order("started_at", { ascending: false }).limit(1),
     supabase.from("workout_logs").select("id").eq("user_id", userId).eq("workout_id", workoutId).not("ended_at", "is", null).order("ended_at", { ascending: false }).limit(1),
     exerciseIds.length > 0 ? supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").in("id", exerciseIds) : Promise.resolve({ data: [], error: null }),
     exerciseIds.length > 0
@@ -132,7 +132,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
       return { ok: false };
     }
     const log = openParsed.data[0] ?? null;
-    const startedIds = new Set(log?.set_logs.map((set) => set.workout_exercise_id).filter((value): value is string => value !== null));
+    const startedIds = new Set(log?.set_logs.filter((set) => set.completed).map((set) => set.workout_exercise_id).filter((value): value is string => value !== null));
     const finishedLog = finishedParsed.data[0] ?? null;
     return {
       ok: true,
@@ -150,6 +150,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
               time: formatTime(log.started_at, locale, zone),
               started: log.workout_id === session.id ? exerciseLines.filter((line) => startedIds.has(line.id)).length : 0,
               total: exerciseLines.length,
+              sets: log.set_logs.length,
             }
           : null,
         finishedLogId: finishedLog?.id ?? null,
