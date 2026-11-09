@@ -26,6 +26,11 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Check the Node.js version
+        run: |
+          node scripts/check-node-version.mjs
+          node --test scripts/check-node-version.test.mjs
+
       - run: pnpm install --frozen-lockfile
 
       - name: Lint

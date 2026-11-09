@@ -33,6 +33,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Check the Node.js version
+        run: node scripts/check-node-version.mjs
       - run: pnpm install --frozen-lockfile
       - name: Audit dependencies
         run: pnpm audit --audit-level high
