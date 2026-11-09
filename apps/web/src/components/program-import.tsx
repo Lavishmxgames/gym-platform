@@ -1,6 +1,6 @@
 "use client";
 
-import { PROGRAM_IMPORT_MAX_BYTES, ROUTINE_FORMAT_EXAMPLE, stripUnsafeCharacters, type UnknownExercise, type Decisions, type ImportIssue, type PlannedWorkout, type PreviewWarning, type WeightUnit } from "@gym/shared";
+import { PROGRAM_IMPORT_MAX_BYTES, ROUTINE_FORMAT_EXAMPLE_MARKDOWN, stripUnsafeCharacters, type UnknownExercise, type Decisions, type ImportIssue, type PlannedWorkout, type PreviewWarning, type WeightUnit } from "@gym/shared";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type Ref } from "react";
 import { importProgramAction, type ImportState } from "@/app/actions/program-import";
@@ -87,7 +87,7 @@ export function ProgramImport({ catalog, maxKgByExercise, unit, catalogComplete 
           {t("fileTitle")}
         </h2>
         <Field label={t("fileLabel")} help={t("fileHelp", { max: MAX_KB })} {...(notice ? { describedBy: noticeId } : {})}>
-          {(control) => <input {...control} type="file" accept=".json,application/json" autoComplete="off" onChange={onFile} className={inputClass} />}
+          {(control) => <input {...control} type="file" accept=".json,.md,.markdown,application/json,text/markdown,text/plain" autoComplete="off" onChange={onFile} className={inputClass} />}
         </Field>
         <Field label={t("pasteLabel")} help={t("pasteHelp")}>
           {(control) => (
@@ -489,7 +489,7 @@ export function ImportConfirm({ text, decisions, left }: { text: string; decisio
 export function PromptPanel() {
   const t = useTranslations("Programs.import.prompt");
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
-  const prompt = [t("head"), t("rules"), t("exampleLead"), ROUTINE_FORMAT_EXAMPLE, t("tail")].join("\n\n");
+  const prompt = [t("head"), t("rules"), t("exampleLead"), ROUTINE_FORMAT_EXAMPLE_MARKDOWN, t("tail")].join("\n\n");
 
   async function copyText() {
     try {

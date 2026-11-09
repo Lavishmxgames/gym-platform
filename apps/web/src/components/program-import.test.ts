@@ -12,6 +12,7 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 import { analyzeImport } from "@/lib/import-analysis";
 import { toCatalog } from "@/lib/import-catalog";
+import { parseRoutineText, ROUTINE_FORMAT_EXAMPLE, ROUTINE_FORMAT_EXAMPLE_MARKDOWN } from "@gym/shared";
 import { ImportConfirm, ImportErrors, ImportPreview, ProgramImport, PromptPanel } from "./program-import";
 
 // The import screen, rendered with the real es and en messages. A missing key throws, and every piece of the file that reaches
@@ -22,6 +23,7 @@ import { ImportConfirm, ImportErrors, ImportPreview, ProgramImport, PromptPanel 
 type Doc = Record<string, any>;
 
 const fixtureText = readFileSync(join(import.meta.dirname, "..", "..", "..", "..", "docs", "examples", "routine-import.example.json"), "utf8");
+const fixtureMarkdown = readFileSync(join(import.meta.dirname, "..", "..", "..", "..", "docs", "examples", "routine-import.example.md"), "utf8");
 const user = "00000000-0000-4000-8000-0000000000a1";
 const row = (n: number, slug: string, en: string, es: string) => ({
   id: `00000000-0000-4000-9000-${String(n).padStart(12, "0")}`,
@@ -58,9 +60,9 @@ describe("the first screen", () => {
       const html = render(locale, createElement(ProgramImport, { catalog, maxKgByExercise: {}, unit: "kg" }));
 
       it("has a labelled file field, a labelled text area and a check button", () => {
-        expect(html).toMatch(/<label[^>]*for="[^"]+"[^>]*>(JSON file|Archivo JSON)<\/label>/);
-        expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="\.json,application\/json"/);
-        expect(html).toMatch(/<label[^>]*>(Or paste the JSON here|O pega el JSON aquí)<\/label>/);
+        expect(html).toMatch(/<label[^>]*for="[^"]+"[^>]*>(File \(\.json, \.md or \.markdown\)|Archivo \(\.json, \.md o \.markdown\))<\/label>/);
+        expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="\.json,\.md,\.markdown,application\/json,text\/markdown,text\/plain"/);
+        expect(html).toMatch(/<label[^>]*>(Or paste the text here, markdown or JSON|O pega el texto aquí, markdown o JSON)<\/label>/);
         expect(html).toMatch(/<textarea[^>]*aria-describedby="[^"]+"/);
         expect(html).toContain(locale === "en" ? "Check the file" : "Revisar el archivo");
       });
@@ -68,13 +70,16 @@ describe("the first screen", () => {
       it("says that the file is read on the device and that nothing in it is run", () => {
         expect(html).toContain(locale === "en" ? "It is read on this device" : "Se lee en este dispositivo");
         expect(html).toContain(locale === "en" ? "Nothing in it is run" : "Nada de lo que contiene se ejecuta");
+        expect(html).toContain(locale === "en" ? "Either one is fine" : "Sirve cualquiera de los dos");
       });
 
       it("shows the example prompt for Claude with the format and the example, in the language of the person", () => {
         expect(html).toContain(locale === "en" ? "Ask Claude to write it for you" : "Pídele a Claude que la escriba por ti");
-        expect(html).toContain(locale === "en" ? "Reply with only the JSON" : "Responde solo con el JSON");
-        expect(html).toContain("&quot;version&quot;: 1");
-        expect(html).toContain("barKg");
+        expect(html).toContain(locale === "en" ? "Reply with only the markdown" : "Responde solo con el markdown");
+        expect(html).toContain("# Example block");
+        expect(html).toContain("| Strength | strength | 1-3 |");
+        expect(html).toContain("bar: ");
+        expect(html).toContain(locale === "en" ? "Not supported yet: supersets (group:)" : "Todavía no se soportan las superseries (group:)");
         expect(html).toContain(locale === "en" ? "Copy the text" : "Copiar el texto");
       });
 
@@ -90,7 +95,54 @@ describe("the prompt", () => {
   it("is a read only text that holds the example, so the answer has the right shape", () => {
     const html = render("en", createElement(PromptPanel));
     expect(html).toMatch(/<textarea[^>]*readonly/i);
-    expect(html).toContain("&quot;weeks&quot;: 4");
+    expect(html).toContain("weeks: 4");
+  });
+
+  it("holds an example that is valid, and the same routine as the JSON example", () => {
+    const html = render("en", createElement(PromptPanel));
+    // The text of the example in the page is the example that the test checks
+    expect(html).toContain("* Back squat | table squat | equipment: Barbell | bar: 20 | cue: Hips below the knees");
+    const outcome = parseRoutineText(ROUTINE_FORMAT_EXAMPLE_MARKDOWN, "en");
+    expect(outcome.ok).toBe(true);
+    expect(outcome).toEqual(parseRoutineText(ROUTINE_FORMAT_EXAMPLE, "en"));
+  });
+
+  it("is valid in the analysis of the screen, without problems or unknown exercises other than names", () => {
+    const analysis = analyzeImport(ROUTINE_FORMAT_EXAMPLE_MARKDOWN, "es", catalog, {}, new Set());
+    expect(analysis.ok).toBe(true);
+  });
+});
+
+describe("a markdown file", () => {
+  it("shows the same preview as the JSON file, from the same model", () => {
+    const fromMarkdown = analysisOf(fixtureMarkdown);
+    const fromJson = analysisOf(fixtureText);
+    expect(fromMarkdown.doc).toEqual(fromJson.doc);
+    expect(fromMarkdown.plan).toEqual(fromJson.plan);
+    expect(fromMarkdown.preview).toEqual(fromJson.preview);
+    const html = render("en", createElement(ImportPreview, { analysis: fromMarkdown, text: fixtureMarkdown, catalog, maxKgByExercise: {}, unit: "kg" as const, decisions: {}, onDecisions: () => undefined }));
+    expect(html).toContain("Fictional 13 week block");
+  });
+
+  it("lists problems with the line of the markdown, escaped, in both languages", () => {
+    const hostile = ["# <img src=x onerror=alert(1)>", "", "weeks: 2", "", "<script>alert(1)</script>", "", "## Notes <b>x</b>"].join("\n");
+    for (const locale of ["en", "es"] as const) {
+      const outcome = analyzeImport(hostile, locale, catalog, {}, new Set());
+      if (outcome.ok) throw new Error("must fail");
+      const html = render(locale, createElement(ImportErrors, { errors: outcome.errors, truncated: outcome.truncated }));
+      expect(html).toMatch(locale === "en" ? /Line 5/ : /Línea 5/);
+      expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
+      expect(html).not.toContain("<script>");
+      expect(html).not.toMatch(/<img|<b>/);
+    }
+  });
+
+  it("keeps html and links in the text of a cue as plain text on the page", () => {
+    const text = fixtureMarkdown.replace("Explosive and rested. If the height drops, stop.", "<script>alert(1)</script> [x](javascript:alert(1))");
+    const html = render("en", createElement(ImportPreview, { analysis: analysisOf(text), text, catalog, maxKgByExercise: {}, unit: "kg" as const, decisions: {}, onDecisions: () => undefined }));
+    expect(html).not.toContain("<script>");
+    expect(html).not.toMatch(/href="javascript/);
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
   });
 });
 

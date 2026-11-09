@@ -16,6 +16,8 @@ export * from "./account";
 export * from "./privacy";
 export * from "./program-activation";
 export * from "./program-import-parse";
+export * from "./program-import-markdown";
+export { markdownMessages } from "./program-import-markdown-messages";
 export * from "./program-import-match";
 export * from "./program-import-preview";
 export * from "./program-import-example";

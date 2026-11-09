@@ -44,16 +44,18 @@
 
 ### Resumen
 
-* En Rutinas, "Importar una rutina desde un archivo" abre `/app/programs/import`: se elige un archivo JSON o se pega su texto y se pulsa "Revisar el archivo"
+* En Rutinas, "Importar una rutina desde un archivo" abre `/app/programs/import`: se elige un archivo JSON o markdown (`.json`, `.md`, `.markdown`) o se pega su texto y se pulsa "Revisar el archivo"
 * La vista previa muestra lo que se va a crear (semanas, sesiones, lineas, fases, una semana a la vez con las cargas calculadas desde el 1RM), los errores con su linea y los avisos, por ejemplo que falta el 1RM
 * Los ejercicios que no estan en la biblioteca se listan para elegir uno o crearlo como ejercicio propio. Nada se adivina y no se puede guardar hasta responder todos
 * "Guardar como borrador" crea el programa en una sola llamada a `create_program` con la sesion de la persona. Siempre es un borrador, luego se activa como cualquier otro
 * La pantalla trae un texto de ejemplo para dar a Claude, con las reglas del formato y un ejemplo pequeno
-* El ejemplo ficticio de 13 semanas esta en `docs/examples/routine-import.example.json`. Los archivos reales nunca van al repositorio
+* El ejemplo ficticio de 13 semanas esta en `docs/examples/routine-import.example.json` y, igual, en `docs/examples/routine-import.example.md`. Los archivos reales nunca van al repositorio
+* El markdown (parte B, ADR 0018) se convierte al mismo modelo que el JSON. Una linea que no es un titulo, una clave, un ejercicio o una fila de tabla es un error con su linea. Las superseries todavia no se soportan (issue 146)
 
 ### Summary
 
 * Reading: `parseRoutineText(text, locale)` in `packages/shared/src/program-import-parse.ts` checks the size (200 KB in bytes), the nesting depth (14), a `__proto__` key and the strict schema `programImportSchema`, and answers with up to 30 problems, each with the line of the file, the place of the value and a message in es or en. The browser runs it, so the text leaves the device only when the person confirms. The server runs it again
+* Markdown: a text that does not start with `{` (or `[`) is read by `readRoutineMarkdown` (`program-import-markdown.ts`) into the same plain object as the JSON, and the same schema validates it; its problems carry the markdown line. The format, the limits and the note on supersets are in `docs/adr/0018-markdown-routine-format.md`
 * Matching: `exerciseRefs`, `matchExercises` and `resolveExercises` (`program-import-match.ts`). Slug first, then name ignoring case and accents in either language, own exercise over public. Unknown names come with up to three suggestions that are never selected for the person. A decision is `use` (an exercise the person can see) or `create`
 * Preview: `buildImportPreview` (`program-import-preview.ts`) and `analyzeImport` (`apps/web/src/lib/import-analysis.ts`). A line of the preview is a stored line (`previewLineRow`) read by the same `prescriptionText` as the program page
 * Saving: `importProgramAction` (`apps/web/src/app/actions/program-import.ts`) reads the library with the session, calls `prepareImport` (`program-import-prepare.ts`) and then `create_program`. Errors: `invalid_file`, `unresolved`, `too_large`, `conflict` (a slug taken at the same time), `limit_reached`, `value_out_of_range`, `save_failed`, `unavailable`

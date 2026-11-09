@@ -1,8 +1,10 @@
 import type { ProgramImport } from "./program-import";
 import { PROGRAM_IMPORT_MAX_BYTES, programImportSchema, stripUnsafeCharacters, utf8Length } from "./program-import";
+import { placeKey, readRoutineMarkdown } from "./program-import-markdown";
+import { markdownIssueMessages } from "./program-import-markdown-messages";
 
-// Reads the text of a routine file into the canonical model, with a problem per line in Spanish or English.
-// The text is only ever parsed as JSON data: nothing from the file is evaluated, executed or fetched, and the limits are checked
+// Reads the text of a routine file (JSON or markdown, told apart by the first character) into the canonical model, with a problem
+// per line in Spanish or English. A JSON text is only ever parsed as data, a markdown text is read line by line (ADR 0016, 0018): nothing from the file is evaluated, executed or fetched, and the limits are checked
 // before the work grows (size first, then depth, then the schema with its caps).
 
 export type ImportLocale = "es" | "en";
@@ -67,7 +69,7 @@ const messages = {
     needs_fixed_kg: "Con loadType fixed_kg hace falta fixedKg",
     needs_rpe: "Con loadType rpe hace falta rpe",
     unknown_progression: "No existe la tabla de progresión \"{name}\"",
-    same_weekday: "Dos sesiones el mismodía de la semana",
+    same_weekday: "Dos sesiones el mismo día de la semana",
     too_many_lines: "El programa tiene {lines} líneas y el límite es {max}",
   },
   en: {
@@ -241,7 +243,7 @@ export function locateLines(source: string): Map<string, number> {
   return lines;
 }
 
-function lineOf(lines: Map<string, number>, path: readonly (string | number | symbol)[]): number | null {
+export function lineOf(lines: Map<string, number>, path: readonly (string | number | symbol)[]): number | null {
   const parts = path.map(String);
   for (let length = parts.length; length >= 0; length--) {
     const found = lines.get(parts.slice(0, length).join("\u0001"));
@@ -389,7 +391,7 @@ function typeWord(locale: ImportLocale, expected: string | undefined): string {
   }
 }
 
-function describe(issue: ZodLikeIssue, locale: ImportLocale): string {
+function describe(issue: ZodLikeIssue, locale: ImportLocale, markdown = false): string {
   switch (issue.code) {
     case "invalid_type":
       return say(locale, "expected", { type: typeWord(locale, issue.expected) });
@@ -409,6 +411,8 @@ function describe(issue: ZodLikeIssue, locale: ImportLocale): string {
       return say(locale, "badFormat");
     case "custom": {
       const code = issue.params?.code;
+      const worded = markdown && typeof code === "string" ? (markdownIssueMessages[locale] as Record<string, string>)[code] : undefined;
+      if (worded !== undefined) return worded;
       if (typeof code === "string" && code in messages.es) {
         const values: Values = {};
         for (const [name, item] of Object.entries(issue.params ?? {})) if (typeof item === "string" || typeof item === "number") values[name] = item;
@@ -428,9 +432,42 @@ function issuePath(issue: ZodLikeIssue): readonly (string | number | symbol)[] {
 
 // ---------- the parser ----------
 
+/** The problems of a document that was read but does not follow the schema, each with the line where it is */
+function schemaOutcome(data: unknown, linesOf: () => Map<string, number>, locale: ImportLocale, markdown?: { labels: Map<string, string> }): ParseOutcome {
+  const result = programImportSchema.safeParse(data);
+  if (result.success) return { ok: true, doc: result.data };
+
+  const lines = linesOf();
+  const seen = new Set<string>();
+  const errors: ImportIssue[] = [];
+  for (const issue of result.error.issues as ZodLikeIssue[]) {
+    const path = issuePath(issue);
+    const message = describe(issue, locale, markdown !== undefined);
+    const place = markdown ? placeOf(markdown.labels, path) : formatPath(path);
+    const key = `${formatPath(path)}\u0001${message}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    errors.push({ line: lineOf(lines, path), path: place, message });
+  }
+  errors.sort((a, b) => (a.line ?? Number.MAX_SAFE_INTEGER) - (b.line ?? Number.MAX_SAFE_INTEGER));
+  return { ok: false, errors: errors.slice(0, MAX_IMPORT_ISSUES), truncated: Math.max(0, errors.length - MAX_IMPORT_ISSUES) };
+}
+
+/** The place of a value the way the markdown file names it: the day, the block and the exercise, or the table and its row */
+function placeOf(labels: Map<string, string>, path: readonly (string | number | symbol)[]): string {
+  const found: string[] = [];
+  for (let length = 1; length <= path.length; length++) {
+    const name = labels.get(placeKey(path.slice(0, length)));
+    if (name !== undefined) found.push(name);
+  }
+  if (path[0] === "progressions" && typeof path[2] === "number") found.push(`#${path[2] + 1}`);
+  return found.length > 0 ? found.join(" / ") : formatPath(path);
+}
+
 /**
- * Reads the text of a file into the canonical model. It checks the size, the nesting and the schema, in that order, and it
- * answers with every problem it found (up to 30) and the line where each one is.
+ * Reads the text of a file into the canonical model. A text that starts with { (or [) is JSON, anything else is markdown. It checks
+ * the size, the structure and the schema, in that order, and it answers with every problem it found (up to 30) and the line
+ * where each one is.
  */
 export function parseRoutineText(source: string, locale: ImportLocale): ParseOutcome {
   const fail = (message: string, line: number | null = null, path = "(file)"): ParseOutcome => ({ ok: false, errors: [{ line, path, message }], truncated: 0 });
@@ -440,6 +477,14 @@ export function parseRoutineText(source: string, locale: ImportLocale): ParseOut
   // A byte order mark in front of the text is not part of the data
   const text = source.charCodeAt(0) === 0xfeff ? source.slice(1) : source;
   if (text.trim() === "") return fail(say(locale, "empty"));
+
+  const first = text.trimStart()[0];
+  if (first !== "{" && first !== "[") {
+    const read = readRoutineMarkdown(text, locale);
+    if (!read.ok) return { ok: false, errors: read.errors.slice(0, MAX_IMPORT_ISSUES), truncated: read.truncated + Math.max(0, read.errors.length - MAX_IMPORT_ISSUES) };
+    return schemaOutcome(read.data, () => read.lines, locale, { labels: read.labels });
+  }
+
   if (nestingDepth(text) > MAX_IMPORT_DEPTH) return fail(say(locale, "tooDeep", { max: MAX_IMPORT_DEPTH }));
 
   let data: unknown;
@@ -458,20 +503,5 @@ export function parseRoutineText(source: string, locale: ImportLocale): ParseOut
   if (typeof data !== "object" || data === null || Array.isArray(data)) return fail(say(locale, "notObject"), 1);
   if (reserved) return fail(say(locale, "reservedKey"), positionToLine(text, Math.max(0, text.indexOf('"__proto__"'))));
 
-  const result = programImportSchema.safeParse(data);
-  if (result.success) return { ok: true, doc: result.data };
-
-  const lines = locateLines(text);
-  const seen = new Set<string>();
-  const errors: ImportIssue[] = [];
-  for (const issue of result.error.issues as ZodLikeIssue[]) {
-    const path = issuePath(issue);
-    const message = describe(issue, locale);
-    const key = `${formatPath(path)}\u0001${message}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    errors.push({ line: lineOf(lines, path), path: formatPath(path), message });
-  }
-  errors.sort((a, b) => (a.line ?? Number.MAX_SAFE_INTEGER) - (b.line ?? Number.MAX_SAFE_INTEGER));
-  return { ok: false, errors: errors.slice(0, MAX_IMPORT_ISSUES), truncated: Math.max(0, errors.length - MAX_IMPORT_ISSUES) };
+  return schemaOutcome(data, () => locateLines(text), locale);
 }
