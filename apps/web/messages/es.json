@@ -1020,13 +1020,11 @@
   "Progress": {
     "weightUnavailable": "No se puede mostrar el peso ahora.",
     "title": "Progreso",
-    "intro": "Elige un ejercicio para ver cómo cambian tus series realizadas, el 1RM estimado y el volumen con el tiempo",
-    "empty": "Todavía no has registrado ninguna serie. Tu progreso aparece aquí después de tu primer entrenamiento",
     "emptyExercise": "Todavía no hay series de este ejercicio",
     "setCount": "{count, plural, one {# serie} other {# series}}",
     "back": "Volver",
     "backToList": "Todos los ejercicios",
-    "truncated": "Se muestran las {limit} series más recientes. Las anteriores no están incluidas, así que los récords y los gráficos pueden omitir esfuerzos anteriores",
+    "truncated": "Se muestran las {limit} series más recientes. Las anteriores no están incluidas, así que las cargas y los gráficos pueden omitir esfuerzos anteriores",
     "unitNote": "Los pesos se muestran en {unit}",
     "performedNote": "Esto es lo que realizaste. La prescripción de tu rutina no se mezcla aquí",
     "measures": {
@@ -1080,8 +1078,7 @@
     "allSetsRegion": "Todas las series, de la más reciente a la más antigua",
     "setsCapped": "Se muestran {shown} de {total} series, las más recientes",
     "unknownRuleNote": "Estas series se registraron antes de que la app guardara cómo se lee la carga (total, por mancuerna, etc.) y no tienen línea de rutina de la que tomarlo, así que no se sabe. No se calcula 1RM estimado ni volumen para ellas",
-    "pageIntro": "Tu peso, tus máximos y los ejercicios que has entrenado.",
-    "pageIntroNoWeight": "Tus máximos y los ejercicios que has entrenado.",
+    "pageIntro": "Lo que has registrado, tal como lo registraste. Sin metas ni comparaciones.",
     "error": "No pudimos cargar este bloque. Inténtalo de nuevo en un momento.",
     "retry": "Intentar de nuevo",
     "weight": {
@@ -1094,11 +1091,31 @@
       "emptyText": "Tu último peso y su gráfica aparecerán aquí, con sus fechas.",
       "add": "Anotar tu peso",
       "update": "Anotar o actualizar tu peso",
-      "chartLabel": "Peso en los últimos {days} días: {count} registros, de {low} a {high}",
-      "range": "Últimos {days} días, {count} registros, de {low} a {high}",
-      "values": "Ver todos los valores",
+      "values": "Ver tabla de fechas y pesos",
       "columnDate": "Fecha",
-      "columnWeight": "Peso"
+      "columnWeight": "Peso",
+      "periodLabel": "Periodo de la gráfica",
+      "periodShort": {
+        "1m": "1 mes",
+        "3m": "3 meses",
+        "6m": "6 meses",
+        "1y": "1 año"
+      },
+      "periodName": {
+        "1m": "el último mes",
+        "3m": "los últimos 3 meses",
+        "6m": "los últimos 6 meses",
+        "1y": "el último año"
+      },
+      "axisUnit": "Peso en {unit}",
+      "chartLabel": "Peso en {period}: {count} registros, de {low} a {high}",
+      "range": "{count} registros en {period}, de {low} a {high}. La escala se centra en tus datos y nunca baja de {minRange} de alto. Los segmentos unen cada registro con el siguiente, sin suavizar.",
+      "noneInPeriod": "No hay pesos anotados en {period}. Elige un periodo más largo o anota un peso nuevo.",
+      "oneInPeriod": "Con un solo registro en {period} no se dibuja la línea. Anota otro peso en el check-in para verla.",
+      "truncated": "Este periodo tiene más registros de los que se leen de una vez. Se muestran los más recientes y se dejan fuera los más antiguos.",
+      "hide": "Ocultar mi peso",
+      "chartLabelPartial": "Peso en {period}, solo con los registros más recientes: {count} registros, de {low} a {high}. Se dejan fuera los más antiguos.",
+      "rangePartial": "{count} registros en {period}, solo los más recientes que se pudieron leer, de {low} a {high}. La escala se centra en tus datos y nunca baja de {minRange} de alto. Los segmentos unen cada registro con el siguiente, sin suavizar."
     },
     "maxes": {
       "title": "Máximos (1RM)",
@@ -1107,8 +1124,41 @@
       "add": "Registrar un máximo",
       "measuredOn": "Anotado el {day}"
     },
-    "exercises": {
-      "title": "Cargas por ejercicio"
+    "cards": {
+      "title": "Resumen",
+      "subtitle": "El color de cada tarjeta viene solo de la paleta, nunca dice si algo va bien o mal.",
+      "weight": "Peso más reciente",
+      "weightEmpty": "Aún no hay peso",
+      "workouts": "Entrenamientos este mes",
+      "workoutsContext": "terminados en {month}",
+      "checkIns": "Check-ins esta semana",
+      "checkInsValue": "{count} de {total}",
+      "checkInsContext": "días con check-in",
+      "load": "Carga más alta, último ejercicio",
+      "loadContext": "{name}, {day}",
+      "loadEmpty": "Aún no hay cargas",
+      "error": "No pudimos cargar este dato.",
+      "retry": "Intentar de nuevo"
+    },
+    "weeks": {
+      "title": "Entrenamientos por semana",
+      "finished": "Semana terminada",
+      "inProgress": "Semana en curso",
+      "summary": "Últimas ocho semanas: {list}. La última sigue en curso. La escala va de 0 a {scale}.",
+      "emptyTitle": "Aún no hay entrenamientos terminados",
+      "emptyText": "Cuando termines uno aparece aquí, semana por semana.",
+      "emptyLink": "Ir a Hoy"
+    },
+    "loads": {
+      "title": "Cargas por ejercicio",
+      "subtitle": "La serie más pesada de cada sesión. Cada gráfica tiene su propia escala, no se comparan entre sí.",
+      "chartLabel": "Carga de {name} en sus últimas sesiones",
+      "lastSessions": "{count, plural, one {Última sesión} other {Últimas # sesiones}}: {list}.",
+      "all": "Todos los ejercicios ({count})",
+      "rowMeta": "{count, plural, one {# serie} other {# series}}, {day}",
+      "emptyTitle": "Aún no hay cargas",
+      "emptyText": "Registra series con peso y cada ejercicio tendrá su pequeña gráfica.",
+      "emptyLink": "Ver mis rutinas"
     }
   },
   "Common": {

@@ -1020,13 +1020,11 @@
   "Progress": {
     "weightUnavailable": "The weight cannot be shown right now.",
     "title": "Progress",
-    "intro": "Pick an exercise to see how your performed sets, estimated 1RM and volume change over time",
-    "empty": "You have not logged any set yet. Your progress shows here after your first workout",
     "emptyExercise": "No sets of this exercise yet",
     "setCount": "{count, plural, one {# set} other {# sets}}",
     "back": "Back",
     "backToList": "All exercises",
-    "truncated": "Showing the most recent {limit} sets. Older sets are not included, so records and charts may miss earlier efforts",
+    "truncated": "Showing the most recent {limit} sets. Older sets are not included, so loads and charts may miss earlier efforts",
     "unitNote": "Weights are shown in {unit}",
     "performedNote": "This is what you performed. The prescription of your routine is not mixed in here",
     "measures": {
@@ -1080,8 +1078,7 @@
     "allSetsRegion": "All sets, newest first",
     "setsCapped": "Showing {shown} of {total} sets, the most recent",
     "unknownRuleNote": "These sets were logged before the app saved how the load is read (total, per dumbbell, and so on) and they have no routine line to take it from, so it is unknown. No estimated 1RM or volume is calculated for them",
-    "pageIntro": "Your weight, your maxes and the exercises you have trained.",
-    "pageIntroNoWeight": "Your maxes and the exercises you have trained.",
+    "pageIntro": "What you have logged, as you logged it. No goals and no comparisons.",
     "error": "We could not load this block. Try again in a moment.",
     "retry": "Try again",
     "weight": {
@@ -1094,11 +1091,31 @@
       "emptyText": "Your latest weight and its chart will show here, with their dates.",
       "add": "Log your weight",
       "update": "Log or update your weight",
-      "chartLabel": "Weight over the last {days} days: {count} records, from {low} to {high}",
-      "range": "Last {days} days, {count} records, from {low} to {high}",
-      "values": "See every value",
+      "values": "See the table of dates and weights",
       "columnDate": "Date",
-      "columnWeight": "Weight"
+      "columnWeight": "Weight",
+      "periodLabel": "Period of the chart",
+      "periodShort": {
+        "1m": "1 month",
+        "3m": "3 months",
+        "6m": "6 months",
+        "1y": "1 year"
+      },
+      "periodName": {
+        "1m": "the last month",
+        "3m": "the last 3 months",
+        "6m": "the last 6 months",
+        "1y": "the last year"
+      },
+      "axisUnit": "Weight in {unit}",
+      "chartLabel": "Weight over {period}: {count} entries, from {low} to {high}",
+      "range": "{count} entries in {period}, from {low} to {high}. The scale is centred on your data and is never less than {minRange} tall. The segments join each entry with the next, with no smoothing.",
+      "noneInPeriod": "There is no weight logged in {period}. Choose a longer period or log a new weight.",
+      "oneInPeriod": "With a single entry in {period} no line is drawn. Log another weight in the check-in to see it.",
+      "truncated": "This period has more entries than can be read at once. The most recent ones are shown and the oldest are left out.",
+      "hide": "Hide my weight",
+      "chartLabelPartial": "Weight over {period}, only the most recent entries: {count} entries, from {low} to {high}. The oldest ones are left out.",
+      "rangePartial": "{count} entries in {period}, only the most recent ones that could be read, from {low} to {high}. The scale is centred on your data and is never less than {minRange} tall. The segments join each entry with the next, with no smoothing."
     },
     "maxes": {
       "title": "Maxes (1RM)",
@@ -1107,8 +1124,41 @@
       "add": "Log a max",
       "measuredOn": "Entered on {day}"
     },
-    "exercises": {
-      "title": "Loads per exercise"
+    "cards": {
+      "title": "Summary",
+      "subtitle": "The colour of each card comes only from the palette, it never says something is good or bad.",
+      "weight": "Latest weight",
+      "weightEmpty": "No weight logged yet",
+      "workouts": "Workouts this month",
+      "workoutsContext": "finished in {month}",
+      "checkIns": "Check-ins this week",
+      "checkInsValue": "{count} of {total}",
+      "checkInsContext": "days with a check-in",
+      "load": "Heaviest load, last exercise",
+      "loadContext": "{name}, {day}",
+      "loadEmpty": "No loads yet",
+      "error": "We could not load this.",
+      "retry": "Try again"
+    },
+    "weeks": {
+      "title": "Workouts per week",
+      "finished": "Finished week",
+      "inProgress": "Week in progress",
+      "summary": "Last eight weeks: {list}. The last one is still in progress. The scale goes from 0 to {scale}.",
+      "emptyTitle": "No finished workouts yet",
+      "emptyText": "When you finish one it shows here, week by week.",
+      "emptyLink": "Go to Today"
+    },
+    "loads": {
+      "title": "Loads per exercise",
+      "subtitle": "The heaviest set of each session. Each chart has its own scale, they are not compared with each other.",
+      "chartLabel": "Load of {name} in its last sessions",
+      "lastSessions": "{count, plural, one {Last session} other {Last # sessions}}: {list}.",
+      "all": "All exercises ({count})",
+      "rowMeta": "{count, plural, one {# set} other {# sets}}, {day}",
+      "emptyTitle": "No loads yet",
+      "emptyText": "Log sets with a load and each exercise gets its small chart.",
+      "emptyLink": "See my routines"
     }
   },
   "Common": {

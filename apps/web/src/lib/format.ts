@@ -41,3 +41,17 @@ export function formatShortDay(day: string, locale: string): string {
   if (Number.isNaN(date.getTime())) return day;
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(date);
 }
+
+/** The month of a calendar day written out, such as November or noviembre. Formatted in UTC like `formatDay`. */
+export function formatMonth(day: string, locale: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(date);
+}
+
+/** The month and the year of a calendar day, such as Nov 2026 or nov 2026, for the axis of a chart that spans a year. Formatted in UTC like `formatDay`. */
+export function formatMonthYear(day: string, locale: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+}

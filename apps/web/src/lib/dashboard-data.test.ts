@@ -1,6 +1,6 @@
 import { formatWeight } from "@gym/shared";
 import { describe, expect, it } from "vitest";
-import { buildWeek, todayAction, openLogRowSchema, checkInWindowStart, countCheckInDays, currentProgramWeek, WEIGHT_SPARK_BOX, WEIGHT_TREND_DAYS, weightSparkline, weightTrend, weightTrendStart, lineState, pickProgram, setsOfLine, weekDays, weekdayOf, weekLogRowSchema, type WeekLogRow } from "./dashboard-data";
+import { buildWeek, todayAction, openLogRowSchema, checkInWindowStart, countCheckInDays, currentProgramWeek, WEIGHT_TREND_DAYS, weightTrend, weightTrendStart, lineState, pickProgram, setsOfLine, weekDays, weekdayOf, weekLogRowSchema, type WeekLogRow } from "./dashboard-data";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -226,7 +226,6 @@ describe("weightTrend", () => {
   it("gives one point for two rows of the same day, so there is nothing to draw", () => {
     const points = weightTrend([row("2026-11-03", 80), row("2026-11-03", 81)], "2026-11-04", "kg");
     expect(points).toHaveLength(1);
-    expect(weightSparkline(points, "2026-11-04", "kg", WEIGHT_SPARK_BOX)).toBeNull();
   });
 
   it("reads rows newest first and still draws oldest first", () => {
@@ -235,68 +234,24 @@ describe("weightTrend", () => {
   });
 });
 
-describe("weightSparkline", () => {
-  const point = (day: string, value: number) => ({ day, value });
+describe("weightTrend with a period and odd rows", () => {
+  const row = (measured_on: string, weight_kg: number, n = 1) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, measured_on, weight_kg });
 
-  it("draws nothing with none or one weight", () => {
-    expect(weightSparkline([], "2026-11-04", "kg", WEIGHT_SPARK_BOX)).toBeNull();
-    expect(weightSparkline([point("2026-11-04", 80)], "2026-11-04", "kg", WEIGHT_SPARK_BOX)).toBeNull();
+  it("reads a window of any length that ends today, today included", () => {
+    expect(weightTrendStart("2026-11-04", 30)).toBe("2026-10-06");
+    expect(weightTrendStart("2026-11-04", 365)).toBe("2025-11-05");
+    const rows = [row("2026-10-05", 80, 1), row("2026-10-06", 81, 2), row("2026-11-04", 82, 3)];
+    expect(weightTrend(rows, "2026-11-04", "kg", 30).map((point) => point.day)).toEqual(["2026-10-06", "2026-11-04"]);
+    expect(weightTrend(rows, "2026-11-04", "kg", 90)).toHaveLength(3);
   });
 
-  it("draws a line with a dot for each record and never exaggerates a small change", () => {
-    const flat = weightSparkline([point("2026-10-01", 80), point("2026-11-04", 80.25)], "2026-11-04", "kg", WEIGHT_SPARK_BOX)!;
-    expect(flat.dots).toHaveLength(2);
-    expect(flat.path).toMatch(/^M[\d.]+ [\d.]+ L[\d.]+ [\d.]+$/);
-    // A quarter of a kilo is far less than a quarter of the height of the box
-    expect(Math.abs(flat.dots[0]!.y - flat.dots[1]!.y)).toBeLessThan(WEIGHT_SPARK_BOX.height * 0.1);
-    // The same change in pounds is half as big on screen as in kilos would be, the minimum range is 4 lb
-    const wide = weightSparkline([point("2026-10-01", 80), point("2026-11-04", 90)], "2026-11-04", "kg", WEIGHT_SPARK_BOX)!;
-    expect(Math.abs(wide.dots[0]!.y - wide.dots[1]!.y)).toBeGreaterThan(WEIGHT_SPARK_BOX.height * 0.5);
-  });
-
-  it("keeps every dot inside the box, and spreads days over the calendar", () => {
-    const geometry = weightSparkline([point("2026-08-07", 70), point("2026-11-04", 90)], "2026-11-04", "kg", WEIGHT_SPARK_BOX)!;
-    for (const dot of geometry.dots) {
-      expect(dot.x).toBeGreaterThanOrEqual(0);
-      expect(dot.x).toBeLessThanOrEqual(WEIGHT_SPARK_BOX.width);
-      expect(dot.y).toBeGreaterThanOrEqual(0);
-      expect(dot.y).toBeLessThanOrEqual(WEIGHT_SPARK_BOX.height);
-    }
-    expect(geometry.dots[0]!.x).toBe(WEIGHT_SPARK_BOX.pad);
-    expect(geometry.dots[1]!.x).toBe(WEIGHT_SPARK_BOX.width - WEIGHT_SPARK_BOX.pad);
-  });
-
-  it("uses a wider minimum range in pounds than in kilos", () => {
-    const pair = [point("2026-10-01", 100), point("2026-11-04", 101)];
-    const kg = weightSparkline(pair, "2026-11-04", "kg", WEIGHT_SPARK_BOX)!;
-    const lb = weightSparkline(pair, "2026-11-04", "lb", WEIGHT_SPARK_BOX)!;
-    expect(Math.abs(kg.dots[0]!.y - kg.dots[1]!.y)).toBeGreaterThan(Math.abs(lb.dots[0]!.y - lb.dots[1]!.y));
-  });
-
-  it("draws only the line past 40 records", () => {
-    const many = Array.from({ length: 41 }, (_, index) => point(`2026-${index < 30 ? "10" : "11"}-${String((index % 30) + 1).padStart(2, "0")}`, 80 + (index % 3)));
-    const geometry = weightSparkline(many, "2026-11-30", "kg", WEIGHT_SPARK_BOX)!;
-    expect(geometry.dots).toEqual([]);
-    expect(geometry.path.startsWith("M")).toBe(true);
+  it("drops a weight that is not a plausible number, so it is never drawn", () => {
+    const rows = [row("2026-11-01", Number.NaN, 1), row("2026-11-02", Number.POSITIVE_INFINITY, 2), row("2026-11-03", -5, 3), row("2026-11-04", 1e9, 4), row("2026-10-30", 0, 5), row("2026-10-31", 79, 6)];
+    expect(weightTrend(rows, "2026-11-04", "kg")).toEqual([{ day: "2026-10-31", value: 79 }]);
   });
 });
 
-describe("edges of the weight chart and of the weight text", () => {
-  const point = (day: string, value: number) => ({ day, value });
-
-  it("draws a flat series of identical values on the middle of the box, with no division by zero", () => {
-    for (const unit of ["kg", "lb"] as const) {
-      const geometry = weightSparkline([point("2026-10-01", 80), point("2026-10-20", 80), point("2026-11-04", 80)], "2026-11-04", unit, WEIGHT_SPARK_BOX)!;
-      expect(geometry.min).toBe(geometry.max);
-      const middle = WEIGHT_SPARK_BOX.height / 2;
-      for (const dot of geometry.dots) {
-        expect(Number.isFinite(dot.x) && Number.isFinite(dot.y)).toBe(true);
-        expect(dot.y).toBeCloseTo(middle, 0);
-      }
-      expect(geometry.path).not.toMatch(/NaN|Infinity/);
-    }
-  });
-
+describe("the weight text", () => {
   it("keeps the decimal point of formatWeight in Spanish, so a change is a conscious one", () => {
     expect(formatWeight(78.25, "kg")).toBe("78.25 kg");
     expect(formatWeight(80, "kg")).toBe("80 kg");

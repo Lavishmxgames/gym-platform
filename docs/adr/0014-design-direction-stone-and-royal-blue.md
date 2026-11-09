@@ -215,9 +215,9 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 
 * El panel abre con una region "Datos clave" (un h2) y tres teselas: peso mas reciente, ultimo entrenamiento terminado y check-ins de los ultimos 7 dias. Todo se lee en el servidor con la sesion de la persona y con el id propio en cada consulta, sin clave de servicio, funciones ni migraciones
 * Regla del peso: se muestra como un dato, no como una nota. Solo el valor y su fecha, en la unidad del perfil y con el mismo redondeo que la pagina de check-in. Sin flechas, sin cambio respecto al peso anterior, sin colores de bueno o malo, sin meta, sin porcentaje y sin comparacion. Si no hay peso: "Anota tu peso" con el enlace, sin numero
-* Grafica del peso: una sola linea azul rey (`royal`) con puntos pequenos, dibujada en el servidor como SVG, con los pesos de los ultimos 90 dias en la zona horaria de la persona. Con un solo peso o ninguno no se dibuja. Sin linea de meta, sin area de color, sin ejes con cifras, sin flechas ni diferencia, sin colores de juicio
+* Grafica del peso: una sola linea azul rey (`royal`) con puntos pequenos, dibujada en el servidor como SVG, con los pesos de los ultimos 90 dias en la zona horaria de la persona. Con un solo peso o ninguno no se dibuja. Sin linea de meta, sin area de color, sin ejes con cifras, sin flechas ni diferencia, sin colores de juicio. La unica excepcion es la grafica grande de Progreso, ver "Progress dashboard (issue 134)"
 * La escala vertical se centra en el rango de los datos y nunca es mas estrecha que 2 kg o 4 lb, con un margen de una decima arriba y abajo, para que una variacion pequena no parezca grande
-* La grafica es accesible: `role="img"` con un `aria-label` (registros, minimo y maximo), el rango escrito como texto visible de 14 px y una tabla de fecha y peso dentro de un `details`. Con mas de 40 registros se dibuja solo la linea. Si un dia tiene mas de un peso se usa el ultimo recibido
+* La grafica es accesible: `role="img"` con un `aria-label` (registros, minimo y maximo), el rango escrito como texto visible de 14 px y una tabla de fecha y peso dentro de un `details`. Con mas de 40 registros se dibuja solo la linea. Si un dia tiene mas de un peso se usa uno solo con una regla fija pero arbitraria (el id mas alto, los ids son uuid al azar), la misma en Hoy y en Progreso. `body_metrics` no guarda la hora, asi que no hay un "ultimo recibido"
 * Pendiente de decidir (issues 132 y 136): dejar que cada persona oculte el peso, y su grafica, del panel desde sus preferencias. Necesita un ajuste guardado en el perfil y no se implementa aqui. Hasta entonces el peso se muestra siempre en el panel de su propia persona. Decidido en el ADR 0017 (migracion 0028)
 * Check-ins: dias distintos con check-in entre hoy y los 6 dias anteriores, en la zona horaria de la persona, como texto "N de 7 dias". Ultimo entrenamiento: fecha y titulo del ultimo registro con `ended_at`, o "Entrenamiento libre" si no seguia un entrenamiento del programa, y un aviso con icono y palabra si hay uno en curso
 
@@ -225,9 +225,9 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 
 * The dashboard opens with a "Key data" region (one h2) and three tiles: latest weight, last finished workout and check-ins of the last 7 days. All of it is read on the server with the session of the person and the own id in every query, with no service key, no function and no migration
 * Weight rule: weight is shown as a data point, not as a grade. Only the value and its date, in the unit of the profile and with the same rounding as the check-in page. No arrows, no change since the previous weight, no colours of good or bad, no goal, no percentage and no comparison. With no weight it says "Log your weight" with the link and shows no number
-* Weight chart: a single royal blue line with small dots, drawn on the server as SVG, with the weights of the last 90 days in the time zone of the person. With one weight or none it is not drawn. No goal line, no coloured area, no axis with numbers, no arrows or difference, no colours of judgment
+* Weight chart: a single royal blue line with small dots, drawn on the server as SVG, with the weights of the last 90 days in the time zone of the person. With one weight or none it is not drawn. No goal line, no coloured area, no axis with numbers, no arrows or difference, no colours of judgment. The one exception is the large chart of the Progress tab, see "Progress dashboard (issue 134)"
 * The vertical scale is centred on the range of the data and is never narrower than 2 kg or 4 lb, with a tenth of margin above and below, so a small change does not look big
-* The chart is accessible: `role="img"` with an `aria-label` (records, lowest and highest), the range written as visible 14 px text and a date and weight table inside a `details`. Past 40 records only the line is drawn. When a day has more than one weight the last one received is used (`body_metrics` has no time of its own, rows are ordered by day and id)
+* The chart is accessible: `role="img"` with an `aria-label` (records, lowest and highest), the range written as visible 14 px text and a date and weight table inside a `details`. Past 40 records only the line is drawn. When a day has more than one weight one is used by a fixed but arbitrary rule (the highest id, ids are random uuids), the same on Today and Progress. `body_metrics` has no time of its own, so there is no "last one received"
 * Pending decision (issues 132 and 136): let each person hide the weight, and its chart, from the dashboard in their preferences. It needs a stored profile setting and is not implemented here. Until then the weight always shows on the dashboard of its own person. Decided in ADR 0017 (migration 0028)
 * Check-ins: different days with a check-in from today back 6 days, in the time zone of the person, as the text "N of 7 days". Last workout: date and title of the latest log with `ended_at`, or "Free workout" when it did not follow a planned session, and a notice with icon and word when one is in progress
 * Colour pairs: ink, gray and royal on surface, already in the contrast table. The scan of class strings now also reads `key-data-card.tsx` and `weight-sparkline.tsx`
@@ -371,6 +371,58 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 * Regla: la palabra para la persona es "rutina" (en inglés "routine"), "program" es la palabra del código, la base de datos y las rutas (`/programs`). Ningún mensaje de `messages/es.json`, `messages/en.json` ni de `packages/shared` dice "programa" ni "program" para esa cosa
 * Rule: the user facing word is "routine" (in Spanish "rutina"), "program" is the word of the code, the database and the routes (`/programs`). No message in `messages/es.json`, `messages/en.json` or `packages/shared` says "programa" or "program" for that thing
+
+## Progress dashboard (issue 134, tabs redesign, proposal E)
+
+### Resumen
+
+* Progreso pasa de una lista a un panel: cuatro tarjetas de resumen, el peso con periodo, entrenamientos por semana, maximos y una grafica pequena por ejercicio. Sin migracion, sin dependencias, sin estilos en linea, sin movimiento
+* Excepcion aprobada por el dueno, solo para la grafica grande del peso de Progreso: relleno `tint` bajo la linea y cifras en el eje vertical. La regla de "Dashboard key data" (sin area de color, sin ejes con cifras) sigue para cualquier otra grafica del peso. Sigue sin haber linea de meta, flechas, diferencias, porcentajes ni colores de juicio, y la linea une los registros con segmentos rectos, sin suavizar
+* Periodos 1 mes (30 dias), 3 meses (90, por defecto), 6 meses (180) y 1 ano (365), como enlaces con `?period=` validado contra una lista fija, sin JavaScript. Se leen hasta 800 filas del periodo, de la mas reciente a la mas antigua, y se avisa si se corto. Los periodos largos se aceptan
+* Tarjetas de resumen coloreadas por posicion (azul rey, marino, azul cielo, celeste), nunca por valor. Con el peso oculto o el perfil ilegible no se dibuja la tarjeta del peso y no se consulta
+* Cada bloque tiene estado vacio, pocos puntos y error propios, con `lib/block-trace.ts`. Un perfil ilegible oculta peso, cargas y maximos (sin kilos por defecto). Los maximos se muestran sin la palabra "record" y sin puntos
+* Queda abierto en el issue 134: la grafica por ejercicio con meses para los maximos, y el sueno y esfuerzo del check-in
+
+### Summary
+
+#### What changed
+
+* The tab is a dashboard in this order: Summary (four cards), Weight, Workouts per week next to Maxes (from 1280 px, stacked below), Loads per exercise. One filled button: none, Progress reads
+* Periods: 1 month is 30 days, 3 months 90 (default), 6 months 180 and 1 year 365, days counted back from today in the time zone of the person
+* New pure logic in `lib/progress-data.ts` (periods, line geometry, weeks, exercise series), tested without a database. `weightTrend` takes a period and drops weights the database would refuse (20 to 500 kg). `weightSparkline` and its component are replaced by the generalized `lineGeometry` and `LineChart`
+
+#### Exception to the weight chart rule
+
+* Owner decision: the large weight chart of Progress may have the tint fill and numbers on the vertical axis. The sparkline rules of "Dashboard key data" stay for every other chart of the weight (no area, no axis numbers). Everything else of the weight rules stays: one neutral royal line, no goal, no arrow, no change, no percentage, no colour of judgment
+* The axis numbers are real text of 14 px outside the SVG, spread with the layout (`justify-between` for the vertical numbers, four dates at 0, 1/3, 2/3 and the end), because an SVG scales its text down on a phone. The guide lines are whole numbers and the box is widened to them, so the labels always sit on a line
+* The scale is centred on the data with a tenth of margin and is never narrower than 2 kg or 4 lb. Dots are zero length segments with round caps and `non-scaling-stroke`, so they stay round when the SVG is stretched. Past 40 entries only the line is drawn
+* Same day with two weights: one is kept by a deterministic but arbitrary rule (the highest id, ids are random uuids), the same one Today uses, not "the last one received". Fewer than two entries in the period: no chart, a line says so. The picture has an accessible name with the period, the count and the lowest and highest weight, and the table of dates and weights, newest first, holds the same points that are drawn
+
+#### Other blocks
+
+* Workouts per week: eight weeks (Monday to Sunday), finished workouts of the own person by `performed_on`. Royal bars for finished weeks, tint with a dashed outline for the week in progress, the number above each bar, the scale from 0 to 6 or the busiest week. Text equivalent as the name of the image and as visible text
+* Maxes: the existing component, each row now a link to the maxes screen
+* Loads per exercise: the heaviest set per session of the last five sessions of the six exercises trained most recently, each with its own scale (minimum range 10 kg or 20 lb), the latest value and date, and the five values as text. The way of reading the load trained last is followed, so total and per dumbbell are never mixed. The card is a link to the existing page of the exercise, which keeps working, and the folded list of all exercises stays under the cards
+* The card "Heaviest load, last exercise" is the last point of the small chart of the exercise of the latest completed set
+
+#### Failure rules
+
+* Each block fails alone with an icon, words and a retry link, and is traced with the block name and the error code only. A row that does not fit its schema fails its block, never the page. The list of sets failing no longer stops the page: loads and the load card show the error state
+* A profile that cannot be read: no weight, no load and no max (the unit is unknown, never kilograms), and the sets are not read. The day of the person is unknown too (the time zone would fall back to UTC), so the summary cards, the weekly bars and every count by day are not drawn and their rows are not read: fail closed, never a wrong day
+* A weight read that hits its limit starts the chart and its first date at the oldest day that was read, says so in the accessible name, the table caption and the range text, and keeps the visible note. The latest weight is read up to today, a few rows at a time, and takes the first plausible one, so a future or refused newest row cannot hide older valid ones
+* The retry link of a failed block keeps the chosen `?period=`. The subtitle of the summary does not count the cards, because the number drawn changes
+
+#### Differences from the board
+
+* No label bubble on the last point of the weight chart: the value and date are in the header of the card. No icons on the summary cards. Maxes stay a quiet list, with the "Log a max" outline button only in the empty state
+* "Hide my weight" links to `/app/account#settings`, the profile form with the checkbox of ADR 0017. PR 159 (account page) merges settings into it and turns `/app/settings` into a redirect, so this PR merges after 159. Before it, the link still works: the account page opens and the anchor is simply missing
+* The word "records" is not used for weight entries or maxes: "entries"
+
+#### Open points
+
+* The chart by month of the maxes per exercise and the sleep and effort view of the check-in, both named in the issue, are not part of this delivery
+* Decimal separator by language is still the separate change noted before (`78.5 kg` in Spanish)
+* Measured in Chrome at 375, 768, 1024 and 1280 px in Spanish and English with made up data in eight states (full, few points, one entry, empty, hidden weight, block errors, unreadable profile, pounds): no horizontal scroll, no text under 14 px, contrast 4.5 to 1 or more, targets of 44 px or more, no overlapping text, no filled button, only Space Grotesk and Inter, no request to another host
 
 ## Today grid (issue 132, proposal E, layout only)
 
