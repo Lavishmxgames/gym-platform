@@ -2,6 +2,7 @@ import { bodyWeightRowSchema, currentMaxes, dayInTimeZone, daysBetween, displayW
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { KeyData } from "@/components/dashboard/key-data";
+import { TodayGrid } from "@/components/dashboard/today-grid";
 import { TodayCard } from "@/components/dashboard/today-card";
 import { TodoList } from "@/components/dashboard/todo-list";
 import type { KeyDataModel, Loaded, OpenWorkout, TodayModel, TodayWorkout, TodoModel, WeekModel } from "@/components/dashboard/types";
@@ -305,10 +306,7 @@ export default async function PrivateHomePage({ params }: Props) {
   return (
     <Page>
       <PageHeader title={t("title")} intro={t("intro", { day: day.charAt(0).toLocaleUpperCase(locale) + day.slice(1) })} />
-      <TodayCard model={todayModel} />
-      <TodoList model={todoModel} />
-      <WeekStrip model={weekModel} />
-      <KeyData model={keyData} />
+      <TodayGrid today={<TodayCard model={todayModel} />} todo={<TodoList model={todoModel} />} week={<WeekStrip model={weekModel} />} keyData={<KeyData model={keyData} />} />
     </Page>
   );
 }

@@ -12,6 +12,7 @@ vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => unde
 
 import { KeyData } from "./key-data";
 import { TodayCard } from "./today-card";
+import { TodayGrid, areaClass, gridClass } from "./today-grid";
 import { TodoList } from "./todo-list";
 import type { KeyDataModel, TodayModel, TodayWorkout, WeekModel } from "./types";
 import { WeekStrip } from "./week-strip";
@@ -183,6 +184,14 @@ describe("Still to do", () => {
     expect(checkInFailed.match(/We could not load this block/g)).toHaveLength(1);
   });
 
+  it("is a card of the secondary level with a hairline between rows, not a quiet list", () => {
+    const ok = <T,>(value: T) => ({ ok: true as const, value });
+    const html = render(createElement(TodoList, { model: ok({ checkIn: ok(false), weight: ok({ due: true, last: null }) }) }));
+    expect(html).toMatch(/<div class="[^"]*rounded-3xl[^"]*border-gray\/25[^"]*bg-surface/);
+    expect(html).toContain("divide-y");
+    expect(html).not.toContain("border-t border-gray/25 text-gray");
+  });
+
   for (const locale of ["en", "es"] as const) {
     it(`has an error state (${locale})`, () => {
       const html = render(createElement(TodoList, { model: { ok: false } }), locale);
@@ -190,6 +199,37 @@ describe("Still to do", () => {
       expect(plain(html)).toContain(locale === "es" ? "No pudimos cargar este bloque" : "We could not load this block");
     });
   }
+});
+
+describe("the grid of the Today page", () => {
+  const html = render(createElement(TodayGrid, { today: "W", todo: "T", week: "K", keyData: "D" }));
+
+  it("has one grid wrapper: one column, two from 768 px, twelve from 1180 px", () => {
+    expect(html.match(/data-layout="today-grid"/g)).toHaveLength(1);
+    for (const token of ["grid", "grid-cols-1", "md:grid-cols-2", "wide:grid-cols-12"]) expect(gridClass.split(" ")).toContain(token);
+  });
+
+  it("keeps the reading order in the DOM: workout, to do, week, key data", () => {
+    expect([...html.matchAll(/data-area="(\w+)"/g)].map((match) => match[1])).toEqual(["today", "todo", "week", "key"]);
+  });
+
+  it("gives the workout 7 columns, the week and to do 5 and the data the full row", () => {
+    expect(areaClass.today).toContain("wide:col-span-7");
+    expect(areaClass.todo).toContain("wide:col-span-5");
+    expect(areaClass.week).toContain("wide:col-span-5");
+    expect(areaClass.key).toContain("wide:col-span-12");
+    // Visual order equals DOM order: on a tablet the to do is on the left and the week on the right, both under the workout
+    expect(areaClass.todo).toContain("md:col-start-1");
+    expect(areaClass.week).toContain("md:col-start-2");
+    // On a desktop the to do is above the week in the right column
+    expect(areaClass.todo).toContain("wide:row-start-1");
+    expect(areaClass.week).toContain("wide:row-start-2");
+    for (const name of Object.values(areaClass)) expect(name).toContain("min-w-0");
+  });
+
+  it("uses no inline style", () => {
+    expect(html).not.toContain("style=");
+  });
 });
 
 describe("the week strip", () => {

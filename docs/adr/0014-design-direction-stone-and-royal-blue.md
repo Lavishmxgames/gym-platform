@@ -371,3 +371,19 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 * Regla: la palabra para la persona es "rutina" (en inglés "routine"), "program" es la palabra del código, la base de datos y las rutas (`/programs`). Ningún mensaje de `messages/es.json`, `messages/en.json` ni de `packages/shared` dice "programa" ni "program" para esa cosa
 * Rule: the user facing word is "routine" (in Spanish "rutina"), "program" is the word of the code, the database and the routes (`/programs`). No message in `messages/es.json`, `messages/en.json` or `packages/shared` says "programa" or "program" for that thing
+
+## Today grid (issue 132, proposal E, layout only)
+
+### Resumen
+
+* Hoy pasa a una cuadrícula: una columna en móvil, dos columnas desde 768 px (entrenamiento arriba, falta por hacer y semana en fila, datos clave) y doce columnas desde 1180 px (entrenamiento 7, falta por hacer y semana 5, datos clave abajo)
+* Mismos bloques, mismo texto, mismos datos y mismos estados. "Falta por hacer" pasa a tarjeta de nivel secundario para alinear la columna
+* El orden del DOM no cambia y es también el orden visual: entrenamiento, falta por hacer, semana, datos clave. Diferencia con el tablero: allí la semana va antes que falta por hacer; aquí falta por hacer va arriba o a la izquierda para que el teclado y el lector de pantalla sigan lo que se ve. Las tarjetas no se estiran, solo se alinean por arriba
+* Un punto de corte nuevo como token, `--breakpoint-wide: 1180px`, para que su variante se ordene después de `md:`
+
+### Summary
+
+* Today becomes a grid: one column on a phone, two from 768 px (workout on top, to do and week side by side, key data) and twelve from 1180 px (workout 7, to do and week 5, key data below)
+* Same blocks, copy, data and states. "Still to do" becomes a secondary card so the column lines up
+* The DOM order does not change and is also the visual order: workout, to do, week, key data. Difference from the board: there the week comes before to do; here to do is above or on the left so keyboard and screen reader order match what is seen. Cards are not stretched, only top aligned
+* One new breakpoint as a token, `--breakpoint-wide: 1180px`, so its variant sorts after `md:`

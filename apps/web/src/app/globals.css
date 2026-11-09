@@ -21,6 +21,9 @@
   --color-danger: #991b1b;
   --color-success: #166534;
 
+  /* One breakpoint more, for the twelve column Today grid of proposal E (issue 132). It is a token so its variant sorts after `md:` */
+  --breakpoint-wide: 73.75rem;
+
   /* Type scale of the page anatomy, ADR 0014 "Page anatomy" (issue 132). Page title 30/34, 36/40 from 640 px, 40/44 from 1024 px;
      section 22/28; card 18/24; figure (the prescription as a number) 26; row name 17/22. Text is `text-base` (16/24) and support
      text `text-sm` (14/20, the minimum of the app). Spacing is the 4 px scale of Tailwind: 4, 8, 12, 16, 24, 32, 40, 56 */
