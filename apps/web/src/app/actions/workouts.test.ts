@@ -443,7 +443,7 @@ describe("startPlannedWorkoutAction", () => {
     mocks.redirect.mockReset();
     queue("workouts", { data: null });
     await startPlannedWorkoutAction(form({ workoutId: planned.stranger, programId: planned.program }));
-    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/${planned.program}?error=start_failed`, locale: "es" });
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/${planned.program}/sessions/${planned.stranger}?error=start_failed`, locale: "es" });
     expect(callsOn("workout_logs", "insert")).toHaveLength(0);
   });
 
@@ -489,7 +489,7 @@ describe("startPlannedWorkoutAction", () => {
     queue("workout_logs", { data: [] }, { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: planned.otherWorkout }] });
     queue("profiles", { data: { timezone: "UTC" } });
     await startPlannedWorkoutAction(form({ workoutId: planned.workout, programId: planned.program }));
-    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/${planned.program}?error=open_workout&open=${ids.log}`, locale: "es" });
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/${planned.program}/sessions/${planned.workout}?error=open_workout&open=${ids.log}`, locale: "es" });
   });
 
   it("goes back with an error when the database refuses the link", async () => {

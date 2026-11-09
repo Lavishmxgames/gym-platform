@@ -136,7 +136,8 @@ export async function startPlannedWorkoutAction(formData: FormData): Promise<voi
   const programId = idSchema.safeParse(formData.get("programId"));
   const back = (error: StartError, openId?: string) => {
     const query = `error=${error}${openId ? `&open=${openId}` : ""}`;
-    return programId.success ? `/app/programs/${programId.data}?${query}` : `/app/log?${query}`;
+    // Back to the session the person pressed Start on, so they land where they were. Without a program there is only the log list
+    return programId.success ? `/app/programs/${programId.data}/sessions/${workoutId.data}?${query}` : `/app/log?${query}`;
   };
 
   const locale = await getLocale();

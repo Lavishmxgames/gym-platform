@@ -138,7 +138,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
           </Button>
         ) : null}
         {action.kind === "finished" && finishedLogId ? <TextLink href={`/app/log/${finishedLogId}`} tone="dark">{t("seeLog")}</TextLink> : null}
-        <TextLink href={`/app/programs/${program.id}`} tone="dark">
+        <TextLink href={`/app/programs/${workout.programId}/sessions/${workout.id}`} tone="dark">
           {t("seeSession")}
         </TextLink>
       </div>

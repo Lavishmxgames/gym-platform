@@ -320,3 +320,54 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * The weight uses the existing `formatWeight`, which writes a decimal point in Spanish too (`78.4 kg`, the board has `78,4 kg`). Decimal formatting by language is a separate change
 * The sub navigation, the pending dot of Check-in in the navigation and the sticky save bar of the board are not part of this delivery
 * Measured in Chrome at 375, 768 and 1280 px in Spanish and English with made up data: no horizontal scroll, no text under 14 px, contrast 4.5 to 1 or more, targets of 44 px or more, no overlapping text, one filled button on Today and none on Progress, only Space Grotesk and Inter, no request to another host
+
+## Routines tab: programs, program and session (issue 133, tabs redesign, proposal D)
+
+### Resumen
+
+* Segunda entrega del rediseño de pestañas, sobre la base de página compartida. Cambian la lista de programas, la página del programa y una vista nueva de la sesión. Sin migración, sin dependencias nuevas, sin estilos en línea, sin fuentes externas y sin movimiento
+* Lista: el programa activo es la tarjeta principal (nombre, semana N de M, entrenamientos hechos y siguiente entrenamiento), los borradores son filas tranquilas y los terminados van plegados con una línea "Terminados (N)" dentro de un `details` nativo, cerrado por defecto y sin script. El único botón relleno es Nuevo programa, en la cabecera. Importar desde archivo es un enlace de texto. Crear un programa tiene su propia página (`/app/programs/new`) con el mismo formulario y la misma acción, así la lista no crece
+* Control segmentado: se dibujan solo las opciones que existen hoy (Programas). Historial (issue 152) y Ejercicios (issue 143) se agregan a la lista de `routines-nav.tsx` en el PR que construya cada una, para no dejar enlaces muertos
+* Programa: cabecera con nombre, estado y datos, panel de activación solo en borradores (las reglas del ADR 0015 no cambian), selector de semana, tira de 7 días y UN día a la vez. La semana y el día van en la dirección (`?week=3&day=2`), todo se dibuja en el servidor. Contexto de la semana: fase, etiqueta, nota, kilómetros de carrera y nivel de core. Quitar sigue detrás de su confirmación y Terminar sigue en el programa activo
+* Sesión (`/app/programs/[id]/sessions/[workoutId]`): bloques numerados, cada uno en su tarjeta. Un levantamiento muestra la prescripción como número grande con `prescriptionParts` (el mismo número que Hoy). Las líneas de texto libre (carrera, movilidad, solo texto) llevan relleno celeste, icono y ninguna cifra. Equipo, barra y indicación van como texto de apoyo
+* Panel de inicio con tres estados según `todayAction`, las mismas reglas de Hoy: nada abierto (Empezar), este abierto (Continuar) y otro abierto (lo dice con palabras y ofrece Continuar ese). Nunca dos botones de empezar y un solo botón relleno por pantalla
+* Descartar un registro abierto NO se construyó: no existe ninguna acción para eliminar un registro abierto (solo `deleteSetAction` borra series y `finishWorkoutAction` lo cierra). La base ya deja que la persona dueña lo borre (política de borrado de `workout_logs`, las series caen en cascada), pero es una acción destructiva nueva y se decide aparte. La confirmación ligera del tablero queda pendiente hasta entonces
+* Cada bloque tiene su estado vacío y su estado de error con rastro en el servidor (`lib/block-trace.ts`, solo bloque y código). El peso corporal no aparece en estas pantallas, así que la preferencia de ocultarlo no tiene nada que ocultar. Las cargas siguen la regla de fallar cerrado: si el perfil no se puede leer no se muestra carga ni peso de barra, nunca un valor en kilogramos
+
+### Summary
+
+#### What changed
+
+| Screen | Before | Now |
+| --- | --- | --- |
+| `/app/programs` | A flat list with a delete in each row, the create form and the import button below | Header with New program (the one filled button) and Import from file as a link, the sub navigation, Active program (primary card), Drafts (quiet rows), Finished (N) folded |
+| `/app/programs/new` | did not exist | The create form on its own page: same `createProgramAction`, same templates |
+| `/app/programs/[id]` | Every day of the week and every line on one page, with a start form per session | Week picker, strip of 7 days, one day at a time with the blocks of its sessions and a link to open each one, week context, a side card with the facts and Remove |
+| `/app/programs/[id]/sessions/[workoutId]` | did not exist | Numbered blocks and the start panel |
+
+#### Decisions
+
+* Which program is "active" in the list: the one with `status = 'active'`, at most one by ADR 0015. The card reads its plan (sessions and the ids of their lines) and the finished workouts that point at its sessions, in one query each, both with the own person in the query. Workouts done and the next one come from `programProgress` in `lib/programs-view.ts`, tested without a database
+* Counting: only sessions that can be logged count, a gym session with at least one line (`canLogSession`). A run or a rest day has nothing to finish and would make the total unreachable. A session is done when any finished workout points at it, even on another day, the same rule as the week strip of Today. The next one is the first not done that is today or later, in the order of the program
+* The seven days: a program with a start date begins its week on the weekday of that date, because Today finds the session of the day inside the seven days counted from `starts_on` and the strip must say the same. Monday start gives Monday first, as in the board. A draft has no dates, so it shows the short weekday name and no number that would look like a date, and no day is "today" or "not done"
+* State of a day: Done, Today, Pending, Not done (a day before today) or Free, each with icon, word and shape, plus a line of legend under the strip. It is read from finished workouts and never stored. When the finished workouts cannot be read, the strip only says which days have a session, it does not guess
+* The program page no longer reads exercises or maxes, it only needs the blocks and how many lines each holds. The prescription lives on the session page
+* Draft state is now a chip of the shared kind (`StatusChip` state `draft`, a pencil in a dashed outline), and `ProgramStatus` draws it, so a program state has the same shape on every screen
+* The sub navigation is a `nav` of links with `aria-current="page"`, never `role="tablist"`: each option is a page of its own, nothing is hidden on the same page
+* Failure rules: the program, the profile and the session stop the page when they fail. Everything else fails alone with an error state and a retry link: the list, the progress of the active card (the name and the week stay), the week, its phase (the note and the numbers stay), the finished workouts, the activation panel (without knowing the other active program, activating this one could finish it without saying so, so no form is offered), the start panel (without it nothing is offered, because another workout may be open) and the blocks (a load computed without its maxes would be wrong)
+* The finished workouts of a program are read through the inner joins `workouts!inner(program_weeks!inner(program_id))` filtered by the program, so no list of ids goes into the address
+
+#### Open points
+
+* Discard an open workout: needs its own action with the confirmation of the board (only when sets are logged, "Discard? N logged sets are lost", Yes or Cancel). The database policy already allows the owner to delete it. To be decided with the owner
+* History (issue 152), Exercises (issue 143) and supersets (issue 146, needs a new field) are not part of this delivery
+* The program page has no filled button when the program is active, as in the board: opening a session is an outline button and the filled one lives on the session
+* The board shows "edited 2 days ago" on drafts, but `programs` has no edit date, so the row shows the creation day
+* The edit program link of the board is not drawn: there is no program editor yet
+* The workout log page keeps its current layout, its redesign is not part of this issue
+* Measured in Chrome at 375, 768 and 1280 px in Spanish and English with made up data: no horizontal scroll, no text under 14 px, contrast 4.5 to 1 or more, targets of 44 px or more, no overlapping text, one filled button on the list, on a draft and on each state of the session, none on an active program, only Space Grotesk and Inter, no request to another host
+
+### Copy rule: the word is rutina
+
+* Regla: la palabra para la persona es "rutina" (en inglés "routine"), "program" es la palabra del código, la base de datos y las rutas (`/programs`). Ningún mensaje de `messages/es.json`, `messages/en.json` ni de `packages/shared` dice "programa" ni "program" para esa cosa
+* Rule: the user facing word is "routine" (in Spanish "rutina"), "program" is the word of the code, the database and the routes (`/programs`). No message in `messages/es.json`, `messages/en.json` or `packages/shared` says "programa" or "program" for that thing

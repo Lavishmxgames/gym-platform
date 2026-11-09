@@ -21,7 +21,6 @@ const base: Props = {
   programId: "00000000-0000-4000-8000-0000000000c3",
   status: "draft",
   startsOn: null,
-  endsOn: null,
   today: "2026-11-08",
   min: "2026-10-25",
   max: "2027-02-06",
@@ -52,7 +51,7 @@ describe("program activation section", () => {
         expect(input).toMatch(/min="2026-10-25"/);
         expect(input).toMatch(/max="2027-02-06"/);
         expect(input).toMatch(/required/);
-        expect(html).toMatch(/<label[^>]*><span>(Start date|Fecha de inicio)<\/span><input/);
+        expect(html).toMatch(/<label[^>]*><span[^>]*>(Start date|Fecha de inicio)<\/span><input/);
         expect(input).toMatch(/aria-describedby="/);
         expect(html).toContain(locale === "en" ? "It is today by default" : "Por defecto es hoy");
       });
@@ -71,7 +70,7 @@ describe("program activation section", () => {
 
       it("says what gets finished when another program is active, and names it on the button", () => {
         const html = render(locale, messages, { otherActiveName: "Strength block" });
-        expect(html).toContain(locale === "en" ? "This finishes the active program Strength block" : "Esto termina el programa activo Strength block");
+        expect(html).toContain(locale === "en" ? "This finishes the active routine Strength block" : "Esto termina la rutina activa Strength block");
         expect(html).toContain(locale === "en" ? "Activate and finish Strength block" : "Activar y terminar Strength block");
         expect(render(locale, messages)).not.toContain("Strength block");
       });
@@ -79,8 +78,8 @@ describe("program activation section", () => {
       it("shows the start date of an active program, a way to move it and a finish form behind a confirmation", () => {
         const html = render(locale, messages, { status: "active", startsOn: "2026-11-02", otherActiveName: "Strength block" });
         expect(html).toMatch(/<details/);
-        expect(html).toContain(locale === "en" ? "Finish program" : "Terminar programa");
-        expect(html).toContain(locale === "en" ? "Yes, finish this program" : "Sí, terminar este programa");
+        expect(html).toContain(locale === "en" ? "Finish routine" : "Terminar rutina");
+        expect(html).toContain(locale === "en" ? "Yes, finish this routine" : "Sí, terminar esta rutina");
         expect(html).toContain(locale === "en" ? "Change start date" : "Cambiar fecha de inicio");
         expect(html).toContain('value="2026-11-02"');
         // The active program has nothing to replace, even if the page passed a name
@@ -88,13 +87,20 @@ describe("program activation section", () => {
         expect(html.match(/<form[^>]*method="post"/g) ?? []).toHaveLength(2);
       });
 
+      it("names the save button inside the change summary differently from the summary itself", () => {
+        const html = render(locale, messages, { status: "active", startsOn: "2026-11-02" });
+        const save = locale === "en" ? "Save date" : "Guardar fecha";
+        expect(html).toMatch(new RegExp(`<button[^>]*type="submit"[^>]*>${save}</button>`));
+        expect(html).toMatch(new RegExp(`<summary[^>]*>${locale === "en" ? "Change start date" : "Cambiar fecha de inicio"}</summary>`));
+      });
+
       it("says an upcoming program starts later, and a finished one has no form at all", () => {
         const upcoming = render(locale, messages, { status: "active", startsOn: "2026-11-20" });
         expect(upcoming).toContain(locale === "en" ? "Starts on" : "Empieza el");
-        const finished = render(locale, messages, { status: "finished", startsOn: "2026-10-01", endsOn: "2026-10-31" });
+        const finished = render(locale, messages, { status: "finished", startsOn: "2026-10-01" });
         expect(finished).not.toMatch(/<form/);
         expect(finished).not.toMatch(/<input/);
-        expect(finished).toContain(locale === "en" ? "This program finished on" : "Este programa terminó el");
+        expect(finished).toBe("");
       });
 
       it("ties each button to its status area, and says that changing the start date does not finish the program", () => {
@@ -106,7 +112,7 @@ describe("program activation section", () => {
           expect(target, button).not.toBe("");
           expect(html).toContain(`id="${target}"`);
         }
-        expect(html).toContain(locale === "en" ? "This does not finish the program" : "Esto no termina el programa");
+        expect(html).toContain(locale === "en" ? "This does not finish the routine" : "Esto no termina la rutina");
         // The date field points at its help and at the note, both of which exist
         const field = html.match(/<input[^>]*name="startsOn"[^>]*>/)?.[0] ?? "";
         for (const target of (field.match(/aria-describedby="([^"]+)"/)?.[1] ?? "").split(" ")) expect(html).toContain(`id="${target}"`);
@@ -144,7 +150,8 @@ describe("program status", () => {
     const shapes = (["draft", "active", "finished"] as const).map((status) => {
       const html = renderToString(createElement(ProgramStatus, { status, children: status.toUpperCase() }));
       expect(html).toContain(status.toUpperCase());
-      expect(html).toContain(`data-status="${status}"`);
+      // It is the shared status chip of the page anatomy: draft is a pencil, active a play arrow, finished a check
+      expect(html).toContain(`data-state="${{ draft: "draft", active: "active", finished: "done" }[status]}"`);
       expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
       return html.match(/<path d="[^"]*"/)?.[0];
     });

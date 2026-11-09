@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type ChipState = "done" | "pending" | "partial" | "missed" | "active";
+export type ChipState = "done" | "pending" | "partial" | "missed" | "active" | "draft";
 export type ChipTone = "dark" | "tint" | "light";
 /** The states a day of the week can show: the chip states plus a day of rest */
 export type IconState = ChipState | "rest";
@@ -13,6 +13,8 @@ const ICONS: Record<IconState, string> = {
   partial: "M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 2.5v11",
   active: "M5.5 3.5v9l7-4.5z",
   rest: "M4.5 8h7",
+  // A pencil: a program that is still being written
+  draft: "M3 13l.8-3L10.5 3.3a1.4 1.4 0 0 1 2 0l.2.2a1.4 1.4 0 0 1 0 2L6 12.2z",
 };
 
 /** The icon of a state, hidden from assistive technology: the word next to it says the same thing */
@@ -30,11 +32,11 @@ const base = "inline-flex min-h-7 items-center gap-1.5 self-start whitespace-now
 // partial a light fill, active (a workout in progress) is the strongest fill of the tone
 const styles: Record<ChipTone, Record<ChipState, string>> = {
   // On navy: ink on surface, tint on navy, ink on sky
-  dark: { done: "bg-surface text-ink", pending: "border-[1.5px] border-dashed border-sky text-tint", missed: "border-[1.5px] border-tint text-tint", partial: "bg-tint text-navy", active: "bg-accent text-on-accent" },
+  dark: { done: "bg-surface text-ink", pending: "border-[1.5px] border-dashed border-sky text-tint", missed: "border-[1.5px] border-tint text-tint", partial: "bg-tint text-navy", active: "bg-accent text-on-accent", draft: "border-[1.5px] border-dashed border-sky text-tint" },
   // On tint: surface on navy, navy on tint
-  tint: { done: "bg-navy text-surface", pending: "border-[1.5px] border-dashed border-navy text-navy", missed: "border-[1.5px] border-navy text-navy", partial: "bg-surface text-navy", active: "bg-navy text-surface" },
+  tint: { done: "bg-navy text-surface", pending: "border-[1.5px] border-dashed border-navy text-navy", missed: "border-[1.5px] border-navy text-navy", partial: "bg-surface text-navy", active: "bg-navy text-surface", draft: "border-[1.5px] border-dashed border-navy text-navy" },
   // On stone and surface: ink on sky, navy on stone, gray on stone
-  light: { done: "bg-accent text-on-accent", pending: "border-[1.5px] border-dashed border-navy text-navy", missed: "border-[1.5px] border-gray text-gray", partial: "bg-tint text-navy", active: "bg-navy text-surface" },
+  light: { done: "bg-accent text-on-accent", pending: "border-[1.5px] border-dashed border-navy text-navy", missed: "border-[1.5px] border-gray text-gray", partial: "bg-tint text-navy", active: "bg-navy text-surface", draft: "border-[1.5px] border-dashed border-navy text-navy" },
 };
 
 /**

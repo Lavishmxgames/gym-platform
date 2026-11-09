@@ -68,6 +68,18 @@ describe("import page", () => {
     expect(calls).toContainEqual({ method: "order", args: ["slug"] });
   });
 
+  it("fails closed when the profile cannot be read: no unit is assumed, so none is passed on and no load is shown", async () => {
+    mocks.results.set("profiles", [{ data: null }]);
+    expect(JSON.stringify(await open())).toContain('"unit":null');
+    mocks.results.set("profiles", [{ data: { display_name: null, locale: "es", weight_unit: "lb", distance_unit: "km", timezone: "UTC" } }]);
+    expect(JSON.stringify(await open())).toContain('"unit":"lb"');
+  });
+
+  it("uses the shared page frame", async () => {
+    const page = JSON.stringify(await open());
+    expect(page).not.toContain("max-w-3xl");
+  });
+
   it("shows an error and not an empty library when a query fails", async () => {
     mocks.results.set("exercises", [{ error: { code: "57P01" } }]);
     await expect(open()).rejects.toThrow(/unavailable/);

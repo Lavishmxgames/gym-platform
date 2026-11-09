@@ -6,6 +6,7 @@ import { activateProgramAction, finishProgramAction, type ActivationState } from
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FormMessage, helpClass, inputClass, labelClass } from "@/components/ui/field";
 import { formatDay } from "@/lib/format";
 import type { ProgramStatusValue } from "@/components/program-status";
 
@@ -14,7 +15,6 @@ type Props = {
   status: ProgramStatusValue;
   /** The start date the program has, or null */
   startsOn: string | null;
-  endsOn: string | null;
   /** Today in the time zone of the person, the default of the date field */
   today: string;
   /** The first and the last day the database accepts, the same window as activate_program */
@@ -24,14 +24,12 @@ type Props = {
   otherActiveName: string | null;
 };
 
-const field = "min-h-11 min-w-0 rounded-xl border-2 border-royal bg-surface px-3 py-2 text-base text-gray";
-
 /**
  * Activate a program with a start date, and finish it. Both forms are sent from a handler once React hydrates (a native
  * submit would be a GET with the program in the address) and the buttons stay disabled until then. The rule that a person has
  * one active program lives in the database: activating this one finishes the other, and the line below says so first.
  */
-export function ProgramActivation({ programId, status, startsOn, endsOn, today, min, max, otherActiveName }: Props) {
+export function ProgramActivation({ programId, status, startsOn, today, min, max, otherActiveName }: Props) {
   const t = useTranslations("Programs.activation");
   const locale = useLocale();
   const titleId = useId();
@@ -48,86 +46,97 @@ export function ProgramActivation({ programId, status, startsOn, endsOn, today, 
     if (finishSaved && finishDetails.current) finishDetails.current.open = false;
   }, [finishSaved]);
 
-  if (status === "finished") {
-    return (
-      <Card as="section" className="gap-2">
-        <h2 id={titleId} className="text-lg font-semibold">
-          {t("finishedTitle")}
-        </h2>
-        <p className="text-sm">{endsOn ? t("finishedOn", { date: formatDay(endsOn, locale) }) : t("finishedNote")}</p>
-      </Card>
-    );
-  }
+  // A finished routine has nothing to activate or finish: the page shows no panel for it, and this never offers a form
+  if (status === "finished") return null;
 
   const isActive = status === "active";
   const startsInFuture = startsOn !== null && startsOn > today;
 
+  const dateForm = (
+    <form method="post" onSubmit={activateGuard.onSubmit} className="flex flex-col gap-4" noValidate aria-labelledby={titleId}>
+      <input type="hidden" name="programId" value={programId} />
+      <label className="flex flex-col gap-2">
+        <span className={labelClass}>{t("dateLabel")}</span>
+        <input
+          type="date"
+          name="startsOn"
+          autoComplete="off"
+          required
+          defaultValue={startsOn !== null && startsOn >= min && startsOn <= max ? startsOn : today}
+          min={min}
+          max={max}
+          aria-describedby={isActive ? `${activateStatusId}-help ${activateStatusId}-keep` : `${activateStatusId}-help`}
+          aria-invalid={activateState.error ? true : undefined}
+          className={inputClass}
+        />
+      </label>
+      <p id={`${activateStatusId}-help`} className={helpClass}>
+        {t("dateHelp", { min: formatDay(min, locale), max: formatDay(max, locale) })}
+      </p>
+      {isActive ? (
+        <p id={`${activateStatusId}-keep`} className={helpClass}>
+          {t("changeStartHelp")}
+        </p>
+      ) : null}
+      {!isActive && otherActiveName ? (
+        <p role="note" className="rounded-2xl border-2 border-dashed border-royal px-4 py-3 text-base font-semibold text-ink">
+          {t("replaces", { name: otherActiveName })}
+        </p>
+      ) : null}
+      <div id={activateStatusId} className="min-h-6">
+        {activateState.error ? (
+          <FormMessage tone="error" size="base" role="alert">
+            {t(`errors.${activateState.error}`)}
+          </FormMessage>
+        ) : null}
+        {activateState.saved && !activateState.error ? (
+          <FormMessage tone="success" size="base" role="status">
+            {t("activated")}
+          </FormMessage>
+        ) : null}
+      </div>
+      <Button type="submit" variant={isActive ? "secondary" : "primary"} disabled={activating || !activateGuard.ready} aria-describedby={activateStatusId} className="self-start max-sm:w-full">
+        {isActive ? t("saveDate") : otherActiveName ? t("activateReplacing", { name: otherActiveName }) : t("activate")}
+      </Button>
+    </form>
+  );
+
   return (
-    <Card as="section">
-      <h2 id={titleId} className="text-lg font-semibold">
+    <Card level="secondary" as="section">
+      <h2 id={titleId} className="text-card font-semibold text-ink">
         {isActive ? t("startTitle") : t("title")}
       </h2>
-      {isActive && startsOn ? <p className="text-sm">{startsInFuture ? t("startsOn", { date: formatDay(startsOn, locale) }) : t("startedOn", { date: formatDay(startsOn, locale) })}</p> : null}
-      <p className="text-sm">{t("intro")}</p>
-
-      <form method="post" onSubmit={activateGuard.onSubmit} className="flex flex-col gap-3" noValidate aria-labelledby={titleId}>
-        <input type="hidden" name="programId" value={programId} />
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          <span>{t("dateLabel")}</span>
-          <input
-            type="date"
-            name="startsOn"
-            autoComplete="off"
-            required
-            defaultValue={startsOn !== null && startsOn >= min && startsOn <= max ? startsOn : today}
-            min={min}
-            max={max}
-            aria-describedby={isActive ? `${activateStatusId}-help ${activateStatusId}-keep` : `${activateStatusId}-help`}
-            aria-invalid={activateState.error ? true : undefined}
-            className={field}
-          />
-        </label>
-        <p id={`${activateStatusId}-help`} className="text-xs">
-          {t("dateHelp", { min: formatDay(min, locale), max: formatDay(max, locale) })}
-        </p>
-        {isActive ? (
-          <p id={`${activateStatusId}-keep`} className="text-xs">
-            {t("changeStartHelp")}
-          </p>
-        ) : null}
-        {!isActive && otherActiveName ? (
-          <p role="note" className="rounded-xl border-2 border-dashed border-royal px-3 py-2 text-sm font-semibold">
-            {t("replaces", { name: otherActiveName })}
-          </p>
-        ) : null}
-        <div id={activateStatusId} className="min-h-5 text-sm">
-          {activateState.error ? (
-            <p role="alert" className="text-red-800">
-              {t(`errors.${activateState.error}`)}
-            </p>
-          ) : null}
-          {activateState.saved && !activateState.error ? <p role="status">{t("activated")}</p> : null}
-        </div>
-        <Button type="submit" disabled={activating || !activateGuard.ready} aria-describedby={activateStatusId}>
-          {isActive ? t("changeStart") : otherActiveName ? t("activateReplacing", { name: otherActiveName }) : t("activate")}
-        </Button>
-      </form>
+      {isActive && startsOn ? <p className="text-base text-ink">{startsInFuture ? t("startsOn", { date: formatDay(startsOn, locale) }) : t("startedOn", { date: formatDay(startsOn, locale) })}</p> : null}
+      {isActive ? null : <p className="max-w-prose text-base text-gray">{t("intro")}</p>}
 
       {isActive ? (
-        <details ref={finishDetails} className="text-sm">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline">{t("finish")}</summary>
-          <form method="post" onSubmit={finishGuard.onSubmit} className="mt-2 flex flex-col gap-3" noValidate>
+        <details className="group border-t border-gray/25 pt-2">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-royal underline">{t("changeStart")}</summary>
+          <div className="mt-3">{dateForm}</div>
+        </details>
+      ) : (
+        dateForm
+      )}
+
+      {isActive ? (
+        <details ref={finishDetails} className="border-t border-gray/25 pt-2">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-royal underline">{t("finish")}</summary>
+          <form method="post" onSubmit={finishGuard.onSubmit} className="mt-3 flex flex-col gap-4" noValidate>
             <input type="hidden" name="programId" value={programId} />
-            <p>{t("finishWarning")}</p>
-            <div id={finishStatusId} className="min-h-5">
+            <p className="text-base text-ink">{t("finishWarning")}</p>
+            <div id={finishStatusId} className="min-h-6">
               {finishState.error ? (
-                <p role="alert" className="text-red-800">
+                <FormMessage tone="error" size="base" role="alert">
                   {t(`errors.${finishState.error}`)}
-                </p>
+                </FormMessage>
               ) : null}
-              {finishSaved && !finishState.error ? <p role="status">{t("finishedDone")}</p> : null}
+              {finishSaved && !finishState.error ? (
+                <FormMessage tone="success" size="base" role="status">
+                  {t("finishedDone")}
+                </FormMessage>
+              ) : null}
             </div>
-            <Button type="submit" variant="secondary" disabled={finishing || !finishGuard.ready} aria-describedby={finishStatusId}>
+            <Button type="submit" variant="secondary" disabled={finishing || !finishGuard.ready} aria-describedby={finishStatusId} className="self-start max-sm:w-full">
               {t("finishConfirm")}
             </Button>
           </form>

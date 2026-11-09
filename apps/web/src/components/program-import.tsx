@@ -12,7 +12,7 @@ import { Panel, panelTitleClass } from "@/components/ui/panel";
 import { weekdayName } from "@/lib/format";
 import { analyzeImport, previewLineRow, type Analysis } from "@/lib/import-analysis";
 import { catalogName, type CatalogEntry } from "@/lib/import-catalog";
-import { equipmentText, prescriptionText } from "@/lib/prescription";
+import { equipmentText, prescriptionParts, prescriptionText } from "@/lib/prescription";
 
 // Import a routine from a file: pick or paste it, see what will be created, answer for the exercises that are not in the
 // library and save it as a draft (issue 140, ADR 0016). The text is read here, in the browser, and is only sent to the server
@@ -23,7 +23,7 @@ type Props = {
   catalog: CatalogEntry[];
   /** The current 1RM in kilograms by library exercise id */
   maxKgByExercise: Record<string, number>;
-  unit: WeightUnit;
+  unit: WeightUnit | null;
   /** False when the library read stopped at its limit: then an exercise that exists could look new, so the import is blocked */
   catalogComplete?: boolean;
 };
@@ -191,7 +191,7 @@ export function ImportPreview({
   text: string;
   catalog: CatalogEntry[];
   maxKgByExercise: Record<string, number>;
-  unit: WeightUnit;
+  unit: WeightUnit | null;
   decisions: Decisions;
   onDecisions: (next: Decisions) => void;
   headingRef?: Ref<HTMLHeadingElement>;
@@ -410,7 +410,7 @@ function SessionCard({
   nameOf: (key: string) => string;
   maxKgByExercise: Record<string, number>;
   resolutionIds: ReadonlyMap<string, string>;
-  unit: WeightUnit;
+  unit: WeightUnit | null;
 }) {
   const t = useTranslations("Programs.import");
   const tp = useTranslations("Programs");
@@ -430,8 +430,10 @@ function SessionCard({
               const row = previewLineRow(line, line.slug);
               const id = resolutionIds.get(line.slug);
               const maxKg = id === undefined ? null : (maxKgByExercise[id] ?? null);
-              const prescription = prescriptionText(row, maxKg, unit, tp);
-              const equipment = equipmentText(row, unit, tp);
+              // Without a unit there is no load and no bar weight, only what does not depend on it: sets, reps, the text and the rest
+              const parts = prescriptionParts(row, null, "kg", tp);
+              const prescription = unit === null ? [parts.amount, row.prescription_text, row.unit_text, parts.rest].filter(Boolean).join(" · ") : prescriptionText(row, maxKg, unit, tp);
+              const equipment = unit === null ? (row.equipment ?? "") : equipmentText(row, unit, tp);
               return (
                 <li key={line.position} className="break-words text-base text-ink">
                   <span className="font-semibold">{nameOf(line.slug)}</span>

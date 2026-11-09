@@ -2,6 +2,7 @@ import { currentMaxes, profileRowSchema, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { ProgramImport } from "@/components/program-import";
 import { Button } from "@/components/ui/button";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "@/i18n/navigation";
 import { CATALOG_COLUMNS, CATALOG_LIMIT, toCatalog } from "@/lib/import-catalog";
@@ -48,12 +49,13 @@ export default async function ImportProgramPage({ params }: Props) {
   const maxKgByExercise: Record<string, number> = {};
   for (const [exerciseId, max] of maxes) maxKgByExercise[exerciseId] = max.value_kg;
   const profile = profileRowSchema.safeParse(profileResult.data);
-  const unit: WeightUnit = profile.success ? profile.data.weight_unit : "kg";
+  // Fails closed: a profile that cannot be read as a profile has no known unit, so no load is shown, never kilograms
+  const unit: WeightUnit | null = profile.success ? profile.data.weight_unit : null;
 
   const t = await getTranslations("Programs.import");
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+    <Page>
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
       <ProgramImport catalog={catalog} maxKgByExercise={maxKgByExercise} unit={unit} catalogComplete={catalog.length < CATALOG_LIMIT} />
       <div>
@@ -61,6 +63,6 @@ export default async function ImportProgramPage({ params }: Props) {
           {t("back")}
         </Button>
       </div>
-    </main>
+    </Page>
   );
 }

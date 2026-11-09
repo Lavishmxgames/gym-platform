@@ -11,7 +11,7 @@ import type { Loaded, WeekModel } from "./types";
 // Shape and icon tell the state, never the colour alone. Done is filled light blue with a check, today is filled navy, a day
 // to come is a dashed outline with a clock, a missed day a plain outline with a minus, a day of rest a faint outline with a dash.
 // Navy on tint and on surface and surface on navy are in the contrast table of ADR 0014, gray on stone is 6.97 to 1
-const cellStyles: Record<DayStatus, string> = {
+export const cellStyles: Record<DayStatus, string> = {
   done: "border-2 border-transparent bg-tint text-navy",
   partial: "border-2 border-navy bg-surface text-navy",
   missed: "border border-gray text-gray",
@@ -20,10 +20,10 @@ const cellStyles: Record<DayStatus, string> = {
   rest: "border border-gray/25 text-gray",
 };
 
-const icons: Record<DayStatus, IconState> = { done: "done", partial: "partial", missed: "missed", today: "pending", pending: "pending", rest: "rest" };
+export const icons: Record<DayStatus, IconState> = { done: "done", partial: "partial", missed: "missed", today: "pending", pending: "pending", rest: "rest" };
 
 // Today also gets a royal ring, so it shows even when the day is already done
-const todayRing = "outline-3 outline-offset-2 outline-royal";
+export const todayRing = "outline-3 outline-offset-2 outline-royal";
 
 /** The seven days of the current week with the state of each one, plus a line that tells them in words */
 export function WeekStrip({ model }: { model: Loaded<WeekModel> }) {

@@ -26,6 +26,7 @@ vi.mock("next/navigation", () => ({
 
 import LogPage from "./app/[locale]/app/log/[id]/page";
 import ProgramPage from "./app/[locale]/app/programs/[id]/page";
+import SessionPage from "./app/[locale]/app/programs/[id]/sessions/[workoutId]/page";
 import ProgressPage from "./app/[locale]/app/progress/[exerciseId]/page";
 
 const dotted = ["x.y", "abc.def", "..", "1.2", "x.webmanifest"];
@@ -41,6 +42,8 @@ describe("private pages with a valid uuid", () => {
     expect(readData).toHaveBeenCalledTimes(2);
     await ProgressPage({ params: Promise.resolve({ locale: "es", exerciseId: uuid }) });
     expect(readData).toHaveBeenCalledTimes(3);
+    await SessionPage({ params: Promise.resolve({ locale: "es", id: uuid, workoutId: uuid }) });
+    expect(readData).toHaveBeenCalledTimes(4);
   });
 });
 
@@ -51,6 +54,9 @@ describe("private pages with a dotted or malformed id", () => {
     await expect(LogPage({ params: Promise.resolve({ locale: "es", id: value }), searchParams })).rejects.toThrow("NEXT_NOT_FOUND");
     await expect(ProgramPage({ params: Promise.resolve({ locale: "es", id: value }), searchParams })).rejects.toThrow("NEXT_NOT_FOUND");
     await expect(ProgressPage({ params: Promise.resolve({ locale: "es", exerciseId: value }) })).rejects.toThrow("NEXT_NOT_FOUND");
+    const uuid = "11111111-1111-4111-8111-111111111111";
+    await expect(SessionPage({ params: Promise.resolve({ locale: "es", id: value, workoutId: uuid }) })).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(SessionPage({ params: Promise.resolve({ locale: "es", id: uuid, workoutId: value }) })).rejects.toThrow("NEXT_NOT_FOUND");
     expect(readData).not.toHaveBeenCalled();
   });
 });
@@ -78,6 +84,7 @@ describe("dynamic route folders", () => {
       "[locale]",
       "[locale]/app/log/[id]",
       "[locale]/app/programs/[id]",
+      "[locale]/app/programs/[id]/sessions/[workoutId]",
       "[locale]/app/progress/[exerciseId]",
     ]);
   });

@@ -61,7 +61,7 @@ const messages = {
     phase_after_last_week: "La fase termina después de la última semana ({weeks})",
     phase_gap: "Debe empezar en la semana {week}, las fases van en orden sin huecos ni solapes",
     phases_cover: "Las fases deben cubrir todas las semanas hasta la {weeks}",
-    week_after_last: "La semana es posterior a la última del programa ({weeks})",
+    week_after_last: "La semana es posterior a la última de la rutina ({weeks})",
     weeks_repeated: "Una semana está repetida",
     reps_reversed: "El mínimo es mayor que el máximo",
     reps_above_ceiling: "Por encima de {ceiling} para {measure}",
@@ -70,7 +70,7 @@ const messages = {
     needs_rpe: "Con loadType rpe hace falta rpe",
     unknown_progression: "No existe la tabla de progresión \"{name}\"",
     same_weekday: "Dos sesiones el mismo día de la semana",
-    too_many_lines: "El programa tiene {lines} líneas y el límite es {max}",
+    too_many_lines: "La rutina tiene {lines} líneas y el límite es {max}",
   },
   en: {
     fileTooLarge: "The file is {size} KB and the limit is {max} KB",
@@ -111,7 +111,7 @@ const messages = {
     phase_after_last_week: "The phase ends after the last week ({weeks})",
     phase_gap: "Must start at week {week}, phases are in order with no gap or overlap",
     phases_cover: "Phases must cover every week up to {weeks}",
-    week_after_last: "The week is after the last week of the program ({weeks})",
+    week_after_last: "The week is after the last week of the routine ({weeks})",
     weeks_repeated: "A week is listed twice",
     reps_reversed: "The minimum is above the maximum",
     reps_above_ceiling: "Above {ceiling} for {measure}",
@@ -120,7 +120,7 @@ const messages = {
     needs_rpe: "With loadType rpe, rpe is required",
     unknown_progression: "There is no progression table \"{name}\"",
     same_weekday: "Two sessions on the same weekday",
-    too_many_lines: "The program has {lines} lines and the limit is {max}",
+    too_many_lines: "The routine has {lines} lines and the limit is {max}",
   },
 } as const;
 

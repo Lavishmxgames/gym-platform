@@ -243,8 +243,8 @@ describe("Today of a person with no data: an empty state with a next step in eve
   });
 
   for (const [locale, copy] of [
-    ["en", { program: "Create your first program", create: "Create a program", todo: "Do it", week: "Once you have a program", weight: "Log your weight", workout: "None finished yet", checkIns: "No check-ins in the last 7 days", title: "Today" }],
-    ["es", { program: "Crea tu primer programa", create: "Crear un programa", todo: "Hacer", week: "Cuando tengas un programa", weight: "Anota tu peso", workout: "Aún ninguno", checkIns: "Sin check-ins en los últimos 7 días", title: "Hoy" }],
+    ["en", { program: "Create your first routine", create: "Create a routine", todo: "Do it", week: "Once you have a routine", weight: "Log your weight", workout: "None finished yet", checkIns: "No check-ins in the last 7 days", title: "Today" }],
+    ["es", { program: "Crea tu primera rutina", create: "Crear una rutina", todo: "Hacer", week: "Cuando tengas una rutina", weight: "Anota tu peso", workout: "Aún ninguno", checkIns: "Sin check-ins en los últimos 7 días", title: "Hoy" }],
   ] as const) {
     it(`does not fail and says what to do next (${locale})`, async () => {
       const html = await page(locale);
@@ -335,7 +335,8 @@ describe("the Today card: start, continue and another workout open", () => {
     expect(text(rows[1]!)).toContain("60 kg");
     // Only what the program prescribes: nothing performed is mixed into the card
     expect(text(card)).not.toMatch(/Performed|No sets logged|Done|Pending/);
-    expect(card).toContain(`href="/app/programs/${programId}"`);
+    // The link opens the session itself, not the program
+    expect(card).toContain(`href="/app/programs/${programId}/sessions/${workoutA}"`);
     expect(text(card)).toContain("See the full session");
   });
 
@@ -404,7 +405,7 @@ describe("the Today card: start, continue and another workout open", () => {
     expect(card).not.toContain('data-state="active"');
     // The session of today is still described, with a way to read it
     expect(card).toMatch(/<h3\b[^>]*>Strength A<\/h3>/);
-    expect(card).toContain(`href="/app/programs/${programId}"`);
+    expect(card).toContain(`href="/app/programs/${programId}/sessions/${workoutA}"`);
   });
 
   it("does the same for a free workout that is open, in both languages", async () => {
@@ -460,7 +461,7 @@ describe("the Today card: start, continue and another workout open", () => {
   it("shows the first week and says why when the program has no start date, and does not name a week", async () => {
     startSeed({ programs: [{ data: [program({ starts_on: null })] }] });
     const card = text(region(await page(), "today-title"));
-    expect(card).toContain("This program has no start date, so its first week is shown.");
+    expect(card).toContain("This routine has no start date, so its first week is shown.");
     expect(card).not.toContain("week 1");
     expect(card).toContain("Base block");
   });
@@ -469,7 +470,7 @@ describe("the Today card: start, continue and another workout open", () => {
     startSeed({ programs: [{ data: [program({ status: "draft" })] }] });
     expect(text(region(await page(), "today-title"))).toContain("Strength A");
     startSeed({ programs: [{ data: [] }] });
-    expect(text(region(await page(), "today-title"))).toContain("Create your first program");
+    expect(text(region(await page(), "today-title"))).toContain("Create your first routine");
   });
 
   it("says when the weeks of the program are over, or when it has no weeks", async () => {
@@ -635,14 +636,14 @@ describe("the week strip", () => {
     expect(spoken).toContain("Miércoles 4, Parcial");
     expect(text(html)).toContain("Descanso");
     expect(html).toContain(`href="/app/programs/${programId}"`);
-    expect(text(html)).toContain("Ver programa");
+    expect(text(html)).toContain("Ver rutina");
   });
 
   it("has an empty state with a link when there is no program", async () => {
     startSeed({ programs: [{ data: [] }] });
     const html = week(await page());
     expect(html).not.toContain("<ol");
-    expect(text(html)).toContain("Once you have a program");
+    expect(text(html)).toContain("Once you have a routine");
     expect(html).toContain('href="/app/programs"');
   });
 });
@@ -898,8 +899,8 @@ describe("each block fails on its own", () => {
       const html = await page();
       expect(text(region(html, "today-title"))).toContain(errorText("en"));
       expect(text(region(html, "week-title"))).toContain(errorText("en"));
-      expect(text(region(html, "today-title"))).not.toContain("Create your first program");
-      expect(text(region(html, "week-title"))).not.toContain("Once you have a program");
+      expect(text(region(html, "today-title"))).not.toContain("Create your first routine");
+      expect(text(region(html, "week-title"))).not.toContain("Once you have a routine");
       expect(filledButtons(html)).toEqual([]);
       // The blocks that do not depend on it still work
       expect(text(region(html, "key-title"))).toContain("80.5 kg");
@@ -1004,7 +1005,7 @@ describe("privacy and safety of the reads", () => {
     fullSeed();
     const html = await page();
     // Links carry ids only, never a weight, a date of birth or a note
-    for (const href of html.matchAll(/href="([^"]*)"/g)) expect(href[1]).toMatch(/^\/app(\/[a-z-]+)?(\/[0-9a-f-]{36})?$/);
+    for (const href of html.matchAll(/href="([^"]*)"/g)) expect(href[1]).toMatch(/^\/app(\/[a-z-]+)?(\/[0-9a-f-]{36}(\/sessions\/[0-9a-f-]{36})?)?$/);
     expect(html).not.toContain("<script");
     expect(html).not.toMatch(/\sstyle=/);
     // The only transition is the colour change of the shared Button on hover, which was already there

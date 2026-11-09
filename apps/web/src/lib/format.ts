@@ -28,6 +28,13 @@ export function formatTime(moment: string, locale: string, timeZone: string): st
   return new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(date);
 }
 
+/** A calendar day without the year, such as 26 oct or Oct 26, for the week picker and the strip. Formatted in UTC like `formatDay`. */
+export function formatDayMonth(day: string, locale: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
+}
+
 /** A calendar day in a short form such as Nov 4, 2026, for axes and tables. Formatted in UTC like `formatDay`. */
 export function formatShortDay(day: string, locale: string): string {
   const date = new Date(`${day}T00:00:00Z`);
