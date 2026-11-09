@@ -32,6 +32,6 @@
 ## Not done yet
 
 * Images or animations
-* More exercises: the library is a start, people can add private ones
+* More exercises: 151 curated ones are prepared in `docs/exercise-catalog.md`, their migration is 0030. People can add private ones
 * Translations of muscles and equipment in the interface
 * Variants and progressions of an exercise

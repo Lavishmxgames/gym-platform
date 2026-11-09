@@ -84,7 +84,7 @@ describe("exercise library", () => {
   });
 
   it("does not give a bar to exercises that do not use one", async () => {
-    const wrong = await db.query(`SELECT slug FROM public.exercises WHERE equipment NOT IN ('barbell', 'trap_bar') AND default_bar_id IS NOT NULL`);
+    const wrong = await db.query(`SELECT slug FROM public.exercises WHERE equipment NOT IN ('barbell', 'trap_bar', 'ez_bar') AND default_bar_id IS NOT NULL`);
     expect(wrong.rows).toEqual([]);
   });
 });
