@@ -1,84 +1,80 @@
-import type { ChartPoint } from "@gym/shared";
-import type { CurrentWeek, DayStatus, LineState } from "@/lib/dashboard-data";
+import type { CurrentWeek, DayStatus, TodayAction } from "@/lib/dashboard-data";
 
-// What the dashboard screens receive. The page builds these from the database and from the translations of the data
-// (prescribed text, set text), the components only draw them. Prescribed and performed stay in separate fields.
+// What the Today screens receive. The page builds these from the database and from the translations of the data
+// (prescribed text), the components only draw them. Prescribed and performed stay in separate fields: the Today card
+// shows only what the program prescribes, what was performed lives in the log.
+
+/** A block that can fail on its own: the page draws an error state for it and the rest of the screen still works */
+export type Loaded<T> = { ok: true; value: T } | { ok: false };
 
 export type TodayLine = {
   id: string;
   name: string;
-  /** The prescription as the program page words it, with the load from the current one rep max */
-  prescribed: string;
-  /** One text per performed set, in order. Empty when nothing was logged for the line */
-  performed: string[];
-  state: LineState;
-  /** Sets performed and sets prescribed (null when the line prescribes no number) */
-  done: number;
-  planned: number | null;
+  /** The prescription as a number, `3 × 6`. Empty for a line with no sets, such as a free text note */
+  amount: string;
+  /** The load and the text of the line, with the load from the current one rep max, as the program page words it */
+  detail: string;
 };
 
 export type TodayWorkout = {
   id: string;
   title: string;
   programId: string;
-  /** Only gym sessions are logged with sets, see startPlannedWorkoutAction */
-  canLog: boolean;
-  /** The workout log of today for this session, when one exists */
-  logId: string | null;
+  /** What the session holds, for the line under the title */
+  counts: { blocks: number; exercises: number; notes: number };
+  /** Up to three main lines */
   lines: TodayLine[];
+  /** Lines of the session that are not listed */
+  more: number;
+};
+
+/** A workout log that has not been finished, wherever it was opened */
+export type OpenWorkout = {
+  id: string;
+  /** Title of the planned session, null for a free workout */
+  title: string | null;
+  today: boolean;
+  day: string;
+  time: string;
+  /** Exercises of the open session with sets logged, and how many there are. Only when it is today's session */
+  started: number;
+  total: number;
 };
 
 export type TodayModel = {
   program: { id: string; name: string } | null;
   week: CurrentWeek;
-  workouts: TodayWorkout[];
+  /** The session the card is about: the open one, else the first not finished, else the first of the day */
+  workout: TodayWorkout | null;
+  /** Titles of the other sessions of the day, told in a line, with no button of their own */
+  also: string[];
+  open: OpenWorkout | null;
+  action: TodayAction;
+  /** The finished log of the session, when the action is `finished` */
+  finishedLogId: string | null;
 };
 
-export type CheckInModel = {
-  done: boolean;
-  /** Null when the person hides their weight: the reminder card is not drawn */
-  weight: { due: boolean; last: { day: string; days: number; text: string } | null } | null;
+export type TodoModel = {
+  /** Each row fails on its own: the weight read failing never takes the check-in row down */
+  checkIn: Loaded<boolean>;
+  /** Null when the person hides their weight: the weight reminder is not drawn nor read. Only a reminder that is due is listed */
+  weight: Loaded<{ due: boolean; last: { day: string; days: number } | null }> | null;
 };
-
-export type MaxItem = { id: string; name: string; weight: string; day: string };
-
-export type ProgressModel = {
-  exerciseId: string;
-  name: string;
-  /** What the numbers are: the heaviest load of a session, or the best repetitions, seconds or meters */
-  metric: "load" | "value";
-  chart: ChartPoint[];
-  /** The same values as text, oldest first */
-  values: { day: string; text: string }[];
-} | null;
 
 export type WeekModel = {
   hasProgram: boolean;
+  programId: string | null;
   /** Set when the program starts in the future */
   startsOn?: string | null;
-  days: { day: string; name: string; isToday: boolean; status: DayStatus; titles: string[] }[];
+  days: { day: string; name: string; narrow: string; number: number; isToday: boolean; status: DayStatus; titles: string[] }[];
 };
 
-export type { LineState };
-
-/** The small weight chart: geometry plus the same values as text. Only built with two or more weights. */
-export type WeightTrendModel = {
-  count: number;
-  /** Lowest and highest weight of the window, with the unit */
-  low: string;
-  high: string;
-  path: string;
-  /** Empty when there are too many records for a dot each */
-  dots: { day: string; x: number; y: number }[];
-  /** Every weight as text, oldest first */
-  rows: { day: string; text: string }[];
-};
-
-/** Three facts at the top of the dashboard. `ago` is whole days since the date, null when the date is in the future. */
+/** Three facts under the week. `ago` is whole days since the date, null when the date is in the future. */
 export type KeyDataModel = {
-  /** The person hides their weight (ADR 0017): the weight tile is not drawn and `weight` is null */
-  hideWeight: boolean;
-  weight: { value: string; day: string; ago: number | null; trend: WeightTrendModel | null } | null;
-  workout: { last: { id: string; title: string | null; day: string; ago: number | null } | null; openId: string | null };
-  checkIns: { count: number; total: number };
+  /** Null when the person hides their weight (ADR 0017): the tile is not drawn at all. Inside, null is no weight yet. Only the value and its date: no change, goal, chart or colour */
+  weight: Loaded<{ value: string; day: string; ago: number | null } | null> | null;
+  workout: Loaded<{ id: string; title: string | null; day: string; ago: number | null } | null>;
+  checkIns: Loaded<{ count: number; total: number }>;
 };
+
+export type { CurrentWeek, DayStatus, TodayAction };

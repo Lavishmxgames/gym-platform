@@ -1,6 +1,6 @@
 import { formatWeight } from "@gym/shared";
 import { describe, expect, it } from "vitest";
-import { buildWeek, checkInWindowStart, countCheckInDays, currentProgramWeek, WEIGHT_SPARK_BOX, WEIGHT_TREND_DAYS, weightSparkline, weightTrend, weightTrendStart, lineState, pickProgram, setsOfLine, weekDays, weekdayOf, weekLogRowSchema, type WeekLogRow } from "./dashboard-data";
+import { buildWeek, todayAction, openLogRowSchema, checkInWindowStart, countCheckInDays, currentProgramWeek, WEIGHT_SPARK_BOX, WEIGHT_TREND_DAYS, weightSparkline, weightTrend, weightTrendStart, lineState, pickProgram, setsOfLine, weekDays, weekdayOf, weekLogRowSchema, type WeekLogRow } from "./dashboard-data";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -301,5 +301,43 @@ describe("edges of the weight chart and of the weight text", () => {
     expect(formatWeight(78.25, "kg")).toBe("78.25 kg");
     expect(formatWeight(80, "kg")).toBe("80 kg");
     expect(formatWeight(177.5, "lb")).toBe("177.5 lb");
+  });
+});
+
+describe("todayAction", () => {
+  const session = { workoutId: id(30), canLog: true, finished: false };
+
+  it("starts when nothing is open and the session can be logged", () => {
+    expect(todayAction({ ...session, open: null })).toEqual({ kind: "start" });
+  });
+
+  it("continues when a log of this session is open, and offers the other one when another is open, never a start", () => {
+    expect(todayAction({ ...session, open: { workoutId: id(30) } })).toEqual({ kind: "continue" });
+    expect(todayAction({ ...session, open: { workoutId: id(31) } })).toEqual({ kind: "other" });
+    expect(todayAction({ ...session, open: { workoutId: null } })).toEqual({ kind: "other" });
+  });
+
+  it("lets an open workout win over a session that is finished or cannot be logged", () => {
+    expect(todayAction({ ...session, finished: true, open: { workoutId: id(31) } })).toEqual({ kind: "other" });
+    expect(todayAction({ ...session, canLog: false, open: { workoutId: id(31) } })).toEqual({ kind: "other" });
+  });
+
+  it("shows a finished session as finished and a session that is not a gym session as none", () => {
+    expect(todayAction({ ...session, finished: true, open: null })).toEqual({ kind: "finished" });
+    expect(todayAction({ ...session, canLog: false, open: null })).toEqual({ kind: "none" });
+  });
+});
+
+describe("openLogRowSchema", () => {
+  const row = { id: id(50), workout_id: id(30), performed_on: "2026-11-04", started_at: "2026-11-04T09:15:00Z", workouts: { title: "Strength A" }, set_logs: [{ workout_exercise_id: id(40) }, { workout_exercise_id: null }] };
+
+  it("reads an open log with its sets, a free one with no planned session", () => {
+    expect(openLogRowSchema.parse(row).set_logs).toHaveLength(2);
+    expect(openLogRowSchema.parse({ ...row, workout_id: null, workouts: null }).workouts).toBeNull();
+  });
+
+  it("refuses a row that is not an open log", () => {
+    expect(openLogRowSchema.safeParse({ ...row, performed_on: "tomorrow" }).success).toBe(false);
+    expect(openLogRowSchema.safeParse({ ...row, id: "nope" }).success).toBe(false);
   });
 });

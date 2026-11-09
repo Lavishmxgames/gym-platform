@@ -1,0 +1,26 @@
+import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
+
+export type TextLinkTone = "light" | "dark";
+
+// 44 px target. The underline comes from the base style of `a`, colour is never the only sign of a link
+const base = "inline-flex min-h-11 min-w-11 items-center gap-1.5 font-semibold";
+
+const tones: Record<TextLinkTone, string> = {
+  // Royal on stone 8.31 to 1, on surface 9.71. The hover colour of the base style is ink
+  light: "text-royal",
+  // Surface on navy 15.07 to 1, so it stays readable on hover too
+  dark: "text-surface hover:text-tint",
+};
+
+/** A link written as underlined text with a small arrow: the way of every secondary action of the page anatomy */
+export function TextLink({ href, tone = "light", className = "", children }: { href: string; tone?: TextLinkTone; className?: string; children: ReactNode }) {
+  return (
+    <Link href={href} className={`${base} ${tones[tone]} ${className}`}>
+      {children}
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0">
+        <path d="M6 3.5L10.5 8 6 12.5" />
+      </svg>
+    </Link>
+  );
+}

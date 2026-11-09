@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LineRow } from "./program-data";
-import { loadText, prescriptionText, repsText, snapshotText, targetText } from "./prescription";
+import { loadText, prescriptionParts, prescriptionText, repsText, snapshotText, targetText } from "./prescription";
 
 // Keys with their values, so the test reads what the page would say
 const t = (key: string, values?: Record<string, string | number>) => (values ? `${key}:${Object.values(values).join("|")}` : key);
@@ -150,5 +150,25 @@ describe("snapshotText", () => {
       expect(snapshotText(old, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg");
       expect(snapshotText(saved({ prescription_text: null, unit_text: null, equipment: null, bar_kg: null }), "kg", t)).toBe(snapshotText(old, "kg", t));
     });
+  });
+});
+
+describe("prescriptionParts", () => {
+  it("splits the amount from the load, and joins back into the same text the program page shows", () => {
+    const row = line({ sets: 3, reps_min: 6, reps_max: 6, load_type: "fixed_kg", fixed_kg: 90, percent_1rm: null, rest_seconds: 120 });
+    const parts = prescriptionParts(row, null, "kg", t);
+    expect(parts.sets).toBe(3);
+    expect(parts.target).toBe("measureValue.reps:6");
+    expect(parts.amount).toBe("setsReps:3|measureValue.reps:6");
+    expect(parts.detail).toEqual(["90 kg"]);
+    expect(parts.rest).toBe("rest:120");
+    expect(prescriptionText(row, null, "kg", t)).toBe("setsReps:3|measureValue.reps:6 · 90 kg · rest:120");
+  });
+
+  it("has no amount for a free text line, and keeps the text and the unit as the detail", () => {
+    const parts = prescriptionParts(line({ sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "10 min easy bike", unit_text: "zone 2" }), null, "kg", t);
+    expect(parts.sets).toBeNull();
+    expect(parts.amount).toBe("");
+    expect(parts.detail).toEqual(["10 min easy bike", "zone 2"]);
   });
 });

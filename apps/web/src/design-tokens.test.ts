@@ -58,6 +58,16 @@ const PAIRS: Pair[] = [
   { text: "gray", on: "tint", use: "support text on a tinted card" },
   { text: "ink", on: "stone", use: "text of a correction form on stone" },
   { text: "royal", on: "tint", use: "icon of the safety notice" },
+  // Page anatomy of issue 132: chips, week strip and text links
+  { text: "navy", on: "stone", use: "pending chip and day of the week on the page" },
+  { text: "gray", on: "stone", use: "day of rest and missed day in the week strip" },
+  { text: "surface", on: "navy", use: "text link on the primary card, and the workout title" },
+  { text: "tint", on: "navy", use: "support text and text link on hover on the primary card" },
+  { text: "sky", on: "navy", use: "eyebrow of the primary card" },
+  { text: "ink", on: "sky", use: "filled button and chip on the primary card" },
+  { text: "royal", on: "stone", use: "text link on the page" },
+  { text: "royal", on: "surface", use: "text link on a secondary card" },
+  { text: "danger", on: "surface", use: "icon of the error state of a block" },
   { text: "royal", on: "sky", use: "focus ring on the marquee strip, a control and not text", large: true },
   { text: "sky", on: "royal", use: "decorative only, never text", large: true, documented: 4.55 },
 ];
@@ -131,6 +141,29 @@ describe("the form fields of the private app", () => {
   });
 });
 
+describe("the type scale of the page anatomy (ADR 0014, issue 132)", () => {
+  const themeSizes = Object.fromEntries([...themeBlock.matchAll(/--text-([a-z]+(?:-[a-z]+)*):\s*([0-9.]+)rem\s*;/g)].map((match) => [match[1]!, Number(match[2]) * 16]));
+  const lines = Object.fromEntries([...themeBlock.matchAll(/--text-([a-z]+(?:-[a-z]+)*)--line-height:\s*([0-9.]+)rem\s*;/g)].map((match) => [match[1]!, Number(match[2]) * 16]));
+
+  it("is 30/34, 36/40 and 40/44 for the title, 22/28 for a section, 18/24 for a card, 26 for the prescription and 17/22 for a row name", () => {
+    expect(themeSizes).toEqual({ title: 30, "title-md": 36, "title-lg": 40, section: 22, card: 18, figure: 26, row: 17 });
+    expect(lines).toEqual({ title: 34, "title-md": 40, "title-lg": 44, section: 28, card: 24, figure: 28, row: 22 });
+  });
+
+  it("keeps every size at 14 px or more, and keeps the line heights of the headings even", () => {
+    for (const size of Object.values(themeSizes)) expect(size).toBeGreaterThanOrEqual(14);
+    for (const name of ["title", "title-md", "title-lg", "section", "card"]) expect(lines[name]! % 2).toBe(0);
+  });
+
+  it("never uses a text size under 14 px in the new components: no text-xs and no pixel size below 14", () => {
+    for (const file of ["components/ui/page.tsx", "components/ui/page-header.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/ui/card.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx"]) {
+      const source = readFileSync(join(import.meta.dirname, file), "utf8");
+      expect(source, file).not.toMatch(/\btext-xs\b/);
+      for (const size of source.matchAll(/text-\[(\d+)px\]/g)) expect(Number(size[1]), file).toBeGreaterThanOrEqual(14);
+    }
+  });
+});
+
 describe("the base styles", () => {
   const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const motionStart = plain.indexOf("@media (prefers-reduced-motion: no-preference)");
@@ -186,7 +219,7 @@ describe("the base styles", () => {
 describe("the classes the design components use", () => {
   const alias: Record<string, string> = { primary: "royal", "on-primary": "surface", accent: "sky", "on-accent": "ink", muted: "gray", focus: "royal" };
   const hex = (name: string) => tokens[alias[name] ?? name];
-  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/dashboard/today-card.tsx", "components/dashboard/check-in-card.tsx", "components/dashboard/maxes-card.tsx", "components/dashboard/key-data-card.tsx", "components/dashboard/weight-sparkline.tsx", "components/dashboard/progress-card.tsx", "components/dashboard/week-card.tsx", "components/dashboard/status-pill.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx"];
+  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/ui/page.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/weight-sparkline.tsx", "app/[locale]/app/progress/page.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx"];
 
   it("keeps 4.5 to 1 for every text and background pair that sits in the same class string and state", () => {
     let checked = 0;

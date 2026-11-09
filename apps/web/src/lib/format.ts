@@ -15,6 +15,19 @@ export function weekdayName(weekday: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(date);
 }
 
+/** One letter for a weekday numbered 1 for Monday to 7 for Sunday, such as L M X J V S D in Spanish. Not unique in every language, so it is always read with the full name. */
+export function weekdayNarrow(weekday: number, locale: string): string {
+  const date = new Date(Date.UTC(2024, 0, ((weekday - 1) % 7) + 1));
+  return new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" }).format(date);
+}
+
+/** The time of a moment in the time zone of the person, such as 18:42 */
+export function formatTime(moment: string, locale: string, timeZone: string): string {
+  const date = new Date(moment);
+  if (Number.isNaN(date.getTime())) return moment;
+  return new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(date);
+}
+
 /** A calendar day in a short form such as Nov 4, 2026, for axes and tables. Formatted in UTC like `formatDay`. */
 export function formatShortDay(day: string, locale: string): string {
   const date = new Date(`${day}T00:00:00Z`);

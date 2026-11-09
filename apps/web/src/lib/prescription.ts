@@ -43,19 +43,30 @@ export function loadText(line: LoadLine, maxKg: number | null, unit: WeightUnit,
   return text !== null && line.load_rule !== "total" ? `${text} (${t(`loadRules.${line.load_rule}`)})` : text;
 }
 
-/** The whole line as the program page shows it: sets of target, load and rest. */
-export function prescriptionText(line: LineRow, maxKg: number | null, unit: WeightUnit, t: Translate): string {
-  const parts: string[] = [];
+/** The pieces of a prescription: the amount (sets of target), the detail (text, load, unit) and the rest period. */
+export type PrescriptionParts = { amount: string; sets: number | null; target: string; detail: string[]; rest: string };
+
+/**
+ * The prescription of a line in separate pieces, so a screen can show the amount as a big number and the load as support text.
+ * `prescriptionText` joins them, so both words the load the same way.
+ */
+export function prescriptionParts(line: LineRow, maxKg: number | null, unit: WeightUnit, t: Translate): PrescriptionParts {
+  const detail: string[] = [];
   const target = targetText(line, t);
   // Sets and reps first, then the text as the person wrote it ("10 min", or "heavy single at the end" next to 3 x 5)
-  if (line.sets !== null && target) parts.push(t("setsReps", { sets: line.sets, reps: target }));
-  if (line.prescription_text) parts.push(line.prescription_text);
+  const amount = line.sets !== null && target ? t("setsReps", { sets: line.sets, reps: target }) : "";
+  if (line.prescription_text) detail.push(line.prescription_text);
   // "bodyweight" next to "10 min" says nothing, it only shows on a line with sets and reps
   const load = loadText(line, maxKg, unit, t);
-  if (load !== null && !(line.prescription_text && line.load_type === "bodyweight")) parts.push(load);
-  if (line.unit_text) parts.push(line.unit_text);
-  if (line.rest_seconds !== null) parts.push(t("rest", { seconds: line.rest_seconds }));
-  return parts.join(" · ");
+  if (load !== null && !(line.prescription_text && line.load_type === "bodyweight")) detail.push(load);
+  if (line.unit_text) detail.push(line.unit_text);
+  return { amount, sets: amount ? line.sets : null, target: amount ? target : "", detail, rest: line.rest_seconds !== null ? t("rest", { seconds: line.rest_seconds }) : "" };
+}
+
+/** The whole line as the program page shows it: sets of target, load and rest. */
+export function prescriptionText(line: LineRow, maxKg: number | null, unit: WeightUnit, t: Translate): string {
+  const { amount, detail, rest } = prescriptionParts(line, maxKg, unit, t);
+  return [amount, ...detail, rest].filter(Boolean).join(" · ");
 }
 
 /** The equipment of a line and, when the load is the total with the bar, the weight of the bar. Empty when the line has neither. */

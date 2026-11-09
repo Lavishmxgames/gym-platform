@@ -164,26 +164,36 @@
     }
   },
   "Dashboard": {
-    "greeting": "Hola, {name}",
-    "greetingAnonymous": "Hola",
-    "weekOfProgram": "Semana {week} de {total}",
+    "title": "Hoy",
+    "intro": "{day}. Aquí está lo que toca y lo que falta.",
+    "error": "No pudimos cargar este bloque. Inténtalo de nuevo en un momento.",
+    "retry": "Intentar de nuevo",
     "today": {
       "title": "Entrenamiento de hoy",
-      "program": "Programa: {name}",
+      "eyebrow": "{program}, semana {week}",
+      "eyebrowNoWeek": "{program}",
       "firstWeekNote": "Este programa no tiene fecha de inicio, por eso se muestra su primera semana.",
-      "prescribedTitle": "Prescrito",
-      "prescribedNote": "Lo que pide tu programa",
-      "performedTitle": "Realizado",
-      "performedNote": "Lo que registraste hoy",
-      "done": "Hecho",
-      "pending": "Pendiente",
-      "setsOfTotal": "{done} de {total} series",
-      "nothingLogged": "Sin series registradas",
-      "noPrescription": "Sin prescripción",
-      "logSets": "Registrar series",
-      "openLog": "Abrir el registro de hoy",
-      "noLogHere": "Este tipo de sesión todavía no se registra aquí.",
+      "blocks": "{count, plural, one {# bloque} other {# bloques}}",
+      "exercises": "{count, plural, one {# ejercicio} other {# ejercicios}}",
+      "notes": "{count, plural, one {# nota libre} other {# notas libres}}",
+      "amount": "{sets} × {reps}",
       "noLines": "Esta sesión todavía no tiene ejercicios.",
+      "more": "Y {count, plural, one {# línea más} other {# líneas más}} en la sesión completa",
+      "also": "También hoy: {titles}",
+      "seeSession": "Ver sesión completa",
+      "start": "Empezar entrenamiento",
+      "startNote": "Se abre un registro nuevo. Lo cierras cuando termines.",
+      "continue": "Continuar entrenamiento",
+      "continueOther": "Continuar el entrenamiento abierto",
+      "active": "En curso",
+      "openedToday": "Abriste este entrenamiento hoy a las {time}. Llevas series registradas en {started} de {total} ejercicios.",
+      "openedEarlier": "Abriste este entrenamiento el {day} a las {time}. Llevas series registradas en {started} de {total} ejercicios.",
+      "otherOpen": "Tienes otro entrenamiento abierto: {title}. Continúalo o termínalo antes de empezar este.",
+      "otherOpenFree": "Tienes otro entrenamiento abierto, uno libre. Continúalo o termínalo antes de empezar este.",
+      "finished": "Hecho",
+      "finishedText": "Ya terminaste este entrenamiento.",
+      "seeLog": "Ver el registro",
+      "noLogHere": "Este tipo de sesión todavía no se registra aquí.",
       "restTitle": "Hoy es día de descanso",
       "restText": "Tu programa no tiene entrenamiento para hoy.",
       "noProgramTitle": "Crea tu primer programa",
@@ -193,42 +203,31 @@
       "endedText": "Tu programa ya recorrió todas sus semanas. Puedes crear otro.",
       "startsOn": "Empieza el {day}",
       "openProgram": "Ver el programa",
-      "openPrograms": "Ver tus programas"
+      "openPrograms": "Ver tus programas",
+      "openOnly": "Tienes un entrenamiento abierto: {title}.",
+      "openOnlyFree": "Tienes un entrenamiento abierto, uno libre."
     },
-    "checkIn": {
-      "title": "Check-in de hoy",
-      "done": "Hecho",
-      "pending": "Pendiente",
-      "doneText": "Ya registraste tu día. Puedes revisarlo o cambiarlo.",
-      "pendingText": "Sueño, esfuerzo y cómo te sientes. Un minuto.",
-      "doPending": "Hacer el check-in",
-      "doDone": "Ver el check-in",
-      "weightTitle": "Toca pesarte esta semana",
-      "weightNever": "Todavía no has anotado tu peso.",
+    "todo": {
+      "title": "Falta por hacer",
+      "checkIn": "Check-in de hoy",
+      "checkInPending": "Pendiente",
+      "checkInDone": "Hecho",
+      "checkInPendingText": "Sueño, esfuerzo y cómo te sientes. Un minuto.",
+      "checkInDoneText": "Ya registraste tu día. Puedes revisarlo o editarlo.",
+      "doPending": "Hacer",
+      "doDone": "Ver",
+      "weight": "Anota tu peso",
+      "weightPending": "Pendiente",
       "weightDue": "Tu último peso fue el {day}, hace {days, plural, one {# día} other {# días}}.",
-      "weightDo": "Anotar el peso",
-      "weightOkTitle": "Último peso: {weight}",
-      "weightOk": "Último peso anotado el {day}."
-    },
-    "maxes": {
-      "title": "Tus máximos (1RM)",
-      "empty": "Todavía no has registrado ningún máximo. Con uno, tus cargas por porcentaje se calculan solas.",
-      "add": "Registrar un máximo",
-      "all": "Ver todos los máximos",
-      "measuredOn": "Anotado el {day}"
-    },
-    "progress": {
-      "title": "Progreso",
-      "loadHeading": "{exercise}: carga máxima por sesión",
-      "valueHeading": "{exercise}: mejor marca por sesión",
-      "chartLabel": "{exercise}, {count, plural, one {última sesión} other {últimas # sesiones}}: {values}",
-      "valuesText": "{count, plural, one {Última sesión} other {Últimas # sesiones}}: {values}.",
-      "empty": "Cuando registres entrenamientos verás aquí cómo evoluciona tu carga.",
-      "start": "Ir a tus entrenamientos",
-      "more": "Ver el progreso de este ejercicio"
+      "weightNever": "Todavía no has anotado tu peso.",
+      "weightDo": "Anotar"
     },
     "week": {
-      "title": "Tu semana",
+      "title": "Esta semana",
+      "subtitle": "{done} de {total} días de entrenamiento hechos",
+      "subtitleNone": "Sin días de entrenamiento esta semana",
+      "link": "Ver programa",
+      "listLabel": "Semana",
       "rest": "Descanso",
       "done": "Hecho",
       "pending": "Pendiente",
@@ -237,23 +236,25 @@
       "partial": "Parcial",
       "startsOn": "Empieza el {day}",
       "empty": "Cuando tengas un programa verás aquí los días de tu semana.",
-      "emptyLink": "Crear un programa"
+      "emptyLink": "Crear un programa",
+      "dayLabel": "{name} {number}",
+      "captionToday": "Hoy {titles}",
+      "captionDay": "{name} {titles}",
+      "captionDayState": "{name} {titles}, {state}",
+      "captionNone": "Esta semana no tiene entrenamientos."
     },
     "keyData": {
       "title": "Datos clave",
+      "subtitle": "Solo el dato y su fecha. La gráfica del peso vive en Progreso.",
+      "subtitleHidden": "Solo el dato y su fecha.",
       "weight": {
-        "label": "Peso",
+        "label": "Peso más reciente",
         "date": "{day}, {days, plural, =0 {hoy} =1 {ayer} other {hace # días}}",
         "dateOnly": "{day}",
-        "update": "Anotar o actualizar tu peso",
+        "seeProgress": "Ver en Progreso",
         "emptyTitle": "Anota tu peso",
         "emptyText": "Tu último peso aparecerá aquí, con su fecha.",
-        "add": "Anotar tu peso",
-        "chartLabel": "Peso en los últimos {days} días: {count} registros, de {low} a {high}",
-        "range": "Últimos {days} días, {count} registros, de {low} a {high}",
-        "values": "Ver todos los valores",
-        "columnDate": "Fecha",
-        "columnWeight": "Peso"
+        "add": "Anotar tu peso"
       },
       "workout": {
         "label": "Último entrenamiento",
@@ -261,18 +262,15 @@
         "dateOnly": "{day}",
         "untitled": "Entrenamiento libre",
         "open": "Ver este entrenamiento",
-        "emptyTitle": "Aún sin entrenamientos terminados",
-        "emptyText": "Aún no has terminado ningún entrenamiento. El primero aparecerá aquí.",
-        "emptyLink": "Ver tus programas",
-        "inProgress": "Entrenamiento en curso",
-        "continue": "Continuar"
+        "emptyTitle": "Aún ninguno",
+        "emptyText": "Tu primer entrenamiento terminado aparecerá aquí.",
+        "emptyLink": "Ver tus programas"
       },
       "checkIns": {
-        "label": "Check-ins, últimos 7 días",
-        "value": "{count} de {total} días",
-        "context": "Días con check-in, contando hoy.",
+        "label": "Check-ins, 7 días",
+        "value": "{count} de {total}",
+        "context": "días con check-in, contando hoy",
         "none": "Sin check-ins en los últimos 7 días. Cuando te venga bien.",
-        "open": "Ver el check-in",
         "start": "Hacer el check-in"
       }
     }
@@ -855,6 +853,7 @@
     }
   },
   "Progress": {
+    "weightUnavailable": "No se puede mostrar el peso ahora.",
     "title": "Progreso",
     "intro": "Elige un ejercicio para ver cómo cambian tus series realizadas, el 1RM estimado y el volumen con el tiempo",
     "empty": "Todavía no has registrado ninguna serie. Tu progreso aparece aquí después de tu primer entrenamiento",
@@ -915,7 +914,37 @@
     "allSets": "Todas las series ({count})",
     "allSetsRegion": "Todas las series, de la más reciente a la más antigua",
     "setsCapped": "Se muestran {shown} de {total} series, las más recientes",
-    "unknownRuleNote": "Estas series se registraron antes de que la app guardara cómo se lee la carga (total, por mancuerna, etc.) y no tienen línea de programa de la que tomarlo, así que no se sabe. No se calcula 1RM estimado ni volumen para ellas"
+    "unknownRuleNote": "Estas series se registraron antes de que la app guardara cómo se lee la carga (total, por mancuerna, etc.) y no tienen línea de programa de la que tomarlo, así que no se sabe. No se calcula 1RM estimado ni volumen para ellas",
+    "pageIntro": "Tu peso, tus máximos y los ejercicios que has entrenado.",
+    "pageIntroNoWeight": "Tus máximos y los ejercicios que has entrenado.",
+    "error": "No pudimos cargar este bloque. Inténtalo de nuevo en un momento.",
+    "retry": "Intentar de nuevo",
+    "weight": {
+      "title": "Peso",
+      "subtitle": "Solo el dato y su fecha, sin comparaciones",
+      "label": "Peso más reciente",
+      "date": "{day}, {days, plural, =0 {hoy} =1 {ayer} other {hace # días}}",
+      "dateOnly": "{day}",
+      "emptyTitle": "Anota tu peso",
+      "emptyText": "Tu último peso y su gráfica aparecerán aquí, con sus fechas.",
+      "add": "Anotar tu peso",
+      "update": "Anotar o actualizar tu peso",
+      "chartLabel": "Peso en los últimos {days} días: {count} registros, de {low} a {high}",
+      "range": "Últimos {days} días, {count} registros, de {low} a {high}",
+      "values": "Ver todos los valores",
+      "columnDate": "Fecha",
+      "columnWeight": "Peso"
+    },
+    "maxes": {
+      "title": "Máximos (1RM)",
+      "all": "Ver todos los máximos",
+      "empty": "Todavía no has registrado ningún máximo. Con uno, tus cargas por porcentaje se calculan solas.",
+      "add": "Registrar un máximo",
+      "measuredOn": "Anotado el {day}"
+    },
+    "exercises": {
+      "title": "Cargas por ejercicio"
+    }
   },
   "Common": {
     "skipToContent": "Saltar al contenido"

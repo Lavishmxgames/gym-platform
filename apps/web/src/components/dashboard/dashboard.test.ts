@@ -10,14 +10,11 @@ import es from "../../../messages/es.json";
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined }));
 
-import { CheckInCard } from "./check-in-card";
-import { KeyDataCard } from "./key-data-card";
-import { MaxesCard } from "./maxes-card";
-import { MiniLineChart } from "./mini-line-chart";
-import { ProgressCard } from "./progress-card";
-import { StatusPill } from "./status-pill";
+import { KeyData } from "./key-data";
 import { TodayCard } from "./today-card";
-import { WeekCard } from "./week-card";
+import { TodoList } from "./todo-list";
+import type { KeyDataModel, TodayModel, TodayWorkout, WeekModel } from "./types";
+import { WeekStrip } from "./week-strip";
 
 const render = (element: ReactElement, locale: "en" | "es" = "en") =>
   renderToString(
@@ -33,98 +30,223 @@ const render = (element: ReactElement, locale: "en" | "es" = "en") =>
   );
 
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const filled = (html: string) => [...html.matchAll(/<(?:a|button)\b[^>]*\bbg-(?:accent|primary)\b[^>]*>[\s\S]*?<\/(?:a|button)>/g)].length;
 
-describe("empty states of every section, in both languages", () => {
+const workout: TodayWorkout = {
+  id: "w1",
+  title: "Session title",
+  programId: "p1",
+  counts: { blocks: 2, exercises: 3, notes: 1 },
+  lines: [
+    { id: "l1", name: "First", amount: "3 × 6", detail: "a load" },
+    { id: "l2", name: "Second", amount: "", detail: "free text" },
+  ],
+  more: 2,
+};
+const base: TodayModel = { program: { id: "p1", name: "Program" }, week: { kind: "week", week: 1, position: 3, total: 4, fromStart: true }, workout, also: [], open: null, action: { kind: "start" }, finishedLogId: null };
+const open = { id: "log1", title: "Other", today: true, day: "Nov 4, 2026", time: "9:15 AM", started: 1, total: 3 };
+const today = (over: Partial<TodayModel>, locale: "en" | "es" = "en") => render(createElement(TodayCard, { model: { ok: true, value: { ...base, ...over } } }), locale);
+
+describe("the Today card", () => {
+  it("is the primary level: navy, a light focus ring, one h3 under the h2 of the section", () => {
+    const html = today({});
+    expect(html).toMatch(/<section aria-labelledby="today-title"/);
+    expect(html).toMatch(/<h2 id="today-title"/);
+    expect(html).toMatch(/<div class="on-dark[^"]*bg-navy/);
+    expect(html.match(/<h3\b/g)).toHaveLength(1);
+    expect(html).toContain("rounded-[28px]");
+  });
+
+  it("has exactly one filled button in every state, or none when there is nothing to start", () => {
+    expect(filled(today({ action: { kind: "start" } }))).toBe(1);
+    expect(filled(today({ action: { kind: "continue" }, open }))).toBe(1);
+    expect(filled(today({ action: { kind: "other" }, open }))).toBe(1);
+    expect(filled(today({ action: { kind: "finished" }, finishedLogId: "log2" }))).toBe(0);
+    expect(filled(today({ action: { kind: "none" } }))).toBe(0);
+  });
+
+  it("never shows Start together with Continue", () => {
+    const start = plain(today({ action: { kind: "start" } }));
+    expect(start).toContain("Start workout");
+    expect(start).not.toContain("Continue");
+    for (const kind of ["continue", "other"] as const) {
+      const html = today({ action: { kind }, open });
+      expect(plain(html)).not.toContain("Start workout");
+      expect(html).not.toContain("<form");
+      expect(html).toContain('href="/app/log/log1"');
+    }
+  });
+
+  it("shows the prescription as the big number only for a line that has one", () => {
+    const html = today({});
+    expect(html.match(/text-figure/g)).toHaveLength(1);
+    expect(html).toMatch(/text-figure[^>]*>3 × 6</);
+    expect(plain(html)).toContain("a load");
+    expect(plain(html)).toContain("free text");
+    expect(plain(html)).toContain("And 2 more lines in the full session");
+    expect(plain(html)).toContain("2 blocks, 3 exercises, and 1 free note");
+  });
+
+  it("says the session has no exercises when it has none", () => {
+    expect(plain(today({ workout: { ...workout, lines: [], more: 0, counts: { blocks: 1, exercises: 0, notes: 0 } } }))).toContain("This session has no exercises yet.");
+  });
+
+  it("tells the sentence of the state in both languages", () => {
+    expect(plain(today({ action: { kind: "continue" }, open }))).toContain("You opened this workout today at 9:15 AM. You have sets logged in 1 of 3 exercises.");
+    expect(plain(today({ action: { kind: "continue" }, open: { ...open, today: false } }))).toContain("on Nov 4, 2026 at 9:15 AM");
+    expect(plain(today({ action: { kind: "continue" }, open }, "es"))).toContain("Abriste este entrenamiento hoy a las 9:15 AM.");
+    expect(plain(today({ action: { kind: "other" }, open }))).toContain("You have another workout open: Other.");
+    expect(plain(today({ action: { kind: "other" }, open: { ...open, title: null } }, "es"))).toContain("Tienes otro entrenamiento abierto, uno libre.");
+  });
+
+  it("marks a workout in progress and a finished one with an icon and a word", () => {
+    expect(today({ action: { kind: "continue" }, open })).toMatch(/data-state="active"[^>]*><svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>In progress/);
+    expect(today({ action: { kind: "finished" }, finishedLogId: "log2" })).toMatch(/data-state="done"[^>]*><svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>Done/);
+  });
+
   for (const locale of ["en", "es"] as const) {
-    it(`gives each section a heading and a next step (${locale})`, () => {
-      const today = render(createElement(TodayCard, { model: { program: null, week: { kind: "none" }, workouts: [] } }), locale);
-      expect(today).toMatch(/<h2 id="today-title"/);
-      expect(today).toContain('href="/app/programs"');
-      const maxes = render(createElement(MaxesCard, { items: [] }), locale);
-      expect(maxes).toMatch(/<h2 id="maxes-title"/);
-      expect(maxes).toContain('href="/app/maxes"');
-      const progress = render(createElement(ProgressCard, { model: null }), locale);
-      expect(progress).toMatch(/<h2 id="progress-title"/);
-      expect(progress).toContain('href="/app/log"');
-      const week = render(createElement(WeekCard, { model: { hasProgram: false, days: [] } }), locale);
-      expect(week).toMatch(/<h2 id="week-title"/);
-      expect(week).toContain('href="/app/programs"');
-      const checkIn = render(createElement(CheckInCard, { model: { done: false, weight: { due: true, last: null } } }), locale);
-      expect(checkIn).toMatch(/<h2 id="checkin-title"/);
-      expect(checkIn).toMatch(/<h2 id="weight-title"/);
-      expect(checkIn).toContain('href="/app/check-in"');
+    it(`has an empty state and a next step when there is no program, it starts later, it ended or it is a rest day (${locale})`, () => {
+      const none = today({ program: null, week: { kind: "none" }, workout: null }, locale);
+      expect(none).toContain('href="/app/programs"');
+      expect(filled(none)).toBe(1);
+      const upcoming = today({ week: { kind: "upcoming", startsOn: "2026-11-09" }, workout: null }, locale);
+      expect(upcoming).toContain('href="/app/programs/p1"');
+      expect(filled(upcoming)).toBe(0);
+      const ended = today({ week: { kind: "ended" }, workout: null }, locale);
+      expect(ended).toContain('href="/app/programs"');
+      const rest = today({ workout: null }, locale);
+      expect(rest).toContain('href="/app/programs/p1"');
+      expect(filled(rest)).toBe(0);
+      expect(plain(rest)).toContain(locale === "es" ? "Hoy es día de descanso" : "Today is a rest day");
     });
   }
 
+  it("keeps the one filled button on Continue when a workout is open and there is nothing to start", () => {
+    const html = today({ workout: null, open, action: { kind: "none" } });
+    expect(filled(html)).toBe(1);
+    expect(plain(html)).toContain("You have a workout open: Other.");
+    expect(html).toContain('href="/app/log/log1"');
+  });
+
+  it("has an error state with a link that loads the page again, and no button", () => {
+    const html = render(createElement(TodayCard, { model: { ok: false } }));
+    expect(html).toMatch(/<h2 id="today-title"/);
+    expect(plain(html)).toContain("We could not load this block");
+    expect(html).toContain('href="/app"');
+    expect(filled(html)).toBe(0);
+  });
+});
+
+describe("Still to do", () => {
+  it("shows the weight reminder only when the model carries one that is due", () => {
+    const ok = <T,>(value: T) => ({ ok: true as const, value });
+    const one = render(createElement(TodoList, { model: ok({ checkIn: ok(false), weight: null }) }));
+    expect(one.match(/<li\b/g)).toHaveLength(1);
+    const notDue = render(createElement(TodoList, { model: ok({ checkIn: ok(true), weight: ok({ due: false, last: { day: "Oct 27, 2026", days: 3 } }) }) }));
+    expect(notDue.match(/<li\b/g)).toHaveLength(1);
+    const due = render(createElement(TodoList, { model: ok({ checkIn: ok(true), weight: ok({ due: true, last: null }) }) }));
+    expect(due.match(/<li\b/g)).toHaveLength(2);
+  });
+
+  it("keeps the check-in row when only the weight read failed, and the weight row when only the check-in failed", () => {
+    const ok = <T,>(value: T) => ({ ok: true as const, value });
+    const weightFailed = render(createElement(TodoList, { model: ok({ checkIn: ok(false), weight: { ok: false as const } }) }));
+    expect(plain(weightFailed)).toContain("Today's check-in");
+    expect(plain(weightFailed)).toContain("Pending");
+    expect(weightFailed.match(/We could not load this block/g)).toHaveLength(1);
+    const checkInFailed = render(createElement(TodoList, { model: ok({ checkIn: { ok: false as const }, weight: ok({ due: true, last: null }) }) }));
+    expect(plain(checkInFailed)).toContain("Log your weight");
+    expect(checkInFailed.match(/We could not load this block/g)).toHaveLength(1);
+  });
+
   for (const locale of ["en", "es"] as const) {
-    it(`gives the key data a name and a next step for each empty tile (${locale})`, () => {
-      const html = render(createElement(KeyDataCard, { model: { hideWeight: false, weight: null, workout: { last: null, openId: null }, checkIns: { count: 0, total: 7 } } }), locale);
-      expect(html).toMatch(/<section aria-labelledby="keydata-title"/);
+    it(`has an error state (${locale})`, () => {
+      const html = render(createElement(TodoList, { model: { ok: false } }), locale);
+      expect(html).toMatch(/<h2 id="todo-title"/);
+      expect(plain(html)).toContain(locale === "es" ? "No pudimos cargar este bloque" : "We could not load this block");
+    });
+  }
+});
+
+describe("the week strip", () => {
+  const days = (statuses: WeekModel["days"][number]["status"][]): WeekModel["days"] =>
+    statuses.map((status, index) => ({ day: `2026-11-0${index + 2}`, name: `Day${index}`, narrow: "D", number: index + 2, isToday: index === 2, status, titles: status === "rest" ? [] : [`Title${index}`] }));
+  const strip = (model: WeekModel, locale: "en" | "es" = "en") => render(createElement(WeekStrip, { model: { ok: true, value: model } }), locale);
+
+  it("gives each state its own icon and a word, and the six non rest states differ in shape too", () => {
+    const html = strip({ hasProgram: true, programId: "p1", days: days(["done", "partial", "today", "missed", "pending", "rest", "rest"]) });
+    const cells = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) => match[1]!);
+    expect(cells).toHaveLength(7);
+    const paths = cells.map((cell) => cell.match(/<path d="([^"]*)"/)?.[1]);
+    // done, partial, missed and rest have each their icon, today and pending share the clock
+    expect(new Set(paths).size).toBe(5);
+    for (const word of ["Done", "Partial", "Today", "Not done", "Pending", "Rest"]) expect(plain(html)).toContain(word);
+    expect(html).toContain("border-dashed");
+    expect(html.match(/aria-current="date"/g)).toHaveLength(1);
+  });
+
+  it("has an empty state with a link when there is no program, and says when it starts", () => {
+    const empty = strip({ hasProgram: false, programId: null, days: [] });
+    expect(empty).not.toContain("<ol");
+    expect(empty).toContain('href="/app/programs"');
+    expect(plain(strip({ hasProgram: false, programId: null, startsOn: "2026-11-09", days: [] }))).toContain("Starts on Nov 9, 2026");
+  });
+
+  it("says when the week has no workouts", () => {
+    const html = strip({ hasProgram: true, programId: "p1", days: days(["rest", "rest", "rest", "rest", "rest", "rest", "rest"]) });
+    expect(plain(html)).toContain("No training days this week");
+    expect(plain(html)).toContain("This week has no workouts.");
+  });
+
+  it("has an error state", () => {
+    const html = render(createElement(WeekStrip, { model: { ok: false } }));
+    expect(html).toMatch(/<h2 id="week-title"/);
+    expect(plain(html)).toContain("We could not load this block");
+  });
+});
+
+describe("the key data", () => {
+  const model = (over: Partial<KeyDataModel> = {}): KeyDataModel => ({
+    weight: { ok: true, value: null },
+    workout: { ok: true, value: null },
+    checkIns: { ok: true, value: { count: 0, total: 7 } },
+    ...over,
+  });
+  const key = (value: KeyDataModel, locale: "en" | "es" = "en") => render(createElement(KeyData, { model: value }), locale);
+
+  for (const locale of ["en", "es"] as const) {
+    it(`gives each empty tile a name and a next step (${locale})`, () => {
+      const html = key(model(), locale);
+      expect(html).toMatch(/<section aria-labelledby="key-title"/);
       expect(html.match(/<h2 /g)).toHaveLength(1);
       expect(html.match(/<dt /g)).toHaveLength(3);
       for (const href of ["/app/check-in", "/app/programs"]) expect(html).toContain(`href="${href}"`);
-      expect(html).not.toContain("<svg");
     });
   }
 
-  for (const locale of ["en", "es"] as const) {
-    it(`draws no weight tile and no weight card when the person hides their weight (${locale})`, () => {
-      const key = render(createElement(KeyDataCard, { model: { hideWeight: true, weight: null, workout: { last: null, openId: null }, checkIns: { count: 0, total: 7 } } }), locale);
-      expect(key.match(/<dt /g)).toHaveLength(2);
-      expect(key).toContain("md:grid-cols-2");
-      expect(key).not.toContain("<svg");
-      expect(key).not.toMatch(/Weight|Peso/);
-      const card = render(createElement(CheckInCard, { model: { done: false, weight: null } }), locale);
-      expect(card).toMatch(/<h2 id="checkin-title"/);
-      expect(card).not.toMatch(/weight-title/);
-    });
-  }
-
-  it("says what is missing when the program has no weeks, has ended or the day is a rest day", () => {
-    const base = { program: { id: "p", name: "Base" }, workouts: [] };
-    expect(plain(render(createElement(TodayCard, { model: { ...base, week: { kind: "none" } } })))).toContain("no weeks yet");
-    expect(plain(render(createElement(TodayCard, { model: { ...base, week: { kind: "ended" } } })))).toContain("gone through all its weeks");
-    const rest = render(createElement(TodayCard, { model: { ...base, week: { kind: "week", week: 1, position: 1, total: 2, fromStart: true } } }));
-    expect(plain(rest)).toContain("Today is a rest day");
-    expect(rest).toContain('href="/app/programs/p"');
-  });
-});
-
-describe("StatusPill", () => {
-  it("carries an icon and a word for each state, never colour alone", () => {
-    for (const state of ["done", "pending"] as const) {
-      for (const tone of ["dark", "tint", "light"] as const) {
-        const html = render(createElement(StatusPill, { state, tone, children: "Word" }));
-        expect(html).toContain('aria-hidden="true"');
-        expect(plain(html)).toContain("Word");
-      }
+  it("draws two tiles and no word about the weight when it is hidden", () => {
+    for (const locale of ["en", "es"] as const) {
+      const html = key(model({ weight: null }), locale);
+      expect(html.match(/<dt /g)).toHaveLength(2);
+      expect(html).toContain("sm:grid-cols-2");
+      expect(plain(html)).not.toMatch(/Weight|Peso|weight|peso/);
     }
-    // The two states also differ in shape: a dashed outline for pending
-    expect(render(createElement(StatusPill, { state: "pending", tone: "light", children: "x" }))).toContain("border-dashed");
-    expect(render(createElement(StatusPill, { state: "done", tone: "light", children: "x" }))).not.toContain("border-dashed");
-  });
-});
-
-describe("MiniLineChart", () => {
-  const points = [
-    { day: "2026-10-26", value: 82.5 },
-    { day: "2026-10-30", value: 85 },
-    { day: "2026-11-04", value: 90 },
-  ];
-
-  it("is one image with an accessible name, a line and a dot per value", () => {
-    const html = render(createElement(MiniLineChart, { points, label: "Name of the chart" }));
-    expect(html).toMatch(/<svg[^>]*role="img"[^>]*aria-label="Name of the chart"/);
-    expect(html.match(/<circle\b/g)).toHaveLength(3);
-    expect(html.match(/<path\b/g)).toHaveLength(1);
-    expect(html).not.toMatch(/\sstyle=/);
   });
 
-  it("draws a single dot without a line, and nothing without values", () => {
-    const one = render(createElement(MiniLineChart, { points: [points[0]!], label: "x" }));
-    expect(one.match(/<circle\b/g)).toHaveLength(1);
-    expect(one).not.toContain("<path");
-    expect(render(createElement(MiniLineChart, { points: [], label: "x" }))).toBe("");
+  it("shows the weight as a value and a date only: no chart, no arrow", () => {
+    const html = key(model({ weight: { ok: true, value: { value: "78.4 kg", day: "Nov 5, 2026", ago: 6 } } }));
+    expect(plain(html)).toContain("78.4 kg");
+    expect(plain(html)).toContain("Nov 5, 2026, 6 days ago");
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toMatch(/[↑↓▲▼]/);
+    expect(html).toContain('href="/app/progress"');
+  });
+
+  it("fails one tile at a time", () => {
+    const html = key(model({ workout: { ok: false } }));
+    expect(html.match(/We could not load this block/g)).toHaveLength(1);
+    expect(html.match(/<dt /g)).toHaveLength(3);
+    expect(html.match(/href="\/app"/g)).toHaveLength(1);
   });
 });
 
@@ -132,7 +254,9 @@ describe("sources of the dashboard", () => {
   const root = join(import.meta.dirname, "..", "..");
   const files = [
     ...readdirSync(import.meta.dirname).filter((name) => /\.tsx?$/.test(name) && !name.endsWith(".test.ts")).map((name) => join(import.meta.dirname, name)),
+    ...readdirSync(join(root, "components", "progress")).map((name) => join(root, "components", "progress", name)),
     join(root, "app", "[locale]", "app", "page.tsx"),
+    join(root, "app", "[locale]", "app", "progress", "page.tsx"),
     join(root, "app", "[locale]", "app", "layout.tsx"),
     join(root, "components", "app-shell.tsx"),
     join(root, "components", "app-nav.tsx"),
@@ -172,6 +296,10 @@ describe("sources of the dashboard", () => {
       for (const form of source.matchAll(/<form\b[^>]*>/g)) expect(form[0], file).toMatch(/\saction=|\smethod=/);
     }
   });
+
+  it("loads no external font and no motion: the app uses next/font and stays still", () => {
+    for (const file of files) expect(readFileSync(file, "utf8"), file).not.toMatch(/fonts\.googleapis|fonts\.gstatic|@keyframes|animate-|motion\./);
+  });
 });
 
 describe("messages of the dashboard and the shell", () => {
@@ -179,7 +307,7 @@ describe("messages of the dashboard and the shell", () => {
     Object.entries(tree).flatMap(([key, value]) => (typeof value === "string" ? [`${prefix}${key}`] : keys(value as Record<string, unknown>, `${prefix}${key}.`)));
 
   it("have the same keys in Spanish and English", () => {
-    for (const namespace of ["Dashboard", "AppShell"] as const) {
+    for (const namespace of ["Dashboard", "AppShell", "Progress"] as const) {
       expect(keys(es[namespace]).sort()).toEqual(keys(en[namespace]).sort());
       expect(keys(en[namespace]).length).toBeGreaterThan(5);
     }
@@ -187,8 +315,14 @@ describe("messages of the dashboard and the shell", () => {
 
   it("use no dash as punctuation and no exclamation mark", () => {
     const values = (tree: Record<string, unknown>): string[] => Object.values(tree).flatMap((value) => (typeof value === "string" ? [value] : values(value as Record<string, unknown>)));
-    for (const text of [...values(es.Dashboard), ...values(en.Dashboard), ...values(es.AppShell), ...values(en.AppShell)]) {
+    for (const text of [...values(es.Dashboard), ...values(en.Dashboard), ...values(es.AppShell), ...values(en.AppShell), ...values(es.Progress), ...values(en.Progress)]) {
       expect(text).not.toMatch(/ [-–—] |!|¡/);
+    }
+  });
+
+  it("have no leftover key of the old layout", () => {
+    for (const messages of [en, es]) {
+      for (const gone of ["greeting", "greetingAnonymous", "weekOfProgram", "maxes", "progress", "checkIn"]) expect(Object.keys(messages.Dashboard)).not.toContain(gone);
     }
   });
 });

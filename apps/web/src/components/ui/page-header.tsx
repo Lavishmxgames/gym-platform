@@ -1,16 +1,21 @@
 import type { ReactNode } from "react";
 
 /**
- * The top of every private page: a small eyebrow, the one h1 in Space Grotesk (the base style sets the family) and a short
- * intro in gray 16 px. It is a plain block, not a `header`, so the page keeps the single banner of the shell. The texts come
- * from the caller so they go through i18n. Royal on stone 8.31 to 1, gray on stone 6.97 to 1.
+ * The top of every private page: the one h1 in Space Grotesk (the base style sets the family), one line of context in gray
+ * 16 px and, optionally, one action. The action sits to the right from 640 px and takes the full width below it. A page that
+ * only reads has no action. A small eyebrow is still accepted by the screens that were built before the page anatomy.
+ * It is a plain block, not a `header`, so the page keeps the single banner of the shell. The texts come from the caller so
+ * they go through i18n. Title 30/34, 36/40 from 640 px, 40/44 from 1024 px. Royal on stone 8.31 to 1, gray on stone 6.97 to 1.
  */
-export function PageHeader({ eyebrow, title, intro }: { eyebrow?: ReactNode; title: ReactNode; intro?: ReactNode }) {
+export function PageHeader({ eyebrow, title, intro, action }: { eyebrow?: ReactNode; title: ReactNode; intro?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      {eyebrow ? <p className="text-sm font-semibold uppercase tracking-[0.14em] text-royal">{eyebrow}</p> : null}
-      <h1 className="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{title}</h1>
-      {intro ? <p className="max-w-2xl text-base leading-relaxed text-gray">{intro}</p> : null}
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+      <div className="flex min-w-0 flex-col gap-2">
+        {eyebrow ? <p className="text-sm font-semibold uppercase tracking-[0.14em] text-royal">{eyebrow}</p> : null}
+        <h1 className="text-title font-bold tracking-tight text-ink sm:text-title-md lg:text-title-lg">{title}</h1>
+        {intro ? <p className="max-w-prose text-base text-gray">{intro}</p> : null}
+      </div>
+      {action ? <div className="flex flex-col sm:shrink-0 sm:flex-row [&>*]:w-full sm:[&>*]:w-auto">{action}</div> : null}
     </div>
   );
 }

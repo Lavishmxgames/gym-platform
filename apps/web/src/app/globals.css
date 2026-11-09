@@ -20,6 +20,24 @@
   /* Message colours for the private forms, always with an icon and words. Danger is the red-800 and success the green-800 the app already used: both pass 4.5 to 1 on stone, surface and tint */
   --color-danger: #991b1b;
   --color-success: #166534;
+
+  /* Type scale of the page anatomy, ADR 0014 "Page anatomy" (issue 132). Page title 30/34, 36/40 from 640 px, 40/44 from 1024 px;
+     section 22/28; card 18/24; figure (the prescription as a number) 26; row name 17/22. Text is `text-base` (16/24) and support
+     text `text-sm` (14/20, the minimum of the app). Spacing is the 4 px scale of Tailwind: 4, 8, 12, 16, 24, 32, 40, 56 */
+  --text-title: 1.875rem;
+  --text-title--line-height: 2.125rem;
+  --text-title-md: 2.25rem;
+  --text-title-md--line-height: 2.5rem;
+  --text-title-lg: 2.5rem;
+  --text-title-lg--line-height: 2.75rem;
+  --text-section: 1.375rem;
+  --text-section--line-height: 1.75rem;
+  --text-card: 1.125rem;
+  --text-card--line-height: 1.5rem;
+  --text-figure: 1.625rem;
+  --text-figure--line-height: 1.75rem;
+  --text-row: 1.0625rem;
+  --text-row--line-height: 1.375rem;
 }
 
 /* Semantic names: components ask for a role, not for a colour */

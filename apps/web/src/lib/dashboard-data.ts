@@ -148,6 +148,31 @@ export function countCheckInDays(rows: readonly { checked_on: string }[], today:
   return new Set(rows.map((row) => row.checked_on).filter((day) => day >= from && day <= today)).size;
 }
 
+/**
+ * What the one filled button of the Today card does. Never two start buttons: a workout that is open anywhere wins, so the
+ * button continues it (this one) or continues the other one, and the screen says so. Otherwise a finished session shows no
+ * button, a session that is not a gym session cannot be logged here, and the rest starts.
+ */
+export type TodayAction = { kind: "start" } | { kind: "continue" } | { kind: "other" } | { kind: "finished" } | { kind: "none" };
+
+export function todayAction(input: { workoutId: string; canLog: boolean; finished: boolean; open: { workoutId: string | null } | null }): TodayAction {
+  if (input.open) return { kind: input.open.workoutId === input.workoutId ? "continue" : "other" };
+  if (input.finished) return { kind: "finished" };
+  return { kind: input.canLog ? "start" : "none" };
+}
+
+/** The workout log that is still open: the newest one with no end, with the sets that count for "exercises started" */
+export const OPEN_LOG_COLUMNS = "id, workout_id, performed_on, started_at, workouts(title), set_logs(workout_exercise_id)";
+export const openLogRowSchema = z.object({
+  id: z.uuid(),
+  workout_id: z.uuid().nullable(),
+  performed_on: z.string().refine(isCalendarDay),
+  started_at: z.string(),
+  workouts: z.object({ title: z.string() }).nullable(),
+  set_logs: z.array(z.object({ workout_exercise_id: z.uuid().nullable() })),
+});
+export type OpenLogRow = z.infer<typeof openLogRowSchema>;
+
 /** The last workout that was finished, with the title of the planned session when it followed one. A free workout has none. */
 export const FINISHED_LOG_COLUMNS = "id, performed_on, workouts(title)";
 export const finishedLogRowSchema = z.object({

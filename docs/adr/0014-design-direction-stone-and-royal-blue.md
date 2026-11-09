@@ -231,3 +231,92 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 * Pending decision (issues 132 and 136): let each person hide the weight, and its chart, from the dashboard in their preferences. It needs a stored profile setting and is not implemented here. Until then the weight always shows on the dashboard of its own person. Decided in ADR 0017 (migration 0028)
 * Check-ins: different days with a check-in from today back 6 days, in the time zone of the person, as the text "N of 7 days". Last workout: date and title of the latest log with `ended_at`, or "Free workout" when it did not follow a planned session, and a notice with icon and word when one is in progress
 * Colour pairs: ink, gray and royal on surface, already in the contrast table. The scan of class strings now also reads `key-data-card.tsx` and `weight-sparkline.tsx`
+
+## Page anatomy and the Today tab (issue 132, tabs redesign, proposal D)
+
+### Resumen
+
+* Todas las pestañas hablan el mismo idioma de página: cabecera, secciones con el título sobre el fondo, una tarjeta principal como máximo y un solo botón relleno por pantalla. Esta entrega crea las piezas compartidas y las estrena en Hoy y en Progreso (solo las secciones nuevas, el resto de Progreso sigue en el issue 134)
+* Piezas en `apps/web/src/components/ui`: `Page` (el `main`, ancho de 1040 px y ritmo vertical), `PageHeader` (título, una línea de contexto y una acción opcional), `Section` (título h2 sobre el fondo, ayuda en gris y un enlace), `Card` con tres niveles (`primary` marino, `secondary` superficie con borde fino, `quiet` solo líneas), `StatusChip` (icono, palabra y forma), `TextLink` (enlace subrayado de 44 px) y `BlockError` (estado de error de un bloque)
+* Hoy: tarjeta principal con el entrenamiento, que lleva el único botón relleno. Empezar, Continuar cuando hay un registro abierto de esa sesión, o Continuar el entrenamiento abierto cuando el abierto es otro (lo dice con palabras, nunca dos botones de empezar). Después Falta por hacer, la tira de la semana y tres datos clave
+* Los máximos y la gráfica del peso salen de Hoy y pasan a Progreso, por decisión del dueño. El peso sigue la preferencia de ocultarlo (ADR 0017): oculto no se consulta ni se dibuja, en ninguna de las dos pestañas
+* Cada bloque tiene estado vacío y estado de error propio. Un bloque que falla lo dice con icono y palabras y un enlace para reintentar, el resto de la pantalla sigue funcionando. Solo el perfil detiene la página, porque sin él no se sabe si la persona oculta el peso
+* Sin migración, sin dependencias nuevas, sin estilos en línea, sin fuentes externas y sin movimiento
+
+### Summary
+
+#### Anatomy of a page, from top to bottom
+
+1. Header: title (h1), one line of context and, only when the screen creates or starts something, one action. A screen that only reads has none. It is a plain block, not a `header`, so the shell keeps the one banner
+2. Optional sub navigation: a segmented control of two or three options, never tabs inside tabs. Not built yet, no screen needs it in this delivery
+3. One primary card at most (navy). It holds the main action when the screen is a task
+4. Sections: the title (h2) sits on the background, an optional line of help in gray 14 px, an optional link on the right
+5. Quiet lists: rows with hairlines on the background, for what is secondary or finished
+
+#### Card levels
+
+| Level | Look | Use |
+| --- | --- | --- |
+| `primary` | navy, 28 px radius, `on-dark` focus ring, surface text | what is active or due today, one per screen |
+| `secondary` | surface, 1 px `gray/25` border, 24 px radius, ink text | normal content: data tiles, empty and error states, forms |
+| `quiet` | no fill and no box, a hairline above and a hairline under each row (`quietRowClass`), gray text | lists: to do, maxes, history, finished items |
+
+None of them has a hover lift or a transition. The old `tone` of `Card` stays for the public home page.
+
+#### One filled button per screen
+
+* Royal on light surfaces, sky with ink text on navy (`Button` variants `primary` and `accent`). Everything else is an outline button or an underlined `TextLink`
+* It lives in the header (create), in a task panel (start or continue) or at the end of a form (save). Progress reads and has none
+* Today: Start workout, Continue workout, Continue the open workout, or none (finished session, a session that is not a gym session, a failed block). With no program the empty state offers Create a program as the filled one, and with an open workout and nothing to start it is Continue. `todayAction` in `lib/dashboard-data.ts` decides it and is tested without a database
+
+#### States by icon, word and shape
+
+* `StatusChip`: done is filled with a check, pending a dashed outline with a clock, partial a light fill with a half circle, missed a plain outline with a minus, active (a workout in progress) the strongest fill with a play arrow. The week strip adds a plain dash for a day of rest
+* Never colour alone, and no red or green of judgment. A missed day is "Not done" in an outline, not an alarm. `danger` is kept for the error state of a block, always with icon and words
+* Today gets a royal ring on top of its fill, so it shows even when the day is already done
+
+#### Type scale
+
+Defined once in the `@theme` block of `globals.css` (`--text-*`) and checked by `design-tokens.test.ts`. Space Grotesk for headings and figures, Inter for text, both from `next/font`.
+
+| Role | Size and line | Utility | Font and weight |
+| --- | --- | --- | --- |
+| Page title | 30/34, 36/40 from 640 px, 40/44 from 1024 px | `text-title sm:text-title-md lg:text-title-lg` | Space Grotesk 700 |
+| Highlighted figure | 30/34 | `text-title` | Space Grotesk 700, tabular figures |
+| Section title (h2) | 22/28 | `text-section` | Space Grotesk 600 |
+| Card title (h3) | 18/24 | `text-card` | Space Grotesk 600 |
+| Prescription number | 26/28 | `text-figure` | Space Grotesk 700, tabular figures |
+| Row name | 17/22 | `text-row` | Inter 600 |
+| Text | 16/24 | `text-base` | Inter 400 |
+| Support | 14/20, the minimum of the app | `text-sm` | Inter 400 in gray |
+| Overline | 14, uppercase, 0.1em | `text-sm uppercase tracking-[0.1em]` | Inter 600 |
+
+#### Space scale
+
+Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows and chips), 16 (padding of rows, gap title to content), 24 (card padding from 640 px, between columns), 32 (between sections on a tablet), 40 (between sections on a desktop), 56 (end of page). On a phone the gap between sections is 28 and a card has 20 of padding. Radii: primary card 28, card 24, week day 16, button and chip pill. Content up to 1040 px (`max-w-260`). Controls are 44 px at least.
+
+#### Today, block by block
+
+* Primary card: eyebrow with the program and the week (`Fuerza base, semana 3`, only the program name when the program has no start date, with the usual note), title of the session, what it holds (`4 bloques, 6 ejercicios y 3 notas libres`), up to three main lines with the prescription as the big number (`3 × 6`) and the load as support text, and "and N more lines" for the rest. The load is the one of the program page: `prescriptionParts` in `lib/prescription.ts` splits what `prescriptionText` joins, so both show the same number
+* Which session: with several on the same day the card is about the open one, else the first that is not finished, else the first. The others are told in one line ("Also today") with no button of their own. A finished session shows Done and a link to its log
+* Prescribed and performed stay apart: the card shows only the prescription. What was done lives in the log, and the line "You have sets logged in 2 of 6 exercises" counts lines with a completed set without mixing the sets into the card
+* The Start button is the existing `startPlannedWorkoutAction` in a form, with its own redirects and its own check for another open workout. Continue is a link to `/app/log/{id}`
+* Still to do: the check-in of today (Pending or Done) and the weight reminder only when it is due by `weightReminderDue` and the weight is not hidden
+* Week strip: seven days with the weekday letter, the number, an icon and, for assistive technology, the full name, the state word and the titles. A line under the strip tells the same in words
+* Key data: latest weight as value and date (link to Progress), last workout, check-ins of the last 7 days. Weight rules of "Dashboard key data" below stay: value and date, no arrows, no deltas, no goals, no colours of judgment. Hidden: two tiles and a line that does not mention the weight, and `body_metrics` is not queried
+* The query for the 90 day window, the maxes of the whole person, the history of the last exercise and the sets of the week are gone from Today. It reads fewer rows than before
+
+#### Progress, this delivery only
+
+* A Weight section (value, date, the neutral 90 day chart and the table of values inside a `details`, link to log) and a Maxes section (the three newest and the link to all of them), above the existing list of exercises, which only gets a section title ("Loads per exercise") so the heading order is right. Its own redesign is issue 134
+* The weight section is not rendered and its queries are not made when the person hides the weight. A profile that cannot be read as a profile hides it too (fails closed), and says the maxes could not load because their unit is unknown
+
+#### Decisions and open points
+
+* The mini chart of the last exercise trained (the old progress card of Today) stays out of Today and is left for issue 134, which decides where the loads per exercise live. Progress already has a page per exercise
+* The per line performed region of the old Today card (Done or Pending for each exercise) is gone on purpose: the approved board shows only the prescription there, and what was performed per exercise lives in the workout log
+* Failure rules: a failed block, or a planned week that does not fit its schema, turns that block into an error state and is traced on the server with the block name and the error code only (`lib/block-trace.ts`, no message, payload, id or weight). The weight reminder and the check-in are separate rows, so one failing does not take the other down. A profile that cannot be read fails closed: no weight, and on Today no load either, because the unit is unknown (never a fallback to kilograms). Progress then says in one neutral line that the weight cannot be shown
+* The date line under the title uses the full date of the language ("Miércoles, 11 de noviembre de 2026"), the board wrote "Miércoles 11 de noviembre"
+* The weight uses the existing `formatWeight`, which writes a decimal point in Spanish too (`78.4 kg`, the board has `78,4 kg`). Decimal formatting by language is a separate change
+* The sub navigation, the pending dot of Check-in in the navigation and the sticky save bar of the board are not part of this delivery
+* Measured in Chrome at 375, 768 and 1280 px in Spanish and English with made up data: no horizontal scroll, no text under 14 px, contrast 4.5 to 1 or more, targets of 44 px or more, no overlapping text, one filled button on Today and none on Progress, only Space Grotesk and Inter, no request to another host

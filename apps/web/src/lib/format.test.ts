@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatShortDay } from "./format";
+import { formatDay, formatShortDay, formatTime, weekdayNarrow } from "./format";
 
 describe("formatDay", () => {
   it("formats a day in the language of the person", () => {
@@ -23,5 +23,24 @@ describe("formatShortDay", () => {
     expect(formatShortDay("2026-11-04", "en")).toBe("Nov 4, 2026");
     expect(formatShortDay("2026-11-04", "es")).toContain("nov");
     expect(formatShortDay("nope", "en")).toBe("nope");
+  });
+});
+
+describe("weekdayNarrow", () => {
+  it("is one letter per weekday in the language of the person, Monday first", () => {
+    expect(Array.from({ length: 7 }, (_, index) => weekdayNarrow(index + 1, "es")).join("")).toBe("LMXJVSD");
+    expect(Array.from({ length: 7 }, (_, index) => weekdayNarrow(index + 1, "en")).join("")).toBe("MTWTFSS");
+  });
+});
+
+describe("formatTime", () => {
+  it("tells the time in the time zone of the person", () => {
+    expect(formatTime("2026-11-04T18:42:00Z", "es", "UTC")).toBe("18:42");
+    expect(formatTime("2026-11-04T18:42:00Z", "en", "UTC")).toBe("6:42 PM");
+    expect(formatTime("2026-11-04T18:42:00Z", "es", "America/New_York")).toBe("13:42");
+  });
+
+  it("gives the text back when it is not a moment", () => {
+    expect(formatTime("nope", "en", "UTC")).toBe("nope");
   });
 });

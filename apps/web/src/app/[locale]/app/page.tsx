@@ -1,27 +1,13 @@
-import {
-  bodyWeightRowSchema,
-  buildHistory,
-  chartSeries,
-  compareMaxesNewestFirst,
-  currentMaxes,
-  dayInTimeZone,
-  daysBetween,
-  displayWeight,
-  formatWeight,
-  isValidTimeZone,
-  profileRowSchema,
-  weightReminderDue,
-  type WeightUnit,
-} from "@gym/shared";
+import { bodyWeightRowSchema, currentMaxes, dayInTimeZone, daysBetween, displayWeight, formatWeight, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { CheckInCard } from "@/components/dashboard/check-in-card";
-import { KeyDataCard } from "@/components/dashboard/key-data-card";
-import { MaxesCard } from "@/components/dashboard/maxes-card";
-import { ProgressCard } from "@/components/dashboard/progress-card";
+import { KeyData } from "@/components/dashboard/key-data";
 import { TodayCard } from "@/components/dashboard/today-card";
-import type { CheckInModel, KeyDataModel, MaxItem, ProgressModel, TodayLine, TodayModel, TodayWorkout, WeekModel } from "@/components/dashboard/types";
-import { WeekCard } from "@/components/dashboard/week-card";
+import { TodoList } from "@/components/dashboard/todo-list";
+import type { KeyDataModel, Loaded, OpenWorkout, TodayModel, TodayWorkout, TodoModel, WeekModel } from "@/components/dashboard/types";
+import { WeekStrip } from "@/components/dashboard/week-strip";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "@/i18n/navigation";
 import {
   buildWeek,
@@ -30,40 +16,31 @@ import {
   checkInWindowStart,
   countCheckInDays,
   currentProgramWeek,
-  DASHBOARD_HISTORY_LIMIT,
   dashboardProgramSchema,
   FINISHED_LOG_COLUMNS,
   finishedLogRowSchema,
-  lineState,
+  OPEN_LOG_COLUMNS,
+  openLogRowSchema,
   pickProgram,
   PROGRAM_COLUMNS,
-  setsOfLine,
+  todayAction,
   WEEK_LOG_COLUMNS,
   weekDays,
   weekdayOf,
   weekLogRowSchema,
-  WEIGHT_SPARK_BOX,
-  WEIGHT_TREND_LIMIT,
-  weightSparkline,
-  weightTrend,
-  weightTrendRowSchema,
-  weightTrendStart,
-  type DashboardSet,
 } from "@/lib/dashboard-data";
-import { formatDay, formatShortDay, weekdayName } from "@/lib/format";
-import { HISTORY_COLUMNS, historyRowSchema, toHistorySet } from "@/lib/history-data";
-import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, maxWeightText, mergeMaxRows } from "@/lib/maxes-data";
-import { prescriptionText } from "@/lib/prescription";
+import { formatDay, formatShortDay, formatTime, weekdayName, weekdayNarrow } from "@/lib/format";
+import { traceBlock } from "@/lib/block-trace";
+import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
+import { prescriptionParts } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
 import { createClient } from "@/lib/supabase/server";
 import { exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
 type Props = { params: Promise<{ locale: string }> };
 
-/** How many maxes the dashboard lists */
-const MAXES_SHOWN = 3;
-/** How many sessions the small chart draws */
-const SESSIONS_SHOWN = 5;
+/** How many main lines the Today card lists, the rest is told in one line */
+const MAIN_LINES = 3;
 
 const PLANNED_WEEK_COLUMNS =
   "id, week_number, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg)))";
@@ -75,6 +52,9 @@ function orderedLines(workout: PlannedWorkoutRow): LineRow[] {
   return [...workout.workout_sections].sort((a, b) => a.position - b.position).flatMap((section) => [...section.workout_exercises].sort((a, b) => a.position - b.position));
 }
 
+/** A line with no sets and no repetitions is a free text note ("10 min of easy bike"), not an exercise with a prescription */
+const isNote = (line: LineRow) => line.sets === null && line.reps_min === null;
+
 /**
  * Where a session sits in the plan: the lowest position of its sections. Sessions have no position of their own, and an
  * equal position keeps the order the database answered in (the sort is stable). It never depends on the title.
@@ -84,13 +64,18 @@ function planPosition(workout: PlannedWorkoutRow): number {
 }
 
 /**
- * The home of the signed in person: today's workout (prescribed and performed, apart), today's check-in and the weekly
- * weight reminder, the latest maxes, the progress of the exercise trained last and the days of the week.
+ * The Today tab of the signed in person: the workout of today with its one filled button, what is still to do, the week
+ * and three key data. Page anatomy of ADR 0014: header, primary card, sections with their title on the background.
  *
  * Everything is read on the server with the session of the person, so row level security decides what comes back. Every
  * query also names the own person, a coach with consent could otherwise read a client through the policies and that is
- * never "my" dashboard. No service key, no database function. A failed query stops the page (error.tsx): an empty box
- * would pass an outage for "you have nothing yet". An empty answer is an empty state with a next step.
+ * never "my" dashboard. No service key, no database function. Each block fails on its own: a failed query turns that block
+ * into an error state with a retry link and the rest of the screen still works, it never turns into an empty box that would
+ * pass an outage for "you have nothing yet". A planned week that does not fit its schema fails the card and the week the
+ * same way (the rest of the page works). A failed block is traced on the server with its name and error code only. Only the
+ * profile query stops the page, without it the person's choice to hide the weight is not known. A profile that cannot be
+ * read as a profile fails closed: no weight, and no load either, because the unit is unknown. The maxes and the weight chart
+ * live in Progress now.
  */
 export default async function PrivateHomePage({ params }: Props) {
   const { locale } = await params;
@@ -102,10 +87,9 @@ export default async function PrivateHomePage({ params }: Props) {
     return null;
   }
   const userId = auth.user.id;
-  const outage = () => new Error("dashboard unavailable");
 
   const profileResult = await supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone, hide_weight").eq("id", userId).maybeSingle();
-  if (profileResult.error) throw outage();
+  if (profileResult.error) throw new Error("dashboard unavailable");
   const profile = profileRowSchema.safeParse(profileResult.data);
   const unit: WeightUnit = profile.success ? profile.data.weight_unit : "kg";
   // The person chose not to see their weight (ADR 0017): it is not read, not drawn and not reminded of
@@ -116,7 +100,7 @@ export default async function PrivateHomePage({ params }: Props) {
   const today = dayInTimeZone(zone);
   const days = weekDays(today);
 
-  const [programsResult, checkInResult, weightResult, logsResult, maxesResult, correctionsResult, latestSetResult, trendResult, finishedResult, openResult] = await Promise.all([
+  const [programsResult, checkInResult, weightResult, logsResult, finishedResult, openResult] = await Promise.all([
     supabase.from("programs").select(PROGRAM_COLUMNS).eq("user_id", userId).neq("status", "finished").order("created_at", { ascending: false }).limit(20),
     // The check-ins of the last seven days: today's one is among them, and the count for the key data comes from the same rows
     supabase.from("daily_check_ins").select("checked_on").eq("user_id", userId).gte("checked_on", checkInWindowStart(today)).lte("checked_on", today).limit(CHECK_IN_WINDOW_DAYS * 2),
@@ -133,37 +117,12 @@ export default async function PrivateHomePage({ params }: Props) {
       .order("performed_on", { ascending: false })
       .order("started_at", { ascending: false })
       .limit(100),
-    supabase.from("one_rep_maxes").select(MAX_COLUMNS).eq("user_id", userId).order("measured_on", { ascending: false }).order("created_at", { ascending: false }).limit(MAX_WINDOW),
-    correctionRows(supabase, userId),
-    supabase
-      .from("set_logs")
-      .select("exercise_id, workout_logs!inner(performed_on)")
-      .eq("workout_logs.user_id", userId)
-      .eq("completed", true)
-      .order("created_at", { ascending: false })
-      .limit(1),
-    // The weights of the last 90 days for the small chart, newest first so a limit never cuts the latest ones
-    hideWeight
-      ? Promise.resolve({ data: [], error: null })
-      : supabase
-          .from("body_metrics")
-          .select("id, measured_on, weight_kg")
-          .eq("user_id", userId)
-          .not("weight_kg", "is", null)
-          .gte("measured_on", weightTrendStart(today))
-          .lte("measured_on", today)
-          .order("measured_on", { ascending: false })
-          .order("id", { ascending: false })
-          .limit(WEIGHT_TREND_LIMIT),
-    // The most recent workout that was finished, and one still in progress if there is one
+    // The most recent workout that was finished, and one still in progress if there is one, wherever it was opened
     supabase.from("workout_logs").select(FINISHED_LOG_COLUMNS).eq("user_id", userId).not("ended_at", "is", null).order("performed_on", { ascending: false }).order("ended_at", { ascending: false }).limit(1),
-    supabase.from("workout_logs").select("id").eq("user_id", userId).is("ended_at", null).order("started_at", { ascending: false }).limit(1),
+    supabase.from("workout_logs").select(OPEN_LOG_COLUMNS).eq("user_id", userId).is("ended_at", null).eq("set_logs.completed", true).order("started_at", { ascending: false }).limit(1),
   ]);
-  for (const result of [programsResult, checkInResult, weightResult, logsResult, maxesResult, correctionsResult, latestSetResult, trendResult, finishedResult, openResult]) {
-    if (result.error) throw outage();
-  }
 
-  const program = pickProgram(parseRows(dashboardProgramSchema, programsResult.data));
+  const program = programsResult.error ? null : pickProgram(parseRows(dashboardProgramSchema, programsResult.data));
   const weekState = program
     ? currentProgramWeek(
         program.starts_on,
@@ -171,219 +130,184 @@ export default async function PrivateHomePage({ params }: Props) {
         program.program_weeks.map((row) => row.week_number),
       )
     : ({ kind: "none" } as const);
-  const logs = parseRows(weekLogRowSchema, logsResult.data);
-  const maxRows = mergeMaxRows(parseRows(maxRowSchema, maxesResult.data), parseRows(maxRowSchema, correctionsResult.data));
-  const newestMaxes = [...currentMaxes(maxRows).values()].sort(compareMaxesNewestFirst).slice(0, MAXES_SHOWN);
-  const latestExercise = parseRows(z.object({ exercise_id: z.uuid() }), latestSetResult.data)[0]?.exercise_id ?? null;
+  const logs = logsResult.error ? [] : parseRows(weekLogRowSchema, logsResult.data);
+  const openLog = openResult.error ? null : (parseRows(openLogRowSchema, openResult.data)[0] ?? null);
 
-  // The planned week of the program and the sets of the exercise for the chart, both need the answers above
-  const [planResult, historyResult] = await Promise.all([
+  // The planned week of the program, it needs the answers above
+  const planResult =
     program && weekState.kind === "week"
-      ? supabase.from("program_weeks").select(PLANNED_WEEK_COLUMNS).eq("program_id", program.id).eq("week_number", weekState.week).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-    latestExercise
-      ? supabase
-          .from("set_logs")
-          .select(HISTORY_COLUMNS)
-          .eq("exercise_id", latestExercise)
-          .eq("workout_logs.user_id", userId)
-          .eq("completed", true)
-          .order("created_at", { ascending: false })
-          .limit(DASHBOARD_HISTORY_LIMIT)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (planResult.error || historyResult.error) throw outage();
+      ? await supabase.from("program_weeks").select(PLANNED_WEEK_COLUMNS).eq("program_id", program.id).eq("week_number", weekState.week).maybeSingle()
+      : { data: null, error: null };
   // A week removed between the two queries is a week with no sessions. A row that does not fit the schema is an error
-  const planned = planResult.data === null || planResult.data === undefined ? null : plannedWeekSchema.parse(planResult.data);
+  // A malformed planned week fails the Today card and the week only, like a failed query, never the whole tab
+  const plannedParse = planResult.error || planResult.data === null || planResult.data === undefined ? null : plannedWeekSchema.safeParse(planResult.data);
+  const planned = plannedParse?.success ? plannedParse.data : null;
+  const planFailed = Boolean(planResult.error || (plannedParse && !plannedParse.success));
   const sessions: PlannedWorkoutRow[] = planned?.workouts ?? [];
   const todaysWorkouts = sessions.filter((workout) => workout.weekday === weekdayOf(today)).sort((a, b) => planPosition(a) - planPosition(b));
-  const todaysLines = todaysWorkouts.flatMap((workout) => orderedLines(workout));
 
-  // Names of every exercise shown, and the current max of each exercise that has a prescribed line today
-  const exerciseIds = [...new Set([...todaysLines.map((line) => line.exercise_id), ...newestMaxes.map((max) => max.exercise_id), ...(latestExercise ? [latestExercise] : [])])];
-  const lineExerciseIds = [...new Set(todaysLines.map((line) => line.exercise_id))];
+  // The session the card is about: the one that is open, else the first not finished, else the first of the day
+  const finishedLogOf = (workoutId: string) => logs.find((log) => log.workout_id === workoutId && log.ended_at !== null) ?? null;
+  const primary = todaysWorkouts.find((workout) => workout.id === openLog?.workout_id) ?? todaysWorkouts.find((workout) => finishedLogOf(workout.id) === null) ?? todaysWorkouts[0] ?? null;
+  const primaryLines = primary ? orderedLines(primary) : [];
+  const exerciseLines = primaryLines.filter((line) => !isNote(line));
+  const mainLines = (exerciseLines.length > 0 ? exerciseLines : primaryLines).slice(0, MAIN_LINES);
+
+  // Names of the exercises shown, and the current max of each one, so the prescribed load is the same number as in the program
+  const mainExerciseIds = [...new Set(mainLines.map((line) => line.exercise_id))];
   const [exercisesResult, lineMaxesResult, lineCorrectionsResult] = await Promise.all([
-    exerciseIds.length > 0
-      ? supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").in("id", exerciseIds)
+    mainExerciseIds.length > 0 ? supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").in("id", mainExerciseIds) : Promise.resolve({ data: [], error: null }),
+    mainExerciseIds.length > 0
+      ? supabase.from("one_rep_maxes").select(MAX_COLUMNS).eq("user_id", userId).in("exercise_id", mainExerciseIds).order("measured_on", { ascending: false }).order("created_at", { ascending: false }).limit(MAX_WINDOW)
       : Promise.resolve({ data: [], error: null }),
-    lineExerciseIds.length > 0
-      ? supabase
-          .from("one_rep_maxes")
-          .select(MAX_COLUMNS)
-          .eq("user_id", userId)
-          .in("exercise_id", lineExerciseIds)
-          .order("measured_on", { ascending: false })
-          .order("created_at", { ascending: false })
-          .limit(MAX_WINDOW)
-      : Promise.resolve({ data: [], error: null }),
-    lineExerciseIds.length > 0 ? correctionRows(supabase, userId, lineExerciseIds) : Promise.resolve({ data: [], error: null }),
+    mainExerciseIds.length > 0 ? correctionRows(supabase, userId, mainExerciseIds) : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const result of [exercisesResult, lineMaxesResult, lineCorrectionsResult]) {
-    if (result.error) throw outage();
-  }
-  const exercises = parseRows(exerciseRowSchema, exercisesResult.data);
-  // The same rule as the program page and the workout page: the newest max of each exercise, corrections applied
-  const maxByExercise = currentMaxes(mergeMaxRows(parseRows(maxRowSchema, lineMaxesResult.data), parseRows(maxRowSchema, lineCorrectionsResult.data)));
 
   const t = await getTranslations("Dashboard");
   const tp = await getTranslations("Programs");
   const tl = await getTranslations("Log");
-  const nameOf = (exerciseId: string) => {
-    const exercise = exercises.find((row) => row.id === exerciseId);
-    return exercise ? exerciseName(exercise, locale) : tl("unknownExercise");
-  };
 
-  /** `5 × 85 kg`: the repetitions (or seconds, meters) and the load in the unit of the person, as the workout page words a set */
-  function setText(set: DashboardSet): string {
-    const amount = set.reps === null ? "" : tl(`measureValue.${set.measure}`, { value: set.reps });
-    const entered = set.entered_value !== null && set.entered_unit !== null ? { value: set.entered_value, unit: set.entered_unit } : undefined;
-    const load = set.load_kg === null ? tl("bodyweight") : formatWeight(displayWeight(set.load_kg, unit, entered), unit);
-    return amount ? `${amount} × ${load}` : load;
+  const programFailed = Boolean(programsResult.error || planFailed || logsResult.error);
+  // The trace keeps only the block and the error code, see lib/block-trace.ts
+  for (const [block, error] of [
+    ["programs", programsResult.error],
+    ["planned-week", planResult.error ?? (plannedParse && !plannedParse.success ? { code: "invalid_shape" } : null)],
+    ["workout-logs", logsResult.error],
+    ["open-workout", openResult.error],
+    ["exercises", exercisesResult.error],
+    ["maxes", lineMaxesResult.error ?? lineCorrectionsResult.error],
+    ["check-ins", checkInResult.error],
+    ["weight", weightResult.error],
+    ["last-workout", finishedResult.error],
+  ] as const) {
+    if (error) traceBlock(block, error);
   }
+  const todayFailed = programFailed || Boolean(openResult.error || exercisesResult.error || lineMaxesResult.error || lineCorrectionsResult.error);
 
-  function lineModel(line: LineRow): TodayLine {
-    const performed = setsOfLine(logs, today, line.id);
-    const maxKg = maxByExercise.get(line.exercise_id)?.value_kg ?? null;
+  function buildToday(): TodayModel {
+    const exercises = parseRows(exerciseRowSchema, exercisesResult.data);
+    // The same rule as the program page: the newest max of each exercise, corrections applied
+    const maxByExercise = currentMaxes(mergeMaxRows(parseRows(maxRowSchema, lineMaxesResult.data), parseRows(maxRowSchema, lineCorrectionsResult.data)));
+    const nameOf = (exerciseId: string) => {
+      const exercise = exercises.find((row) => row.id === exerciseId);
+      return exercise ? exerciseName(exercise, locale) : tl("unknownExercise");
+    };
+
+    let workout: TodayWorkout | null = null;
+    if (primary && program) {
+      workout = {
+        id: primary.id,
+        title: primary.title,
+        programId: program.id,
+        counts: { blocks: primary.workout_sections.length, exercises: exerciseLines.length, notes: primaryLines.length - exerciseLines.length },
+        // The one function the program page uses, in pieces: the sets and repetitions as the big number, the load as support text
+        lines: mainLines.map((line) => {
+          const parts = prescriptionParts(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, tp);
+          // Without a readable profile the unit is unknown: no load is shown, never a kilogram value for a person who may use pounds
+          const detail = profile.success ? parts.detail : [line.prescription_text, line.unit_text].filter(Boolean);
+          return { id: line.id, name: nameOf(line.exercise_id), amount: parts.sets === null ? "" : t("today.amount", { sets: parts.sets, reps: parts.target }), detail: detail.join(" · ") };
+        }),
+        more: primaryLines.length - mainLines.length,
+      };
+    }
+
+    const startedIds = new Set(openLog?.set_logs.map((set) => set.workout_exercise_id).filter((value): value is string => value !== null));
+    const open: OpenWorkout | null = openLog
+      ? {
+          id: openLog.id,
+          title: openLog.workouts?.title ?? null,
+          today: openLog.performed_on === today,
+          day: formatShortDay(openLog.performed_on, locale),
+          time: formatTime(openLog.started_at, locale, zone),
+          started: primary && primary.id === openLog.workout_id ? exerciseLines.filter((line) => startedIds.has(line.id)).length : 0,
+          total: exerciseLines.length,
+        }
+      : null;
+
+    const finishedLog = primary ? finishedLogOf(primary.id) : null;
     return {
-      id: line.id,
-      name: nameOf(line.exercise_id),
-      // The one function the program page uses, so the prescribed load is the same number on both screens
-      prescribed: prescriptionText(line, maxKg, unit, tp),
-      performed: performed.map(setText),
-      state: lineState(line.sets, performed.length),
-      done: performed.length,
-      planned: line.sets,
+      program: program ? { id: program.id, name: program.name } : null,
+      week: weekState,
+      workout,
+      also: todaysWorkouts.filter((candidate) => candidate.id !== primary?.id).map((candidate) => candidate.title),
+      open,
+      action: primary ? todayAction({ workoutId: primary.id, canLog: primary.kind === "gym", finished: finishedLog !== null, open: openLog ? { workoutId: openLog.workout_id } : null }) : { kind: "none" },
+      finishedLogId: finishedLog?.id ?? null,
     };
   }
+  const todayModel: Loaded<TodayModel> = todayFailed ? { ok: false } : { ok: true, value: buildToday() };
 
-  const todayModel: TodayModel = {
-    program: program ? { id: program.id, name: program.name } : null,
-    week: weekState,
-    workouts: todaysWorkouts.map(
-      (workout): TodayWorkout => ({
-        id: workout.id,
-        title: workout.title,
-        programId: program?.id ?? "",
-        canLog: workout.kind === "gym",
-        logId: logs.find((log) => log.workout_id === workout.id && log.performed_on === today)?.id ?? null,
-        lines: orderedLines(workout).map(lineModel),
-      }),
-    ),
+  const lastWeight = weightResult.error ? null : (parseRows(bodyWeightRowSchema, weightResult.data)[0] ?? null);
+  const checkInDays = checkInResult.error ? [] : parseRows(checkInDayRowSchema, checkInResult.data);
+  // Each row fails on its own: the weight read failing keeps the check-in row, and the other way round
+  const todoModel: Loaded<TodoModel> = {
+    ok: true,
+    value: {
+      checkIn: checkInResult.error ? { ok: false } : { ok: true, value: checkInDays.some((row) => row.checked_on === today) },
+      // No weight reminder at all for a person who hides it. The rule is the check-in page's, one function in packages/shared
+      weight: hideWeight
+        ? null
+        : weightResult.error
+          ? { ok: false }
+          : {
+              ok: true,
+              value: {
+                due: weightReminderDue(lastWeight?.measured_on ?? null, today),
+                last: lastWeight ? { day: formatShortDay(lastWeight.measured_on, locale), days: daysBetween(lastWeight.measured_on, today) } : null,
+              },
+            },
+    },
   };
 
-  const lastWeight = parseRows(bodyWeightRowSchema, weightResult.data)[0] ?? null;
-  const checkInDays = parseRows(checkInDayRowSchema, checkInResult.data);
-  const checkIn: CheckInModel = {
-    done: checkInDays.some((row) => row.checked_on === today),
-    // No weight card at all for a person who hides it
-    weight: hideWeight
-      ? null
-      : {
-          // The rule of the check-in page, one function in packages/shared
-          due: weightReminderDue(lastWeight?.measured_on ?? null, today),
-          last: lastWeight ? { day: formatShortDay(lastWeight.measured_on, locale), days: daysBetween(lastWeight.measured_on, today), text: formatWeight(displayWeight(lastWeight.weight_kg, unit), unit) } : null,
+  const weekModel: Loaded<WeekModel> = programFailed
+    ? { ok: false }
+    : {
+        ok: true,
+        value: {
+          hasProgram: program !== null && weekState.kind === "week",
+          programId: program?.id ?? null,
+          startsOn: weekState.kind === "upcoming" ? weekState.startsOn : null,
+          days: buildWeek(today, sessions, logs).map((entry) => {
+            const name = weekdayName(entry.weekday, locale);
+            return {
+              day: entry.day,
+              name: name.charAt(0).toLocaleUpperCase(locale) + name.slice(1),
+              narrow: weekdayNarrow(entry.weekday, locale).toLocaleUpperCase(locale),
+              number: Number(entry.day.slice(8)),
+              isToday: entry.isToday,
+              status: entry.status,
+              titles: entry.titles,
+            };
+          }),
         },
-  };
+      };
 
-  // Key data: values and dates only. The weight has no change, goal or colour, see ADR 0014 "Dashboard key data"
+  // Key data: values and dates only. The weight has no change, goal, chart or colour, see ADR 0014 "Dashboard key data"
   const agoOf = (day: string) => {
     const days = daysBetween(day, today);
     return days >= 0 ? days : null;
   };
-  const trendPoints = weightTrend(parseRows(weightTrendRowSchema, trendResult.data), today, unit);
-  const spark = weightSparkline(trendPoints, today, unit, WEIGHT_SPARK_BOX);
-  const trendValues = trendPoints.map((point) => point.value);
-  const finishedLog = parseRows(finishedLogRowSchema, finishedResult.data)[0] ?? null;
-  const openLog = parseRows(z.object({ id: z.uuid() }), openResult.data)[0] ?? null;
+  const finishedLog = finishedResult.error ? null : (parseRows(finishedLogRowSchema, finishedResult.data)[0] ?? null);
   const keyData: KeyDataModel = {
-    hideWeight,
-    weight: lastWeight
-      ? {
-          value: formatWeight(displayWeight(lastWeight.weight_kg, unit), unit),
-          day: formatShortDay(lastWeight.measured_on, locale),
-          ago: agoOf(lastWeight.measured_on),
-          trend: spark
-            ? {
-                count: trendPoints.length,
-                low: formatWeight(Math.min(...trendValues), unit),
-                high: formatWeight(Math.max(...trendValues), unit),
-                path: spark.path,
-                dots: spark.dots,
-                rows: trendPoints.map((point) => ({ day: formatShortDay(point.day, locale), text: formatWeight(point.value, unit) })),
-              }
-            : null,
-        }
-      : null,
-    workout: {
-      last: finishedLog ? { id: finishedLog.id, title: finishedLog.workouts?.title ?? null, day: formatShortDay(finishedLog.performed_on, locale), ago: agoOf(finishedLog.performed_on) } : null,
-      openId: openLog?.id ?? null,
-    },
-    checkIns: { count: countCheckInDays(checkInDays, today), total: CHECK_IN_WINDOW_DAYS },
+    weight: hideWeight
+      ? null
+      : weightResult.error
+        ? { ok: false }
+        : { ok: true, value: lastWeight ? { value: formatWeight(displayWeight(lastWeight.weight_kg, unit), unit), day: formatShortDay(lastWeight.measured_on, locale), ago: agoOf(lastWeight.measured_on) } : null },
+    workout: finishedResult.error
+      ? { ok: false }
+      : { ok: true, value: finishedLog ? { id: finishedLog.id, title: finishedLog.workouts?.title ?? null, day: formatShortDay(finishedLog.performed_on, locale), ago: agoOf(finishedLog.performed_on) } : null },
+    checkIns: checkInResult.error ? { ok: false } : { ok: true, value: { count: countCheckInDays(checkInDays, today), total: CHECK_IN_WINDOW_DAYS } },
   };
 
-  const maxes: MaxItem[] = newestMaxes.map((max) => ({ id: max.id, name: nameOf(max.exercise_id), weight: maxWeightText(max, unit), day: formatShortDay(max.measured_on, locale) }));
-
-  function progressModel(): ProgressModel {
-    const latest = latestExercise ? exercises.find((row) => row.id === latestExercise) : undefined;
-    if (!latestExercise || !latest) return null;
-    const variants = buildHistory(parseRows(historyRowSchema, historyResult.data).map(toHistorySet));
-    // The way of reading that was trained most recently, so the chart follows what the person does now
-    const variant = [...variants].sort((a, b) => (b.sessions.at(-1)?.day ?? "").localeCompare(a.sessions.at(-1)?.day ?? "") || b.setCount - a.setCount)[0];
-    if (!variant) return null;
-    const all = chartSeries(variant, unit);
-    const series = all.find((item) => item.id === "topLoad") ?? all.find((item) => item.id === "bestValue");
-    if (!series || series.points.length === 0) return null;
-    const points = series.points.slice(-SESSIONS_SHOWN);
-    const metric = series.id === "topLoad" ? "load" : "value";
-    return {
-      exerciseId: latestExercise,
-      name: exerciseName(latest, locale),
-      metric,
-      chart: points,
-      values: points.map((point) => ({
-        day: formatShortDay(point.day, locale),
-        text: metric === "load" ? formatWeight(point.value, unit) : tl(`measureValue.${variant.measure}`, { value: point.value }),
-      })),
-    };
-  }
-
-  const week: WeekModel = {
-    hasProgram: program !== null && weekState.kind === "week",
-    startsOn: weekState.kind === "upcoming" ? weekState.startsOn : null,
-    days: buildWeek(today, sessions, logs).map((entry) => {
-      const name = weekdayName(entry.weekday, locale);
-      return { day: entry.day, name: name.charAt(0).toLocaleUpperCase(locale) + name.slice(1), isToday: entry.isToday, status: entry.status, titles: entry.titles };
-    }),
-  };
-
-  const name = profile.success ? (profile.data.display_name ?? "").trim() : "";
-  const eyebrow = [formatDay(today, locale), weekState.kind === "week" && weekState.fromStart ? t("weekOfProgram", { week: weekState.position, total: weekState.total }) : null]
-    .filter(Boolean)
-    .join(" · ");
-
+  const day = formatDay(today, locale);
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-6xl flex-col gap-7 p-5 sm:p-8 lg:px-12 lg:py-10">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm font-semibold uppercase tracking-widest text-gray">{eyebrow}</p>
-        <h1 className="text-4xl font-bold tracking-tight lg:text-5xl">{name ? t("greeting", { name }) : t("greetingAnonymous")}</h1>
-      </header>
-
-      <KeyDataCard model={keyData} />
-
-      <div className="grid items-start gap-5 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <TodayCard model={todayModel} />
-        </div>
-        <div className="flex flex-col gap-5">
-          <CheckInCard model={checkIn} />
-        </div>
-      </div>
-
-      <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
-        <MaxesCard items={maxes} />
-        <ProgressCard model={progressModel()} />
-        <WeekCard model={week} />
-      </div>
-    </main>
+    <Page>
+      <PageHeader title={t("title")} intro={t("intro", { day: day.charAt(0).toLocaleUpperCase(locale) + day.slice(1) })} />
+      <TodayCard model={todayModel} />
+      <TodoList model={todoModel} />
+      <WeekStrip model={weekModel} />
+      <KeyData model={keyData} />
+    </Page>
   );
 }
