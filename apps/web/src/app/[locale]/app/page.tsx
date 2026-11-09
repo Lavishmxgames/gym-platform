@@ -20,7 +20,7 @@ import { KeyDataCard } from "@/components/dashboard/key-data-card";
 import { MaxesCard } from "@/components/dashboard/maxes-card";
 import { ProgressCard } from "@/components/dashboard/progress-card";
 import { TodayCard } from "@/components/dashboard/today-card";
-import type { KeyDataModel, MaxItem, ProgressModel, TodayLine, TodayModel, TodayWorkout, WeekModel } from "@/components/dashboard/types";
+import type { CheckInModel, KeyDataModel, MaxItem, ProgressModel, TodayLine, TodayModel, TodayWorkout, WeekModel } from "@/components/dashboard/types";
 import { WeekCard } from "@/components/dashboard/week-card";
 import { redirect } from "@/i18n/navigation";
 import {
@@ -104,10 +104,13 @@ export default async function PrivateHomePage({ params }: Props) {
   const userId = auth.user.id;
   const outage = () => new Error("dashboard unavailable");
 
-  const profileResult = await supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", userId).maybeSingle();
+  const profileResult = await supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone, hide_weight").eq("id", userId).maybeSingle();
   if (profileResult.error) throw outage();
   const profile = profileRowSchema.safeParse(profileResult.data);
   const unit: WeightUnit = profile.success ? profile.data.weight_unit : "kg";
+  // The person chose not to see their weight (ADR 0017): it is not read, not drawn and not reminded of
+  // Fails closed: a profile that cannot be read as a profile never shows the weight
+  const hideWeight = !profile.success || profile.data.hide_weight;
   // Without a usable time zone UTC decides which day is today, as in the check-in page
   const zone = profile.success && isValidTimeZone(profile.data.timezone) ? profile.data.timezone : "UTC";
   const today = dayInTimeZone(zone);
@@ -117,7 +120,9 @@ export default async function PrivateHomePage({ params }: Props) {
     supabase.from("programs").select(PROGRAM_COLUMNS).eq("user_id", userId).neq("status", "finished").order("created_at", { ascending: false }).limit(20),
     // The check-ins of the last seven days: today's one is among them, and the count for the key data comes from the same rows
     supabase.from("daily_check_ins").select("checked_on").eq("user_id", userId).gte("checked_on", checkInWindowStart(today)).lte("checked_on", today).limit(CHECK_IN_WINDOW_DAYS * 2),
-    supabase.from("body_metrics").select("id, measured_on, weight_kg").eq("user_id", userId).not("weight_kg", "is", null).order("measured_on", { ascending: false }).order("id", { ascending: false }).limit(1),
+    hideWeight
+      ? Promise.resolve({ data: [], error: null })
+      : supabase.from("body_metrics").select("id, measured_on, weight_kg").eq("user_id", userId).not("weight_kg", "is", null).order("measured_on", { ascending: false }).order("id", { ascending: false }).limit(1),
     supabase
       .from("workout_logs")
       .select(WEEK_LOG_COLUMNS)
@@ -138,16 +143,18 @@ export default async function PrivateHomePage({ params }: Props) {
       .order("created_at", { ascending: false })
       .limit(1),
     // The weights of the last 90 days for the small chart, newest first so a limit never cuts the latest ones
-    supabase
-      .from("body_metrics")
-      .select("id, measured_on, weight_kg")
-      .eq("user_id", userId)
-      .not("weight_kg", "is", null)
-      .gte("measured_on", weightTrendStart(today))
-      .lte("measured_on", today)
-      .order("measured_on", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(WEIGHT_TREND_LIMIT),
+    hideWeight
+      ? Promise.resolve({ data: [], error: null })
+      : supabase
+          .from("body_metrics")
+          .select("id, measured_on, weight_kg")
+          .eq("user_id", userId)
+          .not("weight_kg", "is", null)
+          .gte("measured_on", weightTrendStart(today))
+          .lte("measured_on", today)
+          .order("measured_on", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(WEIGHT_TREND_LIMIT),
     // The most recent workout that was finished, and one still in progress if there is one
     supabase.from("workout_logs").select(FINISHED_LOG_COLUMNS).eq("user_id", userId).not("ended_at", "is", null).order("performed_on", { ascending: false }).order("ended_at", { ascending: false }).limit(1),
     supabase.from("workout_logs").select("id").eq("user_id", userId).is("ended_at", null).order("started_at", { ascending: false }).limit(1),
@@ -266,13 +273,16 @@ export default async function PrivateHomePage({ params }: Props) {
 
   const lastWeight = parseRows(bodyWeightRowSchema, weightResult.data)[0] ?? null;
   const checkInDays = parseRows(checkInDayRowSchema, checkInResult.data);
-  const checkIn = {
+  const checkIn: CheckInModel = {
     done: checkInDays.some((row) => row.checked_on === today),
-    weight: {
-      // The rule of the check-in page, one function in packages/shared
-      due: weightReminderDue(lastWeight?.measured_on ?? null, today),
-      last: lastWeight ? { day: formatShortDay(lastWeight.measured_on, locale), days: daysBetween(lastWeight.measured_on, today), text: formatWeight(displayWeight(lastWeight.weight_kg, unit), unit) } : null,
-    },
+    // No weight card at all for a person who hides it
+    weight: hideWeight
+      ? null
+      : {
+          // The rule of the check-in page, one function in packages/shared
+          due: weightReminderDue(lastWeight?.measured_on ?? null, today),
+          last: lastWeight ? { day: formatShortDay(lastWeight.measured_on, locale), days: daysBetween(lastWeight.measured_on, today), text: formatWeight(displayWeight(lastWeight.weight_kg, unit), unit) } : null,
+        },
   };
 
   // Key data: values and dates only. The weight has no change, goal or colour, see ADR 0014 "Dashboard key data"
@@ -286,6 +296,7 @@ export default async function PrivateHomePage({ params }: Props) {
   const finishedLog = parseRows(finishedLogRowSchema, finishedResult.data)[0] ?? null;
   const openLog = parseRows(z.object({ id: z.uuid() }), openResult.data)[0] ?? null;
   const keyData: KeyDataModel = {
+    hideWeight,
     weight: lastWeight
       ? {
           value: formatWeight(displayWeight(lastWeight.weight_kg, unit), unit),

@@ -53,30 +53,37 @@ export default async function CheckInPage({ params, searchParams }: Props) {
     return null;
   }
 
-  const [checkInsResult, profileResult, weightResult] = await Promise.all([
+  // The profile first: a person who hides their weight (ADR 0017) gets no weight query, no reminder and no last weight
+  const profileResult = await supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone, hide_weight").eq("id", auth.user.id).maybeSingle();
+  // A failed profile query is an outage, and no weight is read before it is known whether the person hides it
+  if (profileResult.error) throw new Error("check-in unavailable");
+  const profile = profileRowSchema.safeParse(profileResult.data);
+  // Fails closed: a profile that cannot be read as a profile never shows or asks for the weight
+  const hideWeight = !profile.success || profile.data.hide_weight;
+  const [checkInsResult, weightResult] = await Promise.all([
     supabase
       .from("daily_check_ins")
       .select("id, checked_on, sleep_hours, sleep_quality, session_effort, digestive_tolerance, notes, check_in_discomforts(zone, intensity)")
       .eq("user_id", auth.user.id)
       .order("checked_on", { ascending: false })
       .limit(RECENT_DAYS),
-    supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", auth.user.id).maybeSingle(),
     // The latest weight in kg, for the weekly reminder
-    supabase
-      .from("body_metrics")
-      .select("id, measured_on, weight_kg")
-      .eq("user_id", auth.user.id)
-      .not("weight_kg", "is", null)
-      .order("measured_on", { ascending: false })
-      .limit(1),
+    hideWeight
+      ? Promise.resolve({ data: [], error: null })
+      : supabase
+          .from("body_metrics")
+          .select("id, measured_on, weight_kg")
+          .eq("user_id", auth.user.id)
+          .not("weight_kg", "is", null)
+          .order("measured_on", { ascending: false })
+          .limit(1),
   ]);
   // A failed query is an outage: an empty list would invite the person to enter the day again
-  for (const result of [checkInsResult, profileResult, weightResult]) {
+  for (const result of [checkInsResult, weightResult]) {
     if (result.error) throw new Error("check-in unavailable");
   }
 
   const checkIns = parseRows(checkInRowSchema, checkInsResult.data);
-  const profile = profileRowSchema.safeParse(profileResult.data);
   // Without a usable time zone UTC decides which day is today, and the screen says so
   const timeZoneFallback = !(profile.success && isValidTimeZone(profile.data.timezone));
   const zone = profile.success && isValidTimeZone(profile.data.timezone) ? profile.data.timezone : "UTC";
@@ -178,7 +185,8 @@ export default async function CheckInPage({ params, searchParams }: Props) {
 
       <WeeklyWeightForm
         unit={weightUnit}
-        reminderDue={weightReminderDue(latestWeight?.measured_on ?? null, today)}
+        optional={hideWeight}
+        reminderDue={!hideWeight && weightReminderDue(latestWeight?.measured_on ?? null, today)}
         lastWeight={
           latestWeight
             ? { text: formatWeight(displayWeight(latestWeight.weight_kg, weightUnit), weightUnit), day: formatShortDay(latestWeight.measured_on, locale) }

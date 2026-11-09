@@ -442,6 +442,8 @@
       "mi": "Millas (mi)"
     },
     "timeZone": "Zona horaria",
+    "hideWeight": "No mostrar mi peso",
+    "hideWeightHelp": "Quita tu peso, su gráfica y el aviso semanal del panel y del check-in. Tus registros se conservan y puedes volver a mostrarlo cuando quieras.",
     "save": "Guardar",
     "saved": "Cambios guardados",
     "back": "Volver",
@@ -839,6 +841,8 @@
       "field": "Peso corporal",
       "reminder": "No has anotado tu peso en los últimos 7 días. Puedes añadirlo aquí abajo cuando quieras",
       "last": "Último peso: {weight} el {day}",
+      "optionalSummary": "Anotar mi peso (opcional)",
+      "optionalHelp": "Opcional. No aparece en tu panel. Se guarda en kg. Un segundo peso el mismo día reemplaza al primero",
       "help": "Opcional. Se guarda en kg. Un segundo peso el mismo día reemplaza al primero",
       "save": "Guardar peso",
       "saved": "Peso guardado",

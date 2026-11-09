@@ -240,6 +240,8 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
               id: snapshot.workout_exercise_id,
               exerciseId: snapshot.exercise_id,
               text: snapshotText(snapshot, unit, tp) || repsText(snapshot) || t("noPrescription"),
+              // The equipment and the bar saved with the line, apart from what was performed
+              extra: equipmentText(snapshot, unit, tp),
               comparison: compareSnapshot(snapshot, performedOf(plannedSets.get(snapshot.workout_exercise_id) ?? []), unit),
               line: null,
             })),

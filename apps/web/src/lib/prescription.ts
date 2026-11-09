@@ -59,7 +59,7 @@ export function prescriptionText(line: LineRow, maxKg: number | null, unit: Weig
 }
 
 /** The equipment of a line and, when the load is the total with the bar, the weight of the bar. Empty when the line has neither. */
-export function equipmentText(line: Pick<LineRow, "equipment" | "bar_kg">, unit: WeightUnit, t: Translate): string {
+export function equipmentText(line: { equipment?: string | null | undefined; bar_kg?: number | null | undefined }, unit: WeightUnit, t: Translate): string {
   const parts: string[] = [];
   if (line.equipment) parts.push(line.equipment);
   if (line.bar_kg != null) parts.push(t("barWeight", { weight: formatWeight(prescribedBarInUnit(line.bar_kg, unit), unit) }));
@@ -79,14 +79,18 @@ export function suggestedWeight(line: LineRow, maxKg: number | null, unit: Weigh
 }
 
 /**
- * The prescription of a finished workout as it was saved when it ended: sets of target and load. The load of a
- * percent line is the saved one, the rest period is not part of the comparison and is not saved.
+ * The prescription of a finished workout as it was saved when it ended: sets of target, the text as the person wrote it,
+ * load and how the amount is read. The load of a percent line is the saved one, the rest period is not part of the
+ * comparison and is not saved. A copy saved before migration 0029 has no text, and shows what it always showed.
  */
 export function snapshotText(snapshot: PrescriptionSnapshot, unit: WeightUnit, t: Translate): string {
   const parts: string[] = [];
   const target = targetText(snapshot, t);
   if (snapshot.sets !== null && target) parts.push(t("setsReps", { sets: snapshot.sets, reps: target }));
+  if (snapshot.prescription_text) parts.push(snapshot.prescription_text);
   const load = loadText(snapshot, null, unit, t, snapshot.prescribed_load_kg);
-  if (load !== null) parts.push(load);
+  // The same rule as the program page: "bodyweight" next to "10 min" says nothing
+  if (load !== null && !(snapshot.prescription_text && snapshot.load_type === "bodyweight")) parts.push(load);
+  if (snapshot.unit_text) parts.push(snapshot.unit_text);
   return parts.join(" · ");
 }

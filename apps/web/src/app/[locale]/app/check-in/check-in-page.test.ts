@@ -249,6 +249,67 @@ describe("check-in page", () => {
       arrange({ data: [] }, undefined, { data: null, error: { message: "fetch failed" } });
       await expect(render()).rejects.toThrow("check-in unavailable");
     });
+
+    describe("for a person who hides their weight (ADR 0017)", () => {
+      const hiddenProfile = { data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "UTC", hide_weight: true } };
+
+      it("collapses the form as optional, with no reminder and no last weight", async () => {
+        arrange({ data: [] }, hiddenProfile, { data: [weightRow("2026-10-01", "80.000")] });
+        const html = await render();
+        expect(html).toContain('"optional":true');
+        expect(html).toContain('"reminderDue":false');
+        expect(html).toContain('"lastWeight":null');
+        expect(html).not.toMatch(/80[.,]?0? ?kg/);
+        expect(html).not.toContain("80.000");
+      });
+
+      it("does not nag even when there is no weight at all, and does not read the weights", async () => {
+        arrange({ data: [] }, hiddenProfile);
+        const html = await render();
+        expect(html).toContain('"reminderDue":false');
+        expect(callsOf("body_metrics", "select")).toEqual([]);
+      });
+
+      it("shows no weight in pounds either", async () => {
+        arrange({ data: [] }, { data: { ...hiddenProfile.data, weight_unit: "lb" } }, { data: [weightRow("2026-10-01", "72.575")] });
+        const html = await render();
+        expect(html).not.toMatch(/160[.,]?0? ?lb/);
+        expect(html).toContain('"lastWeight":null');
+      });
+
+      it("fails closed when the profile row cannot be parsed, even if it says hide_weight true", async () => {
+        arrange({ data: [] }, { data: { ...hiddenProfile.data, locale: "xx" } }, { data: [weightRow("2026-10-01", "80.000")] });
+        const html = await render();
+        expect(html).toContain('"optional":true');
+        expect(html).toContain('"reminderDue":false');
+        expect(html).toContain('"lastWeight":null');
+        expect(html).not.toMatch(/80[.,]?0? ?kg/);
+        expect(callsOf("body_metrics", "select")).toEqual([]);
+        arrange({ data: [] }, { data: null });
+        expect(await render()).toContain('"optional":true');
+      });
+
+      it("throws the outage right after the profile and reads nothing else when the profile query fails", async () => {
+        arrange({ data: [] }, { data: null, error: { message: "fetch failed" } }, { data: [weightRow("2026-10-01", "80.000")] });
+        await expect(render()).rejects.toThrow("check-in unavailable");
+        expect(mocks.recorded.map((entry) => entry.table)).toEqual(["profiles"]);
+      });
+
+      it("asks for the setting with the profile", async () => {
+        arrange({ data: [] }, hiddenProfile);
+        await render();
+        expect(callsOf("profiles", "select").some((args) => String(args[0]).includes("hide_weight"))).toBe(true);
+      });
+
+      it("keeps the weight form as it was for a person who does not hide it", async () => {
+        arrange({ data: [] }, { data: { ...hiddenProfile.data, hide_weight: false } });
+        const html = await render();
+        expect(html).toContain('"optional":false');
+        expect(html).toContain('"reminderDue":true');
+        arrange({ data: [] });
+        expect(await render()).toContain('"optional":false');
+      });
+    });
   });
 
   it("offers a confirmed removal for each day, with the day in its label", async () => {

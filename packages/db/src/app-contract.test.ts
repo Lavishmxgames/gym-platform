@@ -26,6 +26,7 @@ describe("profile settings", () => {
     weightUnit: "lb",
     distanceUnit: "mi",
     timeZone: "America/New_York",
+    hideWeight: true,
   });
 
   it("lets a person write every column the settings screen writes, in one statement", async () => {
@@ -38,8 +39,8 @@ describe("profile settings", () => {
     );
     expect(result.rows).toHaveLength(1);
 
-    const stored = await db.query<{ display_name: string; locale: string; weight_unit: string; distance_unit: string; timezone: string }>(
-      `SELECT display_name, locale, weight_unit, distance_unit, timezone FROM public.profiles WHERE id = '${alice}'`,
+    const stored = await db.query<{ display_name: string; locale: string; weight_unit: string; distance_unit: string; timezone: string; hide_weight: boolean }>(
+      `SELECT display_name, locale, weight_unit, distance_unit, timezone, hide_weight FROM public.profiles WHERE id = '${alice}'`,
     );
     expect(stored.rows[0]).toEqual({
       display_name: "Alice",
@@ -47,6 +48,7 @@ describe("profile settings", () => {
       weight_unit: "lb",
       distance_unit: "mi",
       timezone: "America/New_York",
+      hide_weight: true,
     });
   });
 

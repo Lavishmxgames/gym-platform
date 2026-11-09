@@ -74,4 +74,41 @@ describe("weekly weight form", () => {
     expect(render("en", en, { lastWeight: { text: "72.5 kg", day: "Nov 2, 2026" } })).toContain("Last weight: 72.5 kg on Nov 2, 2026");
     expect(render("en", en)).not.toContain("Last weight");
   });
+
+  describe("for a person who hides their weight (ADR 0017)", () => {
+    const shown = { reminderDue: true, lastWeight: { text: "72.5 kg", day: "Nov 2, 2026" } };
+
+    for (const [locale, messages, summary] of [
+      ["en", en, "Log my weight (optional)"],
+      ["es", es, "Anotar mi peso (opcional)"],
+    ] as const) {
+      it(`collapses the form behind an optional line, with no reminder and no last weight (${locale})`, () => {
+        const html = render(locale, messages, { ...shown, optional: true });
+        expect(html).toMatch(/<details[^>]*>\s*<summary[^>]*>/);
+        expect(html).not.toMatch(/<details[^>]*\sopen/);
+        expect(html).toContain(summary);
+        expect(html).not.toMatch(/You have not entered your weight|No has anotado tu peso/);
+        expect(html).not.toMatch(/Last weight|Último peso/);
+        expect(html).not.toContain("72.5");
+        expect(html).not.toContain('id="weight-title"');
+      });
+
+      it(`keeps one POST form and one disabled submit inside (${locale})`, () => {
+        const html = render(locale, messages, { optional: true });
+        expect(html.match(/<form[^>]*>/)?.[0]).toMatch(/method="post"/i);
+        expect(html.match(/<button[^>]*type="submit"[^>]*>/g) ?? []).toHaveLength(1);
+      });
+    }
+
+    it("says in the help that it does not appear on the dashboard", () => {
+      expect(render("en", en, { optional: true })).toContain("It does not appear on your dashboard");
+    });
+
+    it("is the same form as before when the person shows their weight", () => {
+      const html = render("en", en, { ...shown, optional: false });
+      expect(html).not.toContain("<details");
+      expect(html).toContain("You have not entered your weight");
+      expect(html).toContain("Last weight: 72.5 kg on Nov 2, 2026");
+    });
+  });
 });

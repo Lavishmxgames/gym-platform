@@ -503,3 +503,60 @@ describe("workout page with an imported line (issue 140)", () => {
     expect(html).not.toContain("noPrescription");
   });
 });
+
+describe("workout page of a finished workout with free text lines (issue 142)", () => {
+  const freeLine = (overrides: Record<string, unknown> = {}) =>
+    snapshotRow({
+      sets: null,
+      reps_min: null,
+      reps_max: null,
+      load_type: "bodyweight",
+      percent_1rm: null,
+      one_rep_max_kg: null,
+      prescribed_load_kg: null,
+      prescription_text: "10 min easy bike",
+      unit_text: "zone 2",
+      ...overrides,
+    });
+
+  it("asks for the four columns of the saved copy", async () => {
+    arrangeFinished({ snapshots: [freeLine()] });
+    await render();
+    const entry = mocks.recorded.find((recorded) => recorded.table === "workout_log_prescriptions")!;
+    const selected = String(entry.calls.find((call) => call.method === "select")?.args[0]);
+    for (const column of ["prescription_text", "unit_text", "equipment", "bar_kg"]) expect(selected).toContain(column);
+  });
+
+  it("shows the saved text, the unit, the equipment and the bar, and never no prescription", async () => {
+    arrangeFinished({ snapshots: [freeLine({ equipment: "Hex bar", bar_kg: "27.50" })] });
+    const html = await render();
+    expect(html).toContain("10 min easy bike · zone 2");
+    expect(html).toContain("Hex bar");
+    expect(html).toContain("barWeight");
+    expect(html).not.toContain("noPrescription");
+    expect(html).toContain("savedSession");
+  });
+
+  it("shows the text next to sets and reps when the line has both", async () => {
+    arrangeFinished({ snapshots: [snapshotRow({ prescription_text: "heavy single at the end" })] });
+    const html = await render();
+    expect(html).toContain("heavy single at the end");
+    expect(html).toContain("setsReps");
+  });
+
+  it("still renders a copy saved before the migration, with null or missing values", async () => {
+    arrangeFinished({ snapshots: [snapshotRow({ prescription_text: null, unit_text: null, equipment: null, bar_kg: null })] });
+    const withNull = await render();
+    expect(withNull).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
+    expect(withNull).not.toContain("barWeight");
+    expect(withNull).not.toContain("noPrescription");
+    arrangeFinished({ snapshots: [snapshotRow()] });
+    const missing = await render();
+    expect(missing).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
+  });
+
+  it("shows an old line with no data at all as no prescription, as it always did", async () => {
+    arrangeFinished({ snapshots: [snapshotRow({ sets: null, reps_min: null, reps_max: null, load_type: "rpe", target_rpe: null, percent_1rm: null, prescribed_load_kg: null, one_rep_max_kg: null })] });
+    expect(await render()).toContain("noPrescription");
+  });
+});

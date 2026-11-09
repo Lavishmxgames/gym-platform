@@ -23,7 +23,7 @@ export default async function SettingsPage({ params, searchParams }: Props) {
 
   const { data } = await supabase
     .from("profiles")
-    .select("display_name, locale, weight_unit, distance_unit, timezone")
+    .select("display_name, locale, weight_unit, distance_unit, timezone, hide_weight")
     .eq("id", auth.user.id)
     .maybeSingle();
   const parsed = profileRowSchema.safeParse(data);

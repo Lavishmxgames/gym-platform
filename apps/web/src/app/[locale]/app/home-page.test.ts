@@ -251,7 +251,7 @@ describe("dashboard without a session", () => {
 
 describe("dashboard of a person with no data", () => {
   beforeEach(() => {
-    seed({ profiles: [{ data: null }] });
+    seed({ profiles: [{ data: profile("kg", null) }] });
   });
 
   for (const [locale, copy] of [
@@ -953,5 +953,77 @@ describe("imported lines on the home panel (issue 140)", () => {
     expect(prescribed).not.toContain("No prescription");
     const selects = callsOf("program_weeks").filter((call) => call.method === "select").map((call) => String(call.args[0]));
     for (const column of ["prescription_text", "unit_text", "equipment", "bar_kg"]) expect(selects.join(" ")).toContain(column);
+  });
+});
+
+describe("a person who hides their weight (issues 132 and 136, ADR 0017)", () => {
+  const hidden = { data: { ...profile(), hide_weight: true } };
+  const trend = [
+    { id: id(600), measured_on: "2026-10-01", weight_kg: 85 },
+    { id: id(601), measured_on: "2026-11-03", weight_kg: 79 },
+  ];
+  const key = (html: string) => region(html, "keydata-title");
+
+  it("shows the weight, its chart and the reminder card when the setting is off or missing", async () => {
+    fullSeed({ body_metrics: [{ data: [{ id: id(71), measured_on: "2026-11-03", weight_kg: 79 }] }, { data: trend }] });
+    const html = await page();
+    expect(text(key(html))).toContain("79 kg");
+    expect(key(html)).toContain("<svg");
+    expect(html).toContain('id="weight-title"');
+    fullSeed({ profiles: [{ data: { ...profile(), hide_weight: false } }] });
+    expect(await page()).toContain('id="weight-title"');
+  });
+
+  it("shows no weight value, no chart and no reminder card, in both languages", async () => {
+    for (const locale of ["en", "es"]) {
+      fullSeed({ profiles: [hidden], body_metrics: [{ data: [{ id: id(71), measured_on: "2026-10-27", weight_kg: "71.3" }] }, { data: [{ id: id(602), measured_on: "2026-10-01", weight_kg: "69.4" }, { id: id(71), measured_on: "2026-10-27", weight_kg: "71.3" }] }] });
+      const html = await page(locale);
+      expect(html).not.toContain('id="weight-title"');
+      expect(html).not.toMatch(/71[.,]3|69[.,]4/);
+      expect(text(key(html))).not.toMatch(/\b(Weight|Peso)\b/);
+      expect(key(html)).not.toContain("<svg");
+      expect(html).not.toContain("Time to weigh yourself");
+      expect(html).not.toContain("Anota tu peso");
+    }
+  });
+
+  it("keeps the other two tiles, the check-in card and every other section", async () => {
+    fullSeed({ profiles: [hidden] });
+    const html = await page();
+    expect([...key(html).matchAll(/<li\b/g)]).toHaveLength(2);
+    expect(text(key(html))).toContain("Last workout");
+    expect(text(key(html))).toContain("Check-ins");
+    expect(html).toContain('id="checkin-title"');
+    expect(html).toContain('id="today-title"');
+    expect(html).toContain('id="maxes-title"');
+    expect(html).toContain('id="week-title"');
+  });
+
+  it("shows no weight in pounds either, and fails closed when the profile row cannot be parsed", async () => {
+    const weights = [{ data: [{ id: id(71), measured_on: "2026-10-27", weight_kg: "71.3" }] }, { data: [{ id: id(71), measured_on: "2026-10-27", weight_kg: "71.3" }, { id: id(602), measured_on: "2026-10-01", weight_kg: "69.4" }] }];
+    const lbHidden = { data: { ...profile("lb"), hide_weight: true } };
+    // 71.3 kg is 157.2 lb and 69.4 kg is 153 lb
+    fullSeed({ profiles: [lbHidden], body_metrics: weights });
+    const lb = await page();
+    expect(lb).not.toMatch(/157[.,]2|153 lb|71[.,]3/);
+    expect(lb).not.toContain('id="weight-title"');
+    // The row says hide_weight true but a field is invalid, so it cannot be parsed: nothing about the weight shows
+    for (const locale of ["en", "es"]) {
+      fullSeed({ profiles: [{ data: { ...profile(), locale: "xx", hide_weight: true } }], body_metrics: weights });
+      const html = await page(locale);
+      expect(html).not.toContain('id="weight-title"');
+      expect(html).not.toMatch(/71[.,]3|157[.,]2|69[.,]4/);
+      expect(key(html)).not.toContain("<svg");
+      expect(text(key(html))).not.toMatch(/\b(Weight|Peso)\b/);
+      expect(html).not.toContain("Time to weigh yourself");
+      expect(callsOf("body_metrics")).toEqual([]);
+    }
+  });
+
+  it("does not even read the weights", async () => {
+    fullSeed({ profiles: [hidden] });
+    await page();
+    expect(callsOf("body_metrics")).toEqual([]);
+    expect(callsOf("profiles").some((call) => call.method === "select" && String(call.args[0]).includes("hide_weight"))).toBe(true);
   });
 });

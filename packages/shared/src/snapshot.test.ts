@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareSnapshot, comparisonSource, prescriptionSnapshotSchema, snapshotLoadInUnit, sortSnapshots, type PrescriptionSnapshot } from "./snapshot";
+import { compareSnapshot, comparisonSource, prescriptionSnapshotSchema, SNAPSHOT_COLUMNS, snapshotLoadInUnit, sortSnapshots, type PrescriptionSnapshot } from "./snapshot";
 import { toKg } from "./weight";
 
 const row = {
@@ -20,7 +20,7 @@ const row = {
   prescribed_load_kg: "92.500",
 };
 
-const snapshot = (overrides: Partial<Record<keyof typeof row, unknown>> = {}): PrescriptionSnapshot => prescriptionSnapshotSchema.parse({ ...row, ...overrides });
+const snapshot = (overrides: Record<string, unknown> = {}): PrescriptionSnapshot => prescriptionSnapshotSchema.parse({ ...row, ...overrides });
 
 describe("prescriptionSnapshotSchema", () => {
   it("turns the numerics of the database into numbers", () => {
@@ -32,6 +32,22 @@ describe("prescriptionSnapshotSchema", () => {
     expect(() => snapshot({ load_rule: "barbell" })).toThrow();
     expect(() => snapshot({ workout_exercise_id: "x" })).toThrow();
     expect(() => snapshot({ measure: "minutes" })).toThrow();
+  });
+});
+
+describe("the free text columns of migration 0029 (issue 142)", () => {
+  it("accepts a row from before the migration, without the four columns, and one with them null", () => {
+    expect(snapshot()).not.toHaveProperty("prescription_text");
+    expect(snapshot({ prescription_text: null, unit_text: null, equipment: null, bar_kg: null })).toMatchObject({ prescription_text: null, bar_kg: null });
+  });
+
+  it("reads the text, the equipment and the bar of a free text line", () => {
+    const saved = snapshot({ sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescribed_load_kg: null, prescription_text: "10 min easy bike", unit_text: "zone 2", equipment: "assault bike", bar_kg: "20.00" });
+    expect(saved).toMatchObject({ prescription_text: "10 min easy bike", unit_text: "zone 2", equipment: "assault bike", bar_kg: 20 });
+  });
+
+  it("asks for the four columns", () => {
+    for (const column of ["prescription_text", "unit_text", "equipment", "bar_kg"]) expect(SNAPSHOT_COLUMNS).toContain(column);
   });
 });
 

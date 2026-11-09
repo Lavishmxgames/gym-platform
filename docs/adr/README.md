@@ -22,3 +22,4 @@
 * [0014 Design direction Stone and royal blue](0014-design-direction-stone-and-royal-blue.md)
 * [0015 One active program per person](0015-one-active-program-per-person.md)
 * [0016 Canonical JSON format to import a routine](0016-canonical-routine-import-format.md)
+* [0017 Preference to hide the weight, and free text in the finished workout copy](0017-hide-weight-preference-and-finished-workout-text.md)

@@ -58,12 +58,25 @@ describe("empty states of every section, in both languages", () => {
 
   for (const locale of ["en", "es"] as const) {
     it(`gives the key data a name and a next step for each empty tile (${locale})`, () => {
-      const html = render(createElement(KeyDataCard, { model: { weight: null, workout: { last: null, openId: null }, checkIns: { count: 0, total: 7 } } }), locale);
+      const html = render(createElement(KeyDataCard, { model: { hideWeight: false, weight: null, workout: { last: null, openId: null }, checkIns: { count: 0, total: 7 } } }), locale);
       expect(html).toMatch(/<section aria-labelledby="keydata-title"/);
       expect(html.match(/<h2 /g)).toHaveLength(1);
       expect(html.match(/<dt /g)).toHaveLength(3);
       for (const href of ["/app/check-in", "/app/programs"]) expect(html).toContain(`href="${href}"`);
       expect(html).not.toContain("<svg");
+    });
+  }
+
+  for (const locale of ["en", "es"] as const) {
+    it(`draws no weight tile and no weight card when the person hides their weight (${locale})`, () => {
+      const key = render(createElement(KeyDataCard, { model: { hideWeight: true, weight: null, workout: { last: null, openId: null }, checkIns: { count: 0, total: 7 } } }), locale);
+      expect(key.match(/<dt /g)).toHaveLength(2);
+      expect(key).toContain("md:grid-cols-2");
+      expect(key).not.toContain("<svg");
+      expect(key).not.toMatch(/Weight|Peso/);
+      const card = render(createElement(CheckInCard, { model: { done: false, weight: null } }), locale);
+      expect(card).toMatch(/<h2 id="checkin-title"/);
+      expect(card).not.toMatch(/weight-title/);
     });
   }
 

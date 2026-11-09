@@ -18,6 +18,11 @@ type Props = {
   reminderDue: boolean;
   /** The last weight, already written in the unit of the profile, or null when there is none */
   lastWeight: { text: string; day: string } | null;
+  /**
+   * The person chose to hide their weight (profile setting, ADR 0017). The form is collapsed behind a line that says it is
+   * optional, with no reminder and no last weight, so nothing on the screen asks for the number or shows it.
+   */
+  optional?: boolean;
 };
 
 /**
@@ -25,33 +30,33 @@ type Props = {
  * be sent without a check-in. Like the other forms it is sent from a handler and stays disabled until React hydrates,
  * so a native submit can never be a GET with the weight in the address.
  */
-export function WeeklyWeightForm({ unit, reminderDue, lastWeight }: Props) {
+export function WeeklyWeightForm({ unit, reminderDue, lastWeight, optional = false }: Props) {
   const t = useTranslations("CheckIn.weight");
   const statusId = useId();
   const [value, setValue] = useState("");
+  // The collapsed panel opens after a save or an error, so the status message is never hidden inside it
+  const [open, setOpen] = useState(false);
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(unit);
   const [state, action, pending] = useActionState<WeightState, FormData>(async (previous, formData) => {
     const result = await saveWeeklyWeightAction(previous, formData);
     if (result.saved) setValue("");
+    if (result.saved || result.error) setOpen(true);
     return result;
   }, {});
   const guard = useGuardedSubmit(action);
 
-  return (
-    <Panel aria-labelledby="weight-title">
-      <h2 id="weight-title" className={panelTitleClass}>
-        {t("title")}
-      </h2>
-      {reminderDue && !state.saved ? (
+  const fields = (
+    <>
+      {reminderDue && !optional && !state.saved ? (
         <p role="note" className="flex items-start gap-3 rounded-2xl bg-tint px-4 py-3 text-base text-ink">
           <InfoIcon className="mt-0.5 text-royal" />
           <span>{t("reminder")}</span>
         </p>
       ) : null}
-      {lastWeight ? <p className="text-base text-gray">{t("last", { weight: lastWeight.text, day: lastWeight.day })}</p> : null}
+      {lastWeight && !optional ? <p className="text-base text-gray">{t("last", { weight: lastWeight.text, day: lastWeight.day })}</p> : null}
       <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-4" noValidate>
         <WeightField value={value} onValueChange={setValue} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={statusId} invalid={Boolean(state.error)} label={t("field")} max={weightUnit === "kg" ? 500 : 1102} />
-        <p className={helpClass}>{t("help")}</p>
+        <p className={helpClass}>{optional ? t("optionalHelp") : t("help")}</p>
         <div id={statusId} role="status" className="min-h-6 text-base">
           {state.error ? (
             <FormMessage tone="error" size="base">
@@ -68,6 +73,26 @@ export function WeeklyWeightForm({ unit, reminderDue, lastWeight }: Props) {
           {t("save")}
         </Button>
       </form>
+    </>
+  );
+
+  if (optional) {
+    return (
+      <Panel>
+        <details className="group" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+          <summary className="flex min-h-11 cursor-pointer items-center text-xl font-bold tracking-tight text-ink">{t("optionalSummary")}</summary>
+          <div className="mt-4 flex flex-col gap-4">{fields}</div>
+        </details>
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel aria-labelledby="weight-title">
+      <h2 id="weight-title" className={panelTitleClass}>
+        {t("title")}
+      </h2>
+      {fields}
     </Panel>
   );
 }

@@ -22,6 +22,8 @@ export async function saveProfileAction(_previous: ProfileState, formData: FormD
     weightUnit: formData.get("weightUnit"),
     distanceUnit: formData.get("distanceUnit"),
     timeZone: formData.get("timeZone"),
+    // A checkbox sends "on" when it is checked and nothing when it is not
+    hideWeight: formData.get("hideWeight") === "on",
   });
   if (!parsed.success) return { error: "invalid_input" };
 

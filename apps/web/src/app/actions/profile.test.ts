@@ -59,8 +59,19 @@ describe("saveProfileAction", () => {
       weight_unit: "lb",
       distance_unit: "mi",
       timezone: "America/New_York",
+      hide_weight: false,
     });
     expect(mocks.eq).toHaveBeenCalledWith("id", "user-1");
+  });
+
+  it("saves the choice to hide the weight from the checkbox, and shows it again when it is cleared", async () => {
+    await saveProfileAction({}, form({ ...valid, hideWeight: "on" }));
+    expect(mocks.update.mock.calls[0]?.[0]).toMatchObject({ hide_weight: true });
+    await saveProfileAction({}, form(valid));
+    expect(mocks.update.mock.calls[1]?.[0]).toMatchObject({ hide_weight: false });
+    // Only the checkbox value counts, anything else is not a yes
+    await saveProfileAction({}, form({ ...valid, hideWeight: "true" }));
+    expect(mocks.update.mock.calls[2]?.[0]).toMatchObject({ hide_weight: false });
   });
 
   it("never sends a role or an identity, even when the form carries them", async () => {

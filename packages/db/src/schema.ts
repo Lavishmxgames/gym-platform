@@ -121,6 +121,8 @@ export const profiles = pgTable("profiles", {
   birthDate: date("birth_date"),
   sex: text("sex"),
   timezone: text("timezone").notNull().default("UTC"),
+  // The person chose not to see their weight on the dashboard or be reminded of it (migration 0028, ADR 0017). Display only
+  hideWeight: boolean("hide_weight").notNull().default(false),
   // Privacy consent given at sign up. Written only by app.handle_new_user (migration 0023), no column grant to the API
   privacyConsentAt: timestamp("privacy_consent_at", { withTimezone: true }),
   privacyNoticeVersion: text("privacy_notice_version"),
@@ -548,6 +550,11 @@ export const workoutLogPrescriptions = pgTable(
     // The 1RM of the day performed_on that a percent load was computed with, and the load in kilograms rounded to plates
     oneRepMaxKg: kg("one_rep_max_kg"),
     prescribedLoadKg: kg("prescribed_load_kg"),
+    // Copied from the line with the rest (migration 0029): a free text line, how the amount is read, the equipment and the bar
+    prescriptionText: text("prescription_text"),
+    unitText: text("unit_text"),
+    equipment: text("equipment"),
+    barKg: numeric("bar_kg", { precision: 5, scale: 2, mode: "number" }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -560,6 +567,10 @@ export const workoutLogPrescriptions = pgTable(
     check("workout_log_prescriptions_rpe_range", sql`${t.targetRpe} IS NULL OR ${t.targetRpe} BETWEEN 1 AND 10`),
     check("workout_log_prescriptions_max_range", sql`${t.oneRepMaxKg} IS NULL OR (${t.oneRepMaxKg} > 0 AND ${t.oneRepMaxKg} <= 2000)`),
     check("workout_log_prescriptions_load_range", sql`${t.prescribedLoadKg} IS NULL OR (${t.prescribedLoadKg} >= 0 AND ${t.prescribedLoadKg} <= 2000)`),
+    maxChars("workout_log_prescriptions_prescription_text_len", t.prescriptionText, 120),
+    maxChars("workout_log_prescriptions_unit_text_len", t.unitText, 120),
+    maxChars("workout_log_prescriptions_equipment_len", t.equipment, 80),
+    check("workout_log_prescriptions_bar_kg_range", sql`${t.barKg} IS NULL OR (${t.barKg} > 0 AND ${t.barKg} <= 100)`),
   ],
 );
 

@@ -120,4 +120,35 @@ describe("snapshotText", () => {
     expect(snapshotText(saved({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: 20, prescribed_load_kg: 20, load_rule: "per_dumbbell" }), "kg", t)).toContain("(loadRules.per_dumbbell)");
     expect(snapshotText(saved({ load_type: "bodyweight", percent_1rm: null, prescribed_load_kg: null }), "kg", t)).toContain("bodyweight");
   });
+
+  describe("free text lines saved with migration 0029 (issue 142)", () => {
+    const free = { sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescribed_load_kg: null, one_rep_max_kg: null } as const;
+
+    it("shows the text of a line that has no sets and reps, as the program page words it", () => {
+      expect(snapshotText(saved({ ...free, prescription_text: "10 min easy bike" }), "kg", t)).toBe("10 min easy bike");
+      expect(snapshotText(saved({ ...free, prescription_text: "6 x 40 m @ 130 kg", unit_text: "rest 2-3 min" }), "kg", t)).toBe("6 x 40 m @ 130 kg · rest 2-3 min");
+    });
+
+    it("keeps the order of the live line: sets and reps, text, load, how the amount is read", () => {
+      expect(snapshotText(saved({ prescription_text: "heavy single at the end", unit_text: "each leg" }), "kg", t)).toBe(
+        "setsReps:4|measureValue.reps:5 · heavy single at the end · percentLoad:75|75 kg · each leg",
+      );
+    });
+
+    it("says no word about bodyweight next to a text, and still does on a line without one", () => {
+      expect(snapshotText(saved({ ...free, prescription_text: "Z2 4 km" }), "kg", t)).not.toContain("bodyweight");
+      expect(snapshotText(saved({ ...free }), "kg", t)).toBe("bodyweight");
+    });
+
+    it("matches the live line for the same data", () => {
+      const live = line({ ...free, prescription_text: "10 min easy bike", unit_text: "zone 2" });
+      expect(snapshotText(saved({ ...free, prescription_text: "10 min easy bike", unit_text: "zone 2" }), "kg", t)).toBe(prescriptionText(live, null, "kg", t));
+    });
+
+    it("reads a copy saved before the migration (no text, null or missing) as it always did", () => {
+      const old = saved();
+      expect(snapshotText(old, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg");
+      expect(snapshotText(saved({ prescription_text: null, unit_text: null, equipment: null, bar_kg: null }), "kg", t)).toBe(snapshotText(old, "kg", t));
+    });
+  });
 });

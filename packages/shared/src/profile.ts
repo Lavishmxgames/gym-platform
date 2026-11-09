@@ -30,6 +30,8 @@ export const profileSettingsSchema = z.object({
   weightUnit: weightUnitSchema,
   distanceUnit: distanceUnitSchema,
   timeZone: z.string().max(64).refine(isValidTimeZone, "unknown time zone"),
+  /** The person chose not to see their weight on the dashboard or be reminded of it. A display preference only */
+  hideWeight: z.boolean(),
 });
 
 export type ProfileSettings = z.infer<typeof profileSettingsSchema>;
@@ -38,17 +40,18 @@ export type ProfileSettings = z.infer<typeof profileSettingsSchema>;
  * The columns of `profiles` the settings screen writes. The database only lets a person update some
  * columns, and a test in packages/db checks that every column listed here is one of them.
  */
-export const PROFILE_SETTINGS_COLUMNS = ["display_name", "locale", "weight_unit", "distance_unit", "timezone"] as const;
+export const PROFILE_SETTINGS_COLUMNS = ["display_name", "locale", "weight_unit", "distance_unit", "timezone", "hide_weight"] as const;
 
 export type ProfileSettingsColumn = (typeof PROFILE_SETTINGS_COLUMNS)[number];
 
-export function toProfileUpdate(settings: ProfileSettings): Record<ProfileSettingsColumn, string | null> {
+export function toProfileUpdate(settings: ProfileSettings): Record<ProfileSettingsColumn, string | boolean | null> {
   return {
     display_name: settings.displayName,
     locale: settings.locale,
     weight_unit: settings.weightUnit,
     distance_unit: settings.distanceUnit,
     timezone: settings.timeZone,
+    hide_weight: settings.hideWeight,
   };
 }
 
@@ -59,6 +62,8 @@ export const profileRowSchema = z.object({
   weight_unit: weightUnitSchema,
   distance_unit: distanceUnitSchema,
   timezone: z.string(),
+  /** Missing on a row read before migration 0028 is applied: the weight shows, as it always did */
+  hide_weight: z.boolean().default(false),
 });
 
 export type ProfileRow = z.infer<typeof profileRowSchema>;

@@ -7,7 +7,7 @@ import {
   toProfileUpdate,
 } from "./profile";
 
-const valid = { displayName: "Alice", locale: "es", weightUnit: "kg", distanceUnit: "km", timeZone: "Europe/Madrid" };
+const valid = { displayName: "Alice", locale: "es", weightUnit: "kg", distanceUnit: "km", timeZone: "Europe/Madrid", hideWeight: false };
 
 describe("profileSettingsSchema", () => {
   it("accepts valid settings", () => {
@@ -36,6 +36,11 @@ describe("profileSettingsSchema", () => {
     expect(profileSettingsSchema.safeParse({ ...valid, displayName: null }).success).toBe(false);
     expect(profileSettingsSchema.safeParse({}).success).toBe(false);
   });
+
+  it("takes the choice to hide the weight as a boolean only", () => {
+    expect(profileSettingsSchema.parse({ ...valid, hideWeight: true }).hideWeight).toBe(true);
+    for (const bad of ["on", "true", 1, null, undefined]) expect(profileSettingsSchema.safeParse({ ...valid, hideWeight: bad }).success, String(bad)).toBe(false);
+  });
 });
 
 describe("time zones", () => {
@@ -56,7 +61,12 @@ describe("toProfileUpdate", () => {
       weight_unit: "kg",
       distance_unit: "km",
       timezone: "Europe/Madrid",
+      hide_weight: false,
     });
+  });
+
+  it("carries the choice to hide the weight", () => {
+    expect(toProfileUpdate(profileSettingsSchema.parse({ ...valid, hideWeight: true })).hide_weight).toBe(true);
   });
 
   it("never includes the role or the identity", () => {
@@ -68,8 +78,14 @@ describe("toProfileUpdate", () => {
 
 describe("profileRowSchema", () => {
   it("accepts a row as the table returns it", () => {
-    const row = { display_name: null, locale: "en", weight_unit: "lb", distance_unit: "mi", timezone: "UTC" };
+    const row = { display_name: null, locale: "en", weight_unit: "lb", distance_unit: "mi", timezone: "UTC", hide_weight: true };
     expect(profileRowSchema.parse(row)).toEqual(row);
+  });
+
+  it("shows the weight when the row has no setting yet, as before migration 0028", () => {
+    const row = { display_name: null, locale: "en", weight_unit: "lb", distance_unit: "mi", timezone: "UTC" };
+    expect(profileRowSchema.parse(row).hide_weight).toBe(false);
+    expect(profileRowSchema.safeParse({ ...row, hide_weight: "yes" }).success).toBe(false);
   });
 
   it("rejects a row that changed shape", () => {

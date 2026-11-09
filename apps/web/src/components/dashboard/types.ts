@@ -36,7 +36,8 @@ export type TodayModel = {
 
 export type CheckInModel = {
   done: boolean;
-  weight: { due: boolean; last: { day: string; days: number; text: string } | null };
+  /** Null when the person hides their weight: the reminder card is not drawn */
+  weight: { due: boolean; last: { day: string; days: number; text: string } | null } | null;
 };
 
 export type MaxItem = { id: string; name: string; weight: string; day: string };
@@ -75,6 +76,8 @@ export type WeightTrendModel = {
 
 /** Three facts at the top of the dashboard. `ago` is whole days since the date, null when the date is in the future. */
 export type KeyDataModel = {
+  /** The person hides their weight (ADR 0017): the weight tile is not drawn and `weight` is null */
+  hideWeight: boolean;
   weight: { value: string; day: string; ago: number | null; trend: WeightTrendModel | null } | null;
   workout: { last: { id: string; title: string | null; day: string; ago: number | null } | null; openId: string | null };
   checkIns: { count: number; total: number };

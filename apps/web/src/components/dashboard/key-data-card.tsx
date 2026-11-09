@@ -18,13 +18,14 @@ const link = "inline-flex min-h-11 items-center self-start text-base";
  */
 export function KeyDataCard({ model }: { model: KeyDataModel }) {
   const t = useTranslations("Dashboard.keyData");
-  const { weight, workout, checkIns } = model;
+  const { weight, workout, checkIns, hideWeight } = model;
   return (
     <section aria-labelledby="keydata-title" className="flex flex-col gap-4">
       <h2 id="keydata-title" className="text-xl font-bold tracking-tight">
         {t("title")}
       </h2>
-      <ul className="grid gap-4 md:grid-cols-3">
+      <ul className={`grid gap-4 ${hideWeight ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
+        {hideWeight ? null : (
         <li className={tile}>
           <dl className="flex flex-col gap-2">
             <dt className={label}>{t("weight.label")}</dt>
@@ -56,6 +57,7 @@ export function KeyDataCard({ model }: { model: KeyDataModel }) {
             )}
           </dl>
         </li>
+        )}
 
         <li className={tile}>
           <dl className="flex flex-col gap-2">
