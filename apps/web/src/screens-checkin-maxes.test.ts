@@ -72,7 +72,6 @@ describe("the two screens and what they render", () => {
 describe("the texts of the page header", () => {
   it("exist in both languages for both screens", () => {
     for (const messages of [es, en]) {
-      expect(messages.CheckIn.eyebrow).toBeTruthy();
       expect(messages.Maxes.eyebrow).toBeTruthy();
       expect(messages.CheckIn.title).toBeTruthy();
       expect(messages.CheckIn.intro).toBeTruthy();

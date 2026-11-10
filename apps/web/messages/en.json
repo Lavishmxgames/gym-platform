@@ -1071,8 +1071,30 @@
     "saveEmail": "Request the email change"
   },
   "CheckIn": {
-    "eyebrow": "Check-in",
-    "title": "Daily check-in",
+    "title": "Check-in",
+    "sections": {
+      "sleep": "Sleep",
+      "feel": "How you feel",
+      "notes": "Notes"
+    },
+    "status": {
+      "done": "Done",
+      "pending": "Pending",
+      "missed": "No entry"
+    },
+    "week": {
+      "title": "Your last 7 days",
+      "subtitle": "{done} of 7 days with a check-in",
+      "legend": "Done, no entry, or today",
+      "listLabel": "Last 7 days",
+      "dayLabel": "{name} {number}",
+      "done": "done",
+      "missed": "no entry",
+      "todayDone": "today, done",
+      "todayPending": "today, pending"
+    },
+    "retry": "Try again",
+    "weightError": "The weight cannot be loaded right now",
     "intro": "A few quick answers about your day. Everything is optional, only you can see it",
     "noticeTitle": "When to stop",
     "notice": "If you feel unwell, stop and seek medical help or local emergency services",
@@ -1177,8 +1199,10 @@
         "out_of_range": "That weight is outside the allowed range, from 20 to 500 kg",
         "save_failed": "The weight could not be saved. Try again",
         "unavailable": "The service is not available right now. Try again in a few minutes"
-      }
-    }
+      },
+      "separate": "The weight is saved on its own, apart from the check-in"
+    },
+    "dayPickerOpen": "Change day"
   },
   "Progress": {
     "weightUnavailable": "The weight cannot be shown right now.",

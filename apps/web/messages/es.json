@@ -1071,8 +1071,30 @@
     "saveEmail": "Pedir el cambio de correo"
   },
   "CheckIn": {
-    "eyebrow": "Check-in",
-    "title": "Registro diario",
+    "title": "Check-in",
+    "sections": {
+      "sleep": "Sueño",
+      "feel": "Cómo te sientes",
+      "notes": "Notas"
+    },
+    "status": {
+      "done": "Hecho",
+      "pending": "Pendiente",
+      "missed": "Sin registro"
+    },
+    "week": {
+      "title": "Tus últimos 7 días",
+      "subtitle": "{done} de 7 días con check-in",
+      "legend": "Hecho, sin registro, o hoy",
+      "listLabel": "Últimos 7 días",
+      "dayLabel": "{name} {number}",
+      "done": "hecho",
+      "missed": "sin registro",
+      "todayDone": "hoy, hecho",
+      "todayPending": "hoy, pendiente"
+    },
+    "retry": "Intentar de nuevo",
+    "weightError": "No se puede cargar el peso ahora",
     "intro": "Unas respuestas rápidas sobre tu día. Todo es opcional y solo tú puedes verlo",
     "noticeTitle": "Cuándo parar",
     "notice": "Si te sientes mal, deja de entrenar y busca ayuda médica o los servicios de emergencia de tu zona",
@@ -1177,8 +1199,10 @@
         "out_of_range": "Ese peso está fuera del rango permitido, de 20 a 500 kg",
         "save_failed": "No se pudo guardar el peso. Inténtalo de nuevo",
         "unavailable": "El servicio no está disponible ahora. Inténtalo en unos minutos"
-      }
-    }
+      },
+      "separate": "El peso se guarda por separado, sin el check-in"
+    },
+    "dayPickerOpen": "Cambiar de día"
   },
   "Progress": {
     "weightUnavailable": "No se puede mostrar el peso ahora.",

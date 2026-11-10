@@ -245,9 +245,31 @@ describe("check-in page", () => {
       expect(await render()).toContain('"unit":"kg"');
     });
 
-    it("stops with an error on an outage instead of showing the reminder", async () => {
-      arrange({ data: [] }, undefined, { data: null, error: { message: "fetch failed" } });
-      await expect(render()).rejects.toThrow("check-in unavailable");
+    it("isolates an outage of the weight read: the block says so, no reminder and no last weight, the rest of the page works", async () => {
+      arrange({ data: [row(1)] }, undefined, { data: null, error: { code: "57014", message: "secret detail 80.000", hint: "do not log" } });
+      const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const html = await render();
+      expect(html).toContain('"readFailed":{"href":"/app/check-in"}');
+      expect(html).toContain('"reminderDue":false');
+      expect(html).toContain('"lastWeight":null');
+      // The check-in form and the list of days are still there
+      expect(html).toContain('"checkedOn":"2026-11-04"');
+      expect(html).toContain("heavy legs");
+      // The trace holds the block and the code, never the message or a value
+      expect(spy).toHaveBeenCalledWith("block failed", { block: "check-in-weight", code: "57014" });
+      expect(JSON.stringify(spy.mock.calls)).not.toContain("secret");
+      spy.mockRestore();
+    });
+
+    it("keeps the retry link on the day on screen", async () => {
+      arrange({ data: [row(1, { checked_on: "2026-10-30" })] }, undefined, { data: null, error: { message: "fetch failed" } });
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      expect(await render({ day: "2026-10-30" })).toContain('"readFailed":{"href":"/app/check-in?day=2026-10-30"}');
+    });
+
+    it("never marks the weight as failed when there is no failure", async () => {
+      arrange({ data: [] });
+      expect(await render()).not.toContain("readFailed");
     });
 
     describe("for a person who hides their weight (ADR 0017)", () => {
@@ -338,6 +360,82 @@ describe("check-in page", () => {
   it("shows the failure of a removal", async () => {
     arrange({ data: [] });
     expect(await render({ error: "delete_failed" })).toContain("errors.delete_failed");
+  });
+
+  describe("the layout of the page", () => {
+    const daysOf = (html: string) => [...html.matchAll(/\{\\?"day\\?":\\?"(\d{4}-\d{2}-\d{2})\\?",\\?"state\\?":\\?"([a-z-]+)\\?"/g)].map((match) => ({ day: match[1], state: match[2] }));
+
+    it("puts the safety notice right under the header, then the day picker, then the form, the weight and the recent days (the week is drawn after the weight by order, it is a read only block)", async () => {
+      arrange({ data: [] });
+      const html = await render();
+      expect(html).toContain('"state":"pending"');
+      expect(html).toContain("status.pending");
+      const order = ["check-in-notice", '"id":"day"', "checkedOn", "reminderDue", '"id":"recent"'].map((needle) => html.indexOf(needle));
+      expect(order.every((index) => index >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+    });
+
+    it("keeps the safety notice outside the form, with the fixed text keys, first on a phone and in a sticky right column from 1280 px", async () => {
+      arrange({ data: [] });
+      const html = await render();
+      expect(html).toContain('"aria-labelledby":"check-in-notice"');
+      expect(html).toContain('"children":"noticeTitle"');
+      expect(html).toContain('"children":"notice"');
+      // The notice is the first block on a phone (order-1) and the last of the right column from 1280 px
+      expect(html).toContain('"className":"order-1 xl:order-3"');
+      expect(html).toContain("xl:grid-cols-[minmax(0,1fr)_20rem]");
+      // The right column is sticky from 1280 px
+      expect(html).toMatch(/"className":"contents xl:sticky xl:top-6 [^"]*xl:col-start-2/);
+    });
+
+    it("offers the day picker as a compact details near the top, a plain GET form, closed unless the day was refused", async () => {
+      arrange({ data: [] });
+      let html = await render();
+      expect(html).toMatch(/"type":"details","key":null,"props":\{"open":false/);
+      expect(html).toContain("dayPickerOpen");
+      expect(html).toContain('"method":"get"');
+      arrange({ data: [] });
+      html = await render({ day: "2026-02-31" });
+      expect(html).toMatch(/"type":"details","key":null,"props":\{"open":true/);
+      expect(html).toContain("dayOutOfWindow");
+    });
+
+    it("counts the strip in the time zone of the person: Honolulu is still the 3rd when UTC is already the 4th", async () => {
+      vi.setSystemTime(new Date("2026-11-04T05:00:00Z"));
+      arrange({ data: [row(1, { checked_on: "2026-11-03" })] }, { data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "Pacific/Honolulu" } });
+      const days = daysOf(await render());
+      expect(days.map((entry) => entry.day)).toEqual(["2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03"]);
+      expect(days.at(-1)).toEqual({ day: "2026-11-03", state: "today-done" });
+    });
+
+    it("says done when the day has a check-in, pending for an open today and no entry for a past day without one", async () => {
+      arrange({ data: [row(1, { checked_on: "2026-11-04" })] });
+      expect(await render()).toContain('"state":"done","children":"status.done"');
+      arrange({ data: [] });
+      expect(await render()).toContain('"state":"pending","children":"status.pending"');
+      arrange({ data: [row(1, { checked_on: "2026-11-04" })] });
+      expect(await render({ day: "2026-11-01" })).toContain('"state":"missed","children":"status.missed"');
+    });
+
+    it("draws the last 7 days ending today: done, no entry, today pending", async () => {
+      arrange({ data: [row(1, { checked_on: "2026-11-02" }), row(2, { checked_on: "2026-10-31" }), row(3, { checked_on: "2026-10-25" })] });
+      expect(daysOf(await render())).toEqual([
+        { day: "2026-10-29", state: "missed" },
+        { day: "2026-10-30", state: "missed" },
+        { day: "2026-10-31", state: "done" },
+        { day: "2026-11-01", state: "missed" },
+        { day: "2026-11-02", state: "done" },
+        { day: "2026-11-03", state: "missed" },
+        { day: "2026-11-04", state: "today-pending" },
+      ]);
+    });
+
+    it("marks today as done when it has a check-in, and the strip follows the time zone of the person", async () => {
+      arrange({ data: [row(1, { checked_on: "2026-11-04" })] });
+      expect(daysOf(await render()).at(-1)).toEqual({ day: "2026-11-04", state: "today-done" });
+      arrange({ data: [row(1, { checked_on: "2026-11-04" })] }, { data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "Pacific/Auckland" } });
+      expect(daysOf(await render()).at(-1)).toEqual({ day: "2026-11-05", state: "today-pending" });
+    });
   });
 
   it("sends a signed out person to the login", async () => {

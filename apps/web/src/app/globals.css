@@ -81,6 +81,44 @@
   outline-offset: 2px;
 }
 
+/*
+ * The save bar of the check-in. Below 1024 px it sticks above the bottom navigation (about 4.3 rem tall plus the safe area, so the
+ * bar sits at 4.5 rem). It is static (the last block of the form) on a desktop and whenever there is little room: a short viewport
+ * (under 32 rem tall, which also covers 200 percent zoom and a phone turned sideways) or a very narrow one, so it never covers more
+ * than a third of the screen. One variable, `--save-bar-space`, is the room at the bottom that must stay clear: nothing on a desktop,
+ * the navigation (5 rem with a margin) below 1024 px, and the navigation plus the sticky bar (about 6 rem) while the bar sticks. It
+ * feeds the scroll padding of the page and the scroll margin of what must not hide behind them (WCAG 2.4.11).
+ */
+:root {
+  --save-bar-space: 0px;
+}
+
+@media (max-width: 1023.98px) {
+  :root {
+    --save-bar-space: 5rem;
+  }
+
+  html:has([data-save-bar]) {
+    scroll-padding-bottom: var(--save-bar-space);
+  }
+
+  [data-clear-of-bar] {
+    scroll-margin-bottom: var(--save-bar-space);
+  }
+}
+
+@media (max-width: 1023.98px) and (min-height: 32.01rem) and (min-width: 20rem) {
+  :root {
+    --save-bar-space: 11.5rem;
+  }
+
+  [data-save-bar] {
+    position: sticky;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    z-index: 20;
+  }
+}
+
 /* The target of the skip link is focused by script only, it is not a control, so it shows no ring */
 main:focus {
   outline: none;

@@ -459,3 +459,21 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * Own exercises: create, edit es and en names, description, category and equipment, and delete. All through server actions with zod, POST, `created_by` and `is_public = false` in every query on top of RLS (`exercises_*` and `exercise_translations_write` of migration 0001). The slug comes from the name with the importer rule, avoids every visible slug and retries if another request took it first. The slug does not change on rename
 * Delete: the foreign keys of routine lines (`workout_exercises`) and maxes (`one_rep_maxes`) are `ON DELETE CASCADE`, so the database would silently remove those rows. The app is stricter: a line, a logged set, a max or a prescription kept by a workout (`workout_log_prescriptions`, its `exercise_id` has no foreign key) blocks the delete, with the same count on the detail page and in the action. Sets are also protected by the database (`NO ACTION`). Accepted limit: a line added in another tab between the count and the delete would go with the exercise. Closing it needs an atomic Postgres function, follow up in #162. Merging into a public exercise: #163
 * No migration. Left out: merging an own exercise into a public one (moving lines without losing history), animated figures (issue 48), aliases, editing the muscles of an own exercise, the detail panel beside the list and the "how to" steps of the board
+
+## Check-in tab (issue 135)
+
+### Resumen
+
+* La pestaña Check-in usa la anatomía de página: cabecera con el estado del día junto al título, cinco bloques (Sueño, Cómo te sientes, Molestias, Notas y el Peso en su propio formulario), tira de 7 días de solo lectura con icono y palabra, y un único botón relleno, Guardar check-in
+* Refinado respecto al tablero por la prominencia del aviso: en móvil y tableta el aviso "Cuándo parar" va justo bajo la cabecera, como en la página anterior, y desde 1280 px vive en una columna derecha fija junto con el selector de día y la tira. El tablero lo ponía al final. El peso queda después de Notas porque es un formulario aparte con su propia acción
+* El selector de día pasa a un `details` compacto cerca del inicio, antes del formulario largo, sin cambiar el formulario GET ni la validación
+* Barra de guardar: pegajosa sobre el menú inferior en pantallas de menos de 1024 px y de al menos 32 rem de alto, estática en escritorio y en alturas cortas (también con zoom del 200 por ciento). Una sola variable CSS fija el espacio de la barra para el relleno de desplazamiento y el margen del aviso de molestia fuerte, que se muestra en una región viva y se desplaza a la vista al aparecer. El foco por teclado nunca queda bajo la barra
+* Pendiente: revisión en un teléfono real (iOS Safari y Android Chrome, con el teclado abierto y al 200 por ciento), por el dueño
+
+### Summary
+
+* The Check-in tab uses the page anatomy: a header with the status of the day beside the title, five blocks (Sleep, How you feel, Discomfort, Notes and the Weight in its own form), a read only 7 day strip with icon and word, and one filled button, Save check-in
+* Refined from the board for the prominence of the notice: on a phone and a tablet the "When to stop" notice sits right under the header, as in the old page, and from 1280 px it lives in a sticky right column with the day picker and the strip. The board put it at the end. The weight stays after Notes because it is a separate form with its own action
+* The day picker becomes a compact `details` near the top, before the long form, with the GET form and its validation unchanged
+* Save bar: sticky above the bottom navigation below 1024 px and at least 32 rem tall, static on a desktop and on short heights (also at 200 percent zoom). One CSS variable sets the room of the bar for the scroll padding and for the scroll margin of the strong discomfort notice, which shows in a live region and is scrolled into view when it appears. Keyboard focus never ends under the bar
+* Pending: a check on a real phone (iOS Safari and Android Chrome, with the keyboard open and at 200 percent) by the owner
