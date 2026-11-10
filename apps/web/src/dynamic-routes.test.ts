@@ -25,6 +25,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import LogPage from "./app/[locale]/app/log/[id]/page";
+import EditExercisePage from "./app/[locale]/app/programs/exercises/[id]/edit/page";
+import ExerciseDetailPage from "./app/[locale]/app/programs/exercises/[id]/page";
 import ProgramPage from "./app/[locale]/app/programs/[id]/page";
 import SessionPage from "./app/[locale]/app/programs/[id]/sessions/[workoutId]/page";
 import ProgressPage from "./app/[locale]/app/progress/[exerciseId]/page";
@@ -44,6 +46,10 @@ describe("private pages with a valid uuid", () => {
     expect(readData).toHaveBeenCalledTimes(3);
     await SessionPage({ params: Promise.resolve({ locale: "es", id: uuid, workoutId: uuid }) });
     expect(readData).toHaveBeenCalledTimes(4);
+    await ExerciseDetailPage({ params: Promise.resolve({ locale: "es", id: uuid }), searchParams });
+    expect(readData).toHaveBeenCalledTimes(5);
+    await EditExercisePage({ params: Promise.resolve({ locale: "es", id: uuid }) });
+    expect(readData).toHaveBeenCalledTimes(6);
   });
 });
 
@@ -57,6 +63,8 @@ describe("private pages with a dotted or malformed id", () => {
     const uuid = "11111111-1111-4111-8111-111111111111";
     await expect(SessionPage({ params: Promise.resolve({ locale: "es", id: value, workoutId: uuid }) })).rejects.toThrow("NEXT_NOT_FOUND");
     await expect(SessionPage({ params: Promise.resolve({ locale: "es", id: uuid, workoutId: value }) })).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(ExerciseDetailPage({ params: Promise.resolve({ locale: "es", id: value }), searchParams })).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(EditExercisePage({ params: Promise.resolve({ locale: "es", id: value }) })).rejects.toThrow("NEXT_NOT_FOUND");
     expect(readData).not.toHaveBeenCalled();
   });
 });
@@ -85,6 +93,7 @@ describe("dynamic route folders", () => {
       "[locale]/app/log/[id]",
       "[locale]/app/programs/[id]",
       "[locale]/app/programs/[id]/sessions/[workoutId]",
+      "[locale]/app/programs/exercises/[id]",
       "[locale]/app/progress/[exerciseId]",
     ]);
   });

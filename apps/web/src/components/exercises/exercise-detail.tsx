@@ -1,0 +1,132 @@
+import { useTranslations } from "next-intl";
+import { deleteExerciseAction } from "@/app/actions/exercises";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { TrashIcon } from "@/components/ui/icons";
+import { Link } from "@/i18n/navigation";
+import { usageBlocksDelete } from "@/lib/exercise-library";
+import { FigureSlot } from "./exercise-list";
+import { equipmentText, muscleText } from "./labels";
+import type { ExerciseDetailModel, ExerciseUsageModel } from "./types";
+
+/** The place for the animated figure of issue 48: a quiet dashed box with a person and the words, no photograph and no invented image */
+export function FigurePlaceholder() {
+  const t = useTranslations("Exercises.detail");
+  return (
+    <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-gray bg-tint p-6 text-center text-navy">
+      <FigureSlot size="large" />
+      <p className="text-card font-semibold">{t("figureTitle")}</p>
+      <p className="max-w-prose text-sm">{t("figureText")}</p>
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 border-b border-gray/25 py-3 first:pt-0 last:border-b-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+      <dt className="shrink-0 text-sm text-gray">{label}</dt>
+      <dd className="min-w-0 text-base font-semibold text-ink [overflow-wrap:anywhere] sm:text-right">{children}</dd>
+    </div>
+  );
+}
+
+/** The facts of an exercise: both names, description, category, muscles, equipment and the default bar. Empty values say so in words */
+export function ExerciseFacts({ detail }: { detail: ExerciseDetailModel }) {
+  const t = useTranslations("Exercises");
+  const td = useTranslations("Exercises.detail");
+  const tc = useTranslations("Exercises.category");
+  const none = td("none");
+  return (
+    <Card level="secondary" as="div">
+      <dl className="flex flex-col">
+        <Row label={td("nameEs")}>{detail.nameEs ?? none}</Row>
+        <Row label={td("nameEn")}>{detail.nameEn ?? none}</Row>
+        <Row label={td("category")}>{tc.has(detail.category) ? tc(detail.category) : detail.category}</Row>
+        <Row label={td("muscles")}>{detail.muscles.length > 0 ? detail.muscles.map((muscle) => muscleText(t, muscle)).join(", ") : none}</Row>
+        <Row label={td("equipment")}>{detail.equipment ? equipmentText(t, detail.equipment) : none}</Row>
+        {detail.bar ? <Row label={td("bar")}>{detail.bar.weight ? td("barValue", { name: detail.bar.name, weight: detail.bar.weight }) : td("barNoWeight", { name: detail.bar.name })}</Row> : null}
+      </dl>
+    </Card>
+  );
+}
+
+/** Where the exercise is used: the routines by name, or a plain line saying it is in none. A failed block says so and keeps the rest of the page */
+export function ExerciseUsage({ usage }: { usage: ExerciseUsageModel | null }) {
+  const t = useTranslations("Exercises.detail");
+  if (usage === null) {
+    return (
+      <p role="alert" className="text-base text-ink">
+        {t("usageError")}
+      </p>
+    );
+  }
+  if (usage.lines === 0 || (usage.routines !== null && usage.routines.length === 0)) return <p className="text-base text-gray">{t("usageNone")}</p>;
+  return (
+    <div className="flex flex-col gap-2 border-t border-gray/25 text-gray">
+      <p className="pt-3 text-sm">{t("lines", { count: usage.lines })}</p>
+      {usage.routines ? (
+        <ul aria-label={t("usageRoutines")}>
+          {usage.routines.map((routine) => (
+            <li key={routine.id} className="border-b border-gray/25">
+              <Link href={`/app/programs/${routine.id}`} className="flex min-h-11 items-center justify-between gap-3 px-1 font-semibold text-ink">
+                <span className="[overflow-wrap:anywhere]">{routine.name}</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0 text-gray">
+                  <path d="M6 3.5L10.5 8 6 12.5" />
+                </svg>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The actions of an own exercise: Edit as an outlined link and Delete as an outlined control, never filled (one filled button per
+ * screen, ADR 0014). Delete is a POST form with no client JavaScript: a native `details` opens the question with Yes, and the form
+ * carries `confirm=yes`. An exercise that is in use shows why it cannot be deleted instead of the control, and the server checks
+ * again. `usage` is null when it could not be read: nothing can be deleted then.
+ */
+export function OwnActions({ id, usage }: { id: string; usage: ExerciseUsageModel | null }) {
+  const t = useTranslations("Exercises.detail");
+  const blocked = usage !== null && usageBlocksDelete(usage);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-3">
+        <Button href={`/app/programs/exercises/${id}/edit`} variant="secondary">
+          {t("edit")}
+        </Button>
+      </div>
+      {usage === null ? null : blocked ? (
+        <div className="flex flex-col gap-2 text-base text-ink">
+          <p>{t("deleteBlocked")}</p>
+          <ul className="list-disc pl-6">
+            {usage.lines > 0 ? <li>{t("lines", { count: usage.lines })}</li> : null}
+            {usage.sets > 0 ? <li>{t("sets", { count: usage.sets })}</li> : null}
+            {usage.maxes > 0 ? <li>{t("maxes", { count: usage.maxes })}</li> : null}
+            {usage.prescriptions > 0 ? <li>{t("prescriptions", { count: usage.prescriptions })}</li> : null}
+          </ul>
+        </div>
+      ) : (
+        <details className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center justify-center rounded-full border-2 border-danger px-6 text-center font-semibold text-danger hover:bg-danger hover:text-surface [&::-webkit-details-marker]:hidden">
+            <TrashIcon className="mr-2.5 group-open:hidden" />
+            <span className="group-open:hidden">{t("delete")}</span>
+            <span className="hidden group-open:inline">{t("cancel")}</span>
+          </summary>
+          <div className="mt-3 flex flex-col items-start gap-3">
+            <p className="max-w-prose text-base text-ink">{t("deleteQuestion")}</p>
+            <form action={deleteExerciseAction}>
+              <input type="hidden" name="exerciseId" value={id} />
+              <input type="hidden" name="confirm" value="yes" />
+              <Button type="submit" variant="danger">
+                {t("deleteConfirm")}
+              </Button>
+            </form>
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}

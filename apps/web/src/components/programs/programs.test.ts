@@ -122,8 +122,19 @@ describe("the program list", () => {
 });
 
 describe("the Routines sub navigation", () => {
-  it("shows nothing while there is a single option: a lone pill is not a choice", () => {
-    expect(render(createElement(RoutinesNav, { current: "programs" }))).toBe("");
+  it("lists My routines and Exercises, the current one marked, and no option whose page does not exist yet", () => {
+    for (const [current, locale, labels] of [
+      ["programs", "en", ["My routines", "Exercises"]],
+      ["exercises", "es", ["Mis rutinas", "Ejercicios"]],
+    ] as const) {
+      const html = render(createElement(RoutinesNav, { current }), locale);
+      expect(html.match(/<a /g)).toHaveLength(2);
+      expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+      expect(html).toContain('href="/app/programs/exercises"');
+      expect(html).not.toContain("history");
+      for (const label of labels) expect(plain(html)).toContain(label);
+      expect(html).toMatch(new RegExp(`aria-current="page"[^>]*>${labels[current === "programs" ? 0 : 1]}<`));
+    }
   });
 
   it("the control itself lists the options it gets, the current one marked, with no dead link", () => {

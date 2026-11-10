@@ -146,6 +146,18 @@ export function slugFromName(name: string): string {
 }
 
 /**
+ * A slug for a new private exercise: the one of `slugFromName` and, when a visible exercise already has it, the same with `-2`, `-3`
+ * and so on, up to 80 characters. `taken` holds every slug the person can see (public ones, and their own: a private slug is unique per
+ * owner and a public one is unique among public ones, so the new slug must avoid both). The importer and the library screen use this one rule.
+ */
+export function uniqueExerciseSlug(name: string, taken: ReadonlySet<string>): string {
+  const base = slugFromName(name);
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base.slice(0, 56)}-${n}`;
+  return slug;
+}
+
+/**
  * Puts the matches and the decisions together. A "use" decision must point to an exercise of the library the person can see.
  * A "create" decision makes a new private exercise with the name of the file, a slug that no visible exercise has, and the
  * category of the first block that uses it. The same name is created once however many lines use it.
@@ -162,9 +174,7 @@ export function resolveExercises(unknown: readonly UnknownExercise[], matched: R
     if (decision?.action === "use" && visible.has(decision.exerciseId)) {
       ids.set(ref.key, decision.exerciseId);
     } else if (decision?.action === "create" && newExercises.length < PROGRAM_IMPORT_MAX_NEW_EXERCISES) {
-      const base = slugFromName(ref.label);
-      let slug = base;
-      for (let n = 2; taken.has(slug); n++) slug = `${base.slice(0, 56)}-${n}`;
+      const slug = uniqueExerciseSlug(ref.label, taken);
       taken.add(slug);
       const name = ref.label.slice(0, 120);
       newExercises.push({ key: ref.key, slug, category: ref.category, nameEs: name, nameEn: name });

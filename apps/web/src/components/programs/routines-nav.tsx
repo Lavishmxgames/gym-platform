@@ -2,10 +2,13 @@ import { useTranslations } from "next-intl";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
 /**
- * The sub navigation of the Routines tab. Only the options that exist are listed: Programs today. History (issue 152) and
- * Exercises (issue 143) are added to this list in the pull request that builds each of them, so there is never a dead link.
+ * The sub navigation of the Routines tab. Only the options that exist are listed: My routines and Exercises (issue 143) today.
+ * History (issue 152) is added to this list in the pull request that builds it, so there is never a dead link.
  */
-const OPTIONS = [{ key: "programs", href: "/app/programs", label: "navPrograms" }] as const;
+const OPTIONS = [
+  { key: "programs", href: "/app/programs", label: "navPrograms" },
+  { key: "exercises", href: "/app/programs/exercises", label: "navExercises" },
+] as const;
 
 export type RoutinesSection = (typeof OPTIONS)[number]["key"];
 

@@ -10,6 +10,9 @@ describe("currentNavId", () => {
   it("keeps the section of a page inside it", () => {
     expect(currentNavId("/app/programs")).toBe("programs");
     expect(currentNavId("/app/programs/11111111-1111-4111-8111-111111111111")).toBe("programs");
+    for (const path of ["/app/programs/exercises", "/app/programs/exercises/new", "/app/programs/exercises/11111111-1111-4111-8111-111111111111", "/app/programs/exercises/11111111-1111-4111-8111-111111111111/edit"]) {
+      expect(currentNavId(path)).toBe("programs");
+    }
     expect(currentNavId("/app/log/11111111-1111-4111-8111-111111111111")).toBe("programs");
     expect(currentNavId("/app/progress/11111111-1111-4111-8111-111111111111")).toBe("progress");
     expect(currentNavId("/app/maxes")).toBe("progress");

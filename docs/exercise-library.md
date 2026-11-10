@@ -6,6 +6,12 @@
 * Es solo texto: nombres, categoria, musculos, equipo y una descripcion corta. Aun no hay imagenes ni animaciones
 * Las animaciones necesitan una decision de licencia, ver la seccion Animations
 
+## The screen (issue 143)
+
+* Resumen: Rutinas, opcion Ejercicios (`/app/programs/exercises`). Busca por nombre en es y en, filtra por origen, categoria y equipo, y muestra la ficha de cada ejercicio. Los propios (creados al importar o por la persona) se crean, editan y eliminan solo si ninguna linea de rutina, serie, maximo o entrenamiento los usa. Los publicos son de solo lectura. Detalle y decisiones en el ADR 0014 (seccion Exercise library screen)
+* Summary: Routines, Exercises option (`/app/programs/exercises`). It searches by name in es and en, filters by origin, category and equipment and shows the detail of each exercise. Own exercises (created by the import or by the person) are created, edited and deleted only when no routine line, set, max or workout uses them. Public ones are read only. Details and decisions in ADR 0014 (section Exercise library screen)
+* Rule that matters: the foreign keys of routine lines and maxes cascade and the prescriptions a workout kept (`workout_log_prescriptions`) have no foreign key, so the database would not stop the delete. The app counts the four uses first, `packages/db/src/exercise-library.test.ts` documents it
+
 ## What is in it
 
 * Public exercises have no owner and only an admin can change them. Every person can read them
@@ -32,6 +38,7 @@
 ## Not done yet
 
 * Images or animations
+* Merging an own exercise into a public one, and an atomic delete function (follow up issues of #143)
 * More exercises: 151 curated ones are prepared in `docs/exercise-catalog.md`, their migration is 0030. People can add private ones
 * Translations of muscles and equipment in the interface
 * Variants and progressions of an exercise
