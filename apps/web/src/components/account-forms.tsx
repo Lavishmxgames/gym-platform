@@ -4,8 +4,13 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import { changeEmailAction, updatePasswordAction, type EmailState, type PasswordState } from "@/app/actions/account";
+import { CaptchaField, withCaptcha } from "@/components/captcha-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, inputClass } from "@/components/ui/field";
+
+// Wrapped once, so the action keeps the same identity. With the CAPTCHA off this is the action itself.
+// The password action is not wrapped: a session opened by a reset link proves nothing and needs no token, the server decides
+const changeEmail = withCaptcha(changeEmailAction);
 
 /**
  * `askCurrent` only decides what is shown. The server decides again from the verified session, so removing the field
@@ -32,6 +37,8 @@ export function PasswordForm({ askCurrent }: { askCurrent: boolean }) {
       <Field label={t("confirmPassword")} describedBy={statusId}>
         {(control) => <input {...control} name="confirm" type="password" required autoComplete="new-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
       </Field>
+      {/* The current password is proven with a password sign in, which Supabase protects with the CAPTCHA when it is on */}
+      {askCurrent ? <CaptchaField resetKey={state} /> : null}
       <div id={statusId} aria-live="polite" className="min-h-5">
         {state.error && state.error !== "wrong_password" && !onNew ? <FormMessage tone="error">{t(`passwordErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</FormMessage> : null}
         {state.saved ? <FormMessage tone="success">{t(state.othersOpen ? "passwordSavedOthersOpen" : "passwordSaved")}</FormMessage> : null}
@@ -45,7 +52,7 @@ export function PasswordForm({ askCurrent }: { askCurrent: boolean }) {
 
 export function EmailForm({ current }: { current: string | null }) {
   const t = useTranslations("Account");
-  const [state, formAction, pending] = useActionState<EmailState, FormData>(changeEmailAction, {});
+  const [state, formAction, pending] = useActionState<EmailState, FormData>(changeEmail, {});
   const statusId = useId();
 
   return (
@@ -61,6 +68,7 @@ export function EmailForm({ current }: { current: string | null }) {
       <Field label={t("currentPassword")} describedBy={statusId} error={state.error === "wrong_password" ? t("emailErrors.wrong_password", { minutes: state.retryMinutes ?? 30 }) : undefined}>
         {(control) => <input {...control} name="currentPassword" type="password" required autoComplete="current-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
       </Field>
+      <CaptchaField resetKey={state} />
       <div id={statusId} aria-live="polite" className="min-h-5">
         {state.error && state.error !== "invalid_input" && state.error !== "wrong_password" ? <FormMessage tone="error">{t(`emailErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</FormMessage> : null}
         {state.notice ? <FormMessage tone="success">{t(`notices.${state.notice}`)}</FormMessage> : null}

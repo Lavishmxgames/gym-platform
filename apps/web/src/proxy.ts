@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextRequest, type NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
+import { isCaptchaEnabled } from "./lib/captcha";
 import { buildCsp, createNonce, cspHeaderName, isCspEnforced } from "./lib/csp";
 import { refreshSession } from "./lib/supabase/proxy";
 
@@ -8,7 +9,7 @@ const handleI18n = createMiddleware(routing);
 
 export default async function proxy(original: NextRequest) {
   // The policy goes on the request too, that is how Next.js finds the nonce and puts it on its own scripts
-  const csp = buildCsp(createNonce());
+  const csp = buildCsp(createNonce(), { turnstile: isCaptchaEnabled() });
   const header = cspHeaderName(isCspEnforced());
   const headers = new Headers(original.headers);
   // Next.js reads the nonce from either header, so a copy sent by the client must never get through

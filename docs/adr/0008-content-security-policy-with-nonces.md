@@ -41,4 +41,5 @@
 * Routes outside the proxy matcher (`/api/*`, `/auth/callback`) send no policy, they only redirect or answer 204. Decide this again before enforcing
 * The proxy deletes any policy header sent by the client, Next.js reads the nonce from either header
 * `report-uri` is deprecated in favor of `report-to`, it still works in every browser, revisit later
+* ADR 0020 adds one exception: with `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set, `https://challenges.cloudflare.com` joins `frame-src` and `connect-src`. With the variable unset the policy is the one above
 * Reverse this if the app needs prerendered public pages for speed or search, then move those pages to hashes or a separate policy

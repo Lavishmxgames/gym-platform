@@ -1,4 +1,5 @@
 export * from "./auth";
+export * from "./captcha";
 export * from "./profile";
 export * from "./program";
 export * from "./roles";

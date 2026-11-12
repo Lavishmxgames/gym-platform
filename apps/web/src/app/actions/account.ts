@@ -1,9 +1,10 @@
 "use server";
 
-import { confirmsErasure, currentPasswordSchema, emailChangeSchema, eraseRequestSchema, newPasswordSchema } from "@gym/shared";
+import { CAPTCHA_FIELD, confirmsErasure, currentPasswordSchema, emailChangeSchema, eraseRequestSchema, newPasswordSchema } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
+import { readCaptcha } from "@/lib/captcha";
 import { verifyCurrentPassword, type ProofResult } from "@/lib/current-password";
 import { atLeast, MIN_RESPONSE_MS } from "@/lib/min-latency";
 import { trustedOrigin } from "@/lib/origin";
@@ -18,6 +19,8 @@ export type PasswordState = {
     | "same_password"
     | "weak_password"
     | "reauthentication_needed"
+    | "captcha_required"
+    | "captcha_failed"
     | "rate_limited"
     | "save_failed"
     | "unavailable";
@@ -29,7 +32,7 @@ export type PasswordState = {
 };
 
 export type EmailState = {
-  error?: "invalid_input" | "wrong_password" | "locked" | "reauthentication_needed" | "rate_limited" | "save_failed" | "unavailable";
+  error?: "invalid_input" | "wrong_password" | "locked" | "reauthentication_needed" | "captcha_required" | "captcha_failed" | "rate_limited" | "save_failed" | "unavailable";
   retryMinutes?: number;
   notice?: "email_change_sent";
 };
@@ -43,6 +46,8 @@ export type EraseState = {
     | "rate_limited"
     | "last_admin"
     | "recent_sign_in"
+    | "captcha_required"
+    | "captcha_failed"
     | "unavailable"
     | "unconfirmed"
     | "save_failed";
@@ -75,7 +80,7 @@ async function signedInUser() {
 
 /** What the person is told when the current password could not be proven, the same words in both forms */
 function proofState(proof: Extract<ProofResult, { ok: false }>): {
-  error: "locked" | "wrong_password" | "rate_limited" | "unavailable" | "save_failed";
+  error: "locked" | "wrong_password" | "rate_limited" | "unavailable" | "save_failed" | "captcha_failed";
   retryMinutes?: number;
 } {
   return proof.reason === "locked" ? { error: "locked", retryMinutes: proof.retryMinutes } : { error: proof.reason };
@@ -101,7 +106,10 @@ export async function updatePasswordAction(_previous: PasswordState, formData: F
   if (!(await isRecoverySession(supabase, user))) {
     const current = currentPasswordSchema.safeParse(formData.get("currentPassword"));
     if (!current.success || !user.email) return { error: "invalid_input" };
-    const proof = await verifyCurrentPassword(supabase, user.email, current.data);
+    // The proof is a password sign in, which Supabase protects with the CAPTCHA when it is on. Checked before the attempt is counted
+    const captcha = readCaptcha(formData.get(CAPTCHA_FIELD));
+    if (!captcha.ok) return { error: "captcha_required" };
+    const proof = await verifyCurrentPassword(supabase, user.email, current.data, supabase, captcha.options);
     if (!proof.ok) return proofState(proof);
   }
 
@@ -148,10 +156,12 @@ export async function changeEmailAction(_previous: EmailState, formData: FormDat
   const locale = await getLocale();
   const origin = trustedOrigin(await headers());
   if (!origin) return { error: "unavailable" };
+  const captcha = readCaptcha(formData.get(CAPTCHA_FIELD));
+  if (!captcha.ok) return { error: "captcha_required" };
   const next = encodeURIComponent(`/${locale}/app/account`);
 
   // Proves that the person at the keyboard knows the password, not only that the session is open
-  const proof = await verifyCurrentPassword(supabase, user.email, current.data);
+  const proof = await verifyCurrentPassword(supabase, user.email, current.data, supabase, captcha.options);
   if (!proof.ok) return proofState(proof);
   // The proof opened a new session and the old one stays alive without a cookie. Closing the others also ends a
   // stolen session. A failure here does not stop the change
@@ -197,8 +207,10 @@ export async function eraseAccountAction(_previous: EraseState, formData: FormDa
     return {};
   }
   if (!user.email) return { error: "invalid_input" };
+  const captcha = readCaptcha(formData.get(CAPTCHA_FIELD));
+  if (!captcha.ok) return { error: "captcha_required" };
 
-  const proof = await verifyCurrentPassword(supabase, user.email, parsed.data.currentPassword);
+  const proof = await verifyCurrentPassword(supabase, user.email, parsed.data.currentPassword, supabase, captcha.options);
   if (!proof.ok) return proofState(proof);
 
   let failure: { code?: string | undefined; message?: string | undefined } | null;

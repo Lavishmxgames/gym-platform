@@ -17,6 +17,8 @@ export const EXPORT_ERRORS = [
   "export_limited",
   "too_large",
   "recent_sign_in",
+  "captcha_required",
+  "captcha_failed",
   "unavailable",
   "failed",
 ] as const;

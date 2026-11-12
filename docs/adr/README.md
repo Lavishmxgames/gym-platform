@@ -25,3 +25,4 @@
 * [0017 Preference to hide the weight, and free text in the finished workout copy](0017-hide-weight-preference-and-finished-workout-text.md)
 * [0018 Markdown format to import a routine](0018-markdown-routine-format.md)
 * [0019 Avatar menu in the top bar and one My account page](0019-account-menu-and-one-account-page.md)
+* [0020 Invite only pilot and optional Cloudflare Turnstile CAPTCHA](0020-invite-only-pilot-and-optional-turnstile-captcha.md)

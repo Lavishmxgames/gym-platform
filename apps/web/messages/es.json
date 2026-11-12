@@ -128,8 +128,22 @@
       "callback_browser": "Abriste el enlace en un navegador distinto de donde lo pediste. Ábrelo en ese mismo navegador, o pide un enlace nuevo aquí",
       "callback_expired": "El enlace ya se usó o caducó. Cada enlace sirve una sola vez, pide uno nuevo desde la página de contraseña olvidada",
       "callback_unavailable": "No pudimos revisar el enlace porque el servicio no está disponible en este momento. Vuelve a probar el enlace en unos minutos",
-      "consent_required": "Para crear la cuenta marca la casilla de consentimiento. Sin ella no podemos tratar tus datos de salud"
+      "consent_required": "Para crear la cuenta marca la casilla de consentimiento. Sin ella no podemos tratar tus datos de salud",
+      "signup_closed": "El registro es solo por invitación. Si tienes una, entra con tu cuenta",
+      "captcha_required": "Completa la verificación de seguridad y vuelve a intentarlo",
+      "captcha_failed": "La verificación de seguridad falló o caducó. Inténtalo de nuevo"
     },
+    "captcha": {
+      "label": "Verificación de seguridad",
+      "loading": "Cargando la verificación de seguridad",
+      "ready": "Completa la verificación de seguridad para continuar",
+      "verified": "Verificación de seguridad completa",
+      "error": "La verificación de seguridad falló. Inténtalo de nuevo",
+      "expired": "La verificación de seguridad caducó. Inténtalo de nuevo",
+      "load_failed": "No se pudo cargar la verificación de seguridad. Revisa tu conexión o un bloqueador de contenido e inténtalo de nuevo",
+      "retry": "Repetir la verificación de seguridad"
+    },
+    "signupInviteOnly": "El registro es solo por invitación. Si tienes una, entra con tu cuenta.",
     "notices": {
       "check_email": "Si el correo es válido, te enviamos un enlace para confirmar tu cuenta",
       "reset_sent": "Si el correo tiene una cuenta, te enviamos un enlace para elegir una contraseña nueva"
@@ -152,7 +166,7 @@
     },
     "signup": {
       "headline": "Empieza con calma.",
-      "line": "El piloto es privado. Antes de guardar datos de salud te pedimos tu consentimiento."
+      "line": "El registro es solo por invitación. Si ya tienes cuenta, entra. Antes de guardar datos de salud te pedimos tu consentimiento."
     },
     "forgot": {
       "headline": "Recupera tu acceso.",
@@ -994,7 +1008,9 @@
       "weak_password": "Esa contraseña es demasiado fácil de adivinar. Elige otra",
       "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar",
       "save_failed": "No se pudo cambiar la contraseña. Inténtalo de nuevo",
-      "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos"
+      "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
+      "captcha_required": "Completa la verificación de seguridad y vuelve a intentarlo",
+      "captcha_failed": "La verificación de seguridad falló o caducó. Inténtalo de nuevo"
     },
     "emailErrors": {
       "invalid_input": "Revisa el correo y escribe tu contraseña actual. El correo debe ser válido y distinto del actual",
@@ -1003,7 +1019,9 @@
       "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
       "wrong_password": "La contraseña actual no es correcta",
       "locked": "Demasiados intentos incorrectos de la contraseña actual. Vuelve a probar en {minutes, plural, one {# minuto} other {# minutos}}",
-      "reauthentication_needed": "Por tu seguridad, cierra sesión, inicia sesión de nuevo y repite el cambio"
+      "reauthentication_needed": "Por tu seguridad, cierra sesión, inicia sesión de nuevo y repite el cambio",
+      "captcha_required": "Completa la verificación de seguridad y vuelve a intentarlo",
+      "captcha_failed": "La verificación de seguridad falló o caducó. Inténtalo de nuevo"
     },
     "notices": {
       "email_change_sent": "Si el correo es válido, te enviamos un enlace para confirmar el cambio"
@@ -1026,7 +1044,9 @@
       "too_large": "Tu cuenta tiene demasiados datos para un solo archivo. Escríbenos y lo resolvemos contigo",
       "recent_sign_in": "Por seguridad, cierra sesión, inicia sesión de nuevo y repite la exportación",
       "unavailable": "El servicio no está disponible ahora. Inténtalo de nuevo en unos minutos",
-      "failed": "No se pudo preparar el archivo. Inténtalo de nuevo"
+      "failed": "No se pudo preparar el archivo. Inténtalo de nuevo",
+      "captcha_required": "Completa la verificación de seguridad y vuelve a intentarlo",
+      "captcha_failed": "La verificación de seguridad falló o caducó. Inténtalo de nuevo"
     },
     "deleteTitle": "Eliminar mi cuenta",
     "deleteWarning": "Esto borra tu cuenta y todos tus datos de forma permanente. No se puede deshacer.",
@@ -1051,7 +1071,9 @@
       "recent_sign_in": "Por seguridad, cierra sesión, inicia sesión de nuevo y repite la eliminación",
       "unavailable": "El servicio no está disponible ahora. Tu cuenta no se eliminó. Inténtalo de nuevo en unos minutos",
       "unconfirmed": "No pudimos confirmar el resultado. Intenta iniciar sesión: si no puedes entrar, la cuenta ya fue eliminada",
-      "save_failed": "No se pudo eliminar la cuenta. No se borró nada. Inténtalo de nuevo"
+      "save_failed": "No se pudo eliminar la cuenta. No se borró nada. Inténtalo de nuevo",
+      "captcha_required": "Completa la verificación de seguridad y vuelve a intentarlo",
+      "captcha_failed": "La verificación de seguridad falló o caducó. Inténtalo de nuevo"
     },
     "privacyHelp": "El aviso explica qué datos guardamos, quién puede verlos, cuánto tiempo los conservamos y cómo ejercer tus derechos",
     "privacyLink": "Leer el aviso de privacidad",

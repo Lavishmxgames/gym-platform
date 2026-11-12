@@ -4,10 +4,14 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PRIVACY_CONSENT_FIELD } from 
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import { signInAction, signUpAction, type AuthState } from "@/app/actions/auth";
+import { CaptchaField, withCaptcha } from "@/components/captcha-field";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 
 type Props = { mode: "login" | "signup" };
+
+// Wrapped once, so the action keeps the same identity. With the CAPTCHA off this is the action itself
+const actions = { login: withCaptcha(signInAction), signup: withCaptcha(signUpAction) };
 
 // Fields: 52 px tall, a 1.5 px gray border (6.97 to 1 on stone, 8.15 to 1 on surface), 16 px text. The royal focus ring comes from globals.css
 const inputClass = "min-h-13 w-full rounded-[14px] border-[1.5px] border-gray bg-surface px-4 text-base text-ink";
@@ -16,8 +20,7 @@ const labelText = "text-[15px] font-semibold";
 
 export function AuthForm({ mode }: Props) {
   const t = useTranslations("Auth");
-  const action = mode === "login" ? signInAction : signUpAction;
-  const [state, formAction, pending] = useActionState<AuthState, FormData>(action, {});
+  const [state, formAction, pending] = useActionState<AuthState, FormData>(actions[mode], {});
   const statusId = useId();
   const hintId = useId();
 
@@ -82,6 +85,8 @@ export function AuthForm({ mode }: Props) {
           </span>
         </label>
       ) : null}
+
+      <CaptchaField resetKey={state} />
 
       <div id={statusId} aria-live="polite" className="min-h-5 text-base">
         {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}

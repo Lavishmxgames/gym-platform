@@ -8,6 +8,7 @@ export default async function SignupPage() {
 
   return (
     <AccessLayout screen="signup" title={t("signupTitle")}>
+      <p className="text-base">{t("signupInviteOnly")}</p>
       <AuthForm mode="signup" />
       <p className="text-base text-gray">
         {t("haveAccount")}{" "}

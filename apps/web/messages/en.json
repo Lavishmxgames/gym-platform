@@ -128,8 +128,22 @@
       "callback_browser": "You opened the link in a different browser from the one where you asked for it. Open it in that same browser, or ask for a new link here",
       "callback_expired": "The link was already used or has expired. Each link works once, ask for a new one from the forgot password page",
       "callback_unavailable": "We could not check the link because the service is not available right now. Try the link again in a few minutes",
-      "consent_required": "To create the account, tick the consent box. Without it we cannot process your health data"
+      "consent_required": "To create the account, tick the consent box. Without it we cannot process your health data",
+      "signup_closed": "Sign up is by invitation only. If you have one, sign in with your account",
+      "captcha_required": "Complete the security check and try again",
+      "captcha_failed": "The security check failed or expired. Try it again"
     },
+    "captcha": {
+      "label": "Security check",
+      "loading": "Loading the security check",
+      "ready": "Complete the security check to continue",
+      "verified": "Security check complete",
+      "error": "The security check failed. Try it again",
+      "expired": "The security check expired. Try it again",
+      "load_failed": "The security check could not load. Check your connection or any content blocker and try it again",
+      "retry": "Try the security check again"
+    },
+    "signupInviteOnly": "Sign up is by invitation only. If you have one, sign in with your account.",
     "notices": {
       "check_email": "If the email is valid, we sent you a link to confirm your account",
       "reset_sent": "If the email has an account, we sent a link to choose a new password"
@@ -152,7 +166,7 @@
     },
     "signup": {
       "headline": "Start calmly.",
-      "line": "The pilot is private. Before we store health data we ask for your consent."
+      "line": "Sign up is by invitation only. If you already have an account, sign in. Before we store health data we ask for your consent."
     },
     "forgot": {
       "headline": "Get back in.",
@@ -994,7 +1008,9 @@
       "weak_password": "That password is too easy to guess. Choose another",
       "rate_limited": "Too many attempts. Wait a few minutes and try again",
       "save_failed": "The password could not be changed. Try again",
-      "unavailable": "The service is not available right now. Try again in a few minutes"
+      "unavailable": "The service is not available right now. Try again in a few minutes",
+      "captcha_required": "Complete the security check and try again",
+      "captcha_failed": "The security check failed or expired. Try it again"
     },
     "emailErrors": {
       "invalid_input": "Check the email and enter your current password. The email must be valid and different from the current one",
@@ -1003,7 +1019,9 @@
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "wrong_password": "The current password is not correct",
       "locked": "Too many wrong attempts at the current password. Try again in {minutes, plural, one {# minute} other {# minutes}}",
-      "reauthentication_needed": "For your security, sign out, sign in again and repeat the change"
+      "reauthentication_needed": "For your security, sign out, sign in again and repeat the change",
+      "captcha_required": "Complete the security check and try again",
+      "captcha_failed": "The security check failed or expired. Try it again"
     },
     "notices": {
       "email_change_sent": "If the email is valid, we sent a link to confirm the change"
@@ -1026,7 +1044,9 @@
       "too_large": "Your account has too much data for a single file. Contact us and we will sort it out with you",
       "recent_sign_in": "For your security, sign out, sign in again and repeat the export",
       "unavailable": "The service is not available right now. Try again in a few minutes",
-      "failed": "The file could not be prepared. Try again"
+      "failed": "The file could not be prepared. Try again",
+      "captcha_required": "Complete the security check and try again",
+      "captcha_failed": "The security check failed or expired. Try it again"
     },
     "deleteTitle": "Delete my account",
     "deleteWarning": "This permanently deletes your account and all your data. It cannot be undone.",
@@ -1051,7 +1071,9 @@
       "recent_sign_in": "For your security, sign out, sign in again and repeat the deletion",
       "unavailable": "The service is not available right now. Your account was not deleted. Try again in a few minutes",
       "unconfirmed": "We could not confirm the result. Try to sign in: if you cannot, the account was deleted",
-      "save_failed": "The account could not be deleted. Nothing was removed. Try again"
+      "save_failed": "The account could not be deleted. Nothing was removed. Try again",
+      "captcha_required": "Complete the security check and try again",
+      "captcha_failed": "The security check failed or expired. Try it again"
     },
     "privacyHelp": "The notice explains what data we keep, who can see it, how long we keep it and how to exercise your rights",
     "privacyLink": "Read the privacy notice",

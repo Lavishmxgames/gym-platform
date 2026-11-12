@@ -1,12 +1,14 @@
 "use client";
 
-import { erasePhrase, PASSWORD_MAX_LENGTH } from "@gym/shared";
+import { CAPTCHA_FIELD, captchaTokenSchema, erasePhrase, PASSWORD_MAX_LENGTH } from "@gym/shared";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useId, useRef, useState } from "react";
 import { eraseAccountAction, type EraseState } from "@/app/actions/account";
+import { CaptchaField, withCaptcha } from "@/components/captcha-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, helpClass, inputClass } from "@/components/ui/field";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
+import { isCaptchaEnabled } from "@/lib/captcha";
 import { exportErrorSchema, exportPath, fileNameFrom, type ExportError } from "@/lib/account-export";
 
 
@@ -29,13 +31,18 @@ export function ExportForm() {
 
   async function send(data: FormData) {
     if (sending.current) return;
+    // With the CAPTCHA on the check must be done: the route would refuse the sign in, and the allowance of three would not be spent
+    if (isCaptchaEnabled() && !captchaTokenSchema.safeParse(data.get(CAPTCHA_FIELD)).success) {
+      setState({ status: "error", error: "captcha_required" });
+      return;
+    }
     sending.current = true;
     setState({ status: "working" });
     try {
       const response = await fetch(exportPath(locale), {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ currentPassword: String(data.get("currentPassword") ?? "") }),
+        body: new URLSearchParams({ currentPassword: String(data.get("currentPassword") ?? ""), [CAPTCHA_FIELD]: String(data.get(CAPTCHA_FIELD) ?? "") }),
         credentials: "same-origin",
         cache: "no-store",
       });
@@ -75,6 +82,7 @@ export function ExportForm() {
         error={state.status === "error" && (state.error === "wrong_password" || state.error === "invalid_input") ? t(`exportErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 }) : undefined}>
         {(control) => <input {...control} name="currentPassword" type="password" required autoComplete="current-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
       </Field>
+      <CaptchaField resetKey={state} />
       <div id={statusId} role="status" aria-live="polite" className="min-h-5">
         {working ? <p className="text-sm text-gray">{t("exportWorking")}</p> : null}
         {state.status === "error" && state.error !== "wrong_password" && state.error !== "invalid_input" ? <FormMessage tone="error">{t(`exportErrors.${state.error}`, { minutes: state.retryMinutes ?? 30 })}</FormMessage> : null}
@@ -92,11 +100,14 @@ export function ExportForm() {
  * the server checks both again. A post with the guarded submit, so a double click or a submit before hydration sends
  * nothing, and the database takes a second call as a no op. On success the server redirects to a page that says it is done.
  */
+// Wrapped once, so the action keeps the same identity. With the CAPTCHA off this is the action itself
+const eraseAccount = withCaptcha(eraseAccountAction);
+
 export function EraseForm() {
   const t = useTranslations("Account");
   const locale = useLocale();
   const phrase = erasePhrase(locale);
-  const [state, formAction, pending] = useActionState<EraseState, FormData>(eraseAccountAction, {});
+  const [state, formAction, pending] = useActionState<EraseState, FormData>(eraseAccount, {});
   const guard = useGuardedSubmit(formAction);
   const statusId = useId();
   const listId = useId();
@@ -127,6 +138,7 @@ export function EraseForm() {
       <Field label={t("currentPassword")} describedBy={statusId} error={state.error === "wrong_password" ? t("deleteErrors.wrong_password", { minutes: state.retryMinutes ?? 30 }) : undefined}>
         {(control) => <input {...control} name="currentPassword" type="password" required autoComplete="current-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
       </Field>
+      <CaptchaField resetKey={state} />
       <div id={statusId} role="status" aria-live="polite" className="min-h-5">
         {pending ? <p className="text-sm text-gray">{t("deleteWorking")}</p> : null}
         {state.error && state.error !== "wrong_confirmation" && state.error !== "invalid_input" && state.error !== "wrong_password" ? (

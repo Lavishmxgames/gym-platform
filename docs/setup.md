@@ -35,6 +35,7 @@ pnpm install
   * `NEXT_PUBLIC_SUPABASE_URL`
   * `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
   * `CSP_ENFORCE` es opcional, con `true` la politica de contenido bloquea en vez de solo avisar, ver ADR 0008
+  * `NEXT_PUBLIC_TURNSTILE_SITE_KEY` es opcional y publica por diseno: sin ella no hay CAPTCHA y nada cambia. Se despliega ANTES de activar el CAPTCHA en Supabase, ver `docs/pilot-invitations.md` y ADR 0020
 * `packages/db/.env.dev.local` y `packages/db/.env.qae.local`, solo para migraciones, uno por base de datos:
   * `.env.dev.local` apunta a gym-dev, la base de la app publicada, asi que cualquier cosa que se aplique ahi llega a la gente del piloto
   * `.env.qae.local` apunta a gym-QAE, la base de pruebas, para ensayar migraciones y pruebas de extremo a extremo
@@ -142,6 +143,7 @@ pnpm install
   * `NEXT_PUBLIC_SUPABASE_URL`
   * `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
   * `CSP_ENFORCE` is optional, with `true` the content policy blocks instead of only reporting, see ADR 0008
+  * `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is optional and public by design: without it there is no CAPTCHA and nothing changes. Deploy it BEFORE turning CAPTCHA on in Supabase, see `docs/pilot-invitations.md` and ADR 0020
 * `packages/db/.env.dev.local` and `packages/db/.env.qae.local`, for migrations only, one per database:
   * `.env.dev.local` points to gym-dev, the database of the published app, so anything applied there reaches the pilot people
   * `.env.qae.local` points to gym-QAE, the test database, to rehearse migrations and end to end tests

@@ -1,10 +1,11 @@
 import { attemptGateSchema, CURRENT_PASSWORD_ACTION } from "@gym/shared";
+import { captchaRefusalAnswer, type CaptchaOptions } from "@/lib/captcha";
 
 type Failure = { status?: number | undefined; code?: string | undefined };
 
 type SignInClient = {
   auth: {
-    signInWithPassword(credentials: { email: string; password: string }): PromiseLike<{ error: Failure | null }>;
+    signInWithPassword(credentials: { email: string; password: string; options?: CaptchaOptions }): PromiseLike<{ error: Failure | null }>;
   };
 };
 
@@ -17,7 +18,7 @@ type ProofClient = SignInClient & {
 
 export type ProofResult =
   | { ok: true }
-  | { ok: false; reason: "wrong_password" | "rate_limited" | "unavailable" | "save_failed" }
+  | { ok: false; reason: "wrong_password" | "rate_limited" | "unavailable" | "save_failed" | "captcha_failed" }
   | { ok: false; reason: "locked"; retryMinutes: number };
 
 /**
@@ -33,6 +34,11 @@ export async function verifyCurrentPassword(
   /** The client that does the sign in. By default the same one, whose session then becomes the current one. Pass a client
    * that keeps nothing to prove the password without replacing the session of the person */
   signInWith: SignInClient = supabase,
+  /**
+   * The token of the CAPTCHA when it is on. Supabase protects every password sign in, this one included: without a token
+   * it refuses the proof as soon as the CAPTCHA is enabled in the dashboard. A token works once, so each proof needs its own.
+   */
+  captcha: CaptchaOptions = {},
 ): Promise<ProofResult> {
   let gate;
   try {
@@ -47,7 +53,7 @@ export async function verifyCurrentPassword(
 
   let proof;
   try {
-    proof = await signInWith.auth.signInWithPassword({ email, password });
+    proof = await signInWith.auth.signInWithPassword({ email, password, ...(captcha.captchaToken ? { options: captcha } : {}) });
   } catch {
     return { ok: false, reason: "unavailable" };
   }
@@ -55,6 +61,7 @@ export async function verifyCurrentPassword(
     if (proof.error.status === 429) return { ok: false, reason: "rate_limited" };
     // A network failure comes with status 0 or with none, both mean the request did not get an answer
     if (!proof.error.status || proof.error.status >= 500) return { ok: false, reason: "unavailable" };
+    if (proof.error.code === "captcha_failed") return { ok: false, reason: captchaRefusalAnswer() };
     return { ok: false, reason: proof.error.code === "invalid_credentials" ? "wrong_password" : "save_failed" };
   }
 

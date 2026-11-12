@@ -1,4 +1,5 @@
-import { exportDocumentSchema, exportFileName, exportRequestSchema, exportTooLargeSchema, parseRetryAfter } from "@gym/shared";
+import { CAPTCHA_FIELD, exportDocumentSchema, exportFileName, exportRequestSchema, exportTooLargeSchema, parseRetryAfter } from "@gym/shared";
+import { readCaptcha } from "@/lib/captcha";
 import { verifyCurrentPassword } from "@/lib/current-password";
 import type { ExportError } from "@/lib/account-export";
 import { trustedOrigin } from "@/lib/origin";
@@ -94,8 +95,12 @@ export async function POST(request: Request): Promise<Response> {
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/x-www-form-urlencoded")) return failure(400, "invalid_input");
   const text = await readLimited(request);
   if (text === null) return failure(413, "invalid_input");
-  const parsed = exportRequestSchema.safeParse({ currentPassword: new URLSearchParams(text).get("currentPassword") });
+  const fields = new URLSearchParams(text);
+  const parsed = exportRequestSchema.safeParse({ currentPassword: fields.get("currentPassword") });
   if (!parsed.success) return failure(400, "invalid_input");
+  // The proof below is a password sign in, which Supabase protects with the CAPTCHA when it is on. The token is never logged
+  const captcha = readCaptcha(fields.get(CAPTCHA_FIELD));
+  if (!captcha.ok) return failure(400, "captcha_required");
 
   const supabase = await createClient();
   // A copy of health data is sensitive: the person is confirmed with getUser(), which asks Supabase
@@ -109,13 +114,15 @@ export async function POST(request: Request): Promise<Response> {
     return failure(503, "unavailable");
   }
 
-  const proof = await verifyCurrentPassword(supabase, data.user.email, parsed.data.currentPassword, temporary);
+  const proof = await verifyCurrentPassword(supabase, data.user.email, parsed.data.currentPassword, temporary, captcha.options);
   if (!proof.ok) {
     switch (proof.reason) {
       case "locked":
         return failure(429, "locked", { retryMinutes: proof.retryMinutes, retryAfterSeconds: proof.retryMinutes * 60 });
       case "wrong_password":
         return failure(403, "wrong_password");
+      case "captcha_failed":
+        return failure(400, "captcha_failed");
       case "rate_limited":
         return failure(429, "rate_limited");
       case "unavailable":

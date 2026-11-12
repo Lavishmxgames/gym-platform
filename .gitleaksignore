@@ -1,0 +1,2 @@
+# A dummy captcha token used by a unit test, in a commit that was fixed afterwards. Not a secret.
+90116992567b55555e1ac779af90a4e506e6afa2:apps/web/src/lib/captcha.test.ts:generic-api-key:41

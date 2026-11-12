@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  CAPTCHA_FIELD,
   credentialsSchema,
   PRIVACY_CONSENT_FIELD,
   PRIVACY_METADATA,
@@ -11,12 +12,22 @@ import {
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
+import { captchaRefusalAnswer, isCaptchaRefusal, isSignupClosed, readCaptcha } from "@/lib/captcha";
 import { atLeast, MIN_RESPONSE_MS } from "@/lib/min-latency";
 import { trustedOrigin } from "@/lib/origin";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
-  error?: "invalid_input" | "consent_required" | "invalid_credentials" | "signup_failed" | "rate_limited" | "unavailable";
+  error?:
+    | "invalid_input"
+    | "consent_required"
+    | "invalid_credentials"
+    | "signup_failed"
+    | "signup_closed"
+    | "captcha_required"
+    | "captcha_failed"
+    | "rate_limited"
+    | "unavailable";
   notice?: "check_email" | "reset_sent";
 };
 
@@ -44,10 +55,13 @@ function readCredentials(formData: FormData) {
 export async function signInAction(_previous: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = readCredentials(formData);
   if (!parsed.success) return { error: "invalid_input" };
+  // With the CAPTCHA on, a missing token stops here: Supabase would refuse the call and it would only count as an attempt
+  const captcha = readCaptcha(formData.get(CAPTCHA_FIELD));
+  if (!captcha.ok) return { error: "captcha_required" };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: classify(error, "invalid_credentials") };
+  const { error } = await supabase.auth.signInWithPassword({ ...parsed.data, ...(captcha.options.captchaToken ? { options: captcha.options } : {}) });
+  if (error) return { error: isCaptchaRefusal(error) ? captchaRefusalAnswer() : classify(error, "invalid_credentials") };
 
   redirect({ href: "/app", locale: await getLocale() });
   return {};
@@ -63,6 +77,8 @@ export async function signUpAction(_previous: AuthState, formData: FormData): Pr
   // The box is checked here too, on the server: a browser without JavaScript or a hand made request skips the page.
   // Nothing is sent to Supabase without it, see ADR 0012
   if (!privacyConsentSchema.safeParse(formData.get(PRIVACY_CONSENT_FIELD)).success) return { error: "consent_required" };
+  const captcha = readCaptcha(formData.get(CAPTCHA_FIELD));
+  if (!captcha.ok) return { error: "captcha_required" };
 
   const locale = await getLocale();
   const origin = trustedOrigin(await headers());
@@ -73,13 +89,19 @@ export async function signUpAction(_previous: AuthState, formData: FormData): Pr
     ...parsed.data,
     // Without a trusted origin Supabase uses its Site URL
     options: {
+      ...captcha.options,
       ...(origin ? { emailRedirectTo: `${origin}/auth/callback?next=${next}` } : {}),
       // The database trigger copies these into the profile with its own clock, and checks them again (migration 0023)
       data: { [PRIVACY_METADATA.consent]: true, [PRIVACY_METADATA.version]: PRIVACY_NOTICE_VERSION },
     },
   });
 
-  if (error) return { error: classify(error, "signup_failed") };
+  if (error) {
+    // New users are not allowed (the pilot is by invitation). Supabase answers this before it looks at the email, so it is
+    // the same for an address with an account and for one without, and says nothing about who is registered
+    if (isSignupClosed(error)) return { error: "signup_closed" };
+    return { error: isCaptchaRefusal(error) ? captchaRefusalAnswer() : classify(error, "signup_failed") };
+  }
   return { notice: "check_email" };
 }
 
@@ -92,6 +114,8 @@ export async function signUpAction(_previous: AuthState, formData: FormData): Pr
 export async function requestPasswordResetAction(_previous: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = resetRequestSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: "invalid_input" };
+  const captcha = readCaptcha(formData.get(CAPTCHA_FIELD));
+  if (!captcha.ok) return { error: "captcha_required" };
 
   const locale = await getLocale();
   const origin = trustedOrigin(await headers());
@@ -105,9 +129,12 @@ export async function requestPasswordResetAction(_previous: AuthState, formData:
   const { error } = await atLeast(MIN_RESPONSE_MS, () =>
     supabase.auth.resetPasswordForEmail(parsed.data.email, {
       redirectTo: `${origin}/auth/callback?next=${next}`,
+      ...captcha.options,
     }),
   );
   if (error) {
+    // Supabase checks the CAPTCHA before it looks at the email, so refusing it says nothing about who has an account
+    if (isCaptchaRefusal(error)) return { error: captchaRefusalAnswer() };
     // Supabase limits one email per minute per address, and only for an address that has an account. Telling that
     // limit apart would show which emails exist, so it gets the same answer as a sent link. The limit per
     // client address says nothing about the email and is reported.

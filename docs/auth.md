@@ -112,8 +112,8 @@
 
 ## Known limits
 
-* Anyone can send confirmation emails to any address through sign up, and can use up the hourly email quota of the project, after which real sign ups get "too many requests". The fix is a CAPTCHA in Supabase Attack Protection and a custom email sender, tracked in an issue
-* Open sign ups are on. For the pilot, turn them off and invite the people from the Supabase dashboard
+* Anyone can send confirmation emails to any address through sign up, and can use up the hourly email quota of the project, after which real sign ups get "too many requests". The fix is closing open sign ups (the app already handles that, see `docs/pilot-invitations.md`), a CAPTCHA in Supabase Attack Protection (the app already sends the token when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set, ADR 0020) and a custom email sender (still open, it needs an own domain). All three are dashboard steps for the owner, in the order of that document
+* Open sign ups stay on until the owner turns off "Allow new users to sign up" in Supabase. Once off, the pilot people are created from the dashboard and the sign up form answers "Sign up is by invitation only", the same for any email
 * `getClaims()` verifies the token locally, so a copied access token keeps working until it expires, one hour by default, even after sign out. That is acceptable for the pilot. For sensitive changes use `getUser()` and keep the token lifetime short
 * A second sign up for the same address within a minute can answer "too many requests" for an unconfirmed account and succeed for a confirmed one. It leaks only whether the account is confirmed, to be checked against the real project
 * The Content Security Policy is in report only mode until `CSP_ENFORCE=true` is set, so an injected script is not blocked yet, only kept from reading the cookies. See ADR 0008
