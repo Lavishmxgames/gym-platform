@@ -25,6 +25,14 @@
 * The person cannot change those columns through the API. The account page shows the consent, or says that the account has none (the two accounts that existed before the notice)
 * Someone who calls the sign up API directly without the metadata gets an account with no consent recorded, see ADR 0012
 
+## Privacy consent for accounts without one
+
+* Accounts made from the Supabase dashboard (Add user, Auto Confirm) skip the sign up trigger, so `privacy_consent_at` is NULL. The app asks for the consent on first use, see ADR 0021
+* The layout of `/app` and every private page read the own profile row once (`loadShellState`) and send a NULL consent to `/app/consent`. This is the experience and not the authority: row level security protects the data either way
+* `/app/consent` has one required checkbox with the sign up wording and one filled button. `recordConsentAction` checks the box on the server and calls `public.record_privacy_consent(p_version)` (migration 0031) with the `PRIVACY_NOTICE_VERSION` of the code. The function acts on `auth.uid()` only, where the consent is NULL, with the clock of the database, and never overwrites
+* A state that cannot be read fails closed: an error state with a retry, never the app. Sign out, the account export and the erase action stay open, and the consent screen offers them to whoever does not accept
+* A new private page must call `requireConsent(locale)` after its session check, a test fails when it does not
+
 ## Password reset and email change
 
 * `/forgot-password` asks for an email and sends a link. The answer is the same whether or not the email has an account, including when Supabase limits the emails: that limit of one email per minute per address only applies to an address that exists, so showing it would show which emails exist. Only the limit per client address and an outage are told apart, they say nothing about the email

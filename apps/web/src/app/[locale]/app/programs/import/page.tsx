@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "@/i18n/navigation";
 import { CATALOG_COLUMNS, CATALOG_LIMIT, toCatalog } from "@/lib/import-catalog";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { parseRows } from "@/lib/workout-data";
 
@@ -26,6 +27,7 @@ export default async function ImportProgramPage({ params }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   const [libraryResult, maxesResult, correctionsResult, profileResult] = await Promise.all([
     supabase.from("exercises").select(CATALOG_COLUMNS).order("slug").limit(CATALOG_LIMIT),

@@ -233,3 +233,18 @@ describe("proxy content security policy", () => {
     expect(response.headers.get("x-middleware-request-content-security-policy")).not.toContain("FORGED");
   });
 });
+
+describe("the path header of the consent gate (ADR 0021)", () => {
+  it("forwards the real path of the request to the app", async () => {
+    const response = await proxy(requestWithOldToken("/es/app/log"));
+    expect(response.headers.get("x-middleware-request-x-gym-pathname")).toBe("/es/app/log");
+  });
+
+  it("overwrites a value sent by the client: a spoofed consent path never reaches the app", async () => {
+    const request = new NextRequest("http://localhost:3000/es/app/log", {
+      headers: { cookie: "sb-test-auth-token=OLD-TOKEN", "x-gym-pathname": "/es/app/consent" },
+    });
+    const response = await proxy(request);
+    expect(response.headers.get("x-middleware-request-x-gym-pathname")).toBe("/es/app/log");
+  });
+});

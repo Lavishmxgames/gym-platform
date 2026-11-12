@@ -23,6 +23,7 @@ import { Panel, panelTitleClass } from "@/components/ui/panel";
 import { redirect } from "@/i18n/navigation";
 import { formatDay } from "@/lib/format";
 import { MAX_COLUMNS, maxWeightText, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows, type MaxRow } from "@/lib/maxes-data";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { barRowSchema, exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
@@ -46,6 +47,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   const [maxesResult, correctionsResult, exercisesResult, barsResult, profileResult] = await Promise.all([
     supabase

@@ -35,6 +35,7 @@ import { traceBlock } from "@/lib/block-trace";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { prescriptionParts } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
@@ -87,6 +88,7 @@ export default async function PrivateHomePage({ params }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const userId = auth.user.id;
 
   const profileResult = await supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone, hide_weight").eq("id", userId).maybeSingle();

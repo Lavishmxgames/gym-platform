@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "@/i18n/navigation";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -18,6 +19,7 @@ export default async function NewExercisePage({ params }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const t = await getTranslations("Exercises.form");
 
   return (

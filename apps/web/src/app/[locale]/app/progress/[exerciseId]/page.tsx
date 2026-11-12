@@ -5,6 +5,7 @@ import { z } from "zod";
 import { HistoryVariant } from "@/components/history-variant";
 import { Link, redirect } from "@/i18n/navigation";
 import { HISTORY_COLUMNS, HISTORY_LIMIT, historyRowSchema, toHistorySet } from "@/lib/history-data";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
@@ -25,6 +26,7 @@ export default async function ExerciseProgressPage({ params }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   const [setsResult, exerciseResult, profileResult] = await Promise.all([
     supabase

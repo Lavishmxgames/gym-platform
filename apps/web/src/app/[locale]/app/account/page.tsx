@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TextLink } from "@/components/ui/text-link";
 import { redirect } from "@/i18n/navigation";
 import { isRecoverySession } from "@/lib/recovery";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = {
@@ -37,6 +38,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   // Decided here from the verified session, never from the address: `?reset=1` only shows a banner. The action decides
   // again on its own, this only chooses whether to show the field of the current password

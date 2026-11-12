@@ -33,6 +33,7 @@ import { redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
 import { checkInWeek } from "@/lib/check-in-week";
 import { formatDay, formatShortDay } from "@/lib/format";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { parseRows } from "@/lib/workout-data";
 
@@ -59,6 +60,7 @@ export default async function CheckInPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   // The profile first: a person who hides their weight (ADR 0017) gets no weight query, no reminder and no last weight
   const profileResult = await supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone, hide_weight").eq("id", auth.user.id).maybeSingle();

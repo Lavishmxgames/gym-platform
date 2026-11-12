@@ -2,6 +2,7 @@ import createMiddleware from "next-intl/middleware";
 import { NextRequest, type NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
 import { isCaptchaEnabled } from "./lib/captcha";
+import { PATHNAME_HEADER } from "./lib/consent-path";
 import { buildCsp, createNonce, cspHeaderName, isCspEnforced } from "./lib/csp";
 import { refreshSession } from "./lib/supabase/proxy";
 
@@ -16,6 +17,9 @@ export default async function proxy(original: NextRequest) {
   headers.delete("content-security-policy");
   headers.delete("content-security-policy-report-only");
   headers.set(header, csp);
+  // The layout of /app cannot read the path, and the consent gate must not redirect from the consent screen (ADR 0021). Always overwritten,
+  // so a value sent by the client never gets through. It is only used to avoid a redirect loop: the pages run the gate themselves
+  headers.set(PATHNAME_HEADER, original.nextUrl.pathname);
   const request = new NextRequest(original, { headers });
 
   let applySession = (response: NextResponse) => response;

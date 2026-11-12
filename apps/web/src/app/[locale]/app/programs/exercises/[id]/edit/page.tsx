@@ -8,6 +8,7 @@ import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "@/i18n/navigation";
 import { DETAIL_COLUMNS, detailRowSchema, isOwn } from "@/lib/exercise-library";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -26,6 +27,7 @@ export default async function EditExercisePage({ params }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   const result = await supabase.from("exercises").select(DETAIL_COLUMNS).eq("id", id).maybeSingle();
   if (result.error) throw new Error("exercise unavailable");

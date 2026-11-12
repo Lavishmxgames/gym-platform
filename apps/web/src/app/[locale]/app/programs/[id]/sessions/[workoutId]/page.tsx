@@ -17,6 +17,7 @@ import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } f
 import { equipmentText, prescriptionParts } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, programRowSchema, weekNumberRowSchema, type LineRow } from "@/lib/program-data";
 import { canLogSession, isNote, orderedSections, sessionCounts, sessionDay, weekIndex } from "@/lib/programs-view";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
@@ -56,6 +57,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const userId = auth.user.id;
 
   const programResult = await supabase.from("programs").select("id, name, goal, status, origin, created_at, starts_on, ends_on").eq("id", id).eq("user_id", userId).maybeSingle();

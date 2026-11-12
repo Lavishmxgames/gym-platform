@@ -7,6 +7,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    setupFiles: ["./src/test-setup.ts"],
     server: {
       // next-intl imports "next/server" without an extension, which plain Node cannot resolve
       deps: { inline: ["next-intl"] },

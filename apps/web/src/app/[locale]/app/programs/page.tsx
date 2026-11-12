@@ -14,6 +14,7 @@ import { traceBlock } from "@/lib/block-trace";
 import { currentProgramWeek } from "@/lib/dashboard-data";
 import { programRowSchema } from "@/lib/program-data";
 import { programProgress, progressPlanSchema } from "@/lib/programs-view";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = {
@@ -50,6 +51,7 @@ export default async function ProgramsPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const userId = auth.user.id;
 
   // Today decides the week of the active program, and it is the day of the person: without the profile it is not known

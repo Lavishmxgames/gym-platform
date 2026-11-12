@@ -22,6 +22,7 @@ import { formatDay, weekdayName } from "@/lib/format";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { equipmentText, prescriptionText, repsText } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import {
   barRowSchema,
@@ -54,6 +55,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   // The log comes first: a finished workout is the History detail (issue 152) and reads what it needs on its own. Only an open workout is
   // logged here, with the forms below

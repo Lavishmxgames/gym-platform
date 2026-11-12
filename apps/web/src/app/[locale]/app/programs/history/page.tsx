@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
 import { formatDay, formatTime } from "@/lib/format";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import {
   LOG_COLUMNS,
@@ -57,6 +58,7 @@ export default async function HistoryPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const userId = auth.user.id;
   const t = await getTranslations("History");
 

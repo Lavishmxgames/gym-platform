@@ -6,6 +6,7 @@ import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { TextLink } from "@/components/ui/text-link";
 import { redirect } from "@/i18n/navigation";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -24,6 +25,7 @@ export default async function NewProgramPage({ params }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   const t = await getTranslations("Programs.new");
 

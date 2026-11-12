@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { startWorkoutAction } from "@/app/actions/workouts";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay } from "@/lib/format";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { parseRows, workoutListRowSchema } from "@/lib/workout-data";
 
@@ -26,6 +27,7 @@ export default async function LogPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
 
   const { data, error: queryError } = await supabase
     .from("workout_logs")

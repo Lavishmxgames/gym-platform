@@ -156,6 +156,24 @@
     "consentLabel": "I give my explicit consent for my health data to be processed as described in the <link>privacy notice</link>",
     "consentNewTab": "opens in a new tab"
   },
+  "Consent": {
+    "title": "Before you start",
+    "intro": "Your account holds health data. We need your explicit consent before we show you the app. We record it with today's date and the version of the notice.",
+    "noticeTitle": "Your consent",
+    "submit": "Accept and continue",
+    "errors": {
+      "consent_required": "To continue, tick the consent box. Without it we cannot process your health data",
+      "save_failed": "We could not save your consent. Try again in a few minutes",
+      "unavailable": "The service is not available right now. Try again in a few minutes"
+    },
+    "leaveTitle": "If you prefer not to accept",
+    "leaveBody": "That is fine. You can sign out, download a copy of your data or delete your account.",
+    "signOut": "Sign out",
+    "leaveManage": "Download my data or delete my account",
+    "unavailableTitle": "We could not check your consent",
+    "unavailableBody": "It may be a temporary problem with the service. We do not show the app until we can check it. Your data has not been lost.",
+    "retry": "Try again"
+  },
   "Access": {
     "eyebrow": "Private pilot",
     "privacy": "Privacy notice",

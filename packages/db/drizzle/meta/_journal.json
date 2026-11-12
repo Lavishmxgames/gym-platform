@@ -218,6 +218,13 @@
       "when": 1794227596628,
       "tag": "0030_public_exercise_catalog_2026_11",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794300000000,
+      "tag": "0031_record_privacy_consent",
+      "breakpoints": true
     }
   ]
 }

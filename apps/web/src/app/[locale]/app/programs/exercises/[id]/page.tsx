@@ -14,6 +14,7 @@ import { redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
 import { DETAIL_COLUMNS, detailRowSchema, isOwn, localizedName } from "@/lib/exercise-library";
 import { countExerciseUsage, routinesUsing } from "@/lib/exercise-usage";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = {
@@ -40,6 +41,7 @@ export default async function ExerciseDetailPage({ params, searchParams }: Props
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const userId = auth.user.id;
 
   const result = await supabase.from("exercises").select(DETAIL_COLUMNS).eq("id", id).maybeSingle();

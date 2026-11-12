@@ -156,6 +156,24 @@
     "consentLabel": "Doy mi consentimiento explícito para que traten mis datos de salud como describe el <link>aviso de privacidad</link>",
     "consentNewTab": "se abre en una pestaña nueva"
   },
+  "Consent": {
+    "title": "Antes de empezar",
+    "intro": "Tu cuenta guarda datos de salud. Necesitamos tu consentimiento explícito antes de mostrarte la app. Lo registramos con la fecha de hoy y la versión del aviso.",
+    "noticeTitle": "Tu consentimiento",
+    "submit": "Aceptar y continuar",
+    "errors": {
+      "consent_required": "Para continuar marca la casilla de consentimiento. Sin ella no podemos tratar tus datos de salud",
+      "save_failed": "No pudimos guardar tu consentimiento. Inténtalo de nuevo en unos minutos",
+      "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos"
+    },
+    "leaveTitle": "Si prefieres no aceptar",
+    "leaveBody": "No pasa nada. Puedes cerrar sesión, descargar una copia de tus datos o eliminar tu cuenta.",
+    "signOut": "Cerrar sesión",
+    "leaveManage": "Descargar mis datos o eliminar mi cuenta",
+    "unavailableTitle": "No pudimos comprobar tu consentimiento",
+    "unavailableBody": "Puede ser un problema temporal del servicio. No mostramos la app hasta poder comprobarlo. Tus datos no se han perdido.",
+    "retry": "Intentar de nuevo"
+  },
   "Access": {
     "eyebrow": "Piloto privado",
     "privacy": "Aviso de privacidad",

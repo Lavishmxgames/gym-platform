@@ -77,6 +77,7 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * Nutrition targets made by a coach and programs made by a coach cannot be forged by the person, provenance is enforced by policies
 * Helper functions are not callable by `anon`, lookups return nothing unless the caller may read the program, and the `app` schema must never be exposed through the API
 * Account erasure is `DELETE FROM auth.users`, done by `public.erase_my_account()` (SECURITY DEFINER, no parameter, only `auth.uid()`), no service key. A trigger clears the workout logs first so the cascades never block the deletion. The function refuses the last admin and anonymises `role_audit`. Export is `public.export_my_data()`, SECURITY INVOKER. See ADR 0011
+* Privacy consent of an account that has none is recorded by `public.record_privacy_consent(p_version)` (migration 0031, SECURITY DEFINER, `auth.uid()` only, only where `privacy_consent_at IS NULL`, database clock, never overwrites). It is the only way to write the two consent columns after sign up. See ADR 0021
 * Every change of a role is recorded in `public.role_audit` by a trigger on `profiles`: append only, admin read only. `app.set_role` takes an advisory lock so the database never ends with zero admins
 
 ## Validated on a real Supabase project

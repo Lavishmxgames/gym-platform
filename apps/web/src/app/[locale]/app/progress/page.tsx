@@ -30,6 +30,7 @@ import {
   weeksStart,
   workoutsPerWeek,
 } from "@/lib/progress-data";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
@@ -69,6 +70,7 @@ export default async function ProgressPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const userId = auth.user.id;
 
   // The preferences first: the choice to hide the weight decides whether the weights are read at all (ADR 0017).

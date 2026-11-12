@@ -1,0 +1,110 @@
+import { createElement, type ReactElement } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The layout of /app and the consent gate (issue 176, ADR 0021): a NULL consent goes to the consent screen, a granted one pays no
+// extra read, the screen itself and the unreadable state do not loop, and nothing of the app is drawn without the consent.
+
+const mocks = vi.hoisted(() => ({
+  state: { person: { name: "Alex", email: "a@x.test" }, consent: "granted" } as { person: unknown; consent: string },
+  pathname: "/es/app" as string | null,
+  redirect: vi.fn(),
+  reads: vi.fn(),
+}));
+
+vi.mock("@/lib/shell-person", () => ({
+  loadShellState: async () => {
+    mocks.reads();
+    return mocks.state;
+  },
+}));
+vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/headers", () => ({ headers: async () => ({ get: (name: string) => (name === "x-gym-pathname" ? mocks.pathname : null) }) }));
+vi.mock("@/components/app-shell", () => ({ AppShell: "app-shell" }));
+vi.mock("@/components/consent-unavailable", () => ({ ConsentUnavailable: "consent-unavailable" }));
+
+import AppLayout from "./layout";
+
+const child = createElement("section", null, "health data");
+const run = async (locale = "es") => (await AppLayout({ children: child, params: Promise.resolve({ locale }) })) as ReactElement | null;
+const typeOf = (node: ReactElement | null) => (node === null ? null : typeof node.type === "string" ? node.type : "fragment");
+
+beforeEach(() => {
+  mocks.redirect.mockReset();
+  mocks.reads.mockReset();
+  mocks.state = { person: { name: "Alex", email: "a@x.test" }, consent: "granted" };
+  mocks.pathname = "/es/app";
+});
+
+describe("a person with the consent", () => {
+  it("sees the shell with the page, with one read of the profile and no redirect", async () => {
+    const node = await run();
+    expect(typeOf(node)).toBe("app-shell");
+    expect(node?.props).toMatchObject({ person: { name: "Alex", email: "a@x.test" }, children: child });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.reads).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not asked for the path at all", async () => {
+    mocks.pathname = null;
+    expect(typeOf(await run())).toBe("app-shell");
+  });
+});
+
+describe("a person without the consent (NULL)", () => {
+  beforeEach(() => {
+    mocks.state = { person: { name: null, email: "a@x.test" }, consent: "missing" };
+  });
+
+  it("is sent to the consent screen from any page, in their language, and the page is not returned", async () => {
+    for (const pathname of ["/es/app", "/en/app/progress", "/es/app/account", "/es/app/programs/abc"]) {
+      mocks.redirect.mockReset();
+      mocks.pathname = pathname;
+      const locale = pathname.startsWith("/en") ? "en" : "es";
+      expect(await run(locale)).toBeNull();
+      expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/consent", locale });
+    }
+  });
+
+  it("is not redirected from the consent screen, which renders without the navigation", async () => {
+    for (const pathname of ["/es/app/consent", "/en/app/consent", "/en/app/consent/"]) {
+      mocks.pathname = pathname;
+      const node = await run();
+      expect(mocks.redirect).not.toHaveBeenCalled();
+      expect(typeOf(node)).toBe("fragment");
+      expect((node?.props as { children: unknown }).children).toBe(child);
+    }
+  });
+
+  it("fails closed when the path is not known: the error state, no page, no loop", async () => {
+    mocks.pathname = null;
+    expect(typeOf(await run())).toBe("consent-unavailable");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("is not fooled by a path that only looks like the consent screen", async () => {
+    mocks.pathname = "/es/app/progress?x=/app/consent";
+    expect(await run()).toBeNull();
+    expect(mocks.redirect).toHaveBeenCalled();
+  });
+});
+
+describe("a consent state that cannot be read", () => {
+  it("fails closed: the error state with a retry, never the page, on every path", async () => {
+    mocks.state = { person: null, consent: "unknown" };
+    for (const pathname of ["/es/app", "/es/app/consent"]) {
+      mocks.pathname = pathname;
+      const node = await run();
+      expect(typeOf(node)).toBe("consent-unavailable");
+      expect(JSON.stringify(node)).not.toContain("health data");
+    }
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("a request without a session", () => {
+  it("keeps drawing the shell, the page sends the person to log in", async () => {
+    mocks.state = { person: null, consent: "signed_out" };
+    expect(typeOf(await run())).toBe("app-shell");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+});

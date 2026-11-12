@@ -254,6 +254,17 @@ describe("a signed in person keeps every path that calls a helper", () => {
     const fits = await q<{ ok: boolean }>(alice, "SELECT app.line_fits_log(gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'reps') AS ok");
     expect(fits.rows[0]?.ok).toBe(false);
   });
+
+  it("keeps record_privacy_consent (migration 0031, a definer function on purpose) open to authenticated only", async () => {
+    // Why it is definer: the consent columns have no UPDATE grant for any API role (0023), so only a function can write them. It
+    // acts on auth.uid() only, where the consent is NULL, with the clock of the database. It is not in ALLOWED_OPEN: anon cannot run it
+    const row = afterRows.find((r) => r.fn === "public.record_privacy_consent(p_version text)");
+    expect(row).toMatchObject({ anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true });
+    const first = await q<{ ok: boolean }>(alice, "SELECT public.record_privacy_consent('2026-11-07') AS ok");
+    expect(first.rows[0]?.ok).toBe(true);
+    const second = await q<{ ok: boolean }>(alice, "SELECT public.record_privacy_consent('2026-11-07') AS ok");
+    expect(second.rows[0]?.ok).toBe(false);
+  });
 });
 
 describe("the sweep on functions it must handle with care", () => {

@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
 import { buildExerciseList, LIST_COLUMNS, listRowSchema } from "@/lib/exercise-library";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
 
@@ -36,6 +37,7 @@ export default async function ExercisesPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const userId = auth.user.id;
 
   let select = supabase.from("exercises").select(LIST_COLUMNS);

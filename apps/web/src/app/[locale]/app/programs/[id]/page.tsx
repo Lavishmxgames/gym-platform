@@ -19,6 +19,7 @@ import { traceBlock } from "@/lib/block-trace";
 import { formatDay, formatDayMonth, weekdayName, weekdayNarrow } from "@/lib/format";
 import { phaseRowSchema, programRowSchema, weekNumberRowSchema } from "@/lib/program-data";
 import { buildProgramDays, canLogSession, isNote, orderedSections, parseWeekday, pickWeek, pickWeekday, weekIndex, weekStart } from "@/lib/programs-view";
+import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { currentProgramWeek } from "@/lib/dashboard-data";
 import { parseRows } from "@/lib/workout-data";
@@ -85,6 +86,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
     redirect({ href: "/login", locale });
     return null;
   }
+  await requireConsent(locale);
   const userId = auth.user.id;
 
   // Any failed query of the core is an outage, "not found" or an empty week would hide it
