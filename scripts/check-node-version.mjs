@@ -1,9 +1,9 @@
 // Fails when the Node.js that runs the job is older than the minimum below.
 // Raise MIN_NODE when Node.js publishes a security release for the 24 line.
-// Node 24.22.1 (October 21, 2026) fixes an out of bounds write in the Brotli decoder.
+// Node 24.22.1 (October 2026) fixed an out of bounds write in the Brotli decoder. 24.22.3 (November 10, 2026) fixes high severity HTTP/2 and TLS server flaws.
 import { pathToFileURL } from "node:url";
 
-const MIN_NODE = "24.22.1";
+const MIN_NODE = "24.22.3";
 
 const parse = (version) => version.replace(/^v/, "").split(".").map((part) => Number.parseInt(part, 10));
 
