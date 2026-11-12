@@ -9,7 +9,8 @@
 ## Screens
 
 * `/app/log` lists the last 20 workouts and starts a new one for today, in the time zone of the person
-* `/app/log/[id]` shows the sets grouped by exercise, a form to add a set, a button to remove a set and a button to finish
+* `/app/log/[id]` shows the sets grouped by exercise, a form to add a set, a button to remove a set and a button to finish. That is the page of an OPEN workout. A finished workout is read only (no form, no remove button, no comparison words per set, see ADR 0014)
+* A finished workout at `/app/log/[id]` is the History detail (issue 152, ADR 0014): the saved copy of what was prescribed beside the sets as recorded, read only. The list is `/app/programs/history`
 * Weights are shown in the unit of the profile. A set typed in that same unit shows the exact value typed, in the other unit it is converted and rounded to plate friendly steps
 
 ## Logging against a planned session

@@ -477,3 +477,55 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * The day picker becomes a compact `details` near the top, before the long form, with the GET form and its validation unchanged
 * Save bar: sticky above the bottom navigation below 1024 px and at least 32 rem tall, static on a desktop and on short heights (also at 200 percent zoom). One CSS variable sets the room of the bar for the scroll padding and for the scroll margin of the strong discomfort notice, which shows in a live region and is scrolled into view when it appears. Keyboard focus never ends under the bar
 * Pending: a check on a real phone (iOS Safari and Android Chrome, with the keyboard open and at 200 percent) by the owner
+
+## History and the finished workout (issue 152, proposal F)
+
+### Resumen
+
+* Historial es la tercera opcion de Rutinas (`/app/programs/history`, el orden es Mis rutinas, Ejercicios, Historial) y cuelga de `/app/programs`, asi Rutinas sigue activa. El control segmentado pasa a tres opciones y usa el espaciado compacto para caber en 375 px
+* Lista de entrenamientos terminados (`ended_at` no nulo, `user_id` de la persona y RLS debajo), del mas reciente al mas antiguo, agrupada por mes. Cada fila es un enlace entero con fecha, titulo, rutina y semana, "N de M series" como texto y la duracion. Sin porcentaje, sin marca de completo, sin puntos ni comparaciones
+* Filtros Mes y Rutina como `details` nativos con enlaces y los parametros `mes` (YYYY-MM), `rutina` (uuid de una rutina propia) y `pagina` (entero). Listas blancas y formatos estrictos, el primer valor de un arreglo o parametro repetido, lo desconocido vuelve al valor por defecto. Paginas de 20 con Anterior y Siguiente de contorno, y el mes continua entre paginas
+* Sin boton relleno en la lista. Cada bloque falla solo (fila del abierto, filtros, lista, series de la pagina) con icono, palabras y enlace, y rastro en el servidor con `traceBlock` (bloque y codigo)
+* Detalle del entrenamiento terminado rediseñado: Prescrito (la copia guardada, `workout_log_prescriptions`) junto a Realizado (las series como se registraron), bloques numerados, lineas de texto libre sin series, nota del dia y variantes. Un entrenamiento abierto conserva la pagina de registro sin cambios
+* Sin migracion y sin dependencias nuevas
+
+### Summary
+
+* History is the third option of Routines (`/app/programs/history`, order My routines, Exercises, History) and hangs from `/app/programs`, so Routines stays active. The segmented control now has three options and uses the compact spacing to fit 375 px
+* The list shows finished workouts (`ended_at` not null, the own `user_id`, RLS underneath), newest first, grouped by month. Each row is one whole link with date, title, routine and week, "N of M sets" as text and the duration. No percentage, no completion mark, no points, no comparisons
+* Filters Month and Routine are native `details` with links and the params `mes` (YYYY-MM), `rutina` (uuid of an own routine) and `pagina` (integer). Whitelists and strict formats (`parseHistoryQuery` in `packages/shared`), the first value of an array or a repeated param, unknown values fall back. Pages of 20 with outline Previous and Next, and a month continues across pages
+* No filled button on the list. Each block fails alone (open row, filters, list, sets of the page) with an icon, words and a link, traced on the server with `traceBlock` (block and code only)
+* The finished workout detail is redesigned: Prescribed (the saved copy) beside Performed (the sets as recorded), numbered blocks, free text lines with no sets, the note of the day and the variants. An open workout keeps the logging page untouched
+
+### Decisions
+
+* Month grouping and the Month filter use `performed_on`, the calendar day that the server action computes from the time zone of the profile (UTC when it is not valid) when the workout starts, not a database default. `ended_at` (UTC) is never used for the day, so a workout that ends after midnight UTC stays in its month. Order: `performed_on`, `ended_at`, `id`, all descending, a stable order for pagination
+* Queries: one query with `count: exact` and `range` reads the page plus one row on each side (to say that a month continues), the sets of the page are counted from `set_logs` and `workout_log_prescriptions` for the ids of that page only (limit 1000, a read that reaches it is treated as failed instead of shown wrong). Routine filter: inner joins `workouts!inner(program_weeks!inner(program_id))` like the routines screen. A page past the end falls back to page 1 (PostgREST answers PGRST103) or to the last one
+* Sets text: done sets count at most the sets each saved line prescribed ("16 of 18"), sets of no line of the copy are not counted. Without a copy or without prescribed sets it is "N sets", a run is "No sets, N notes"
+* Filters: months run from the first to the last finished workout (newest 60), routines are the own ones (up to 100). If the filters cannot be read the routine filter is dropped and the list still shows, with a message
+* Detail: blocks come from the sections of the routine as it is now, because the copy does not store sections. A line the routine no longer has goes in its own last block, and with no readable routine all lines are one plain list. Old workouts without a copy fall back to today's routine with a notice. The routine changed variant is `comparisonSource` "partial". Loads are shown as recorded (the typed value when the unit matches), the rule of the load is said in words, and nothing is recomputed from the maxes of today. A profile that cannot be read hides every load and the bar weight (never kilograms) and the hours
+* The list shows the title, the routine name and the week of the CURRENT routine, read through the workout the log points at. A log whose workout is gone (`workout_id` null) but that has a saved copy is not a free workout: the row says "Workout" and "Removed routine", like the detail. Without a copy it is "Free workout"
+* Finished sets can no longer be deleted from the UI. That is intended: the history is read only. The database and `deleteSetAction` still allow it, and closing that is a follow up in #181
+* Dropped on purpose from the old finished page: the comparison words per set (below, met, above, issue 131 forbids judgements), the "saved session" and the "partial" notes as small text (now notices with icon and words), the delete button of each set, the Back to workouts link (now Back to History), and the weekday of the planned session. Sets recorded against a free text line are shown in a Performed box under the note, never hidden. The bar weight recorded with a set shows under its load when the unit is known
+* Body weight is never read or shown. The word "peso corporal" only appears as the load type of a bodyweight line, as in the board
+
+### Open questions of the board, answered with the simplest safe option
+
+* Open workout row: kept, quiet, with an outline Continue
+* 20 per page with Previous and Next. Filters as native dropdowns. "No sets, N notes" kept
+* Free workouts are not filterable by routine (the routine filter uses an inner join), they show with "No routine" in the unfiltered list
+* Kilograms per set are shown in the detail, as recorded. No previous or next workout links in the detail
+* The note of the day is drawn unchanged (escaped text, line breaks kept)
+* The redesign of the detail is done in this same issue
+
+### Differences from the board
+
+* The rest period is not shown in the Prescribed box of a saved copy: the copy has no rest column (migration 0016 and 0029) and this issue has no migration. It is shown for a workout with no copy, which reads today's routine
+* The filter panels open inline under their button, not as a floating layer, so nothing overlaps on a phone
+* "Semana N de M" is shown in the detail and "semana N" in the list
+* No link to the previous or next workout, no "improvement" or score of any kind
+
+### Open points
+
+* The rest period in a saved copy needs a new column in a later migration (#182)
+* Filtering free workouts, and exact totals per month, were left out

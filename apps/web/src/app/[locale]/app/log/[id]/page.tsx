@@ -1,19 +1,13 @@
 import {
   compareLine,
-  compareSnapshot,
-  comparisonSource,
   currentMaxes,
   displayWeight,
   formatWeight,
   prescribedLoadInUnit,
   prescribedLoadKg,
-  prescriptionSnapshotSchema,
   profileRowSchema,
-  SNAPSHOT_COLUMNS,
-  sortSnapshots,
   type LineComparison,
   type PerformedSet,
-  type PrescriptionSnapshot,
   type WeightUnit,
 } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
@@ -22,10 +16,11 @@ import { z } from "zod";
 import { deleteSetAction, finishWorkoutAction } from "@/app/actions/workouts";
 import { SetForm, type PlannedLineOption } from "@/components/set-form";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
+import { renderFinished } from "./finished-screen";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay, weekdayName } from "@/lib/format";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
-import { equipmentText, prescriptionText, repsText, snapshotText } from "@/lib/prescription";
+import { equipmentText, prescriptionText, repsText } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -60,8 +55,15 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     return null;
   }
 
-  const [logResult, setsResult, exercisesResult, barsResult, profileResult] = await Promise.all([
-    supabase.from("workout_logs").select("id, workout_id, performed_on, started_at, ended_at").eq("id", id).eq("user_id", auth.user.id).maybeSingle(),
+  // The log comes first: a finished workout is the History detail (issue 152) and reads what it needs on its own. Only an open workout is
+  // logged here, with the forms below
+  const logResult = await supabase.from("workout_logs").select("id, workout_id, performed_on, started_at, ended_at, notes").eq("id", id).eq("user_id", auth.user.id).maybeSingle();
+  if (logResult.error) throw new Error("workout unavailable");
+  const log = workoutLogRowSchema.safeParse(logResult.data);
+  if (!log.success) notFound();
+  if (log.data.ended_at !== null) return renderFinished({ supabase, userId: auth.user.id, locale, log: log.data });
+
+  const [setsResult, exercisesResult, barsResult, profileResult] = await Promise.all([
     supabase
       .from("set_logs")
       .select("id, exercise_id, workout_exercise_id, planned_line_id, measure, set_number, reps, load_kg, bar_kg, entered_value, entered_unit, rpe")
@@ -75,12 +77,9 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   // Any failed query is an outage. Showing "not found" or "no sets" would hide it, and an empty list of sets
   // invites the person to enter them again
-  for (const result of [logResult, setsResult, exercisesResult, barsResult, profileResult]) {
+  for (const result of [setsResult, exercisesResult, barsResult, profileResult]) {
     if (result.error) throw new Error("workout unavailable");
   }
-
-  const log = workoutLogRowSchema.safeParse(logResult.data);
-  if (!log.success) notFound();
 
   const sets = parseRows(setRowSchema, setsResult.data);
   const exercises = parseRows(exerciseRowSchema, exercisesResult.data);
@@ -102,33 +101,10 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   // The planned session of this workout, read from the program: it stays where it was prescribed and is never
   // copied into the performed rows. A program that was removed leaves a free workout
-  const finished = log.data.ended_at !== null;
-
-  // A finished workout is compared with the prescription saved when it ended, not with the program as it is now.
-  // Only the owner reads it (row level security), and an open workout never uses it
-  let snapshots: PrescriptionSnapshot[] = [];
-  if (finished) {
-    const snapshotResult = await supabase.from("workout_log_prescriptions").select(SNAPSHOT_COLUMNS).eq("workout_log_id", log.data.id).order("line_order");
-    if (snapshotResult.error) throw new Error("workout unavailable");
-    const parsedSnapshots = z.array(prescriptionSnapshotSchema).safeParse(snapshotResult.data ?? []);
-    if (!parsedSnapshots.success) throw new Error("workout snapshot unavailable");
-    snapshots = sortSnapshots(parsedSnapshots.data);
-  }
-
-  // The ids of the lines the session has in the program now, to tell a snapshot that does not match it. A removed
-  // program has none and the copy is all there is
-  let liveSessionLineIds: string[] = [];
-  if (finished && snapshots.length > 0 && log.data.workout_id) {
-    const countResult = await supabase.from("workout_sections").select("id, workout_exercises(id)").eq("workout_id", log.data.workout_id);
-    if (countResult.error) throw new Error("workout unavailable");
-    const parsedCount = z.array(z.object({ id: z.uuid(), workout_exercises: z.array(z.object({ id: z.uuid() })) })).safeParse(countResult.data ?? []);
-    if (!parsedCount.success) throw new Error("workout plan unavailable");
-    liveSessionLineIds = parsedCount.data.flatMap((section) => section.workout_exercises.map((line) => line.id));
-  }
 
   let plan: PlannedWorkoutRow | null = null;
   let maxByExercise = new Map<string, { value_kg: number }>();
-  if (log.data.workout_id && snapshots.length === 0) {
+  if (log.data.workout_id) {
     const planResult = await supabase
       .from("workouts")
       .select(
@@ -161,30 +137,17 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       maxByExercise = currentMaxes(mergeMaxRows(parseRows(maxRowSchema, maxesResult.data), parseRows(maxRowSchema, correctionsResult.data)));
     }
   }
-  const livePlanLineIds = (plan?.workout_sections ?? []).flatMap((section) => section.workout_exercises.map((line) => line.id));
-  const source = comparisonSource({
-    finished,
-    snapshotLineIds: snapshots.map((snapshot) => snapshot.workout_exercise_id),
-    liveLineIds: snapshots.length > 0 ? liveSessionLineIds : livePlanLineIds,
-    performedLineIds: sets.flatMap((set) => (set.planned_line_id ? [set.planned_line_id] : [])),
-  });
-  const fromSnapshot = source === "snapshot" || source === "partial";
-  const lineIds = new Set(
-    fromSnapshot
-      ? snapshots.map((snapshot) => snapshot.workout_exercise_id)
-      : (plan?.workout_sections ?? []).flatMap((section) => section.workout_exercises.map((line) => line.id)),
-  );
+  const lineIds = new Set((plan?.workout_sections ?? []).flatMap((section) => section.workout_exercises.map((line) => line.id)));
   const plannedSets = new Map<string, SetRow[]>();
   for (const set of sets) {
-    // A snapshot is matched through the copy of the line id, which a deleted line or program does not clear
-    const lineOf = fromSnapshot ? set.planned_line_id : set.workout_exercise_id;
+    const lineOf = set.workout_exercise_id;
     if (lineOf && lineIds.has(lineOf)) {
       plannedSets.set(lineOf, [...(plannedSets.get(lineOf) ?? []), set]);
     }
   }
   // Sets that answer no line of the plan, shown the way a free workout shows them
   const freeSets = sets.filter((set) => {
-    const lineOf = fromSnapshot ? set.planned_line_id : set.workout_exercise_id;
+    const lineOf = set.workout_exercise_id;
     return !lineOf || !lineIds.has(lineOf);
   });
 
@@ -225,55 +188,38 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   const errorKey = error === "delete_failed" || error === "finish_failed" || error === "discard_failed" || error === "discard_confirm" ? error : null;
 
-  const hasPlan = fromSnapshot || plan !== null;
+  const hasPlan = plan !== null;
   type PlannedItem = { id: string; exerciseId: string; text: string; extra?: string; comparison: LineComparison; line: LineRow | null };
   type PlannedGroup = { id: string; label: string | null; items: PlannedItem[] };
   const performedOf = (done: SetRow[]) => done.map((set): PerformedSet => ({ reps: set.reps, load_kg: set.load_kg, measure: set.measure }));
 
-  // The groups to show: the saved prescription as one list, or the program as it is now by section
+  // The groups to show: the program as it is now, by section
   const groups: PlannedGroup[] =
-    fromSnapshot
-      ? [
-          {
-            id: "saved",
-            label: null,
-            items: snapshots.map((snapshot) => ({
-              id: snapshot.workout_exercise_id,
-              exerciseId: snapshot.exercise_id,
-              text: snapshotText(snapshot, unit, tp) || repsText(snapshot) || t("noPrescription"),
-              // The equipment and the bar saved with the line, apart from what was performed
-              extra: equipmentText(snapshot, unit, tp),
-              comparison: compareSnapshot(snapshot, performedOf(plannedSets.get(snapshot.workout_exercise_id) ?? []), unit),
-              line: null,
-            })),
-          },
-        ]
-      : source === "none" || plan === null
-        ? []
-        : [...plan.workout_sections]
-            .sort((a, b) => a.position - b.position)
-            .map((section) => ({
-              id: section.id,
-              label: section.label,
-              items: [...section.workout_exercises]
-                .sort((a, b) => a.position - b.position)
-                .map((line) => {
-                  const maxKg = maxByExercise.get(line.exercise_id)?.value_kg ?? null;
-                  return {
-                    id: line.id,
-                    exerciseId: line.exercise_id,
-                    text: prescriptionText(line, maxKg, unit, tp) || repsText(line) || t("noPrescription"),
-                    extra: [equipmentText(line, unit, tp), line.notes].filter(Boolean).join(" · "),
-                    comparison: compareLine(line, prescribedLoadKg(line, maxKg, unit), performedOf(plannedSets.get(line.id) ?? []), unit),
-                    line,
-                  };
-                }),
-            }));
+    plan === null
+      ? []
+      : [...plan.workout_sections]
+          .sort((a, b) => a.position - b.position)
+          .map((section) => ({
+            id: section.id,
+            label: section.label,
+            items: [...section.workout_exercises]
+              .sort((a, b) => a.position - b.position)
+              .map((line) => {
+                const maxKg = maxByExercise.get(line.exercise_id)?.value_kg ?? null;
+                return {
+                  id: line.id,
+                  exerciseId: line.exercise_id,
+                  text: prescriptionText(line, maxKg, unit, tp) || repsText(line) || t("noPrescription"),
+                  extra: [equipmentText(line, unit, tp), line.notes].filter(Boolean).join(" · "),
+                  comparison: compareLine(line, prescribedLoadKg(line, maxKg, unit), performedOf(plannedSets.get(line.id) ?? []), unit),
+                  line,
+                };
+              }),
+          }));
 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{formatDay(log.data.performed_on, locale)}</h1>
-      {finished ? <p className="text-sm text-neutral-600">{t("finishedNotice")}</p> : null}
       {errorKey ? <p className="text-sm text-red-800">{t(`errors.${errorKey}`)}</p> : null}
 
 
@@ -281,12 +227,10 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
         <section aria-labelledby="planned-title" className="flex flex-col gap-4">
           <div>
             <h2 id="planned-title" className="text-lg font-medium">
-              {fromSnapshot ? t("savedSession") : t("plannedSession", { title: plan?.title ?? "" })}
+              {t("plannedSession", { title: plan?.title ?? "" })}
             </h2>
-            {plan && !fromSnapshot ? <p className="text-xs text-neutral-600">{weekdayName(plan.weekday, locale)}</p> : null}
-            <p className="text-xs text-neutral-600">{fromSnapshot ? t("savedNote") : t("plannedNote")}</p>
-            {source === "partial" ? <p className="text-xs text-neutral-700">{t("partialNote")}</p> : null}
-            {source === "legacy" ? <p className="text-xs text-neutral-700">{t("legacyNote")}</p> : null}
+            {plan ? <p className="text-xs text-neutral-600">{weekdayName(plan.weekday, locale)}</p> : null}
+            <p className="text-xs text-neutral-600">{t("plannedNote")}</p>
           </div>
           {groups.map((group) => (
             <div key={group.id} className="flex flex-col gap-3">
@@ -337,7 +281,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                           </dd>
                         </div>
                       </dl>
-                      {finished || item.line === null ? null : (
+                      {item.line === null ? null : (
                         <details className="mt-2">
                           <summary className="min-h-11 cursor-pointer py-2 text-sm underline">{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
                           <SetForm workoutLogId={log.data.id} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} />
@@ -382,31 +326,27 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      {finished ? null : (
-        <section aria-labelledby={hasPlan ? "free-title" : undefined} className="flex flex-col gap-3">
-          {hasPlan ? (
-            <h2 id="free-title" className="text-sm font-medium">
-              {t("extraExercise")}
-            </h2>
-          ) : null}
-          <SetForm workoutLogId={log.data.id} exercises={options} bars={bars} unit={unit} />
-        </section>
-      )}
+      <section aria-labelledby={hasPlan ? "free-title" : undefined} className="flex flex-col gap-3">
+        {hasPlan ? (
+          <h2 id="free-title" className="text-sm font-medium">
+            {t("extraExercise")}
+          </h2>
+        ) : null}
+        <SetForm workoutLogId={log.data.id} exercises={options} bars={bars} unit={unit} />
+      </section>
 
       <div className="flex items-center gap-4 text-sm">
-        {finished ? null : (
-          <form action={finishWorkoutAction}>
-            <input type="hidden" name="workoutLogId" value={log.data.id} />
-            <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-2">
-              {t("finish")}
-            </button>
-          </form>
-        )}
+        <form action={finishWorkoutAction}>
+          <input type="hidden" name="workoutLogId" value={log.data.id} />
+          <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-2">
+            {t("finish")}
+          </button>
+        </form>
         <Link href="/app/log" className="inline-flex min-h-11 items-center underline">
           {t("back")}
         </Link>
       </div>
-      {finished ? null : <DiscardWorkout logId={log.data.id} sets={sets.length} tone="light" />}
+      <DiscardWorkout logId={log.data.id} sets={sets.length} tone="light" />
     </main>
   );
 }

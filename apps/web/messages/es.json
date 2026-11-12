@@ -276,6 +276,7 @@
         "dateOnly": "{day}",
         "untitled": "Entrenamiento libre",
         "open": "Ver este entrenamiento",
+      "seeHistory": "Ver el historial",
         "emptyTitle": "Aún ninguno",
         "emptyText": "Tu primer entrenamiento terminado aparecerá aquí.",
         "emptyLink": "Ver tus rutinas"
@@ -671,6 +672,7 @@
       "navLabel": "Secciones de Rutinas",
       "navPrograms": "Mis rutinas",
       "navExercises": "Ejercicios",
+      "navHistory": "Historial",
       "activeTitle": "Rutina activa",
       "activeHelp": "Solo uno a la vez.",
       "noActive": "No tienes una rutina activa. Crea una o importa una desde un archivo, y actívala desde su página.",
@@ -979,6 +981,179 @@
         "save_failed": "No pudimos guardar el ejercicio. Inténtalo de nuevo.",
         "unavailable": "No pudimos conectar. Revisa tu conexión e inténtalo de nuevo."
       }
+    }
+  },
+  "History": {
+    "title": "Historial",
+    "intro": "Los entrenamientos que ya terminaste, del más reciente al más antiguo. Es para revisar, no para puntuar.",
+    "open": {
+      "chip": "En curso",
+      "title": "{title}, {when}",
+      "freeTitle": "Entrenamiento libre, {when}",
+      "openedToday": "abierto hoy a las {time}",
+      "openedTodayNoTime": "abierto hoy",
+      "openedEarlier": "abierto el {day}",
+      "text": "{count, plural, =0 {Todavía no tiene series.} one {# serie registrada.} other {# series registradas.}} Aún no está en el historial, aparece cuando lo termines.",
+      "continue": "Continuar",
+      "error": "No pudimos comprobar si tienes un entrenamiento abierto.",
+      "retry": "Reintentar"
+    },
+    "filters": {
+      "month": "Mes",
+      "routine": "Rutina",
+      "allMonths": "Todos",
+      "allRoutines": "Todas",
+      "allMonthsOption": "Todos los meses",
+      "allRoutinesOption": "Todas las rutinas",
+      "monthLabel": "Elegir mes",
+      "routineLabel": "Elegir rutina",
+      "noRoutines": "Todavía no tienes rutinas.",
+      "error": "No pudimos leer los filtros. El historial sigue abajo, sin filtrar por rutina.",
+      "retry": "Reintentar"
+    },
+    "results": {
+      "all": "{count, plural, one {# entrenamiento} other {# entrenamientos}}, del más reciente al más antiguo.",
+      "month": "{count, plural, one {# entrenamiento} other {# entrenamientos}} en {month}.",
+      "routine": "{count, plural, one {# entrenamiento} other {# entrenamientos}} de {routine}.",
+      "both": "{count, plural, one {# entrenamiento} other {# entrenamientos}} de {routine} en {month}.",
+      "clear": "Quitar filtros"
+    },
+    "group": {
+      "count": "{count, plural, one {# entrenamiento} other {# entrenamientos}}",
+      "onThisPage": "{count} en esta página",
+      "fromPrevious": "viene de la página {page}",
+      "toNext": "sigue en la página {page}",
+      "columnDate": "Fecha",
+      "columnWorkout": "Entrenamiento",
+      "columnSeries": "Series",
+      "columnDuration": "Duración"
+    },
+    "row": {
+      "freeTitle": "Entrenamiento libre",
+      "untitled": "Entrenamiento",
+      "removedRoutine": "Rutina eliminada",
+      "noRoutine": "Sin rutina",
+      "routineWeek": "{routine}, semana {week}",
+      "seriesOf": "{done} de {total} series",
+      "seriesCount": "{count, plural, one {# serie} other {# series}}",
+      "seriesNone": "Sin series",
+      "seriesNoneNotes": "Sin series, {notes, plural, one {# nota} other {# notas}}",
+      "minutes": "{minutes} min"
+    },
+    "pagination": {
+      "label": "Páginas del historial",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "Página {page} de {pages}",
+      "range": "Entrenamientos {first} a {last} de {total}"
+    },
+    "empty": {
+      "title": "Aún no terminas ningún entrenamiento",
+      "text": "Cuando termines uno aparece aquí, con lo que se prescribió y lo que hiciste. Un entrenamiento abierto no cuenta hasta que lo termines.",
+      "today": "Ir a Hoy",
+      "routines": "Ver mis rutinas"
+    },
+    "noResults": {
+      "title": "No hay entrenamientos con estos filtros",
+      "text": "No terminaste ningún entrenamiento que coincida. Prueba otro mes u otra rutina."
+    },
+    "error": {
+      "message": "No pudimos leer tu historial. Tus entrenamientos siguen guardados, prueba otra vez en un momento.",
+      "retry": "Reintentar"
+    },
+    "seriesError": {
+      "message": "No pudimos leer las series de esta página, por eso las filas no las muestran.",
+      "retry": "Reintentar"
+    }
+  },
+  "Finished": {
+    "back": "Historial",
+    "chip": "Terminado",
+    "untitled": "Entrenamiento",
+    "freeTitle": "Entrenamiento libre",
+    "intro": "{day}. Prescrito es la copia guardada al terminar. Realizado son las series que registraste.",
+    "introNoCopy": "{day}. Realizado son las series que registraste.",
+    "summary": {
+      "label": "Resumen del entrenamiento",
+      "date": "Fecha",
+      "duration": "Duración",
+      "sets": "Series",
+      "routine": "Rutina",
+      "minutes": "{minutes} min",
+      "timeRange": "{start} a {end}",
+      "noDuration": "Sin dato",
+      "setsOf": "{done} de {total}",
+      "setsOfHint": "hechas de las prescritas",
+      "setsCount": "{count}",
+      "setsCountHint": "{count, plural, one {serie registrada} other {series registradas}}",
+      "noSets": "Sin series",
+      "noSetsNotes": "solo texto libre, no se registra",
+      "noSetsHint": "ninguna registrada",
+      "weekOf": "Semana {week} de {weeks}",
+      "week": "Semana {week}",
+      "noRoutine": "Sin rutina",
+      "removedRoutine": "Rutina eliminada",
+      "unavailable": "No disponible"
+    },
+    "note": {
+      "title": "Nota del día"
+    },
+    "variant": {
+      "legacyTitle": "Entrenamiento anterior a la copia de lo prescrito.",
+      "legacyText": "Lo prescrito que ves es el de la rutina de hoy y puede no ser el de ese día.",
+      "changedTitle": "La rutina cambió después de este entrenamiento.",
+      "changedText": "Se muestra lo prescrito que se guardó al terminar. Una línea ya no está en la rutina o no se guardó."
+    },
+    "blocks": {
+      "label": "Bloques del entrenamiento",
+      "number": "Bloque {number}:",
+      "exercises": "{count, plural, one {# ejercicio} other {# ejercicios}}",
+      "notes": "{count, plural, one {# nota libre} other {# notas libres}}",
+      "fallback": "Ejercicios",
+      "added": "Ejercicios añadidos",
+      "removed": "Líneas que la rutina ya no tiene"
+    },
+    "prescribed": {
+      "label": "Prescrito",
+      "labelLive": "Prescrito, de la rutina de hoy",
+      "labelText": "Prescrito, texto libre",
+      "labelMobility": "Prescrito, movilidad",
+      "labelRun": "Prescrito, carrera",
+      "amount": "{sets} × {reps}",
+      "none": "Sin prescripción.",
+      "noneFree": "Fue un entrenamiento libre.",
+      "noneAdded": "Lo añadiste tú, no estaba en la rutina.",
+      "noLine": "Sin datos de lo prescrito.",
+      "equipment": "Equipo: {equipment}",
+      "bar": "Peso de la barra: {weight}",
+      "rest": "Descanso {seconds} s",
+      "noteHint": "Sin series: es texto libre y no se registra.",
+      "noteHintSets": "Es texto libre, pero se registraron series."
+    },
+    "performed": {
+      "label": "Realizado",
+      "setsOf": "{done} de {total} series",
+      "setsCount": "{count, plural, one {# serie hecha} other {# series hechas}}",
+      "none": "Sin series registradas",
+      "setNumber": "Serie {number}",
+      "reps": "{value, plural, one {# rep} other {# reps}}",
+      "seconds": "{value} s",
+      "meters": "{value} m",
+      "rpe": "RPE {rpe}",
+      "bar": "Barra {weight}",
+      "loadsHidden": "No se muestran cargas porque no pudimos leer tu unidad de peso."
+    },
+    "loadNote": {
+      "total_bar": "Carga total, con la barra incluida.",
+      "total": "Carga total.",
+      "per_dumbbell": "Carga por mancuerna.",
+      "combined": "Carga de las dos mancuernas sumadas.",
+      "added_to_bodyweight": "Carga añadida al peso corporal.",
+      "sled": "Carga del trineo."
+    },
+    "contextError": {
+      "message": "No pudimos leer la rutina de este entrenamiento. Se muestran los ejercicios sin sus bloques.",
+      "retry": "Reintentar"
     }
   },
   "DiscardWorkout": {

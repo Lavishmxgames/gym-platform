@@ -316,104 +316,14 @@ const snapshotRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const finishedAt = "2026-11-04T11:00:00Z";
-const sectionsOf = (lineIds: string[]) => ({ data: [{ id: section, workout_exercises: lineIds.map((lineId) => ({ id: lineId })) }] });
-const arrangeFinished = (options: { snapshots?: unknown[] | { error: unknown }; sets?: unknown[]; workoutId?: string | null; liveLines?: string[] } = {}) => {
-  mocks.results.set("workout_sections", [sectionsOf(options.liveLines ?? [squatLine])]);
-  arrange({ ...(options.sets ? { sets: options.sets } : {}), ...(options.workoutId !== undefined ? { workoutId: options.workoutId } : {}), endedAt: finishedAt });
-  const snapshots = options.snapshots ?? [snapshotRow()];
-  mocks.results.set("workout_log_prescriptions", [Array.isArray(snapshots) ? { data: snapshots } : snapshots]);
-};
 const tablesRead = () => mocks.recorded.map((entry) => entry.table);
 
-describe("workout page of a finished workout", () => {
-  it("compares against the saved prescription and ignores the program and the 1RM of today", async () => {
-    arrangeFinished({ sets: [set(1, { load_kg: 92.5, entered_value: 92.5 }), set(2, { reps: 4, load_kg: 112.5 })] });
-    const html = await render();
-    // The program says 75 percent of 150 kg (112.5 kg) today, the snapshot says 92.5 kg for 5 sets
-    expect(html).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
-    expect(html).not.toContain('112.5 kg\\"}');
-    expect(html).toContain('progress{\\"done\\":2,\\"total\\":5}');
-    expect(html).toContain("standing.within");
-    expect(html).toContain("standing.above");
-    expect(html).toContain("savedSession");
-    expect(html).toContain("savedNote");
-    expect(html).not.toContain("legacyNote");
-    expect(tablesRead()).not.toContain("workouts");
-    expect(tablesRead()).not.toContain("one_rep_maxes");
-  });
-
-  it("asks for the snapshot of this workout, in the order of the session", async () => {
-    arrangeFinished();
-    await render();
-    const entry = mocks.recorded.find((recorded) => recorded.table === "workout_log_prescriptions")!;
-    expect(entry.calls.filter((call) => call.method === "eq").map((call) => call.args)).toEqual([["workout_log_id", log]]);
-    expect(entry.calls.find((call) => call.method === "order")?.args).toEqual(["line_order"]);
-    expect(entry.calls.find((call) => call.method === "select")?.args[0]).toContain("prescribed_load_kg");
-  });
-
-  it("still shows the saved prescription after the program was removed, and lists sets without a line apart", async () => {
-    arrangeFinished({ workoutId: null, sets: [set(1, { load_kg: 92.5 }), set(2, { workout_exercise_id: null, exercise_id: plank })] });
-    const html = await render();
-    expect(html).toContain("savedSession");
-    expect(html).toContain('progress{\\"done\\":1,\\"total\\":5}');
-    expect(html).toContain("plank");
-    expect(tablesRead()).not.toContain("workouts");
-  });
-
-  it("shows a bodyweight line and a seconds line from the snapshot", async () => {
-    arrangeFinished({
-      snapshots: [
-        snapshotRow(),
-        snapshotRow({ workout_exercise_id: plankLine, exercise_id: plank, line_order: 2, sets: 2, reps_min: 30, reps_max: 60, measure: "seconds", per_side: true, load_type: "bodyweight", percent_1rm: null, one_rep_max_kg: null, prescribed_load_kg: null }),
-      ],
-    });
-    const html = await render();
-    expect(html).toContain("measureValue.seconds");
-    expect(html).toContain("perSide");
-    expect(html).toContain("bodyweight");
-  });
-
-  it("falls back to the live program with a visible note when no snapshot was saved", async () => {
-    arrangeFinished({ snapshots: [], sets: [set(1, {})] });
-    const html = await render();
-    expect(html).toContain("legacyNote");
-    expect(html).toContain("plannedSession");
-    expect(html).not.toContain("savedSession");
-    expect(html).toContain('percentLoad{\\"percent\\":75,\\"weight\\":\\"112.5 kg\\"}');
-    expect(tablesRead()).toContain("workouts");
-  });
-
-  it("adds no note to a free workout that is finished", async () => {
-    arrangeFinished({ snapshots: [], workoutId: null });
-    const html = await render();
-    expect(html).not.toContain("legacyNote");
-    expect(html).not.toContain("savedSession");
-  });
-
-  it("stops the page when the snapshot cannot be read or has an unexpected shape", async () => {
-    arrangeFinished({ snapshots: { error: { code: "57P01" } } });
-    await expect(render()).rejects.toThrow("workout unavailable");
-    arrangeFinished({ snapshots: [snapshotRow({ load_rule: "mystery" })] });
-    await expect(render()).rejects.toThrow("workout snapshot unavailable");
-  });
-
-  it("has no form to add a set and no button to finish again", async () => {
-    arrangeFinished();
-    const html = await render();
-    expect(html).not.toContain("addSetTo");
-    expect(html).not.toContain('"finish"');
-  });
-});
-
 describe("workout page of an open workout", () => {
-  it("offers the discard control with the number of sets, and none once the workout is finished", async () => {
+  it("offers the discard control with the number of sets", async () => {
     arrange({ sets: [set(1, {}), set(2, {})] });
     expect(await render()).toContain(`"logId":"${log}","sets":2,"tone":"light"`);
     arrange();
     expect(await render()).toContain(`"logId":"${log}","sets":0`);
-    arrangeFinished();
-    expect(await render()).not.toContain('"logId"');
   });
 
   it("never reads the snapshot table, it compares with the program as it is now", async () => {
@@ -427,52 +337,8 @@ describe("workout page of an open workout", () => {
   });
 });
 
-describe("workout page of a finished workout whose program changed or was deleted", () => {
-  it("still matches the sets to the snapshot through the copy of the line id when the line and the program are gone", async () => {
-    arrangeFinished({ workoutId: null, sets: [set(1, { workout_exercise_id: null, planned_line_id: squatLine, load_kg: 92.5 }), set(2, { workout_exercise_id: null, planned_line_id: squatLine, reps: 4, load_kg: 80 })] });
-    const html = await render();
-    expect(html).toContain('progress{\\"done\\":2,\\"total\\":5}');
-    expect(html).toContain("standing.within");
-    expect(html).toContain("standing.below");
-    expect(html).not.toContain("partialNote");
-    expect(tablesRead()).not.toContain("workout_sections");
-  });
-
-  it("lists a set with no copy of the line id apart, as a free set", async () => {
-    arrangeFinished({ sets: [set(1, { workout_exercise_id: null, planned_line_id: null, exercise_id: plank })] });
-    const html = await render();
-    expect(html).toContain('progress{\\"done\\":0,\\"total\\":5}');
-    expect(html).toContain("plank");
-  });
-
-  it("shows no partial note when a line was added to the program after the workout ended", async () => {
-    arrangeFinished({ liveLines: [squatLine, id(300), id(301)] });
-    expect(await render()).not.toContain("partialNote");
-  });
-
-  it("shows a partial note when a set answered a line the snapshot does not have", async () => {
-    arrangeFinished({ liveLines: [squatLine, plankLine], sets: [set(1, { load_kg: 92.5 }), set(2, { workout_exercise_id: plankLine, planned_line_id: plankLine, exercise_id: plank })] });
-    expect(await render()).toContain("partialNote");
-  });
-
-  it("shows a visible partial note when the snapshot holds a line the session no longer has, even with the same count", async () => {
-    arrangeFinished({ liveLines: [id(300)] });
-    const html = await render();
-    expect(html).toContain("partialNote");
-    // The saved lines are still the ones compared
-    expect(html).toContain("savedSession");
-    expect(html).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
-  });
-
-  it("shows no partial note when the lines match, and stops the page if the lines cannot be read", async () => {
-    arrangeFinished({ liveLines: [squatLine] });
-    expect(await render()).not.toContain("partialNote");
-    arrangeFinished();
-    mocks.results.set("workout_sections", [{ error: { code: "57P01" } }]);
-    await expect(render()).rejects.toThrow("workout unavailable");
-  });
-
-  it("never reads the count for an open workout", async () => {
+describe("workout page of an open workout, reads", () => {
+  it("never reads the count of lines of the session, that is for the finished detail", async () => {
     arrange();
     await render();
     expect(tablesRead()).not.toContain("workout_sections");
@@ -510,62 +376,5 @@ describe("workout page with an imported line (issue 140)", () => {
     expect(html).toContain("barWeight");
     expect(html).toContain("Neutral back");
     expect(html).not.toContain("noPrescription");
-  });
-});
-
-describe("workout page of a finished workout with free text lines (issue 142)", () => {
-  const freeLine = (overrides: Record<string, unknown> = {}) =>
-    snapshotRow({
-      sets: null,
-      reps_min: null,
-      reps_max: null,
-      load_type: "bodyweight",
-      percent_1rm: null,
-      one_rep_max_kg: null,
-      prescribed_load_kg: null,
-      prescription_text: "10 min easy bike",
-      unit_text: "zone 2",
-      ...overrides,
-    });
-
-  it("asks for the four columns of the saved copy", async () => {
-    arrangeFinished({ snapshots: [freeLine()] });
-    await render();
-    const entry = mocks.recorded.find((recorded) => recorded.table === "workout_log_prescriptions")!;
-    const selected = String(entry.calls.find((call) => call.method === "select")?.args[0]);
-    for (const column of ["prescription_text", "unit_text", "equipment", "bar_kg"]) expect(selected).toContain(column);
-  });
-
-  it("shows the saved text, the unit, the equipment and the bar, and never no prescription", async () => {
-    arrangeFinished({ snapshots: [freeLine({ equipment: "Hex bar", bar_kg: "27.50" })] });
-    const html = await render();
-    expect(html).toContain("10 min easy bike · zone 2");
-    expect(html).toContain("Hex bar");
-    expect(html).toContain("barWeight");
-    expect(html).not.toContain("noPrescription");
-    expect(html).toContain("savedSession");
-  });
-
-  it("shows the text next to sets and reps when the line has both", async () => {
-    arrangeFinished({ snapshots: [snapshotRow({ prescription_text: "heavy single at the end" })] });
-    const html = await render();
-    expect(html).toContain("heavy single at the end");
-    expect(html).toContain("setsReps");
-  });
-
-  it("still renders a copy saved before the migration, with null or missing values", async () => {
-    arrangeFinished({ snapshots: [snapshotRow({ prescription_text: null, unit_text: null, equipment: null, bar_kg: null })] });
-    const withNull = await render();
-    expect(withNull).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
-    expect(withNull).not.toContain("barWeight");
-    expect(withNull).not.toContain("noPrescription");
-    arrangeFinished({ snapshots: [snapshotRow()] });
-    const missing = await render();
-    expect(missing).toContain('percentLoad{\\"percent\\":80,\\"weight\\":\\"92.5 kg\\"}');
-  });
-
-  it("shows an old line with no data at all as no prescription, as it always did", async () => {
-    arrangeFinished({ snapshots: [snapshotRow({ sets: null, reps_min: null, reps_max: null, load_type: "rpe", target_rpe: null, percent_1rm: null, prescribed_load_kg: null, one_rep_max_kg: null })] });
-    expect(await render()).toContain("noPrescription");
   });
 });

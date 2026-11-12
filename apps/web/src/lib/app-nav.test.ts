@@ -13,6 +13,9 @@ describe("currentNavId", () => {
     for (const path of ["/app/programs/exercises", "/app/programs/exercises/new", "/app/programs/exercises/11111111-1111-4111-8111-111111111111", "/app/programs/exercises/11111111-1111-4111-8111-111111111111/edit"]) {
       expect(currentNavId(path)).toBe("programs");
     }
+    // History (issue 152) hangs from /app/programs, so Routines stays the active item
+    expect(currentNavId("/app/programs/history")).toBe("programs");
+    expect(currentNavId("/app/programs/history/")).toBe("programs");
     expect(currentNavId("/app/log/11111111-1111-4111-8111-111111111111")).toBe("programs");
     expect(currentNavId("/app/progress/11111111-1111-4111-8111-111111111111")).toBe("progress");
     expect(currentNavId("/app/maxes")).toBe("progress");

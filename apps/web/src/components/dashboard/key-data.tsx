@@ -105,6 +105,9 @@ function WorkoutTile({ workout }: { workout: KeyDataModel["workout"] }) {
       <dd>
         <TextLink href={`/app/log/${data.id}`}>{t("open")}</TextLink>
       </dd>
+      <dd>
+        <TextLink href="/app/programs/history">{t("seeHistory")}</TextLink>
+      </dd>
     </>
   );
 }

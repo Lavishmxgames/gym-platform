@@ -24,3 +24,4 @@ export * from "./program-import-preview";
 export * from "./program-import-example";
 export * from "./program-import-prepare";
 export * from "./exercise-library";
+export * from "./workout-history";

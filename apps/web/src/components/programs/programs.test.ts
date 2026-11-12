@@ -122,18 +122,20 @@ describe("the program list", () => {
 });
 
 describe("the Routines sub navigation", () => {
-  it("lists My routines and Exercises, the current one marked, and no option whose page does not exist yet", () => {
+  it("lists My routines, Exercises and History in that order, the current one marked", () => {
     for (const [current, locale, labels] of [
-      ["programs", "en", ["My routines", "Exercises"]],
-      ["exercises", "es", ["Mis rutinas", "Ejercicios"]],
+      ["programs", "en", ["My routines", "Exercises", "History"]],
+      ["exercises", "es", ["Mis rutinas", "Ejercicios", "Historial"]],
+      ["history", "es", ["Mis rutinas", "Ejercicios", "Historial"]],
     ] as const) {
       const html = render(createElement(RoutinesNav, { current }), locale);
-      expect(html.match(/<a /g)).toHaveLength(2);
+      expect(html.match(/<a /g)).toHaveLength(3);
       expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-      expect(html).toContain('href="/app/programs/exercises"');
-      expect(html).not.toContain("history");
-      for (const label of labels) expect(plain(html)).toContain(label);
-      expect(html).toMatch(new RegExp(`aria-current="page"[^>]*>${labels[current === "programs" ? 0 : 1]}<`));
+      const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+      expect(hrefs).toEqual(["/app/programs", "/app/programs/exercises", "/app/programs/history"]);
+      expect(plain(html).replace(/\s+/g, " ").trim()).toBe(labels.join(" "));
+      const index = ["programs", "exercises", "history"].indexOf(current);
+      expect(html).toMatch(new RegExp(`aria-current="page"[^>]*>${labels[index]}<`));
     }
   });
 

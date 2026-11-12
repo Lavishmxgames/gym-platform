@@ -49,6 +49,39 @@ export function formatMonth(day: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(date);
 }
 
+/** The short weekday of a calendar day, such as lun or Mon. Formatted in UTC like `formatDay`. */
+export function formatWeekdayShort(day: string, locale: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(date).replace(/\.$/, "");
+}
+
+/** The month of a `YYYY-MM` with its year, such as noviembre de 2026 or November 2026. Formatted in UTC like `formatDay`. */
+export function formatMonthKey(month: string, locale: string): string {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return month;
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+}
+
+/** Only the name of the month of a `YYYY-MM`, such as noviembre or November. Formatted in UTC like `formatDay`. */
+export function formatMonthKeyName(month: string, locale: string): string {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return month;
+  return new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(date);
+}
+
+/** A calendar day with a short weekday and month, such as mié 4 nov or Wed Nov 4. Formatted in UTC like `formatDay`. */
+export function formatDayShortWithWeekday(day: string, locale: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(date).replace(/[.,]/g, "");
+}
+
+/** Upper cases the first letter in the language of the person, for a month or a day that opens a heading */
+export function capitalize(text: string, locale: string): string {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
 /** The month and the year of a calendar day, such as Nov 2026 or nov 2026, for the axis of a chart that spans a year. Formatted in UTC like `formatDay`. */
 export function formatMonthYear(day: string, locale: string): string {
   const date = new Date(`${day}T00:00:00Z`);

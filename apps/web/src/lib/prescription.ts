@@ -77,7 +77,8 @@ export function equipmentText(line: { equipment?: string | null | undefined; bar
   return parts.join(" · ");
 }
 
-function prescribedBarInUnit(barKg: number, unit: WeightUnit): number {
+/** The weight of a bar in the unit of the person, with the same rounding as the prescribed load */
+export function prescribedBarInUnit(barKg: number, unit: WeightUnit): number {
   return prescribedLoadInUnit({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: barKg }, null, unit) ?? barKg;
 }
 
@@ -87,6 +88,21 @@ function prescribedBarInUnit(barKg: number, unit: WeightUnit): number {
  */
 export function suggestedWeight(line: LineRow, maxKg: number | null, unit: WeightUnit): number | null {
   return prescribedLoadInUnit(line, maxKg, unit);
+}
+
+/**
+ * The saved copy of a line in pieces, like `prescriptionParts` does for the live line: the amount (sets of target), the text, the load
+ * (the saved one, never recomputed from today's 1RM) and the text of the unit. The rest period is not part of the copy, so `rest` is empty.
+ */
+export function snapshotParts(snapshot: PrescriptionSnapshot, unit: WeightUnit, t: Translate): PrescriptionParts {
+  const detail: string[] = [];
+  const target = targetText(snapshot, t);
+  const amount = snapshot.sets !== null && target ? t("setsReps", { sets: snapshot.sets, reps: target }) : "";
+  if (snapshot.prescription_text) detail.push(snapshot.prescription_text);
+  const load = loadText(snapshot, null, unit, t, snapshot.prescribed_load_kg);
+  if (load !== null && !(snapshot.prescription_text && snapshot.load_type === "bodyweight")) detail.push(load);
+  if (snapshot.unit_text) detail.push(snapshot.unit_text);
+  return { amount, sets: amount ? snapshot.sets : null, target: amount ? target : "", detail, rest: "" };
 }
 
 /**

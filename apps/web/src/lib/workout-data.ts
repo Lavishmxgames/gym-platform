@@ -1,4 +1,4 @@
-import { weightUnitSchema } from "@gym/shared";
+import { loadRules, weightUnitSchema } from "@gym/shared";
 import { z } from "zod";
 
 // Shapes of what the database returns for the workout screens. They are checked on the way in, so a change
@@ -32,6 +32,9 @@ export const setRowSchema = z.object({
   entered_value: numeric.nullable(),
   entered_unit: weightUnitSchema.nullable(),
   rpe: numeric.nullable(),
+  // The rule the load was recorded under, copied by the database when the set was saved. Only the finished workout reads them, and a set from before migration 0016 has none
+  load_rule: z.enum(loadRules).nullish(),
+  per_side: z.boolean().nullish(),
 });
 export type SetRow = z.infer<typeof setRowSchema>;
 
@@ -41,6 +44,8 @@ export const workoutLogRowSchema = z.object({
   performed_on: z.string(),
   started_at: z.string().nullable(),
   ended_at: z.string().nullable(),
+  // The note of the day, read by the finished workout only
+  notes: z.string().nullish(),
 });
 export type WorkoutLogRow = z.infer<typeof workoutLogRowSchema>;
 

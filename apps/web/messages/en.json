@@ -276,6 +276,7 @@
         "dateOnly": "{day}",
         "untitled": "Free workout",
         "open": "See this workout",
+        "seeHistory": "See the history",
         "emptyTitle": "None finished yet",
         "emptyText": "Your first finished workout will show here.",
         "emptyLink": "See your routines"
@@ -671,6 +672,7 @@
       "navLabel": "Routines sections",
       "navPrograms": "My routines",
       "navExercises": "Exercises",
+      "navHistory": "History",
       "activeTitle": "Active routine",
       "activeHelp": "Only one at a time.",
       "noActive": "You have no active routine. Create one or import one from a file, and activate it from its page.",
@@ -979,6 +981,179 @@
         "save_failed": "We could not save the exercise. Please try again.",
         "unavailable": "We could not connect. Check your connection and try again."
       }
+    }
+  },
+  "History": {
+    "title": "History",
+    "intro": "The workouts you already finished, newest first. It is for looking back, not for scoring.",
+    "open": {
+      "chip": "In progress",
+      "title": "{title}, {when}",
+      "freeTitle": "Free workout, {when}",
+      "openedToday": "opened today at {time}",
+      "openedTodayNoTime": "opened today",
+      "openedEarlier": "opened on {day}",
+      "text": "{count, plural, =0 {No sets yet.} one {# set logged.} other {# sets logged.}} It is not in the history yet, it shows up when you finish it.",
+      "continue": "Continue",
+      "error": "We could not check whether you have a workout in progress.",
+      "retry": "Try again"
+    },
+    "filters": {
+      "month": "Month",
+      "routine": "Routine",
+      "allMonths": "All",
+      "allRoutines": "All",
+      "allMonthsOption": "All months",
+      "allRoutinesOption": "All routines",
+      "monthLabel": "Choose a month",
+      "routineLabel": "Choose a routine",
+      "noRoutines": "You have no routines yet.",
+      "error": "We could not read the filters. The history is below, not filtered by routine.",
+      "retry": "Try again"
+    },
+    "results": {
+      "all": "{count, plural, one {# workout} other {# workouts}}, newest first.",
+      "month": "{count, plural, one {# workout} other {# workouts}} in {month}.",
+      "routine": "{count, plural, one {# workout} other {# workouts}} from {routine}.",
+      "both": "{count, plural, one {# workout} other {# workouts}} from {routine} in {month}.",
+      "clear": "Clear filters"
+    },
+    "group": {
+      "count": "{count, plural, one {# workout} other {# workouts}}",
+      "onThisPage": "{count} on this page",
+      "fromPrevious": "continued from page {page}",
+      "toNext": "continues on page {page}",
+      "columnDate": "Date",
+      "columnWorkout": "Workout",
+      "columnSeries": "Sets",
+      "columnDuration": "Duration"
+    },
+    "row": {
+      "freeTitle": "Free workout",
+      "untitled": "Workout",
+      "removedRoutine": "Removed routine",
+      "noRoutine": "No routine",
+      "routineWeek": "{routine}, week {week}",
+      "seriesOf": "{done} of {total} sets",
+      "seriesCount": "{count, plural, one {# set} other {# sets}}",
+      "seriesNone": "No sets",
+      "seriesNoneNotes": "No sets, {notes, plural, one {# note} other {# notes}}",
+      "minutes": "{minutes} min"
+    },
+    "pagination": {
+      "label": "History pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "range": "Workouts {first} to {last} of {total}"
+    },
+    "empty": {
+      "title": "You have not finished any workout yet",
+      "text": "When you finish one it shows up here, with what was prescribed and what you did. A workout in progress does not count until you finish it.",
+      "today": "Go to Today",
+      "routines": "See my routines"
+    },
+    "noResults": {
+      "title": "No workouts match these filters",
+      "text": "You did not finish any workout that matches. Try another month or another routine."
+    },
+    "error": {
+      "message": "We could not read your history. Your workouts are still saved, try again in a moment.",
+      "retry": "Try again"
+    },
+    "seriesError": {
+      "message": "We could not read the sets of this page, so the rows do not show them.",
+      "retry": "Try again"
+    }
+  },
+  "Finished": {
+    "back": "History",
+    "chip": "Finished",
+    "untitled": "Workout",
+    "freeTitle": "Free workout",
+    "intro": "{day}. Prescribed is the copy saved when you finished. Performed is the sets you logged.",
+    "introNoCopy": "{day}. Performed is the sets you logged.",
+    "summary": {
+      "label": "Workout summary",
+      "date": "Date",
+      "duration": "Duration",
+      "sets": "Sets",
+      "routine": "Routine",
+      "minutes": "{minutes} min",
+      "timeRange": "{start} to {end}",
+      "noDuration": "No data",
+      "setsOf": "{done} of {total}",
+      "setsOfHint": "done of the prescribed",
+      "setsCount": "{count}",
+      "setsCountHint": "{count, plural, one {set logged} other {sets logged}}",
+      "noSets": "No sets",
+      "noSetsNotes": "free text only, nothing to log",
+      "noSetsHint": "none logged",
+      "weekOf": "Week {week} of {weeks}",
+      "week": "Week {week}",
+      "noRoutine": "No routine",
+      "removedRoutine": "Removed routine",
+      "unavailable": "Not available"
+    },
+    "note": {
+      "title": "Note of the day"
+    },
+    "variant": {
+      "legacyTitle": "Workout from before the prescription copy existed.",
+      "legacyText": "The prescription you see is the one of the routine today and may not be the one of that day.",
+      "changedTitle": "The routine changed after this workout.",
+      "changedText": "The prescription saved when you finished is shown. A line is no longer in the routine or was not saved."
+    },
+    "blocks": {
+      "label": "Blocks of the workout",
+      "number": "Block {number}:",
+      "exercises": "{count, plural, one {# exercise} other {# exercises}}",
+      "notes": "{count, plural, one {# free text line} other {# free text lines}}",
+      "fallback": "Exercises",
+      "added": "Added exercises",
+      "removed": "Lines the routine no longer has"
+    },
+    "prescribed": {
+      "label": "Prescribed",
+      "labelLive": "Prescribed, from today's routine",
+      "labelText": "Prescribed, free text",
+      "labelMobility": "Prescribed, mobility",
+      "labelRun": "Prescribed, run",
+      "amount": "{sets} × {reps}",
+      "none": "No prescription.",
+      "noneFree": "It was a free workout.",
+      "noneAdded": "You added it, it was not in the routine.",
+      "noLine": "No data of what was prescribed.",
+      "equipment": "Equipment: {equipment}",
+      "bar": "Bar weight: {weight}",
+      "rest": "Rest {seconds} s",
+      "noteHint": "No sets: it is free text and is not logged.",
+      "noteHintSets": "It is free text, but sets were logged."
+    },
+    "performed": {
+      "label": "Performed",
+      "setsOf": "{done} of {total} sets",
+      "setsCount": "{count, plural, one {# set done} other {# sets done}}",
+      "none": "No sets logged",
+      "setNumber": "Set {number}",
+      "reps": "{value, plural, one {# rep} other {# reps}}",
+      "seconds": "{value} s",
+      "meters": "{value} m",
+      "rpe": "RPE {rpe}",
+      "bar": "Bar {weight}",
+      "loadsHidden": "Loads are not shown because we could not read your weight unit."
+    },
+    "loadNote": {
+      "total_bar": "Total load, bar included.",
+      "total": "Total load.",
+      "per_dumbbell": "Load per dumbbell.",
+      "combined": "Both dumbbells added.",
+      "added_to_bodyweight": "Load added to body weight.",
+      "sled": "Sled load."
+    },
+    "contextError": {
+      "message": "We could not read the routine of this workout. The exercises are shown without their blocks.",
+      "retry": "Try again"
     }
   },
   "DiscardWorkout": {

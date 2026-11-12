@@ -1025,7 +1025,7 @@ describe("privacy and safety of the reads", () => {
     fullSeed();
     const html = await page();
     // Links carry ids only, never a weight, a date of birth or a note
-    for (const href of html.matchAll(/href="([^"]*)"/g)) expect(href[1]).toMatch(/^\/app(\/[a-z-]+)?(\/[0-9a-f-]{36}(\/sessions\/[0-9a-f-]{36})?)?$/);
+    for (const href of html.matchAll(/href="([^"]*)"/g)) expect(href[1]).toMatch(/^\/app(\/[a-z-]+)?(\/history)?(\/[0-9a-f-]{36}(\/sessions\/[0-9a-f-]{36})?)?$/);
     // The only script allowed is the one React adds for any form with an action, it replays a submit made before hydration
     // The allowlist is anchored to React's own form replay script only (it starts with the submit listener and holds $$reactFormReplay). Any other script still fails.
     // Its nonce: React writes it with the nonce Next.js reads from the Content-Security-Policy header that proxy.ts sets on the request (ADR 0008)
