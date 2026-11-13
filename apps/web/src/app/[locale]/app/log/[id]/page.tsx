@@ -1,8 +1,12 @@
 import {
+  arrangeGroups,
   compareLine,
   currentMaxes,
   displayWeight,
   formatWeight,
+  groupOf,
+  planRounds,
+  type ArrangedGroup,
   prescribedLoadInUnit,
   prescribedLoadKg,
   profileRowSchema,
@@ -14,7 +18,10 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { deleteSetAction, finishWorkoutAction } from "@/app/actions/workouts";
+import { GroupCard, PositionTag } from "@/components/group-card";
 import { SetForm, type PlannedLineOption } from "@/components/set-form";
+import { restAfterText } from "@/lib/group-text";
+import { isNote } from "@/lib/programs-view";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
 import { renderFinished } from "./finished-screen";
 import { Link, redirect } from "@/i18n/navigation";
@@ -100,6 +107,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   const t = await getTranslations("Log");
   const tp = await getTranslations("Programs");
+  const tg = await getTranslations("Groups");
 
   // The planned session of this workout, read from the program: it stays where it was prescribed and is never
   // copied into the performed rows. A program that was removed leaves a free workout
@@ -110,7 +118,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     const planResult = await supabase
       .from("workouts")
       .select(
-        "id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg))",
+        "id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg, group_label, group_position, group_rounds, group_rest_seconds))",
       )
       .eq("id", log.data.workout_id)
       .maybeSingle();
@@ -192,11 +200,11 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   const hasPlan = plan !== null;
   type PlannedItem = { id: string; exerciseId: string; text: string; extra?: string; comparison: LineComparison; line: LineRow | null };
-  type PlannedGroup = { id: string; label: string | null; items: PlannedItem[] };
+  type PlannedBlock = { id: string; label: string | null; items: PlannedItem[] };
   const performedOf = (done: SetRow[]) => done.map((set): PerformedSet => ({ reps: set.reps, load_kg: set.load_kg, measure: set.measure }));
 
   // The groups to show: the program as it is now, by section
-  const groups: PlannedGroup[] =
+  const blocks: PlannedBlock[] =
     plan === null
       ? []
       : [...plan.workout_sections]
@@ -219,6 +227,88 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
               }),
           }));
 
+  /**
+   * A group of exercises done back to back (issue 146): what is PRESCRIBED once, at the top (the exercises with their numbers), and then
+   * the ROUNDS. A round is one set of each exercise in the order of the group, and the one rest comes after each round. A round shows the
+   * sets that were performed in it (with their delete control, none hidden) and the next set to record. Sets beyond the rounds of the
+   * plan show as extra rounds. The sets are the same rows of `set_logs`, linked to the line: a round is only a way of reading them.
+   */
+  const logId = log.data.id;
+  function renderGroup(entry: ArrangedGroup<PlannedItem>) {
+    const rounds = planRounds(entry.items, entry.rounds, (item) => plannedSets.get(item.id) ?? [], (item) => item.line !== null && isNote(item.line));
+    const afterRound = restAfterText(tg, entry.restSeconds);
+    return (
+      <li key={`group-${entry.items[0]!.id}`}>
+        <GroupCard group={entry}>
+          <div className="flex flex-col gap-3 px-2 pb-2">
+            <dl className="flex flex-col gap-1 rounded-2xl bg-surface p-3 text-sm">
+              <dt className="text-sm text-muted">{t("prescribed")}</dt>
+              {entry.items.map((item, index) => (
+                <dd key={item.id} className="flex flex-wrap items-center gap-x-2">
+                  <PositionTag label={entry.label} position={index + 1} />
+                  <span className="font-medium">{nameOf(item.exerciseId)}</span>
+                  <span>{item.text}</span>
+                  {item.extra ? <span className="text-sm text-muted">{item.extra}</span> : null}
+                </dd>
+              ))}
+            </dl>
+            <p id={`performed-${entry.items[0]!.id}`} className="text-sm font-semibold">{t("performed")}</p>
+            <ol aria-labelledby={`performed-${entry.items[0]!.id}`} className="flex flex-col gap-3">
+              {rounds.rounds.map((round) => (
+                <li key={round.number} className="flex flex-col gap-2 rounded-2xl bg-surface p-3">
+                  <p className="text-sm font-semibold">{round.extra ? tg("extraRound", { number: round.number }) : tg("round", { number: round.number })}</p>
+                  <ul className="flex flex-col gap-2">
+                    {round.cells.map((cell) => {
+                      const item = cell.item;
+                      const isCurrent = rounds.current?.round === round.number && rounds.current.position === cell.position;
+                      const standing = cell.set ? item.comparison.sets[round.number - 1] : undefined;
+                      return (
+                        <li key={item.id} className="flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="flex flex-wrap items-center gap-x-2">
+                              <PositionTag label={entry.label} position={cell.position} />
+                              <span className="font-medium">{nameOf(item.exerciseId)}</span>
+                              {cell.set ? (
+                                <span>
+                                  {cell.set.set_number}. {setText(cell.set)}
+                                  {cell.set.rpe !== null ? ` · RPE ${cell.set.rpe}` : ""}
+                                  {standing && standing.reps !== "unknown" ? ` · ${t("repsStanding", { standing: t(`standing.${standing.reps}`) })}` : ""}
+                                  {standing && standing.load !== "unknown" ? ` · ${t("loadStanding", { standing: t(`standing.${standing.load}`) })}` : ""}
+                                </span>
+                              ) : (
+                                <span className="text-muted">{cell.state === "text" ? item.text : cell.state === "next" ? tg("next") : tg("pending")}</span>
+                              )}
+                            </span>
+                            {cell.set ? (
+                              <form action={deleteSetAction}>
+                                <input type="hidden" name="setId" value={cell.set.id} />
+                                <input type="hidden" name="workoutLogId" value={logId} />
+                                <button type="submit" className="min-h-11 px-2 text-sm underline" aria-label={t("deleteSetNamed", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}>
+                                  {t("delete")}
+                                </button>
+                              </form>
+                            ) : null}
+                          </div>
+                          {cell.state === "next" && item.line !== null ? (
+                            <details open={isCurrent}>
+                              <summary className="min-h-11 cursor-pointer py-2 text-sm underline">{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
+                              <SetForm workoutLogId={logId} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} />
+                            </details>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {!round.extra && afterRound ? <p className="text-sm text-muted">{afterRound}</p> : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </GroupCard>
+      </li>
+    );
+  }
+
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">{formatDay(log.data.performed_on, locale)}</h1>
@@ -234,11 +324,13 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
             {plan ? <p className="text-xs text-neutral-600">{weekdayName(plan.weekday, locale)}</p> : null}
             <p className="text-xs text-neutral-600">{t("plannedNote")}</p>
           </div>
-          {groups.map((group) => (
+          {blocks.map((group) => (
             <div key={group.id} className="flex flex-col gap-3">
               {group.label !== null ? <h3 className="text-sm font-medium">{group.label}</h3> : null}
               <ul className="flex flex-col gap-3">
-                {group.items.map((item) => {
+                {arrangeGroups(group.items, (candidate) => (candidate.line ? groupOf(candidate.line) : null)).map((entry) => {
+                  if (entry.kind === "group") return renderGroup(entry);
+                  const item = entry.item;
                   const done = plannedSets.get(item.id) ?? [];
                   const comparison = item.comparison;
                   return (

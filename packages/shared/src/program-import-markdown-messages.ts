@@ -59,8 +59,11 @@ const es = {
   measureConflict: "La unidad de las repeticiones y measure: dicen cosas distintas",
   textWithTable: "text: no va con una tabla, usa la columna text de la tabla",
   restWithTable: "rest: no va con una tabla, usa la columna rest de la tabla",
-  superset:
-    "Las superseries (group:) todavía no se soportan, ver el issue 146. Escribe los ejercicios uno tras otro",
+  groupLabelBad: "La etiqueta de un grupo es una sola letra mayúscula de la A a la Z, por ejemplo group: A. Se leyó {value}",
+  groupNeedsRounds: "La línea que declara el grupo necesita rounds: N, por ejemplo: * group: A | rounds: 3 | rest: 90 s",
+  groupRoundsBad: "rounds debe ser un número entero de 1 a {max}, se leyó {value}",
+  groupHeaderUnknown:
+    "No se entiende esta parte de la línea del grupo: {value}. Después de group: A solo van rounds: 3 y rest: 90 s",
   noSessions: "Falta al menos un día. Cada día es un título ## con el día de la semana, por ejemplo: ## Monday: Legs",
   commaAmbiguous: "No se entiende el número {value}: una coma seguida de tres cifras puede ser un separador de miles. Usa un punto para los decimales, por ejemplo 72.5",
 } as const;
@@ -124,7 +127,10 @@ const en: Record<Keys, string> = {
   measureConflict: "The unit of the repetitions and measure: say different things",
   textWithTable: "text: does not go with a table, use the text column of the table",
   restWithTable: "rest: does not go with a table, use the rest column of the table",
-  superset: "Supersets (group:) are not supported yet, see issue 146. Write the exercises one after another",
+  groupLabelBad: "The label of a group is one capital letter from A to Z, for example group: A. Read {value}",
+  groupNeedsRounds: "The line that declares the group needs rounds: N, for example: * group: A | rounds: 3 | rest: 90 s",
+  groupRoundsBad: "rounds must be a whole number from 1 to {max}, read {value}",
+  groupHeaderUnknown: "This part of the group line is not understood: {value}. After group: A only rounds: 3 and rest: 90 s go",
   noSessions: "At least one day is missing. Every day is a ## heading with the weekday, for example: ## Monday: Legs",
   commaAmbiguous: "The number {value} is not understood: a comma followed by three digits may be a thousands separator. Use a dot for decimals, for example 72.5",
 };
@@ -142,6 +148,12 @@ export const markdownIssueMessages = {
     needs_fixed_kg: "Faltan los kilos: @ 50 kg en la línea, o un valor en la columna kg de la tabla",
     needs_rpe: "Falta el RPE: @ RPE 8 en la línea, o un valor en la columna rpe de la tabla",
     phase_reversed: "La primera semana de la fase es posterior a la última",
+    group_label_bad: "La etiqueta de un grupo es una sola letra mayúscula de la A a la Z, por ejemplo group: A",
+    group_undeclared: "El grupo {label} no está declarado en este bloque. Antes de sus ejercicios escribe: * group: {label} | rounds: 3 | rest: 90 s",
+    group_too_small: "El grupo {label} necesita al menos dos ejercicios con group: {label} y tiene {count}",
+    group_line_skipped: "Un ejercicio del grupo {label} no tiene fila en la semana {week} de su tabla, un grupo no puede quedar incompleto",
+    group_line_rest: "Un ejercicio dentro del grupo {label} no lleva rest: el descanso es uno solo, el de la línea que declara el grupo (rest: 90 s)",
+    group_sets_differ: "Las series de un ejercicio del grupo {label} son las rondas del grupo ({rounds}), por ejemplo {rounds} x 8",
   },
   en: {
     sets_reps_together: "Give sets and reps together",
@@ -151,6 +163,12 @@ export const markdownIssueMessages = {
     needs_fixed_kg: "The kilograms are missing: @ 50 kg on the line, or a value in the kg column of the table",
     needs_rpe: "The RPE is missing: @ RPE 8 on the line, or a value in the rpe column of the table",
     phase_reversed: "The first week of the phase is after the last",
+    group_label_bad: "The label of a group is one capital letter from A to Z, for example group: A",
+    group_undeclared: "The group {label} is not declared in this block. Before its exercises write: * group: {label} | rounds: 3 | rest: 90 s",
+    group_too_small: "The group {label} needs at least two exercises with group: {label} and has {count}",
+    group_line_skipped: "An exercise of the group {label} has no row in week {week} of its table, a group cannot be left incomplete",
+    group_line_rest: "An exercise inside the group {label} has no rest: there is only one, the one on the line that declares the group (rest: 90 s)",
+    group_sets_differ: "The sets of an exercise in the group {label} are the rounds of the group ({rounds}), for example {rounds} x 8",
   },
 } as const satisfies Record<"es" | "en", Record<string, string>>;
 

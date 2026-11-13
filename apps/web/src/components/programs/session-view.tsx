@@ -1,4 +1,6 @@
+import { arrangeGroups } from "@gym/shared";
 import { useTranslations } from "next-intl";
+import { GroupCard, PositionTag } from "@/components/group-card";
 import { startPlannedWorkoutAction } from "@/app/actions/workouts";
 import { BlockError } from "@/components/ui/block-error";
 import { Button } from "@/components/ui/button";
@@ -164,11 +166,25 @@ function BlockCard({ block }: { block: SessionBlockModel }) {
             <p className="p-3 text-base text-gray">{t("emptyBlock")}</p>
           ) : (
             <ul className="flex flex-col">
-              {block.lines.map((line) => (
-                <li key={line.id} className="border-b border-gray/25 last:border-b-0">
-                  {line.kind === "lift" ? <Lift line={line} /> : <Note line={line} />}
-                </li>
-              ))}
+              {arrangeGroups(block.lines, (line) => line.group ?? null).map((entry) =>
+                entry.kind === "line" ? (
+                  <li key={entry.item.id} className="border-b border-gray/25 last:border-b-0">
+                    {entry.item.kind === "lift" ? <Lift line={entry.item} /> : <Note line={entry.item} />}
+                  </li>
+                ) : (
+                  <li key={entry.items[0]!.id} className="border-b border-gray/25 last:border-b-0">
+                    <GroupCard group={entry}>
+                      <ul className="flex flex-col rounded-2xl bg-surface">
+                        {entry.items.map((line) => (
+                          <li key={line.id} className="border-b border-gray/25 last:border-b-0">
+                            {line.kind === "lift" ? <Lift line={line} /> : <Note line={line} />}
+                          </li>
+                        ))}
+                      </ul>
+                    </GroupCard>
+                  </li>
+                ),
+              )}
             </ul>
           )}
         </Card>
@@ -181,7 +197,10 @@ function Lift({ line }: { line: Extract<SessionLineModel, { kind: "lift" }> }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 px-3 py-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-row font-semibold text-ink [overflow-wrap:anywhere]">{line.name}</p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-ink [overflow-wrap:anywhere]">
+          {line.group ? <PositionTag label={line.group.label} position={line.group.position} /> : null}
+          <span className="min-w-0">{line.name}</span>
+        </p>
         {line.support ? <p className="text-sm text-gray">{line.support}</p> : null}
         {line.cue ? <p className="text-sm text-gray [overflow-wrap:anywhere]">{line.cue}</p> : null}
       </div>
@@ -216,7 +235,16 @@ function Note({ line }: { line: Extract<SessionLineModel, { kind: "note" }> }) {
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-sm font-semibold uppercase tracking-[0.1em] text-navy">{t(`note.${line.note}`)}</p>
-        {line.name && line.text ? <p className="text-row font-semibold text-ink [overflow-wrap:anywhere]">{line.name}</p> : null}
+        {line.name && line.text ? (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-ink [overflow-wrap:anywhere]">
+            {line.group ? <PositionTag label={line.group.label} position={line.group.position} /> : null}
+            <span className="min-w-0">{line.name}</span>
+          </p>
+        ) : line.group ? (
+          <p>
+            <PositionTag label={line.group.label} position={line.group.position} />
+          </p>
+        ) : null}
         <p className="text-base text-ink [overflow-wrap:anywhere]">{line.text || line.name}</p>
       </div>
     </div>

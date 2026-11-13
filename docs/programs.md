@@ -50,7 +50,7 @@
 * "Guardar como borrador" crea el programa en una sola llamada a `create_program` con la sesion de la persona. Siempre es un borrador, luego se activa como cualquier otro
 * La pantalla trae un texto de ejemplo para dar a Claude, con las reglas del formato y un ejemplo pequeno
 * El ejemplo ficticio de 13 semanas esta en `docs/examples/routine-import.example.json` y, igual, en `docs/examples/routine-import.example.md`. Los archivos reales nunca van al repositorio
-* El markdown (parte B, ADR 0018) se convierte al mismo modelo que el JSON. Una linea que no es un titulo, una clave, un ejercicio o una fila de tabla es un error con su linea. Las superseries todavia no se soportan (issue 146)
+* El markdown (parte B, ADR 0018) se convierte al mismo modelo que el JSON. Una linea que no es un titulo, una clave, un ejercicio o una fila de tabla es un error con su linea. Las superseries (issue 146, ADR 0022, migracion 0032) se declaran con `* group: A | rounds: 3 | rest: 90 s` y cada ejercicio del grupo lleva `group: A`. Las pantallas lo muestran en la sesion, el registro por rondas, el detalle terminado y la vista previa
 
 ### Summary
 
@@ -67,9 +67,16 @@
 * `sessions[]`: `weekday` (1 Monday to 7 Sunday, one session per weekday), `title`, `kind` (`gym`, `run`, `rest`, `mobility`), optional `weeks` (the weeks it applies to), `sections[]`
 * `sections[]` (the titled blocks): `label`, `kind`, optional `durationMinutes` and `weeks`, `exercises[]`
 * `exercises[]`: `exercise` (slug) or `name`, `loadType` (`percent_1rm`, `fixed_kg`, `bodyweight`, `rpe`; `bodyweight` by default), `measure`, `perSide`, `loadRule`, `unit`, `cue`, `equipment`, `barKg`, and exactly one of `fixed` (one step for every week) or `progression` (the name of a table)
+* Groups of exercises done back to back (issue 146, ADR 0022, optional): a block may have `groups[]` (`label` one capital letter, `rounds` 1 to 100, optional `restSeconds`, the one rest after each round, at most 15 per block) and a line may say `group: "A"`. A group has 2 to 10 lines that are one after another, the number (A1, A2) is their order, the sets of a line are the rounds (or a free text line), and a line in a group has no rest of its own. The label biserie, triserie or circuit is derived from the number of lines and never stored. In markdown: `* group: A | rounds: 3 | rest: 90 s`, then the exercises with `| group: A`
 * A step: `sets` and `reps` (a number or `[min, max]`) together, or `text` for what is not sets and reps, plus `percent1rm`, `fixedKg`, `rpe` and `restSeconds`. On a bodyweight exercise `fixedKg` is the load added to the body
 * Loads of lifts that depend on the 1RM are a percent, never kilograms. The format has no field for a 1RM or a body weight
 * Never in the repository: the real routine of a person, their 1RM and any health data. The tests use the made up fixture
+
+### Groups of exercises (issue 146, ADR 0022, migration 0032)
+
+* Resumen: una biserie, triserie o circuito es un grupo de lineas de un bloque. Cuatro columnas opcionales en `workout_exercises` (`group_label`, `group_position`, `group_rounds`, `group_rest_seconds`), las mismas en `workout_log_prescriptions`, CHECK por fila y un trigger diferido que revisa al hacer commit las reglas entre lineas. `create_program` lee los cuatro campos y devuelve errores con el prefijo `invalid_group:` o `limit_reached:`. Las lineas de un grupo se escriben en una sola sentencia o transaccion. Las pantallas muestran el grupo (ADR 0022, fase 2)
+* Summary: the database rules, the error prefixes and the options that were rejected are in `docs/adr/0022-exercise-groups-supersets.md`. Tests: `packages/db/src/exercise-groups.test.ts` (migration on existing data, every CHECK and the trigger, the copy at finish, `create_program`, policies, export), `packages/db/src/exercise-groups-import.test.ts` (from the file to the database) and `packages/shared/src/exercise-groups.test.ts` (JSON, markdown, errors with lines, hostile input)
+* Screens (phase 2): `GroupCard` and `PositionTag` (`apps/web/src/components/group-card.tsx`) draw a group with its name, letter, rounds and rest and its exercises numbered A1, A2, in the session page, the finished detail, the open workout and the import preview. The program page adds the number of groups to the summary of a block. The open workout logs by rounds with `planRounds` (`packages/shared/src/program-group-rounds.ts`). Tests: `apps/web/src/components/programs/session-groups.test.ts`, `apps/web/src/lib/finished-groups.test.ts`, `apps/web/src/app/[locale]/app/log/log-groups.test.ts`, `packages/shared/src/program-group-rounds.test.ts` and the preview tests in `program-import.test.ts`
 
 ### Tests
 

@@ -1,4 +1,4 @@
-import { comparisonSource, displayWeight, formatWeight, type ComparisonSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
+import { comparisonSource, displayWeight, formatWeight, groupOf, type GroupMember, type ComparisonSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
 import { z } from "zod";
 import { prescribedBarInUnit, prescriptionParts, snapshotParts, type Translate } from "@/lib/prescription";
 import type { LineRow, PlannedWorkoutRow } from "@/lib/program-data";
@@ -39,9 +39,11 @@ export type ExerciseItem = {
   name: string;
   prescribed: PrescribedView;
   performed: { summary: string; sets: PerformedSetView[]; note: "total_bar" | "total" | "per_dumbbell" | "combined" | "added_to_bodyweight" | "sled" | null };
+  /** The group of exercises done back to back the line was in (the saved copy, or the routine as it is now), or null */
+  group?: GroupMember | null;
 };
 /** A free text line. Sets recorded against it (the open page offers Add set on every line) are never hidden: they show in a Performed box under the note */
-export type NoteItem = { kind: "note"; id: string; note: NoteKind; name: string | null; text: string; performed: ExerciseItem["performed"] | null };
+export type NoteItem = { kind: "note"; id: string; note: NoteKind; name: string | null; text: string; performed: ExerciseItem["performed"] | null; group?: GroupMember | null };
 export type BlockView = { id: string; number: number; label: string; items: (ExerciseItem | NoteItem)[]; exercises: number; notes: number };
 
 export type SummaryView = {
@@ -177,7 +179,7 @@ export function buildFinishedView(input: FinishedInput): FinishedView {
       const snapshot = line.snapshot;
       if (isNoteLine(snapshot)) {
         const text = [snapshot.prescription_text, snapshot.unit_text].filter(Boolean).join(" · ");
-        return { kind: "note", id: line.id, note: noteKind(line), name: text ? input.exerciseName(line.exerciseId) : null, text: text || input.exerciseName(line.exerciseId), performed: notePerformed(done, snapshot.load_rule) };
+        return { kind: "note", id: line.id, note: noteKind(line), name: text ? input.exerciseName(line.exerciseId) : null, text: text || input.exerciseName(line.exerciseId), performed: notePerformed(done, snapshot.load_rule), group: groupOf(snapshot) };
       }
       const parts = snapshotParts(snapshot, unit ?? "kg", tp);
       // Without the unit no load and no bar weight, never a kilogram value for someone who may use pounds
@@ -188,12 +190,13 @@ export function buildFinishedView(input: FinishedInput): FinishedView {
         name: input.exerciseName(line.exerciseId),
         prescribed: { kind: "lift", source: "saved", amount: parts.sets === null ? null : t("prescribed.amount", { sets: parts.sets, reps: parts.target }), detail, equipment: snapshot.equipment ?? null, bar: loadsHidden ? null : barText(snapshot.bar_kg, unit, t), rest: null },
         performed: performedView(done, snapshot.sets, unit, t, snapshot.load_rule, snapshot.bar_kg != null),
+        group: groupOf(snapshot),
       };
     }
     const live = line.live!;
     if (isNoteLine(live)) {
       const text = live.prescription_text ?? live.notes ?? "";
-      return { kind: "note", id: line.id, note: noteKind(line), name: text ? input.exerciseName(line.exerciseId) : null, text: text || input.exerciseName(line.exerciseId), performed: notePerformed(done, live.load_rule) };
+      return { kind: "note", id: line.id, note: noteKind(line), name: text ? input.exerciseName(line.exerciseId) : null, text: text || input.exerciseName(line.exerciseId), performed: notePerformed(done, live.load_rule), group: groupOf(live) };
     }
     const parts = prescriptionParts(live, input.maxByExercise.get(live.exercise_id)?.value_kg ?? null, unit ?? "kg", tp);
     const detail = loadsHidden ? [live.prescription_text, live.unit_text].filter((text): text is string => Boolean(text)) : parts.detail;
@@ -211,6 +214,7 @@ export function buildFinishedView(input: FinishedInput): FinishedView {
         rest: live.rest_seconds !== null ? t("prescribed.rest", { seconds: live.rest_seconds }) : null,
       },
       performed: performedView(done, live.sets, unit, t, live.load_rule, live.bar_kg != null),
+      group: groupOf(live),
     };
   }
 

@@ -156,10 +156,10 @@ function SessionCard({ session, programId }: { session: SessionSummary; programI
   );
 }
 
-function BlockRow({ block }: { block: BlockSummary }) {
+export function BlockRow({ block }: { block: BlockSummary }) {
   const t = useTranslations("Programs.program");
   const locale = useLocale();
-  const parts = [block.exercises > 0 ? t("exercises", { count: block.exercises }) : null, block.notes > 0 ? t("notes", { count: block.notes }) : null].filter((part): part is string => part !== null);
+  const parts = [block.exercises > 0 ? t("exercises", { count: block.exercises }) : null, block.notes > 0 ? t("notes", { count: block.notes }) : null, (block.groups ?? 0) > 0 ? t("groups", { count: block.groups ?? 0 }) : null].filter((part): part is string => part !== null);
   const summary = parts.length > 0 ? new Intl.ListFormat(locale, { type: "conjunction", style: "long" }).format(parts) : t("emptyBlock");
   return (
     <li className="flex items-center gap-3 border-b border-gray/25 py-3">

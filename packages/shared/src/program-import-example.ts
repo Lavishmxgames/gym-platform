@@ -34,6 +34,16 @@ export const ROUTINE_FORMAT_EXAMPLE = JSON.stringify(
               { name: "Pull-up", fixed: { sets: 3, reps: [5, 8], fixedKg: 5 } },
             ],
           },
+          {
+            // A superset: two exercises done back to back, 3 rounds, one rest of 90 seconds after each round
+            label: "Accessories",
+            kind: "strength",
+            groups: [{ label: "A", rounds: 3, restSeconds: 90 }],
+            exercises: [
+              { name: "Dumbbell row", fixed: { sets: 3, reps: [8, 10] }, perSide: true, group: "A" },
+              { name: "Push-up", fixed: { sets: 3, reps: 12 }, group: "A" },
+            ],
+          },
         ],
       },
       {
@@ -95,6 +105,14 @@ kind: strength
 * Back squat | table squat | equipment: Barbell | bar: 20 | cue: Hips below the knees
 * Split squat | 3 x 6-8 @ RPE 8 | per side | unit: per leg
 * Pull-up | 3 x 5-8 + 5 kg
+
+### Accessories
+
+kind: strength
+
+* group: A | rounds: 3 | rest: 90 s
+* Dumbbell row | 3 x 8-10 | per side | group: A
+* Push-up | 3 x 12 | group: A
 
 ## Wednesday: Run
 

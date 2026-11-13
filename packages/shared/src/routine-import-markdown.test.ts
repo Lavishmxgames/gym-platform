@@ -283,7 +283,6 @@ describe("every kind of problem, with the line of the markdown", () => {
     { name: "two days on the same weekday", text: mutate("## Wednesday: Run", "## Monday: Run"), line: at("## Monday: Run"), es: "mismo día", en: "same weekday" },
     { name: "a code fence around the file", text: `\`\`\`markdown\n${small}\`\`\`\n`, line: 1, es: "vallas de código", en: "code fences" },
     { name: "a file with no day at all", text: "# Only a title\n\nweeks: 2\n", line: 1, es: "Falta al menos un día", en: "At least one day is missing" },
-    { name: "supersets, not supported yet", text: mutate("* Split squat | 3 x 6-8 @ RPE 8 |", "* Split squat | 3 x 6-8 @ RPE 8 | group: A |"), line: at("* Split squat"), es: "Las superseries (group:) todavía no", en: "Supersets (group:) are not supported yet" },
   ];
 
   for (const entry of cases) {

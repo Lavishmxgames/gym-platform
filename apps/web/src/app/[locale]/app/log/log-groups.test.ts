@@ -1,0 +1,330 @@
+import { NextIntlClientProvider } from "next-intl";
+import { createElement, type ReactElement } from "react";
+import { renderToString } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import en from "../../../../../messages/en.json";
+import es from "../../../../../messages/es.json";
+
+// The open workout with groups of exercises done back to back (issue 146): the group is read from the program, its exercises are drawn under
+// one frame ("Superset A, 3 rounds, rest 90 s"), and the sets are logged BY ROUNDS: a round is one set of each exercise in order. The sets are
+// the same rows as ever, a round is only a way of reading them. Prescribed and performed stay in their own places, no set is hidden.
+
+type Result = { data?: unknown; error?: unknown };
+
+const mocks = vi.hoisted(() => ({
+  locale: "en" as "es" | "en",
+  getUser: vi.fn(),
+  redirect: vi.fn(),
+  notFound: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+  results: new Map<string, Result[]>(),
+  forms: [] as { line: { id: string; exerciseId: string } }[],
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: mocks.getUser },
+    from: (table: string) => {
+      const result = mocks.results.get(table)?.shift() ?? { data: [] };
+      const builder: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "in", "not", "is", "order", "limit", "maybeSingle"]) builder[method] = () => builder;
+      builder.then = (resolve: (value: unknown) => unknown) => resolve({ error: null, ...result });
+      return builder;
+    },
+  }),
+}));
+vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a" }));
+vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  const messages = { es: (await import("../../../../../messages/es.json")).default, en: (await import("../../../../../messages/en.json")).default };
+  return { getTranslations: async (namespace: string) => createTranslator({ locale: mocks.locale, messages: messages[mocks.locale] as never, namespace: namespace as never }) };
+});
+// The form is drawn as a marker with the line it answers, so the test can see which exercise offers the next set
+vi.mock("@/components/set-form", () => ({
+  SetForm: ({ line }: { line?: { id: string; exerciseId: string } }) => {
+    if (line) mocks.forms.push({ line });
+    return line ? createElement("span", { "data-form": line.id }) : null;
+  },
+}));
+vi.mock("@/app/actions/workouts", () => ({ deleteSetAction: () => undefined, finishWorkoutAction: () => undefined, discardWorkoutAction: () => undefined, startWorkoutAction: () => undefined }));
+
+import WorkoutPage from "./[id]/page";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const [user, log, workout, section] = [id(1), id(2), id(3), id(4)];
+const [lSquat, lRow, lPush, lCurl, lPress] = [id(20), id(21), id(22), id(23), id(24)];
+const [xSquat, xRow, xPush, xCurl, xPress] = [id(30), id(31), id(32), id(33), id(34)];
+
+const line = (overrides: Record<string, unknown>) => ({
+  position: 1,
+  sets: 3,
+  reps_min: 10,
+  reps_max: 10,
+  measure: "reps",
+  per_side: false,
+  load_rule: "total",
+  load_type: "bodyweight",
+  percent_1rm: null,
+  fixed_kg: null,
+  target_rpe: null,
+  rest_seconds: null,
+  tempo: null,
+  notes: null,
+  group_label: null,
+  group_position: null,
+  group_rounds: null,
+  group_rest_seconds: null,
+  ...overrides,
+});
+const inGroup = (label: string, position: number, rounds = 3, rest: number | null = 90) => ({ group_label: label, group_position: position, group_rounds: rounds, group_rest_seconds: rest });
+
+const planOf = (lines: Record<string, unknown>[]) => ({
+  id: workout,
+  weekday: 1,
+  title: "Upper",
+  kind: "gym",
+  workout_sections: [{ id: section, position: 1, label: "Accessories", kind: "strength", duration_minutes: null, workout_exercises: lines }],
+});
+const groupedPlan = planOf([
+  line({ id: lSquat, exercise_id: xSquat, position: 1, sets: 4, reps_min: 5, reps_max: 5 }),
+  line({ id: lRow, exercise_id: xRow, position: 2, ...inGroup("A", 1) }),
+  line({ id: lPush, exercise_id: xPush, position: 3, ...inGroup("A", 2) }),
+  line({ id: lCurl, exercise_id: xCurl, position: 4, ...inGroup("B", 1, 2, 60) }),
+  line({ id: lPress, exercise_id: xPress, position: 5, ...inGroup("B", 2, 2, 60) }),
+]);
+
+const exercise = (exerciseId: string, name: string) => ({ id: exerciseId, slug: name.toLowerCase().replace(/ /g, "-"), category: "strength", default_bar_id: null, exercise_translations: [{ locale: "en", name }, { locale: "es", name }] });
+let setCounter = 0;
+const set = (n: number, lineId: string, exerciseId: string) => ({
+  id: id(1000 + setCounter++),
+  exercise_id: exerciseId,
+  workout_exercise_id: lineId,
+  planned_line_id: lineId,
+  measure: "reps",
+  set_number: n,
+  reps: 10,
+  load_kg: null,
+  bar_kg: null,
+  entered_value: null,
+  entered_unit: null,
+  rpe: null,
+  load_rule: "total",
+  per_side: false,
+});
+
+function arrange(plan: unknown, sets: unknown[] = []) {
+  mocks.results.set("workout_logs", [{ data: { id: log, workout_id: workout, performed_on: "2026-11-04", started_at: "2026-11-04T10:00:00Z", ended_at: null } }]);
+  mocks.results.set("set_logs", [{ data: sets }]);
+  mocks.results.set("exercises", [{ data: [exercise(xSquat, "Squat"), exercise(xRow, "Dumbbell row"), exercise(xPush, "Push-up"), exercise(xCurl, "Cable curl"), exercise(xPress, "Pike press")] }]);
+  mocks.results.set("bars", [{ data: [] }]);
+  mocks.results.set("profiles", [{ data: { display_name: null, locale: "en", weight_unit: "kg", distance_unit: "km", timezone: "UTC" } }]);
+  mocks.results.set("workouts", [{ data: plan }]);
+  mocks.results.set("one_rep_maxes", [{ data: [] }]);
+}
+
+const draw = async (locale: "es" | "en" = "en") => {
+  mocks.locale = locale;
+  mocks.forms.length = 0;
+  const element = (await WorkoutPage({ params: Promise.resolve({ locale, id: log }), searchParams: Promise.resolve({}) })) as ReactElement;
+  return renderToString(createElement(NextIntlClientProvider, { locale, messages: locale === "es" ? es : en, timeZone: "UTC", onError: (error: Error) => { throw error; }, children: element }));
+};
+const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+
+beforeEach(() => {
+  mocks.results.clear();
+  mocks.forms.length = 0;
+  setCounter = 0;
+  mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: user } } });
+  mocks.redirect.mockReset();
+  mocks.notFound.mockClear();
+});
+
+describe("the open workout with groups", () => {
+  it("draws a group as one frame with its name, letter, rounds and rest, and the plain line outside it", async () => {
+    arrange(groupedPlan);
+    const html = await draw();
+    const text = plain(html);
+    expect(text).toContain("Superset A, 3 rounds, rest 90 s");
+    expect(text).toContain("Superset B, 2 rounds, rest 60 s");
+    expect(html.match(/aria-label="Superset A, 3 rounds, rest 90 s"/g)).toHaveLength(1);
+    expect(html.indexOf("Squat")).toBeLessThan(html.indexOf('aria-label="Superset A'));
+  });
+
+  it("lists what is prescribed once, with the numbers, apart from the rounds that hold what was performed", async () => {
+    arrange(groupedPlan);
+    const html = await draw();
+    const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
+    expect(frame.indexOf("Prescribed")).toBeLessThan(frame.indexOf("Performed"));
+    expect(frame.match(/<dd/g)).toHaveLength(2);
+    expect(frame.indexOf("Dumbbell row")).toBeLessThan(frame.indexOf("Push-up"));
+    expect(plain(frame)).toContain("A1");
+    expect(plain(frame)).toContain("A2");
+  });
+
+  it("walks the group by rounds: 3 rounds for the biserie A, each with both exercises in order, and the rest after each", async () => {
+    arrange(groupedPlan);
+    const html = await draw();
+    const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
+    const rounds = [...frame.matchAll(/<p class="text-sm font-semibold">(Round \d+)<\/p>/g)].map((match) => match[1]);
+    expect(rounds).toEqual(["Round 1", "Round 2", "Round 3"]);
+    const first = frame.slice(frame.indexOf("Round 1"), frame.indexOf("Round 2"));
+    expect(first.indexOf("Dumbbell row")).toBeLessThan(first.indexOf("Push-up"));
+    expect(plain(frame).match(/Then rest 90 s/g)).toHaveLength(3);
+  });
+
+  it("opens the form of the first exercise of the first round only, and offers the next set of each exercise once", async () => {
+    arrange(groupedPlan);
+    const html = await draw();
+    const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
+    // Round 1 offers both, as an own set each; the current one (A1) is the open one
+    const opened = [...frame.matchAll(/<details([^>]*)>/g)].map((match) => /\bopen\b/.test(match[1]!));
+    expect(opened.filter(Boolean)).toHaveLength(1);
+    expect(frame.indexOf('<details open')).toBeLessThan(frame.indexOf(`data-form="${lPush}"`));
+    expect(frame).toContain(`data-form="${lRow}"`);
+    expect(frame).toContain(`data-form="${lPush}"`);
+  });
+
+  it("moves the open form on after a set: with A1 done in round 1 the current set is A2", async () => {
+    arrange(groupedPlan, [set(1, lRow, xRow)]);
+    const html = await draw();
+    const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
+    const first = frame.slice(frame.indexOf("Round 1"), frame.indexOf("Round 2"));
+    expect(plain(first)).toMatch(/1 ?. 10 ×/);
+    expect(first).not.toContain(`data-form="${lRow}"`);
+    expect(first.indexOf("<details open")).toBeGreaterThan(first.indexOf("Push-up"));
+    // The next set of the first exercise is in round 2, not open
+    const second = frame.slice(frame.indexOf("Round 2"), frame.indexOf("Round 3"));
+    expect(second).toContain(`data-form="${lRow}"`);
+    expect(second).not.toContain("<details open");
+  });
+
+  it("shows a performed set in its round with its delete control, named with the exercise and the number", async () => {
+    arrange(groupedPlan, [set(1, lRow, xRow), set(1, lPush, xPush), set(2, lRow, xRow)]);
+    const html = await draw();
+    expect(html.match(/<button type="submit"[^>]*aria-label="Delete set 1 of Dumbbell row"/g) ?? html.match(/aria-label="[^"]*Dumbbell row"/g)).not.toBeNull();
+    const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
+    // Three performed sets, three delete controls inside this group
+    expect(frame.match(/name="setId"/g)).toHaveLength(3);
+    // Round 1 is complete: no form for it
+    const first = frame.slice(frame.indexOf("Round 1"), frame.indexOf("Round 2"));
+    expect(first).not.toContain("data-form");
+  });
+
+  it("never hides a set beyond the rounds of the plan: it shows as an extra round", async () => {
+    arrange(groupedPlan, [set(1, lRow, xRow), set(2, lRow, xRow), set(3, lRow, xRow), set(4, lRow, xRow)]);
+    const html = await draw();
+    const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
+    expect(plain(frame)).toContain("Extra round 4");
+    expect(frame.match(/name="setId"/g)).toHaveLength(4);
+    // The extra round has no rest after it
+    expect(plain(frame).match(/Then rest 90 s/g)).toHaveLength(3);
+  });
+
+  it("keeps a plain line exactly as before: its own card, a form, no round", async () => {
+    arrange(groupedPlan, [set(1, lSquat, xSquat)]);
+    const html = await draw();
+    const before = html.slice(0, html.indexOf('aria-label="Superset A'));
+    expect(before).toContain("Squat");
+    expect(before).toContain(`data-form="${lSquat}"`);
+    expect(before).not.toContain("Round 1");
+  });
+
+  it("draws a log with no groups as before: no frame, no round", async () => {
+    arrange(planOf([line({ id: lSquat, exercise_id: xSquat }), line({ id: lRow, exercise_id: xRow, position: 2 })]));
+    const html = await draw();
+    expect(html).not.toContain("Superset");
+    expect(html).not.toContain("Round 1");
+    expect(plain(html)).toContain("Squat");
+  });
+
+  it("does not turn a line that lost its partner into a group", async () => {
+    arrange(planOf([line({ id: lRow, exercise_id: xRow, ...inGroup("A", 1) }), line({ id: lSquat, exercise_id: xSquat, position: 2 })]));
+    const html = await draw();
+    expect(html).not.toContain("Superset");
+    expect(plain(html)).toContain("Dumbbell row");
+  });
+
+  it("speaks Spanish", async () => {
+    arrange(groupedPlan);
+    const text = plain(await draw("es"));
+    expect(text).toContain("Biserie A, 3 rondas, descanso 90 s");
+    expect(text).toContain("Ronda 1");
+    expect(text).toContain("Luego descanso 90 s");
+  });
+
+  it("says no rest for 0 and nothing for a rest that was not given", async () => {
+    arrange(planOf([line({ id: lRow, exercise_id: xRow, ...inGroup("A", 1, 2, 0) }), line({ id: lPush, exercise_id: xPush, position: 2, ...inGroup("A", 2, 2, 0) })]));
+    const zero = plain(await draw());
+    expect(zero).toContain("Superset A, 2 rounds, no rest");
+    expect(zero).toContain("Then no rest");
+    arrange(planOf([line({ id: lRow, exercise_id: xRow, ...inGroup("A", 1, 2, null) }), line({ id: lPush, exercise_id: xPush, position: 2, ...inGroup("A", 2, 2, null) })]));
+    const none = plain(await draw());
+    expect(none).toContain("Superset A, 2 rounds ");
+    expect(none).not.toContain("Then rest");
+    expect(none).not.toContain("Then no rest");
+  });
+
+  it("gives every control a 44 px target and puts no inline style", async () => {
+    arrange(groupedPlan, [set(1, lRow, xRow)]);
+    const html = await draw();
+    const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
+    for (const control of frame.matchAll(/<(button|summary)\b[^>]*>/g)) expect(control[0], control[0]).toMatch(/min-h-11/);
+    expect(html).not.toMatch(/\sstyle=/);
+  });
+
+  it("treats a free text line inside a group as an instruction: no form, never next or pending, and the round counts without it", async () => {
+    const mixed = planOf([
+      line({ id: lRow, exercise_id: xRow, position: 1, ...inGroup("A", 1, 2, 60) }),
+      line({ id: lCurl, exercise_id: xCurl, position: 2, sets: null, reps_min: null, reps_max: null, prescription_text: "2 min easy bike", ...inGroup("A", 2, 2, 60) }),
+      line({ id: lPush, exercise_id: xPush, position: 3, ...inGroup("A", 3, 2, 60) }),
+    ]);
+    arrange(mixed, [set(1, lRow, xRow), set(1, lPush, xPush)]);
+    const html = await draw();
+    const frame = html.slice(html.indexOf('aria-label="Triset A'));
+    const first = frame.slice(frame.indexOf("Round 1"), frame.indexOf("Round 2"));
+    // The instruction is shown as text in its place, and offers no form
+    expect(plain(first)).toContain("2 min easy bike");
+    expect(first).not.toContain(`data-form="${lCurl}"`);
+    expect(first).not.toContain("Not yet");
+    // Round 1 has its two sets, so nothing is waiting in it
+    expect(first).not.toContain("data-form");
+    expect(plain(first)).not.toContain("Next");
+    // Round 2 offers the two exercises with sets, and the instruction again, with no form
+    const second = frame.slice(frame.indexOf("Round 2"));
+    expect(second).toContain(`data-form="${lRow}"`);
+    expect(second).toContain(`data-form="${lPush}"`);
+    expect(second).not.toContain(`data-form="${lCurl}"`);
+    expect(plain(second)).toContain("2 min easy bike");
+    expect(plain(second).match(/Not yet/g) ?? []).toHaveLength(0);
+  });
+
+  it("never leaves a group of only free text lines waiting: no form, no Next, no Not yet", async () => {
+    arrange(planOf([line({ id: lRow, exercise_id: xRow, sets: null, reps_min: null, reps_max: null, prescription_text: "2 min", ...inGroup("A", 1, 2, 30) }), line({ id: lPush, exercise_id: xPush, position: 2, sets: null, reps_min: null, reps_max: null, prescription_text: "1 min", ...inGroup("A", 2, 2, 30) })]));
+    const html = await draw();
+    expect(html).not.toContain("data-form");
+    const text = plain(html);
+    expect(text).not.toContain("Not yet");
+    expect(text).not.toMatch(/\bNext\b/);
+    expect(text).toContain("Round 2");
+  });
+
+  it("keeps the headings in order: no heading of a skipped level inside a group, and 14 px minimum text", async () => {
+    arrange(groupedPlan, [set(1, lRow, xRow)]);
+    const html = await draw();
+    const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
+    expect(frame).not.toMatch(/<h[1-6]\b/);
+    expect(frame).not.toMatch(/\btext-xs\b/);
+    expect(frame).not.toContain("text-neutral-600");
+    expect(frame).toContain("text-muted");
+    expect(frame).toMatch(/aria-labelledby="performed-/);
+  });
+
+  it("keeps the group in a free text line too, and a hostile name as text", async () => {
+    arrange(planOf([line({ id: lRow, exercise_id: xRow, sets: null, reps_min: null, reps_max: null, prescription_text: "<img src=x onerror=alert(1)>", ...inGroup("A", 1, 2, 30) }), line({ id: lPush, exercise_id: xPush, position: 2, sets: null, reps_min: null, reps_max: null, prescription_text: "1 min", ...inGroup("A", 2, 2, 30) })]));
+    const html = await draw();
+    expect(plain(html)).toContain("Superset A, 2 rounds, rest 30 s");
+    expect(html).not.toContain("<img src=x");
+  });
+});

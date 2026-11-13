@@ -1,4 +1,4 @@
-import { dayInTimeZone, isValidTimeZone, profileRowSchema, programStartWindow, shiftDay } from "@gym/shared";
+import { arrangeGroups, dayInTimeZone, groupOf, isValidTimeZone, profileRowSchema, programStartWindow, shiftDay } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -31,7 +31,7 @@ type Props = {
 
 /** One week with its sessions, blocks and the count of lines in each block. No prescription is read here, the session page shows it */
 const WEEK_COLUMNS =
-  "id, notes, core_level, label, target_run_km, week_number, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, sets, reps_min)))";
+  "id, notes, core_level, label, target_run_km, week_number, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, position, sets, reps_min, group_label, group_position, group_rounds, group_rest_seconds)))";
 
 const weekSchema = z.object({
   id: z.uuid(),
@@ -53,7 +53,7 @@ const weekSchema = z.object({
           label: z.string(),
           kind: z.string(),
           duration_minutes: z.number().int().nullable(),
-          workout_exercises: z.array(z.object({ id: z.uuid(), sets: z.number().int().nullable(), reps_min: z.number().int().nullable() })),
+          workout_exercises: z.array(z.object({ id: z.uuid(), position: z.number().int().default(0), sets: z.number().int().nullable(), reps_min: z.number().int().nullable(), group_label: z.string().nullish(), group_position: z.number().int().nullish(), group_rounds: z.number().int().nullish(), group_rest_seconds: z.number().int().nullish() })),
         }),
       ),
     }),
@@ -213,6 +213,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
           minutes: section.duration_minutes,
           exercises: section.workout_exercises.filter((line) => !isNote(line)).length,
           notes: section.workout_exercises.filter(isNote).length,
+          groups: arrangeGroups([...section.workout_exercises].sort((a, b) => a.position - b.position), groupOf).filter((entry) => entry.kind === "group").length,
         })),
       }));
     const phase = phaseOfWeek(selected);

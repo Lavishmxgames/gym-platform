@@ -71,6 +71,15 @@ const messages = {
     unknown_progression: "No existe la tabla de progresión \"{name}\"",
     same_weekday: "Dos sesiones el mismo día de la semana",
     too_many_lines: "La rutina tiene {lines} líneas y el límite es {max}",
+    group_label_bad: "La etiqueta de un grupo es una sola letra mayúscula, de la A a la Z",
+    group_label_twice: "El grupo {label} está declarado dos veces en el bloque",
+    group_undeclared: "El grupo {label} no está declarado en groups de este bloque",
+    group_too_small: "El grupo {label} necesita al menos dos ejercicios y tiene {count}",
+    group_too_big: "El grupo {label} tiene más de {max} ejercicios",
+    group_not_consecutive: "Los ejercicios del grupo {label} deben ir seguidos, esta línea está en medio",
+    group_line_skipped: "Un ejercicio del grupo {label} no se hace en la semana {week}, un grupo no puede quedar incompleto",
+    group_line_rest: "Un ejercicio dentro del grupo {label} no tiene descanso propio: el grupo tiene un solo descanso al terminar cada ronda (restSeconds del grupo)",
+    group_sets_differ: "Las series de un ejercicio del grupo {label} son las rondas del grupo ({rounds})",
   },
   en: {
     fileTooLarge: "The file is {size} KB and the limit is {max} KB",
@@ -121,6 +130,15 @@ const messages = {
     unknown_progression: "There is no progression table \"{name}\"",
     same_weekday: "Two sessions on the same weekday",
     too_many_lines: "The routine has {lines} lines and the limit is {max}",
+    group_label_bad: "The label of a group is one capital letter, from A to Z",
+    group_label_twice: "The group {label} is declared twice in the block",
+    group_undeclared: "The group {label} is not declared in groups of this block",
+    group_too_small: "The group {label} needs at least two exercises and has {count}",
+    group_too_big: "The group {label} has more than {max} exercises",
+    group_not_consecutive: "The exercises of the group {label} must be one after another, this line is in the middle",
+    group_line_skipped: "An exercise of the group {label} is not done in week {week}, a group cannot be left incomplete",
+    group_line_rest: "An exercise inside the group {label} has no rest of its own: the group has one rest after each round (restSeconds of the group)",
+    group_sets_differ: "The sets of an exercise in the group {label} are the rounds of the group ({rounds})",
   },
 } as const;
 
@@ -411,12 +429,14 @@ function describe(issue: ZodLikeIssue, locale: ImportLocale, markdown = false): 
       return say(locale, "badFormat");
     case "custom": {
       const code = issue.params?.code;
+      const values: Values = {};
+      for (const [name, item] of Object.entries(issue.params ?? {})) if (typeof item === "string" || typeof item === "number") values[name] = item;
       const worded = markdown && typeof code === "string" ? (markdownIssueMessages[locale] as Record<string, string>)[code] : undefined;
-      if (worded !== undefined) return worded;
+      if (worded !== undefined) return worded.replace(/\{(\w+)\}/g, (_, name: string) => shown(values[name] ?? ""));
       if (typeof code === "string" && code in messages.es) {
-        const values: Values = {};
-        for (const [name, item] of Object.entries(issue.params ?? {})) if (typeof item === "string" || typeof item === "number") values[name] = item;
-        return say(locale, code as MessageKey, values);
+        const safeValues: Values = {};
+        for (const [name, item] of Object.entries(values)) safeValues[name] = typeof item === "string" ? shown(item) : item;
+        return say(locale, code as MessageKey, safeValues);
       }
       return say(locale, "invalid");
     }

@@ -1,5 +1,7 @@
+import { arrangeGroups } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { GroupCard, PositionTag } from "@/components/group-card";
 import { BackLink } from "@/components/ui/back-link";
 import { BlockError } from "@/components/ui/block-error";
 import { Card } from "@/components/ui/card";
@@ -105,7 +107,10 @@ function Note({ item }: { item: NoteItem }) {
         </svg>
       </span>
       <div className="flex min-w-0 flex-col gap-1">
-        <p className={`${label} text-gray`}>{word}</p>
+        <p className={`flex flex-wrap items-center gap-2 ${label} text-gray`}>
+          {item.group ? <PositionTag label={item.group.label} position={item.group.position} /> : null}
+          {word}
+        </p>
         {item.name ? <p className="text-row font-semibold text-ink [overflow-wrap:anywhere]">{item.name}</p> : null}
         <p className="text-base text-ink [overflow-wrap:anywhere]">{item.text}</p>
         <p className="text-sm text-gray">{item.performed ? t("noteHintSets") : t("noteHint")}</p>
@@ -197,7 +202,10 @@ function PerformedBox({ performed }: { performed: ExerciseItem["performed"] }) {
 function Exercise({ item, legacy }: { item: ExerciseItem; legacy: boolean }) {
   return (
     <div className="flex flex-col gap-3 px-3 py-4">
-      <h3 className="text-row font-semibold text-ink [overflow-wrap:anywhere]">{item.name}</h3>
+      <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-ink [overflow-wrap:anywhere]">
+        {item.group ? <PositionTag label={item.group.label} position={item.group.position} /> : null}
+        <span className="min-w-0">{item.name}</span>
+      </h3>
       <div className="grid gap-3 md:grid-cols-2">
         <PrescribedBox prescribed={item.prescribed} legacy={legacy} />
         <PerformedBox performed={item.performed} />
@@ -224,11 +232,25 @@ function BlockCard({ block, legacy }: { block: BlockView; legacy: boolean }) {
         </div>
         <Card level="secondary" className="gap-0 p-2 sm:p-2">
           <ul className="flex flex-col">
-            {block.items.map((item) => (
-              <li key={item.id} className="border-b border-gray/25 last:border-b-0">
-                {item.kind === "lift" ? <Exercise item={item} legacy={legacy} /> : <Note item={item} />}
-              </li>
-            ))}
+            {arrangeGroups(block.items, (item) => item.group ?? null).map((entry) =>
+              entry.kind === "line" ? (
+                <li key={entry.item.id} className="border-b border-gray/25 last:border-b-0">
+                  {entry.item.kind === "lift" ? <Exercise item={entry.item} legacy={legacy} /> : <Note item={entry.item} />}
+                </li>
+              ) : (
+                <li key={entry.items[0]!.id} className="border-b border-gray/25 last:border-b-0">
+                  <GroupCard group={entry}>
+                    <ul className="flex flex-col rounded-2xl bg-surface">
+                      {entry.items.map((item) => (
+                        <li key={item.id} className="border-b border-gray/25 last:border-b-0">
+                          {item.kind === "lift" ? <Exercise item={item} legacy={legacy} /> : <Note item={item} />}
+                        </li>
+                      ))}
+                    </ul>
+                  </GroupCard>
+                </li>
+              ),
+            )}
           </ul>
         </Card>
       </section>

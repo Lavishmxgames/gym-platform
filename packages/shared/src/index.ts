@@ -2,6 +2,8 @@ export * from "./auth";
 export * from "./captcha";
 export * from "./profile";
 export * from "./program";
+export * from "./program-groups";
+export * from "./program-group-rounds";
 export * from "./roles";
 export * from "./strength";
 export * from "./weight";

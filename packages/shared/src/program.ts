@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { PlannedGroup } from "./program-groups";
+import { checkExerciseGroups, GROUP_LABEL, GROUP_MAX_LINES, GROUP_MAX_REST_SECONDS, GROUP_MAX_ROUNDS } from "./program-groups";
 import { loadAtPercent } from "./strength";
 import type { WeightUnit } from "./weight";
 import { fromKg, roundTo } from "./weight";
@@ -61,6 +63,10 @@ export type PlannedExercise = {
   unitText?: string | null;
   equipment?: string | null;
   barKg?: number | null;
+  // The group of exercises done back to back this line is in (issue 146, ADR 0022). Missing or null: a line on its own.
+  // The sets of a grouped line are the rounds of the group (or null on a free text line) and its own rest stays null,
+  // the group has the one rest after each round
+  group?: PlannedGroup | null;
 };
 
 export type PlannedSection = {
@@ -124,8 +130,21 @@ export const plannedExerciseSchema = z
     unitText: z.string().max(120).nullish(),
     equipment: z.string().max(80).nullish(),
     barKg: z.number().gt(0).max(100).nullish(),
+    group: z
+      .object({
+        label: z.string().regex(GROUP_LABEL),
+        position: planInt(1, GROUP_MAX_LINES),
+        rounds: planInt(1, GROUP_MAX_ROUNDS),
+        restSeconds: planInt(0, GROUP_MAX_REST_SECONDS).nullable(),
+      })
+      .strict()
+      .nullish(),
   })
   .superRefine((line, ctx) => {
+    if (line.group) {
+      if (line.sets !== null && line.sets !== line.group.rounds) ctx.addIssue({ code: "custom", path: ["sets"], message: "the sets of a line in a group are the rounds of the group" });
+      if (line.restSeconds !== null) ctx.addIssue({ code: "custom", path: ["restSeconds"], message: "a line in a group has no rest of its own, the group has one rest after each round" });
+    }
     const measure = line.measure ?? "reps";
     const ceiling = MEASURE_CEILING[measure];
     if (line.repsMin !== null && line.repsMax !== null && line.repsMin > line.repsMax) ctx.addIssue({ code: "custom", path: ["repsMin"], message: "the minimum is above the maximum" });
@@ -133,13 +152,20 @@ export const plannedExerciseSchema = z
     if (line.repsMin !== null && line.repsMin > ceiling) ctx.addIssue({ code: "custom", path: ["repsMin"], message: `above ${ceiling} for ${measure}` });
   });
 
-const plannedSectionSchema = z.object({
-  position: planInt(1, 12),
-  label: z.string().min(1).max(120),
-  kind: z.enum(sectionKinds),
-  durationMinutes: planInt(1, 600).nullable(),
-  exercises: z.array(plannedExerciseSchema).max(30),
-});
+const plannedSectionSchema = z
+  .object({
+    position: planInt(1, 12),
+    label: z.string().min(1).max(120),
+    kind: z.enum(sectionKinds),
+    durationMinutes: planInt(1, 600).nullable(),
+    exercises: z.array(plannedExerciseSchema).max(30),
+  })
+  .superRefine((section, ctx) => {
+    // The rules between the lines of a group, the same ones the database checks at commit
+    for (const problem of checkExerciseGroups(section.exercises)) {
+      ctx.addIssue({ code: "custom", path: ["exercises", problem.index, "group"], message: `group ${problem.label}: ${problem.code}` });
+    }
+  });
 
 const plannedWorkoutSchema = z.object({
   weekday: planInt(1, 7),
@@ -517,6 +543,14 @@ export function programPlanPayload(plan: ProgramPlan, exerciseIds: ReadonlyMap<s
               ...(line.unitText ? { unit_text: line.unitText } : {}),
               ...(line.equipment ? { equipment: line.equipment } : {}),
               ...(line.barKg != null ? { bar_kg: line.barKg } : {}),
+              ...(line.group
+                ? {
+                    group_label: line.group.label,
+                    group_position: line.group.position,
+                    group_rounds: line.group.rounds,
+                    ...(line.group.restSeconds !== null ? { group_rest_seconds: line.group.restSeconds } : {}),
+                  }
+                : {}),
             };
           }),
         })),

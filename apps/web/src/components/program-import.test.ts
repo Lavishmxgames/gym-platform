@@ -79,7 +79,9 @@ describe("the first screen", () => {
         expect(html).toContain("# Example block");
         expect(html).toContain("| Strength | strength | 1-3 |");
         expect(html).toContain("bar: ");
-        expect(html).toContain(locale === "en" ? "Not supported yet: supersets (group:)" : "Todavía no se soportan las superseries (group:)");
+        expect(html).toContain("* group: A | rounds: 3 | rest: 90 s");
+        expect(html).toContain(locale === "en" ? "Supersets, trisets and circuits" : "Superseries, triseries y circuitos");
+        expect(html).not.toContain(locale === "en" ? "Not supported yet: supersets" : "Todavía no se soportan las superseries");
         expect(html).toContain(locale === "en" ? "Copy the text" : "Copiar el texto");
       });
 
@@ -306,5 +308,83 @@ describe("the confirmation", () => {
     expect(confirm("en", 3)).toContain("3 exercises still need an answer");
     expect(confirm("es", 3)).toContain("3 ejercicios aún necesitan una respuesta");
     expect(confirm("en", 0)).not.toContain("still need an answer");
+  });
+});
+
+describe("the preview of a routine with groups of exercises done back to back (issue 146)", () => {
+  const text = `# Groups preview
+
+weeks: 2
+
+## Monday: Legs
+
+### Strength
+
+kind: strength
+
+* \`back-squat\` | 3 x 5 @ 70%
+* group: A | rounds: 3 | rest: 90 s
+* Dumbbell row | 3 x 8-10 | group: A
+* Push-up | 3 x 12 | group: A
+* group: B | rounds: 2
+* Easy bike | text: 2 min | group: B
+* Ankle mobility | text: 1 min | group: B
+* Hip circles | text: 1 min | group: B
+`;
+  const json = JSON.stringify({
+    version: 1,
+    name: "Groups preview",
+    weeks: 2,
+    sessions: [
+      {
+        weekday: 1,
+        title: "Legs",
+        sections: [
+          {
+            label: "Strength",
+            kind: "strength",
+            groups: [{ label: "A", rounds: 3, restSeconds: 90 }, { label: "B", rounds: 2 }],
+            exercises: [
+              { exercise: "back-squat", loadType: "percent_1rm", fixed: { sets: 3, reps: 5, percent1rm: 70 } },
+              { name: "Dumbbell row", fixed: { sets: 3, reps: [8, 10] }, group: "A" },
+              { name: "Push-up", fixed: { sets: 3, reps: 12 }, group: "A" },
+              { name: "Easy bike", fixed: { text: "2 min" }, group: "B" },
+              { name: "Ankle mobility", fixed: { text: "1 min" }, group: "B" },
+              { name: "Hip circles", fixed: { text: "1 min" }, group: "B" },
+            ],
+          },
+        ],
+      },
+    ],
+    progressions: {},
+  });
+  const draw = (source: string, locale: "en" | "es" = "en") =>
+    render(locale, createElement(ImportPreview, { analysis: analysisOf(source, locale), text: source, catalog, maxKgByExercise: { [catalog[0]!.id]: 140 }, unit: "kg" as const, decisions: {}, onDecisions: () => undefined }));
+  const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+
+  it("shows the group, its rounds and rest, and each exercise with its number, from the markdown lines", () => {
+    const html = draw(text);
+    const words = plain(html);
+    expect(words).toContain("Superset A, 3 rounds, rest 90 s");
+    expect(words).toContain("Triset B, 2 rounds");
+    expect(words).not.toContain("Triset B, 2 rounds, rest");
+    for (const tag of ["A1", "A2", "B1", "B2", "B3"]) expect(words).toContain(tag);
+    const frame = html.slice(html.indexOf('aria-label="Superset A'));
+    expect(frame.indexOf("Dumbbell row")).toBeLessThan(frame.indexOf("Push-up"));
+    // The plain line stays outside the frames
+    expect(html.indexOf("Back squat")).toBeLessThan(html.indexOf('aria-label="Superset A'));
+  });
+
+  it("shows the same from the JSON groups, in Spanish too", () => {
+    expect(plain(draw(json))).toContain("Superset A, 3 rounds, rest 90 s");
+    const es = plain(draw(json, "es"));
+    expect(es).toContain("Biserie A, 3 rondas, descanso 90 s");
+    expect(es).toContain("Triserie B, 2 rondas");
+  });
+
+  it("shows nothing of groups for a file without them, and no inline style", () => {
+    const html = draw(fixtureMarkdown.replace(/\* group: [AB] \|[^\n]*\n/g, "").replace(/ \| group: [AB]/g, ""));
+    expect(html).not.toContain('aria-label="Superset');
+    expect(html).not.toMatch(/\sstyle=/);
   });
 });

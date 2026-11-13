@@ -200,6 +200,7 @@ describe("importProgramAction", () => {
     const cases: [{ code?: string; message?: string }, string][] = [
       [{ code: "23514", message: "limit_reached: too many rows in programs" }, "limit_reached"],
       [{ code: "23514", message: "new row violates check constraint" }, "value_out_of_range"],
+      [{ code: "23514", message: "invalid_group: group A needs at least two lines" }, "invalid_group"],
       [{ code: "23505", message: "duplicate key" }, "conflict"],
       [{ code: "42501", message: "denied" }, "save_failed"],
       [{ code: "57014", message: "timeout" }, "unavailable"],

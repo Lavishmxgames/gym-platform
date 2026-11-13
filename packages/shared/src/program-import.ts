@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { PlannedExercise, PlannedSection, PlannedWeek, PlannedWorkout, ProgramPlan } from "./program";
+import type { PlannedGroup } from "./program-groups";
+import { GROUP_LABEL, GROUP_MAX_LINES, GROUP_MAX_REST_SECONDS, GROUP_MAX_ROUNDS } from "./program-groups";
 import { loadRules, MEASURE_CEILING, planSlugs, programPlanPayload, phaseKinds, prescriptionMeasures, PROGRAM_GOAL_MAX, PROGRAM_NAME_MAX, sectionKinds, workoutKinds } from "./program";
 
 // A program import file: the structure of a session is written once, the week by week progression is a table or a fixed step.
@@ -9,6 +11,9 @@ import { loadRules, MEASURE_CEILING, planSlugs, programPlanPayload, phaseKinds, 
 // Version 1 grew in issue 140 (ADR 0016) with fields that are all optional, so every file that was valid stays valid:
 // exercises by name, a fixed step for every week, free text prescriptions, cues, units, equipment, bar weight, week labels,
 // running kilometers and the weeks a session or a block applies to.
+// Issue 146 (ADR 0022) added groups of exercises done back to back, again with optional fields only: a block may declare `groups`
+// (a letter, the rounds they share and the one rest after each round) and a line may say `group: "A"`. The number of the line
+// inside the group (A1, A2) is the order of the lines in the block, it is never written.
 
 export const PROGRAM_IMPORT_VERSION = 1;
 /** The database function refuses a plan above this many bytes (migration 0027), so the importer refuses it first with a clear message. */
@@ -112,6 +117,21 @@ export type ProgressionStep = z.infer<typeof progressionStepSchema>;
 
 const loadTypes = ["percent_1rm", "fixed_kg", "bodyweight", "rpe"] as const;
 
+/** One capital letter. A plain regex check would answer with the wording of the slug rule, so it has its own code. */
+const groupLabel = z.string().refine((value) => GROUP_LABEL.test(value), { error: "the label of a group is one letter from A to Z", params: { code: "group_label_bad" } });
+
+/** A group of a block: done back to back, `rounds` times, with one rest after each round. Its lines say `group` with the same letter. */
+export const importGroupSchema = z
+  .object({
+    label: groupLabel,
+    // The sets the lines of the group share
+    rounds: int(1, GROUP_MAX_ROUNDS),
+    // The one rest after finishing a round, in seconds
+    restSeconds: int(0, GROUP_MAX_REST_SECONDS).optional(),
+  })
+  .strict();
+export type ImportGroup = z.infer<typeof importGroupSchema>;
+
 export const importExerciseSchema = z
   .object({
     // The slug of an exercise of the library
@@ -133,6 +153,8 @@ export const importExerciseSchema = z
     equipment: text(80).optional(),
     // The weight of the bar when the load is the total weight with the bar, for example 20 for an olympic bar
     barKg: z.number().gt(0).max(100).optional(),
+    // The letter of the group of the block this line belongs to, declared in `groups` of the block
+    group: groupLabel.optional(),
   })
   .strict()
   .superRefine((line, ctx) => {
@@ -153,6 +175,8 @@ export const importSectionSchema = z
     durationMinutes: int(1, 600).nullish(),
     // The weeks this block is done in, all of them when it is left out
     weeks: weekList.optional(),
+    // Groups of exercises done back to back (superset, triset, circuit), at most one per two lines of the block
+    groups: z.array(importGroupSchema).max(Math.floor(LIMITS.linesPerSection / 2)).optional(),
     exercises: z.array(importExerciseSchema).max(LIMITS.linesPerSection),
   })
   .strict();
@@ -166,6 +190,9 @@ export const importSessionSchema = z
     sections: z.array(importSectionSchema).max(LIMITS.sectionsPerSession),
   })
   .strict();
+
+type ImportSection = z.infer<typeof importSectionSchema>;
+type ImportSession = z.infer<typeof importSessionSchema>;
 
 export const importPhaseSchema = z
   .object({ name: text(120), kind: z.enum(phaseKinds), firstWeek: int(1, LIMITS.weeks), lastWeek: int(1, LIMITS.weeks) })
@@ -241,6 +268,57 @@ export const programImportSchema = z
       if (line.loadType === "rpe" && step.rpe === undefined) problem(ctx, path, "needs_rpe", "rpe needs rpe");
     };
 
+    // Groups of a block (issue 146). The rules are those of the database (migration 0032), worded for the file: a group is declared once,
+    // every line that names it is in the block, it has two to ten lines that are consecutive, its lines take the sets from the rounds
+    // and have no rest of their own, and no line of it is skipped in a week the block is done
+    const checkGroups = (session: ImportSession, section: ImportSection, s: number, c: number) => {
+      const base: Path = ["sessions", s, "sections", c];
+      const declared = new Map<string, { index: number; group: ImportGroup }>();
+      (section.groups ?? []).forEach((group, index) => {
+        if (!GROUP_LABEL.test(group.label)) return;
+        if (declared.has(group.label)) problem(ctx, [...base, "groups", index, "label"], "group_label_twice", `the group ${group.label} is declared twice`, { label: group.label });
+        else declared.set(group.label, { index, group });
+      });
+      const members = new Map<string, number[]>();
+      section.exercises.forEach((exercise, e) => {
+        if (exercise.group === undefined || !GROUP_LABEL.test(exercise.group)) return;
+        if (!declared.has(exercise.group)) return problem(ctx, [...base, "exercises", e, "group"], "group_undeclared", `the group ${exercise.group} is not declared in the block`, { label: exercise.group });
+        members.set(exercise.group, [...(members.get(exercise.group) ?? []), e]);
+      });
+      for (const [label, { index, group }] of declared) {
+        const list = members.get(label) ?? [];
+        if (list.length < 2) problem(ctx, [...base, "groups", index], "group_too_small", `the group ${label} needs at least two lines`, { label, count: list.length });
+        if (list.length > GROUP_MAX_LINES) problem(ctx, [...base, "exercises", list[GROUP_MAX_LINES]!, "group"], "group_too_big", `the group ${label} has more than ${GROUP_MAX_LINES} lines`, { label, max: GROUP_MAX_LINES });
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (first !== undefined && last !== undefined && last - first + 1 !== list.length) {
+          const between = Array.from({ length: last - first + 1 }, (_, i) => first + i).find((i) => section.exercises[i]!.group !== label);
+          problem(ctx, [...base, "exercises", between ?? first], "group_not_consecutive", `the lines of the group ${label} must be consecutive`, { label });
+        }
+        for (const e of list) {
+          const line = section.exercises[e]!;
+          const where: Path = [...base, "exercises", e];
+          const steps: { step: ProgressionStep | null; path: Path }[] = [];
+          if (line.fixed) steps.push({ step: line.fixed, path: [...where, "fixed"] });
+          if (line.progression !== undefined && Object.hasOwn(doc.progressions, line.progression)) {
+            const table = doc.progressions[line.progression]!;
+            let skipped: number | null = null;
+            for (let week = 0; week < doc.weeks; week++) {
+              if (!appliesTo(session.weeks, week + 1) || !appliesTo(section.weeks, week + 1)) continue;
+              const step = table[week] ?? null;
+              if (step) steps.push({ step, path: ["progressions", line.progression, week] });
+              else if (skipped === null) skipped = week + 1;
+            }
+            if (skipped !== null) problem(ctx, [...where, "progression"], "group_line_skipped", `a line of the group ${label} is not done in week ${skipped}`, { label, week: skipped });
+          }
+          for (const { step, path } of steps) {
+            if (step?.restSeconds !== undefined) problem(ctx, [...path, "restSeconds"], "group_line_rest", `a line in the group ${label} has no rest of its own, the group has one rest after each round`, { label });
+            if (step?.sets !== undefined && step.sets !== group.rounds) problem(ctx, [...path, "sets"], "group_sets_differ", `the sets of a line in the group ${label} are its rounds (${group.rounds})`, { label, rounds: group.rounds });
+          }
+        }
+      }
+    };
+
     const weekdays = new Set<number>();
     doc.sessions.forEach((session, s) => {
       if (weekdays.has(session.weekday)) problem(ctx, ["sessions", s, "weekday"], "same_weekday", "two sessions on the same weekday");
@@ -248,6 +326,7 @@ export const programImportSchema = z
       checkWeeks(session.weeks, ["sessions", s, "weeks"]);
       session.sections.forEach((section, c) => {
         checkWeeks(section.weeks, ["sessions", s, "sections", c, "weeks"]);
+        checkGroups(session, section, s, c);
         section.exercises.forEach((exercise, e) => {
           const path: Path = ["sessions", s, "sections", c, "exercises", e];
           if (exercise.fixed) checkStep(exercise.fixed, exercise, [...path, "fixed"]);
@@ -337,10 +416,20 @@ export function expandParsedImport(doc: ProgramImport): ExpandedProgram {
         for (const section of session.sections) {
           if (!appliesTo(section.weeks, weekNumber)) continue;
           const exercises: PlannedExercise[] = [];
+          const declared = new Map((section.groups ?? []).map((group) => [group.label, group] as const));
+          const taken = new Map<string, number>();
           for (const line of section.exercises) {
             const step = stepOf(doc, line, index);
             if (!step) continue;
-            exercises.push(plannedLine(line, step, exercises.length + 1));
+            // The number inside the group (A1, A2) is the order of its lines in the block
+            const declaration = line.group === undefined ? undefined : declared.get(line.group);
+            let group: PlannedGroup | null = null;
+            if (declaration) {
+              const position = (taken.get(declaration.label) ?? 0) + 1;
+              taken.set(declaration.label, position);
+              group = { label: declaration.label, position, rounds: declaration.rounds, restSeconds: declaration.restSeconds ?? null };
+            }
+            exercises.push(plannedLine(line, step, exercises.length + 1, group));
           }
           // A block whose lines are all skipped this week is left out, a block that was written empty (a warm up note) stays
           if (exercises.length === 0 && section.exercises.length > 0) continue;
@@ -366,7 +455,7 @@ export function expandParsedImport(doc: ProgramImport): ExpandedProgram {
   return { name: doc.name, goal: doc.goal ? doc.goal : null, plan };
 }
 
-function plannedLine(line: ImportExercise, step: ProgressionStep, position: number): PlannedExercise {
+function plannedLine(line: ImportExercise, step: ProgressionStep, position: number, group: PlannedGroup | null): PlannedExercise {
   const [repsMin, repsMax] = step.reps === undefined ? [null, null] : Array.isArray(step.reps) ? step.reps : [step.reps, step.reps];
   // A bodyweight exercise with a load added to the body is stored as a fixed load that is added to the body weight
   const addedToBody = line.loadType === "bodyweight" && step.fixedKg !== undefined && step.fixedKg > 0;
@@ -381,7 +470,8 @@ function plannedLine(line: ImportExercise, step: ProgressionStep, position: numb
     percent1rm: loadType === "percent_1rm" ? (step.percent1rm ?? null) : null,
     fixedKg: loadType === "fixed_kg" ? (step.fixedKg ?? null) : null,
     targetRpe: loadType === "rpe" ? (step.rpe ?? null) : null,
-    restSeconds: step.restSeconds ?? null,
+    // The rest of a line in a group is the rest of the group after each round
+    restSeconds: group ? null : (step.restSeconds ?? null),
     measure: line.measure,
     perSide: line.perSide,
     loadRule: addedToBody ? "added_to_bodyweight" : line.loadRule,
@@ -390,6 +480,7 @@ function plannedLine(line: ImportExercise, step: ProgressionStep, position: numb
     ...(line.unit !== undefined ? { unitText: line.unit } : {}),
     ...(line.equipment !== undefined ? { equipment: line.equipment } : {}),
     ...(line.barKg !== undefined ? { barKg: line.barKg } : {}),
+    ...(group ? { group } : {}),
   };
 }
 

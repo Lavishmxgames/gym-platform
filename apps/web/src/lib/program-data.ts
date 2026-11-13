@@ -49,6 +49,11 @@ const lineSchema = z.object({
   unit_text: z.string().nullish(),
   equipment: z.string().nullish(),
   bar_kg: numeric.nullish(),
+  // The group of exercises done back to back the line is in (issue 146): all four are null on a line that is not in one
+  group_label: z.string().nullish(),
+  group_position: z.number().int().nullish(),
+  group_rounds: z.number().int().nullish(),
+  group_rest_seconds: z.number().int().nullish(),
 });
 export type LineRow = z.infer<typeof lineSchema>;
 

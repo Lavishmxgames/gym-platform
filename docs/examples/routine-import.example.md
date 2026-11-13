@@ -218,6 +218,18 @@ kind: core
 
 * `suitcase-carry` | 4 x 25-30 m @ 28 kg | per side | unit: per side | equipment: One dumbbell | cue: Do not lean. If you tip over, it is too heavy.
 
+### Finisher, 12 min
+
+kind: strength
+
+* group: A | rounds: 3 | rest: 60 s
+* Cable curl | 3 x 10-12 | equipment: Cable | group: A
+* Triceps pushdown | 3 x 10-12 | equipment: Cable | group: A
+* group: B | rounds: 2
+* Easy bike | text: 2 min | group: B
+* Ankle mobility | text: 1 min | group: B
+* Hip circles | text: 1 min | group: B
+
 ### Close
 
 kind: mobility

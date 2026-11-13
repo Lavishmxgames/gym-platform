@@ -1,3 +1,4 @@
+import type { GroupMember } from "@gym/shared";
 import type { Loaded, OpenWorkout } from "@/components/dashboard/types";
 import type { CurrentWeek, TodayAction } from "@/lib/dashboard-data";
 import type { ProgramDayStatus, ProgramProgress } from "@/lib/programs-view";
@@ -50,7 +51,7 @@ export type DayCell = {
 };
 
 /** A block of a session, as the day card lists it: number, name and what it holds */
-export type BlockSummary = { id: string; number: number; label: string; minutes: number | null; exercises: number; notes: number };
+export type BlockSummary = { id: string; number: number; label: string; minutes: number | null; exercises: number; notes: number; /** Groups of exercises done back to back (issue 146) */ groups?: number };
 
 export type SessionSummary = {
   id: string;
@@ -100,8 +101,10 @@ export type SessionLineModel =
       support: string;
       /** The cue of the line */
       cue: string | null;
+      /** The group of exercises done back to back the line is in (issue 146), or null. Missing is the same as null */
+      group?: GroupMember | null;
     }
-  | { kind: "note"; id: string; note: NoteKind; name: string; text: string };
+  | { kind: "note"; id: string; note: NoteKind; name: string; text: string; group?: GroupMember | null };
 
 export type SessionBlockModel = { id: string; number: number; label: string; minutes: number | null; lines: SessionLineModel[] };
 

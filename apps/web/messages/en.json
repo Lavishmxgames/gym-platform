@@ -544,6 +544,7 @@
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The routine could not be removed. Try again",
       "limit_reached": "You reached a limit: the number of routines, or what one routine can hold. Remove something to continue",
+      "invalid_group": "A group of exercises done back to back is not right: it needs two to ten exercises, one after another, with the same rounds and rest. Check the file and try again",
       "value_out_of_range": "A value of the routine is out of range. Check the numbers and try again",
       "start_failed": "The workout could not be started. Try again",
       "open_workout": "You have another workout in progress. Finish it first"
@@ -627,6 +628,7 @@
         "too_large": "The routine is too large to save in one go. Split it into shorter blocks",
         "conflict": "An exercise with that name was created at the same time. Check the file again and try once more",
         "limit_reached": "You reached a limit: the number of routines, or what one routine can hold. Remove something to continue",
+        "invalid_group": "A group of exercises done back to back is not right: it needs two to ten exercises, one after another, with the same rounds and rest. Check the file and try again",
         "value_out_of_range": "A value of the routine is out of range. Check the numbers and try again",
         "save_failed": "The routine could not be saved. Try again",
         "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
@@ -640,7 +642,7 @@
         "copyFailed": "It could not be copied. Select the text and copy it by hand",
         "textLabel": "Text to give to the assistant",
         "head": "I need a training routine written in markdown that I can import in my training app. Reply with only the markdown, with no explanations and no code fences.",
-        "rules": "Rules of the format (markdown, every line is one thing, prose is not read):\n* Start with one title line, # Name of the routine, then the keys goal: (optional) and weeks: (how many weeks, 1 to 60).\n* Section ## Phases (optional): a table with the columns phase, kind and weeks. kind is strength, deload, power, peak, test, holiday or custom. weeks is a range such as 1-3. Phases follow each other with no gaps and cover every week.\n* Section ## Weeks (optional): a table with the column week and any of label (for example the dates), run km, core (a level from 1 to 10) and note. One row per week, an empty cell where it does not apply.\n* One section per training day, ## Monday: Title (Monday to Sunday, one per weekday). Optional keys right below it: kind: (gym, run, rest or mobility) and weeks: (for example 1-3, 5, 7-9) when the day does not exist in every week.\n* Inside a day, one block per part, ### Block name, then kind: (warmup, plyometric, strength, core, sprint, neck or mobility) and optionally minutes: and weeks:.\n* Inside a block, one exercise per line, starting with * and with the parts separated by |. First the name as you would write it, or the slug of the library between backticks. Then one prescription: 3 x 8 (sets x reps), 3 x 6-8 (a range), 3 x 30 s (seconds) or 3 x 25 m (meters). After it you may add @ 70% (percent of the 1RM), @ 50 kg, @ RPE 8 or @ bodyweight, or + 5 kg for a load added to the body. Or write table name to take sets, reps and load week by week from a progression table. Or text: 10 min for what is not sets and reps.\n* More parts, in any order: per side, unit: (for example per leg), cue: (one coaching sentence), equipment:, bar: (the weight of the bar in kg when the load is the total with the bar, 20 for an olympic bar), rest: (90 s or 3 min), rule: (total, per dumbbell, combined, added to bodyweight or sled), load: (percent, kg, rpe or bodyweight, only when a table has more than one kind of load) and measure: (reps, seconds or meters).\n* Section ## Progressions: one ### name for each table used above, with a table whose columns are week and any of sets, reps, %, kg, rpe, rest (in seconds) and text. One row per week. A week with no row, or an empty row, is a week where the exercise is not done.\n* Lifts that depend on my 1RM use a percent, never kilograms. Use kg only for loads that do not depend on a 1RM, such as the sled, carries or load added to the body. Do not write my 1RM or my body weight anywhere.\n* Not supported yet: supersets (group:). Write the exercises one after another.\n* Up to 60 weeks, 14 days, 12 blocks per day and 30 exercises per block. Plain text under 200 KB. A JSON file in the format of the app is also accepted.",
+        "rules": "Rules of the format (markdown, every line is one thing, prose is not read):\n* Start with one title line, # Name of the routine, then the keys goal: (optional) and weeks: (how many weeks, 1 to 60).\n* Section ## Phases (optional): a table with the columns phase, kind and weeks. kind is strength, deload, power, peak, test, holiday or custom. weeks is a range such as 1-3. Phases follow each other with no gaps and cover every week.\n* Section ## Weeks (optional): a table with the column week and any of label (for example the dates), run km, core (a level from 1 to 10) and note. One row per week, an empty cell where it does not apply.\n* One section per training day, ## Monday: Title (Monday to Sunday, one per weekday). Optional keys right below it: kind: (gym, run, rest or mobility) and weeks: (for example 1-3, 5, 7-9) when the day does not exist in every week.\n* Inside a day, one block per part, ### Block name, then kind: (warmup, plyometric, strength, core, sprint, neck or mobility) and optionally minutes: and weeks:.\n* Inside a block, one exercise per line, starting with * and with the parts separated by |. First the name as you would write it, or the slug of the library between backticks. Then one prescription: 3 x 8 (sets x reps), 3 x 6-8 (a range), 3 x 30 s (seconds) or 3 x 25 m (meters). After it you may add @ 70% (percent of the 1RM), @ 50 kg, @ RPE 8 or @ bodyweight, or + 5 kg for a load added to the body. Or write table name to take sets, reps and load week by week from a progression table. Or text: 10 min for what is not sets and reps.\n* More parts, in any order: per side, unit: (for example per leg), cue: (one coaching sentence), equipment:, bar: (the weight of the bar in kg when the load is the total with the bar, 20 for an olympic bar), rest: (90 s or 3 min), rule: (total, per dumbbell, combined, added to bodyweight or sled), load: (percent, kg, rpe or bodyweight, only when a table has more than one kind of load) and measure: (reps, seconds or meters).\n* Section ## Progressions: one ### name for each table used above, with a table whose columns are week and any of sets, reps, %, kg, rpe, rest (in seconds) and text. One row per week. A week with no row, or an empty row, is a week where the exercise is not done.\n* Lifts that depend on my 1RM use a percent, never kilograms. Use kg only for loads that do not depend on a 1RM, such as the sled, carries or load added to the body. Do not write my 1RM or my body weight anywhere.\n* Supersets, trisets and circuits (exercises done back to back): inside the block, first one line that declares the group, * group: A | rounds: 3 | rest: 90 s (the letter, the rounds the exercises share and the one rest after each round), then the exercises of the group one after another, each with | group: A at the end. Give each exercise sets x reps with the sets equal to the rounds (3 x 10 for rounds: 3), or text:, and no rest: of its own. A group has two to ten exercises and each group of a block has its own letter.\n* Up to 60 weeks, 14 days, 12 blocks per day and 30 exercises per block. Plain text under 200 KB. A JSON file in the format of the app is also accepted.",
         "exampleLead": "Small example of the format:",
         "tail": "My routine: (write here your goal, the number of weeks, the days, the percent of the 1RM for each week and anything special)"
       }
@@ -772,6 +774,7 @@
       "openSession": "Open session",
       "exercises": "{count, plural, one {# exercise} other {# exercises}}",
       "notes": "{count, plural, one {# free note} other {# free notes}}",
+      "groups": "{count, plural, one {# group done back to back} other {# groups done back to back}}",
       "emptyBlock": "No lines",
       "blockNumber": "Block {number}:",
       "minutes": "{minutes} min",
@@ -844,6 +847,25 @@
         "run": "Run"
       }
     }
+  },
+  "Groups": {
+    "kind": {
+      "biset": "Superset",
+      "triset": "Triset",
+      "circuit": "Circuit"
+    },
+    "rounds": "{count, plural, one {# round} other {# rounds}}",
+    "rest": "rest {seconds} s",
+    "noRest": "no rest",
+    "position": "{label}{position}",
+    "positionName": "Exercise {position} of group {label}",
+    "intro": "One set of each exercise in order, then the rest.",
+    "round": "Round {number}",
+    "extraRound": "Extra round {number}",
+    "restAfter": "Then rest {seconds} s",
+    "noRestAfter": "Then no rest",
+    "next": "Next",
+    "pending": "Not yet"
   },
   "Exercises": {
     "title": "Exercises",

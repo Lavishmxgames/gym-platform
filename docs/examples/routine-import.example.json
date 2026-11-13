@@ -772,6 +772,68 @@
           ]
         },
         {
+          "label": "Finisher, 12 min",
+          "kind": "strength",
+          "groups": [
+            {
+              "label": "A",
+              "rounds": 3,
+              "restSeconds": 60
+            },
+            {
+              "label": "B",
+              "rounds": 2
+            }
+          ],
+          "exercises": [
+            {
+              "name": "Cable curl",
+              "group": "A",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  10,
+                  12
+                ]
+              },
+              "equipment": "Cable"
+            },
+            {
+              "name": "Triceps pushdown",
+              "group": "A",
+              "fixed": {
+                "sets": 3,
+                "reps": [
+                  10,
+                  12
+                ]
+              },
+              "equipment": "Cable"
+            },
+            {
+              "name": "Easy bike",
+              "group": "B",
+              "fixed": {
+                "text": "2 min"
+              }
+            },
+            {
+              "name": "Ankle mobility",
+              "group": "B",
+              "fixed": {
+                "text": "1 min"
+              }
+            },
+            {
+              "name": "Hip circles",
+              "group": "B",
+              "fixed": {
+                "text": "1 min"
+              }
+            }
+          ]
+        },
+        {
           "label": "Close",
           "kind": "mobility",
           "exercises": [

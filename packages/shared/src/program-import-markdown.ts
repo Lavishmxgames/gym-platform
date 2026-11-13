@@ -1,4 +1,5 @@
 import { hasUnsafeCharacters, IMPORT_LIMITS, stripUnsafeCharacters } from "./program-import";
+import { GROUP_LABEL, GROUP_MAX_ROUNDS } from "./program-groups";
 import type { MarkdownMessageKey } from "./program-import-markdown-messages";
 import { fillMessage, markdownMessages } from "./program-import-markdown-messages";
 import type { ImportIssue, ImportLocale } from "./program-import-parse";
@@ -15,7 +16,11 @@ import type { ImportIssue, ImportLocale } from "./program-import-parse";
 //   ### Block label                     a block, then `kind:`, `minutes:` and `weeks:` keys
 //   * Name | 3 x 8-10 @ 70% | per side | unit: ... | cue: ...    an exercise, segments split by `|`
 //
-// Not yet supported: supersets (groups of exercises done back to back, issue 146). The key `group:` is reserved and refused.
+// Groups of exercises done back to back (superset, triset, circuit, issue 146, ADR 0022):
+//   * group: A | rounds: 3 | rest: 90 s     declares the group A of the block (a list item whose first part is `group: A`)
+//   * Row | 3 x 10 | group: A               an exercise of that group, the key `group:` goes with the letter
+// The lines of a group are one after another in the block, in the order they are written (A1, A2). The reader only reads the
+// shape; that a group has two lines, that they are consecutive and that the sets are the rounds is judged by the schema.
 
 export const MAX_MARKDOWN_LINE = 4000;
 const MAX_TABLE_ROWS = 60;
@@ -74,7 +79,8 @@ const LINE_KEYS = aliasMap({
   rule: ["load rule", "regla"],
   group: ["grupo"],
 });
-const LINE_KEY_NAMES = "unit, cue, equipment, bar, text, rest, measure, load, rule";
+const LINE_KEY_NAMES = "unit, cue, equipment, bar, text, rest, measure, load, rule, group";
+const GROUP_KEYS = aliasMap({ rounds: ["rondas"], rest: ["descanso"] });
 
 const PHASE_COLUMNS = aliasMap({ phase: ["name", "fase", "nombre"], kind: ["tipo"], weeks: ["semanas"] });
 const WEEK_COLUMNS = aliasMap({
@@ -461,16 +467,15 @@ export function readRoutineMarkdown(text: string, locale: ImportLocale): Markdow
           continue;
         }
         used.add(key);
-        if (key === "group") {
-          bad("superset");
-          continue;
-        }
         const value = pair.value;
         if (value === "") {
           bad("keyEmpty", { key });
           continue;
         }
-        if (key === "unit" || key === "cue" || key === "equipment") node[key] = value;
+        if (key === "group") {
+          if (GROUP_LABEL.test(value)) node.group = value;
+          else bad("groupLabelBad", { value: shown(value) });
+        } else if (key === "unit" || key === "cue" || key === "equipment") node[key] = value;
         else if (key === "text") step.text = value;
         else if (key === "bar") {
           const kg = toNumber(value.replace(/[ \t]*kg$/i, ""));
@@ -581,6 +586,64 @@ export function readRoutineMarkdown(text: string, locale: ImportLocale): Markdow
     exercises.push(node);
     at(path, line);
     label(path, first);
+  };
+
+  // ----- the line that declares a group: `* group: A | rounds: 3 | rest: 90 s` -----
+  const isGroupHeader = (body: string): boolean => {
+    // A header is `group: A` (one capital letter) or a `group:` part followed by rounds or rest. Anything else that starts with
+    // "group:" or "grupo:" is the name of an exercise, for example `* Grupo: Core | 3 x 10`
+    const segments = splitSegments(body);
+    const pair = keyValue(segments[0] ?? "");
+    if (pair === null || LINE_KEYS.get(pair.key) !== "group") return false;
+    if (GROUP_LABEL.test(pair.value)) return true;
+    return segments.slice(1).some((segment) => {
+      const other = keyValue(segment);
+      return other !== null && GROUP_KEYS.has(other.key);
+    });
+  };
+  const groupHeader = (body: string, line: number) => {
+    const segments = splitSegments(body);
+    const node: Rec = {};
+    const letter = keyValue(segments[0]!)!.value;
+    let problems = 0;
+    const bad = (key: MarkdownMessageKey, values: Values = {}) => {
+      problems++;
+      fail(line, key, values);
+    };
+    if (!GROUP_LABEL.test(letter)) bad("groupLabelBad", { value: shown(letter) });
+    else node.label = letter;
+    const used = new Set<string>();
+    for (const segment of segments.slice(1)) {
+      const pair = segment === "" ? null : keyValue(segment);
+      const key = pair ? GROUP_KEYS.get(pair.key) : undefined;
+      if (!pair || !key) {
+        bad("groupHeaderUnknown", { value: shown(segment === "" ? "||" : segment) });
+        continue;
+      }
+      if (used.has(key)) {
+        bad("keyTwice", { key });
+        continue;
+      }
+      used.add(key);
+      if (pair.value === "") {
+        bad("keyEmpty", { key });
+      } else if (key === "rounds") {
+        const rounds = toInt(pair.value);
+        if (rounds === null || rounds < 1 || rounds > GROUP_MAX_ROUNDS) bad("groupRoundsBad", { max: GROUP_MAX_ROUNDS, value: shown(pair.value) });
+        else node.rounds = rounds;
+      } else {
+        const seconds = toSeconds(pair.value);
+        if (seconds === null) bad("badDuration", { key, expected: say("expectDuration"), value: shown(pair.value) });
+        else node.restSeconds = seconds;
+      }
+    }
+    if (problems === 0 && node.rounds === undefined) bad("groupNeedsRounds");
+    if (problems > 0 || !block) return;
+    const groups = (block.groups ??= []) as Rec[];
+    const path: Path = [...blockPath(), "groups", groups.length];
+    groups.push(node);
+    at(path, line);
+    label(path, `group ${letter}`);
   };
 
   // ----- `key: value` lines of the preamble, a day and a block -----
@@ -785,7 +848,9 @@ export function readRoutineMarkdown(text: string, locale: ImportLocale): Markdow
       if (!block) fail(lineNo, "bulletOutside");
       else {
         blockHasLines = true;
-        exerciseLine(raw.slice(1).trim(), lineNo);
+        const body = raw.slice(1).trim();
+        if (isGroupHeader(body)) groupHeader(body, lineNo);
+        else exerciseLine(body, lineNo);
       }
       continue;
     }

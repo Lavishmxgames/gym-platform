@@ -1,9 +1,10 @@
 "use client";
 
-import { PROGRAM_IMPORT_MAX_BYTES, ROUTINE_FORMAT_EXAMPLE_MARKDOWN, stripUnsafeCharacters, type UnknownExercise, type Decisions, type ImportIssue, type PlannedWorkout, type PreviewWarning, type WeightUnit } from "@gym/shared";
+import { arrangeGroups, PROGRAM_IMPORT_MAX_BYTES, ROUTINE_FORMAT_EXAMPLE_MARKDOWN, stripUnsafeCharacters, type UnknownExercise, type Decisions, type ImportIssue, type PlannedExercise, type PlannedWorkout, type PreviewWarning, type WeightUnit } from "@gym/shared";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type Ref } from "react";
 import { importProgramAction, type ImportState } from "@/app/actions/program-import";
+import { GroupCard, PositionTag } from "@/components/group-card";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, helpClass, selectClass, textareaClass, inputClass } from "@/components/ui/field";
@@ -426,20 +427,33 @@ function SessionCard({
             {section.durationMinutes !== null ? t("sessionBlock", { label: section.label, minutes: section.durationMinutes }) : section.label}
           </h4>
           <ul className="mt-1 flex flex-col gap-2">
-            {section.exercises.map((line) => {
-              const row = previewLineRow(line, line.slug);
-              const id = resolutionIds.get(line.slug);
-              const maxKg = id === undefined ? null : (maxKgByExercise[id] ?? null);
-              // Without a unit there is no load and no bar weight, only what does not depend on it: sets, reps, the text and the rest
-              const parts = prescriptionParts(row, null, "kg", tp);
-              const prescription = unit === null ? [parts.amount, row.prescription_text, row.unit_text, parts.rest].filter(Boolean).join(" · ") : prescriptionText(row, maxKg, unit, tp);
-              const equipment = unit === null ? (row.equipment ?? "") : equipmentText(row, unit, tp);
+            {arrangeGroups(section.exercises, (line) => line.group ?? null).map((entry) => {
+              // A group of exercises done back to back (issue 146): the frame with its rounds and rest, and its exercises numbered inside it
+              const renderLine = (line: PlannedExercise) => {
+                const row = previewLineRow(line, line.slug);
+                const id = resolutionIds.get(line.slug);
+                const maxKg = id === undefined ? null : (maxKgByExercise[id] ?? null);
+                // Without a unit there is no load and no bar weight, only what does not depend on it: sets, reps, the text and the rest
+                const parts = prescriptionParts(row, null, "kg", tp);
+                const prescription = unit === null ? [parts.amount, row.prescription_text, row.unit_text, parts.rest].filter(Boolean).join(" · ") : prescriptionText(row, maxKg, unit, tp);
+                const equipment = unit === null ? (row.equipment ?? "") : equipmentText(row, unit, tp);
+                return (
+                  <li key={line.position} className="break-words text-base text-ink">
+                    {line.group ? <PositionTag label={line.group.label} position={line.group.position} /> : null}
+                    {line.group ? " " : null}
+                    <span className="font-semibold">{nameOf(line.slug)}</span>
+                    {prescription ? <span className="text-gray"> · {prescription}</span> : null}
+                    {equipment ? <span className="block text-sm text-gray">{equipment}</span> : null}
+                    {line.notes ? <span className="block text-sm text-gray">{line.notes}</span> : null}
+                  </li>
+                );
+              };
+              if (entry.kind === "line") return renderLine(entry.item);
               return (
-                <li key={line.position} className="break-words text-base text-ink">
-                  <span className="font-semibold">{nameOf(line.slug)}</span>
-                  {prescription ? <span className="text-gray"> · {prescription}</span> : null}
-                  {equipment ? <span className="block text-sm text-gray">{equipment}</span> : null}
-                  {line.notes ? <span className="block text-sm text-gray">{line.notes}</span> : null}
+                <li key={`group-${entry.items[0]!.position}`}>
+                  <GroupCard group={entry}>
+                    <ul className="flex flex-col gap-2 rounded-2xl bg-surface p-3">{entry.items.map(renderLine)}</ul>
+                  </GroupCard>
                 </li>
               );
             })}

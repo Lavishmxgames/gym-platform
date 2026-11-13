@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
+  char,
   check,
   date,
   index,
@@ -350,8 +351,23 @@ export const workoutExercises = pgTable("workout_exercises", {
   equipment: text("equipment"),
   // Weight of the bar when the load is the total weight with the bar, for example a hex bar of 27.5 kg
   barKg: numeric("bar_kg", { precision: 5, scale: 2, mode: "number" }),
+  // Group of exercises done back to back (superset, issue 146, ADR 0022). All four are null on a line that is not in a group.
+  // The label (A to Z) names the group inside its section, the position (1 to 10) numbers the line inside it (A1, A2),
+  // the rounds are the sets the group shares and the rest is the ONE rest after finishing a round. Rounds and rest are
+  // repeated on every line of the group; a deferred trigger (app.check_exercise_group) keeps them equal at commit.
+  groupLabel: char("group_label", { length: 1 }),
+  groupPosition: smallint("group_position"),
+  groupRounds: smallint("group_rounds"),
+  groupRestSeconds: smallint("group_rest_seconds"),
 }, (t) => [
     maxChars("workout_exercises_tempo_len", t.tempo, 20),
+    check("workout_exercises_group_together", sql`(${t.groupLabel} IS NULL) = (${t.groupPosition} IS NULL) AND (${t.groupLabel} IS NULL) = (${t.groupRounds} IS NULL) AND (${t.groupLabel} IS NOT NULL OR ${t.groupRestSeconds} IS NULL)`),
+    check("workout_exercises_group_label_letter", sql`${t.groupLabel} IS NULL OR ${t.groupLabel} ~ '^[A-Z]$'`),
+    check("workout_exercises_group_position_range", sql`${t.groupPosition} IS NULL OR ${t.groupPosition} BETWEEN 1 AND 10`),
+    check("workout_exercises_group_rounds_range", sql`${t.groupRounds} IS NULL OR ${t.groupRounds} BETWEEN 1 AND 100`),
+    check("workout_exercises_group_rest_range", sql`${t.groupRestSeconds} IS NULL OR ${t.groupRestSeconds} BETWEEN 0 AND 7200`),
+    // Sets equal the rounds of the group (a free text line has no sets), and the rest belongs to the group, not to the line
+    check("workout_exercises_group_sets_match", sql`${t.groupLabel} IS NULL OR ((${t.sets} IS NULL OR ${t.sets} = ${t.groupRounds}) AND ${t.restSeconds} IS NULL)`),
     maxChars("workout_exercises_prescription_text_len", t.prescriptionText, 120),
     maxChars("workout_exercises_unit_text_len", t.unitText, 120),
     maxChars("workout_exercises_equipment_len", t.equipment, 80),
@@ -555,6 +571,11 @@ export const workoutLogPrescriptions = pgTable(
     unitText: text("unit_text"),
     equipment: text("equipment"),
     barKg: numeric("bar_kg", { precision: 5, scale: 2, mode: "number" }),
+    // Copied from the line with the rest (migration 0032, issue 146): the group it was in when the workout was finished
+    groupLabel: char("group_label", { length: 1 }),
+    groupPosition: smallint("group_position"),
+    groupRounds: smallint("group_rounds"),
+    groupRestSeconds: smallint("group_rest_seconds"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -571,6 +592,11 @@ export const workoutLogPrescriptions = pgTable(
     maxChars("workout_log_prescriptions_unit_text_len", t.unitText, 120),
     maxChars("workout_log_prescriptions_equipment_len", t.equipment, 80),
     check("workout_log_prescriptions_bar_kg_range", sql`${t.barKg} IS NULL OR (${t.barKg} > 0 AND ${t.barKg} <= 100)`),
+    check("workout_log_prescriptions_group_together", sql`(${t.groupLabel} IS NULL) = (${t.groupPosition} IS NULL) AND (${t.groupLabel} IS NULL) = (${t.groupRounds} IS NULL) AND (${t.groupLabel} IS NOT NULL OR ${t.groupRestSeconds} IS NULL)`),
+    check("workout_log_prescriptions_group_label_letter", sql`${t.groupLabel} IS NULL OR ${t.groupLabel} ~ '^[A-Z]$'`),
+    check("workout_log_prescriptions_group_position_range", sql`${t.groupPosition} IS NULL OR ${t.groupPosition} BETWEEN 1 AND 10`),
+    check("workout_log_prescriptions_group_rounds_range", sql`${t.groupRounds} IS NULL OR ${t.groupRounds} BETWEEN 1 AND 100`),
+    check("workout_log_prescriptions_group_rest_range", sql`${t.groupRestSeconds} IS NULL OR ${t.groupRestSeconds} BETWEEN 0 AND 7200`),
   ],
 );
 

@@ -12,7 +12,7 @@
 * Una linea que no es un titulo, una clave, un ejercicio o una fila de tabla es un error con su numero de linea. La prosa nunca se interpreta ni se adivina
 * Los errores salen en es y en en, con la linea del markdown, el lugar legible ("Monday: Legs / Strength / Back squat") y el mismo limite de 30 problemas
 * Mismos limites que la parte A: 200 KB en bytes, conteos del esquema, sin caracteres de control, invisibles ni bidireccionales. Solo texto: no se evalua nada, no se muestra HTML y no se sigue ningun enlace
-* Las superseries (grupos de ejercicios seguidos, issue 146) todavia no se soportan. La clave `group:` esta reservada y da un error claro, asi el diseno deja sitio para un id de grupo despues
+* Las superseries (grupos de ejercicios seguidos, issue 146) quedaron reservadas aqui y ahora funcionan, ver el ADR 0022. Una linea `* group: A | rounds: 3 | rest: 90 s` declara el grupo y cada ejercicio lleva `group: A`
 * No hay migracion, ni cambios en la base de datos ni en `create_program`
 
 ## Context
@@ -106,12 +106,11 @@ kind: strength
 * A `|` inside a cue or a cell is written `\|`. The first colon splits `key: value`, so a cue may contain colons
 * Blank lines are free. Every other line is one of: a heading (`#`, `##`, `###`), a `key: value`, a list item (`*`, `-` or `+`), a table row (starts with `|`). Anything else is an error: prose, a block quote, HTML, a code fence, a nested or indented list, a heading deeper than `###`
 
-### Not yet supported: supersets (issue 146)
+### Supersets (issue 146): reserved here, implemented in ADR 0022
 
-* Supersets are groups of exercises done back to back. They are not part of the model today and this part does not implement them
-* The key `group:` is reserved on an exercise line. Today it gives the error "Supersets (group:) are not supported yet, see issue 146", so nobody writes it and loses the meaning silently
-* The design leaves room for it: a later change can accept `group: A` on consecutive lines of a block, map it to a group id in the schema and in the plan, and extend the preview and the log. Until then, write the exercises one after another
-* The same note is in the prompt of the screen, so an assistant does not invent it
+* This part reserved the key `group:` on an exercise line and refused it with the error "Supersets (group:) are not supported yet, see issue 146", so nobody wrote it and lost the meaning silently
+* ADR 0022 implements it as the design left room for: `* group: A | rounds: 3 | rest: 90 s` declares a group in a block and the exercises of the group carry `group: A`. The error above no longer exists, and the prompt of the screen explains the syntax
+* Every file that was valid under this ADR is still valid: the new fields are optional
 
 ### Errors
 
@@ -148,7 +147,7 @@ kind: strength
 ## Open questions
 
 * The phase of a week is given by the `Phases` table (as in the JSON), not by a column in `Weeks`. A `phase` column in `Weeks` could be added if writing both feels repetitive
-* Supersets, issue 146, as said above
+* Supersets, issue 146: done in ADR 0022 (data layer and importer), the screens are still open
 * A block of kind conditioning is still not in the enum, see ADR 0016
 
 ## Rollback

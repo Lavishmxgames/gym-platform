@@ -1,4 +1,4 @@
-import { currentMaxes, dayInTimeZone, isValidTimeZone, profileRowSchema, type WeightUnit } from "@gym/shared";
+import { currentMaxes, dayInTimeZone, groupOf, isValidTimeZone, profileRowSchema, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -28,7 +28,7 @@ type Props = {
 };
 
 const SESSION_COLUMNS =
-  "id, weekday, title, kind, program_weeks!inner(week_number, program_id), workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg))";
+  "id, weekday, title, kind, program_weeks!inner(week_number, program_id), workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg, group_label, group_position, group_rounds, group_rest_seconds))";
 
 const sessionSchema = plannedWorkoutRowSchema.extend({ program_weeks: z.object({ week_number: z.number().int(), program_id: z.uuid() }) });
 const finishedSchema = z.object({ id: z.uuid() });
@@ -182,7 +182,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
           .sort((a, b) => a.position - b.position)
           .map((line) => {
             if (isNote(line)) {
-              return { kind: "note" as const, id: line.id, note: noteKind(line, section.kind), name: nameOf(line.exercise_id), text: line.prescription_text ?? line.notes ?? "" };
+              return { kind: "note" as const, id: line.id, note: noteKind(line, section.kind), name: nameOf(line.exercise_id), text: line.prescription_text ?? line.notes ?? "", group: groupOf(line) };
             }
             // The one function the program, Today and the log use, in pieces: sets and reps as the big number, the rest as support
             const parts = prescriptionParts(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, tp);
@@ -197,6 +197,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
               detail: detail.join(" · "),
               support,
               cue: line.notes,
+              group: groupOf(line),
             };
           }),
       })),

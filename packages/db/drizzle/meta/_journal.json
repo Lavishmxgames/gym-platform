@@ -225,6 +225,13 @@
       "when": 1794300000000,
       "tag": "0031_record_privacy_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794517593360,
+      "tag": "0032_exercise_groups",
+      "breakpoints": true
     }
   ]
 }
