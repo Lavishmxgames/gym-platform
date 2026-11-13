@@ -879,6 +879,8 @@
       "equipment": "Equipment",
       "anyCategory": "All categories",
       "anyEquipment": "All equipment",
+      "muscle": "Muscle",
+      "anyMuscle": "All muscles",
       "originLabel": "Origin"
     },
     "origin": { "all": "All", "public": "Public", "own": "Own" },
@@ -984,6 +986,7 @@
       "usageNone": "It is not in any of your routines yet.",
       "usageError": "We could not load where this exercise is used.",
       "usageRoutines": "Routines that use it",
+      "seeHistory": "See my history",
       "lines": "{count, plural, one {# line of your routines} other {# lines of your routines}}",
       "sets": "{count, plural, one {# logged set} other {# logged sets}}",
       "maxes": "{count, plural, one {# saved max} other {# saved maxes}}",

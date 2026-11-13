@@ -68,7 +68,7 @@ export type ExerciseListModel = {
  * over the names in both languages and the slug, never inside a query.
  */
 export function buildExerciseList(rows: readonly ListRow[], userId: string, locale: string, query: ExerciseListQuery): ExerciseListModel {
-  const visible = rows.filter((row) => (row.is_public || isOwn(row, userId)) && (query.origin === "all" || (query.origin === "public" ? row.is_public : isOwn(row, userId))) && (query.category === null || row.category === query.category) && (query.equipment === null || row.equipment === query.equipment));
+  const visible = rows.filter((row) => (row.is_public || isOwn(row, userId)) && (query.origin === "all" || (query.origin === "public" ? row.is_public : isOwn(row, userId))) && (query.category === null || row.category === query.category) && (query.equipment === null || row.equipment === query.equipment) && (query.muscle === null || row.primary_muscles.includes(query.muscle)));
   const matching = visible.filter((row) => exerciseMatches(query.q, row.exercise_translations.map((entry) => entry.name), row.slug));
   const items = matching
     .map((row): ExerciseListItem => ({ id: row.id, name: localizedName(row, locale), own: isOwn(row, userId), category: row.category, equipment: row.equipment, muscles: row.primary_muscles }))
@@ -85,6 +85,7 @@ export function listHref(query: ExerciseListQuery, change: Partial<ExerciseListQ
   if (next.origin !== "all") params.set("origin", next.origin);
   if (next.category) params.set("category", next.category);
   if (next.equipment) params.set("equipment", next.equipment);
+  if (next.muscle) params.set("muscle", next.muscle);
   if (next.page > 1) params.set("page", String(next.page));
   const text = params.toString();
   return text ? `/app/programs/exercises?${text}` : "/app/programs/exercises";

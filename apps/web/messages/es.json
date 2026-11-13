@@ -879,6 +879,8 @@
       "equipment": "Equipamiento",
       "anyCategory": "Todas las categorías",
       "anyEquipment": "Todo el equipamiento",
+      "muscle": "Músculo",
+      "anyMuscle": "Todos los músculos",
       "originLabel": "Origen"
     },
     "origin": { "all": "Todos", "public": "Públicos", "own": "Propios" },
@@ -984,6 +986,7 @@
       "usageNone": "Todavía no está en ninguna de tus rutinas.",
       "usageError": "No pudimos cargar dónde se usa este ejercicio.",
       "usageRoutines": "Rutinas que lo usan",
+      "seeHistory": "Ver mi historial",
       "lines": "{count, plural, one {# línea de tus rutinas} other {# líneas de tus rutinas}}",
       "sets": "{count, plural, one {# serie registrada} other {# series registradas}}",
       "maxes": "{count, plural, one {# máximo guardado} other {# máximos guardados}}",

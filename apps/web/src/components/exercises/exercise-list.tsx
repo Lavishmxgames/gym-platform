@@ -1,5 +1,5 @@
 import type { ExerciseListQuery } from "@gym/shared";
-import { exerciseCategories, exerciseEquipmentIds } from "@gym/shared";
+import { exerciseCategories, exerciseEquipmentIds, exerciseMuscleIds } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { BlockError } from "@/components/ui/block-error";
@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { selectClass, inputClass, labelClass } from "@/components/ui/field";
 import { Link } from "@/i18n/navigation";
 import { listHref, type ExerciseListItem } from "@/lib/exercise-library";
-import { equipmentText } from "./labels";
+import { equipmentText, muscleText } from "./labels";
 import type { ExerciseList } from "./types";
 
 const origins = ["all", "public", "own"] as const;
@@ -67,7 +67,7 @@ export function ExerciseFilters({ query }: { query: ExerciseListQuery }) {
             {t("search.help")}
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div className="flex min-w-0 flex-col gap-2">
             <label htmlFor="exercise-category" className={labelClass}>
               {t("search.category")}
@@ -90,6 +90,19 @@ export function ExerciseFilters({ query }: { query: ExerciseListQuery }) {
               {exerciseEquipmentIds.map((id) => (
                 <option key={id} value={id}>
                   {equipmentText(te, id)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <label htmlFor="exercise-muscle" className={labelClass}>
+              {t("search.muscle")}
+            </label>
+            <select id="exercise-muscle" name="muscle" defaultValue={query.muscle ?? ""} className={selectClass}>
+              <option value="">{t("search.anyMuscle")}</option>
+              {exerciseMuscleIds.map((id) => (
+                <option key={id} value={id}>
+                  {muscleText(te, id)}
                 </option>
               ))}
             </select>
@@ -120,13 +133,17 @@ function Row({ item }: { item: ExerciseListItem }) {
   const t = useTranslations("Exercises");
   const tc = useTranslations("Exercises.category");
   const detail = [tc.has(item.category) ? tc(item.category) : item.category, item.equipment ? equipmentText(t, item.equipment) : null].filter(Boolean).join(" · ");
+  const muscles = item.muscles.slice(0, 2).map((muscle) => muscleText(t, muscle)).join(", ");
   return (
     <li className="border-b border-gray/25 last:border-b-0">
       <Link href={`/app/programs/exercises/${item.id}`} className="flex min-h-18 items-center gap-4 rounded-2xl px-2 py-3 text-ink no-underline hover:bg-tint">
         <FigureSlot />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-row font-semibold [overflow-wrap:anywhere]">{item.name}</span>
-          <span className="text-sm text-gray">{detail}</span>
+          <span className="text-sm text-gray">
+            {detail}
+            {muscles ? <span className="sr-only sm:not-sr-only sm:inline">{` · ${muscles}`}</span> : null}
+          </span>
           {item.own ? <OwnChip className="mt-1.5" /> : null}
         </span>
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0 text-gray">
@@ -167,7 +184,7 @@ export function ExerciseResults({ list, query }: { list: ExerciseList; query: Ex
   const t = useTranslations("Exercises");
   if (!list.ok) return <BlockError message={t("error")} retry={t("retry")} href={listHref(query, { page: query.page })} />;
   const model = list.value;
-  const filtered = query.q !== "" || query.category !== null || query.equipment !== null;
+  const filtered = query.q !== "" || query.category !== null || query.equipment !== null || query.muscle !== null;
 
   if (model.total === 0) {
     const noOwn = query.origin === "own" && !filtered;

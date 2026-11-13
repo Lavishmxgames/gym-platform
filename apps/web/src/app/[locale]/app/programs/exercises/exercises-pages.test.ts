@@ -66,13 +66,13 @@ const filled = (html: string) => [...html.matchAll(/<(?:a|button)\b[^>]*\bbg-(?:
 const calls = (table: string) => mocks.recorded.filter((entry) => entry.table === table).flatMap((entry) => entry.calls);
 const eqs = (table: string) => calls(table).filter((call) => call.method === "eq").map((call) => call.args);
 
-type Row = { id: string; slug: string; category?: string; equipment?: string | null; is_public?: boolean; created_by?: string | null; es: string; en: string };
+type Row = { id: string; slug: string; category?: string; equipment?: string | null; muscles?: string[]; is_public?: boolean; created_by?: string | null; es: string; en: string };
 const row = (r: Row) => ({
   id: r.id,
   slug: r.slug,
   category: r.category ?? "strength",
   equipment: r.equipment ?? null,
-  primary_muscles: ["chest"],
+  primary_muscles: r.muscles ?? ["chest"],
   is_public: r.is_public ?? true,
   created_by: r.created_by ?? null,
   exercise_translations: [{ locale: "es", name: r.es }, { locale: "en", name: r.en }],
@@ -171,6 +171,33 @@ describe("the exercise list", () => {
     mocks.results.set("exercises", [{ data: library }]);
     await list({ origin: "public" });
     expect(eqs("exercises")).toEqual([["is_public", true]]);
+  });
+
+  it("filters by muscle in code, never in a query, and keeps the filter in the form and the links", async () => {
+    const rows = [
+      row({ id: id(1), slug: "hip-thrust", es: "Puente de glúteo", en: "Hip thrust", muscles: ["glutes", "hamstrings"] }),
+      row({ id: id(2), slug: "bench-press", es: "Press de banca", en: "Bench press", muscles: ["chest"] }),
+    ];
+    mocks.results.set("exercises", [{ data: rows }]);
+    const html = await list({ muscle: "glutes" });
+    expect(eqs("exercises")).toEqual([]);
+    expect(calls("exercises").map((call) => call.method)).toEqual(["select", "order", "limit"]);
+    const text = plain(html);
+    expect(text).toContain("Puente de glúteo");
+    expect(html).toMatch(/sr-only sm:not-sr-only sm:inline[^>]*>\s*·\s*Glúteos, Isquiotibiales/);
+    expect(text).not.toContain("Press de banca");
+    expect(text).toContain("1 resultado");
+    expect(html).toMatch(/<option value="glutes" selected="">/);
+    expect(html).toMatch(/href="\/app\/programs\/exercises\?muscle=glutes&amp;origin=own"|href="\/app\/programs\/exercises\?origin=own&amp;muscle=glutes"/);
+  });
+
+  it("offers the muscle filter in English and drops a muscle that is not on the list", async () => {
+    mocks.locale = "en";
+    mocks.results.set("exercises", [{ data: library }]);
+    const html = await list({ muscle: "x' or 1=1" });
+    expect(plain(html)).toContain("All muscles");
+    expect(plain(html)).toContain("3 results");
+    expect(html).not.toContain("muscle=");
   });
 
   it("ignores values that are not on a whitelist", async () => {
@@ -292,6 +319,19 @@ describe("the exercise detail", () => {
     expect(html).not.toContain("Propio");
   });
 
+  it("links to the history of the exercise only when the person has logged sets", async () => {
+    mocks.results.set("exercises", [{ data: detailRow() }]);
+    noUse();
+    expect(await detail(id(1))).not.toContain("/app/progress/");
+    mocks.recorded.length = 0;
+    mocks.results.set("exercises", [{ data: detailRow() }]);
+    noUse();
+    mocks.results.set("set_logs", [{ count: 4 }]);
+    const html = await detail(id(1));
+    expect(html).toMatch(new RegExp(`href="/app/progress/${id(1)}"[^>]*>Ver mi historial<`));
+    expect(filled(html)).toBe(0);
+  });
+
   it("shows the room for the figure without an image", async () => {
     mocks.results.set("exercises", [{ data: detailRow() }]);
     noUse();
@@ -356,6 +396,8 @@ describe("the exercise detail", () => {
     expect(text).toContain("Sentadilla búlgara");
     expect(text).toContain("No pudimos cargar dónde se usa este ejercicio");
     expect(html).not.toContain("<details");
+    // The history link needs the usage count: with it unknown there is no link
+    expect(html).not.toContain("/app/progress/");
     expect(trace).toHaveBeenCalledWith("block failed", { block: "exercise-usage", code: "unknown" });
     trace.mockRestore();
   });

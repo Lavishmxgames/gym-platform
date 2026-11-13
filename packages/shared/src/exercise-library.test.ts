@@ -3,16 +3,16 @@ import { exerciseCategories, EXERCISE_LIBRARY, exerciseMatches, ownExerciseInput
 
 describe("parseExerciseListQuery", () => {
   it("defaults to everything on the first page", () => {
-    expect(parseExerciseListQuery({})).toEqual({ q: "", origin: "all", category: null, equipment: null, page: 1 });
+    expect(parseExerciseListQuery({})).toEqual({ q: "", origin: "all", category: null, equipment: null, muscle: null, page: 1 });
   });
 
   it("accepts the whitelisted values", () => {
-    expect(parseExerciseListQuery({ q: " press ", origin: "own", category: "core", equipment: "trap_bar", page: "3" })).toEqual({ q: "press", origin: "own", category: "core", equipment: "trap_bar", page: 3 });
+    expect(parseExerciseListQuery({ q: " press ", origin: "own", category: "core", equipment: "trap_bar", muscle: "glutes", page: "3" })).toEqual({ q: "press", origin: "own", category: "core", equipment: "trap_bar", muscle: "glutes", page: 3 });
   });
 
   it("drops what is not on a whitelist instead of failing", () => {
-    const parsed = parseExerciseListQuery({ origin: "admin", category: "strength' OR 1=1", equipment: "%", page: "-4" });
-    expect(parsed).toEqual({ q: "", origin: "all", category: null, equipment: null, page: 1 });
+    const parsed = parseExerciseListQuery({ origin: "admin", category: "strength' OR 1=1", equipment: "%", muscle: "x' or 1=1", page: "-4" });
+    expect(parsed).toEqual({ q: "", origin: "all", category: null, equipment: null, muscle: null, page: 1 });
     expect(parseExerciseListQuery({ page: "0" }).page).toBe(1);
     expect(parseExerciseListQuery({ page: "99999" }).page).toBe(1);
     expect(parseExerciseListQuery({ page: "1e3" }).page).toBe(1);

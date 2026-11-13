@@ -51,7 +51,7 @@ export function ExerciseFacts({ detail }: { detail: ExerciseDetailModel }) {
 }
 
 /** Where the exercise is used: the routines by name, or a plain line saying it is in none. A failed block says so and keeps the rest of the page */
-export function ExerciseUsage({ usage }: { usage: ExerciseUsageModel | null }) {
+export function ExerciseUsage({ usage, id }: { usage: ExerciseUsageModel | null; id: string }) {
   const t = useTranslations("Exercises.detail");
   if (usage === null) {
     return (
@@ -60,24 +60,41 @@ export function ExerciseUsage({ usage }: { usage: ExerciseUsageModel | null }) {
       </p>
     );
   }
-  if (usage.lines === 0 || (usage.routines !== null && usage.routines.length === 0)) return <p className="text-base text-gray">{t("usageNone")}</p>;
+  // The history link needs the usage count: when it failed (usage is null) the function returned above and no link shows
+  const history =
+    usage.sets > 0 ? (
+      <Button href={`/app/progress/${id}`} variant="secondary" className="self-start">
+        {t("seeHistory")}
+      </Button>
+    ) : null;
+  if (usage.lines === 0 || (usage.routines !== null && usage.routines.length === 0)) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-base text-gray">{t("usageNone")}</p>
+        {history}
+      </div>
+    );
+  }
   return (
-    <div className="flex flex-col gap-2 border-t border-gray/25 text-gray">
-      <p className="pt-3 text-sm">{t("lines", { count: usage.lines })}</p>
-      {usage.routines ? (
-        <ul aria-label={t("usageRoutines")}>
-          {usage.routines.map((routine) => (
-            <li key={routine.id} className="border-b border-gray/25">
-              <Link href={`/app/programs/${routine.id}`} className="flex min-h-11 items-center justify-between gap-3 px-1 font-semibold text-ink">
-                <span className="[overflow-wrap:anywhere]">{routine.name}</span>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0 text-gray">
-                  <path d="M6 3.5L10.5 8 6 12.5" />
-                </svg>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2 border-t border-gray/25 text-gray">
+        <p className="pt-3 text-sm">{t("lines", { count: usage.lines })}</p>
+        {usage.routines ? (
+          <ul aria-label={t("usageRoutines")}>
+            {usage.routines.map((routine) => (
+              <li key={routine.id} className="border-b border-gray/25">
+                <Link href={`/app/programs/${routine.id}`} className="flex min-h-11 items-center justify-between gap-3 px-1 font-semibold text-ink">
+                  <span className="[overflow-wrap:anywhere]">{routine.name}</span>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0 text-gray">
+                    <path d="M6 3.5L10.5 8 6 12.5" />
+                  </svg>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      {history}
     </div>
   );
 }

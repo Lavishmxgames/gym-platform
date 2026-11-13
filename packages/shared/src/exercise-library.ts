@@ -18,6 +18,7 @@ export const exerciseMuscleIds = [
   "abductors", "adductors", "back", "biceps", "calves", "cardio", "chest", "core", "forearms", "full_body", "glutes", "hamstrings", "hip_flexors",
   "lateral_deltoids", "lats", "lower_back", "neck", "obliques", "quadriceps", "rear_deltoids", "rotator_cuff", "shoulders", "traps", "triceps", "upper_back",
 ] as const;
+export type ExerciseMuscleId = (typeof exerciseMuscleIds)[number];
 
 export const EXERCISE_LIBRARY = {
   /** Exercises on a page of the list */
@@ -42,6 +43,8 @@ export type ExerciseListQuery = {
   origin: ExerciseOrigin;
   category: ExerciseCategory | null;
   equipment: ExerciseEquipmentId | null;
+  /** One primary muscle. The data of the library has it, so it narrows the list in code like the search */
+  muscle: ExerciseMuscleId | null;
   page: number;
 };
 
@@ -66,6 +69,7 @@ export function parseExerciseListQuery(raw: Record<string, RawParam>): ExerciseL
   const origin = z.enum(exerciseOrigins).safeParse(first(raw.origin));
   const category = z.enum(exerciseCategories).safeParse(first(raw.category));
   const equipment = z.enum(exerciseEquipmentIds).safeParse(first(raw.equipment));
+  const muscle = z.enum(exerciseMuscleIds).safeParse(first(raw.muscle));
   const page = z.string().regex(/^[0-9]{1,3}$/).safeParse(first(raw.page));
   const pageNumber = page.success ? Number(page.data) : 1;
   return {
@@ -73,6 +77,7 @@ export function parseExerciseListQuery(raw: Record<string, RawParam>): ExerciseL
     origin: origin.success ? origin.data : "all",
     category: category.success ? category.data : null,
     equipment: equipment.success ? equipment.data : null,
+    muscle: muscle.success ? muscle.data : null,
     page: Math.min(Math.max(pageNumber, 1), EXERCISE_LIBRARY.maxPage),
   };
 }

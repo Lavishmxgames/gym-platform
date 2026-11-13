@@ -112,7 +112,7 @@ export default async function ExerciseDetailPage({ params, searchParams }: Props
         </div>
         <div className="flex min-w-0 flex-col gap-7 sm:gap-8 lg:gap-10">
           <Section id="usage" title={td("usageTitle")}>
-            <ExerciseUsage usage={usage} />
+            <ExerciseUsage usage={usage} id={id} />
           </Section>
           {own ? (
             <Section id="own" title={td("ownTitle")} subtitle={td("ownText")}>
