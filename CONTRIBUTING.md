@@ -46,6 +46,18 @@
 * Squash merge, CI must be green
 * With many commits, the squash body explains the change in bullet points, it comes from the PR body
 
+### When CI cannot run because of billing / Cuando el CI no puede correr por facturacion
+
+* If every GitHub Actions job fails to start with the message about failed payments or the spending limit, for example because the monthly free minutes ran out, it is a billing block and not a code failure
+* En ese caso el agente decide si mezcla o espera. Puede mezclar solo si todo lo siguiente se cumple, y si algo falla espera
+* The agent may merge only if all of this holds, and waits if anything fails:
+  * lint, typecheck, all tests and build pass locally on the exact head commit of the PR, after merging the latest `main` into the branch
+  * an independent review approved the PR and its blocking items are fixed
+  * the added lines were scanned for secrets, personal health data and `Ejemplo referencia/`, and the commits and the PR body follow the commit and attribution rules
+  * a migration was rehearsed on gym-QAE and audited, then applied to gym-dev before the merge
+* Se vuelve a pasar el CI cuando la facturacion se arregle, y cualquier fallo se corrige en un PR nuevo
+* The merge and the reason are logged in the Notion log, and the minutes quota resets monthly on the billing cycle date
+
 ## Reviews and comments / Reviews y comentarios
 
 * Every review comment is written in Spanish first, then in English
