@@ -15,10 +15,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { programFailure } from "@/lib/program-failure";
+import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProgramState = {
-  error?: "invalid_input" | "template_unavailable" | "limit_reached" | "value_out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "template_unavailable" | "limit_reached" | "value_out_of_range" | "save_failed" | "unavailable";
 };
 
 const idSchema = z.uuid();
@@ -33,6 +34,8 @@ const failure = (error: { code?: string | undefined; message?: string | undefine
  * to every row. Nothing in the form can change that.
  */
 export async function createProgramAction(_previous: ProgramState, formData: FormData): Promise<ProgramState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const parsed = programInputSchema.safeParse({
     name: formData.get("name"),
     goal: formData.get("goal"),
@@ -93,6 +96,7 @@ export async function createProgramAction(_previous: ProgramState, formData: For
 }
 
 export async function deleteProgramAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
   const programId = idSchema.safeParse(formData.get("programId"));
   if (!programId.success) return;
 
@@ -115,7 +119,7 @@ export async function deleteProgramAction(formData: FormData): Promise<void> {
 }
 
 export type ActivationState = {
-  error?: "invalid_input" | "session" | "out_of_window" | "program_finished" | "not_found" | "conflict" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "session" | "out_of_window" | "program_finished" | "not_found" | "conflict" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -148,6 +152,8 @@ function refresh(locale: string, programId: string) {
  * program or the person travels in an address, the form is sent by POST.
  */
 export async function activateProgramAction(_previous: ActivationState, formData: FormData): Promise<ActivationState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const parsed = activateProgramInputSchema.safeParse({ programId: formData.get("programId"), startsOn: formData.get("startsOn") });
   if (!parsed.success) return { error: "invalid_input" };
   const input = parsed.data;
@@ -180,6 +186,8 @@ export async function activateProgramAction(_previous: ActivationState, formData
 
 /** Finishes a program of the signed in person. Finishing a finished one changes nothing, so a second click is harmless. */
 export async function finishProgramAction(_previous: ActivationState, formData: FormData): Promise<ActivationState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const programId = idSchema.safeParse(formData.get("programId"));
   if (!programId.success) return { error: "invalid_input" };
   const locale = await getLocale();

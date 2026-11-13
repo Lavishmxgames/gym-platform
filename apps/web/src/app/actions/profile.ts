@@ -3,10 +3,11 @@
 import { profileSettingsSchema, toProfileUpdate } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { assertConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProfileState = {
-  error?: "invalid_input" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -16,6 +17,8 @@ export type ProfileState = {
  * filtered by their own id and the database allows only some columns, see packages/db.
  */
 export async function saveProfileAction(_previous: ProfileState, formData: FormData): Promise<ProfileState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const parsed = profileSettingsSchema.safeParse({
     displayName: formData.get("displayName") ?? "",
     locale: formData.get("locale"),

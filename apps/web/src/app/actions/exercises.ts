@@ -7,10 +7,11 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { usageBlocksDelete } from "@/lib/exercise-library";
 import { countExerciseUsage } from "@/lib/exercise-usage";
+import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type ExerciseFormState = {
-  error?: "invalid_input" | "limit_reached" | "not_found" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "limit_reached" | "not_found" | "save_failed" | "unavailable";
 };
 
 const idSchema = z.uuid();
@@ -47,6 +48,8 @@ function refresh(locale: string, id?: string) {
  * of their own. The two names are saved right after, and if that fails the exercise is removed again so none is left without names.
  */
 export async function createExerciseAction(_previous: ExerciseFormState, formData: FormData): Promise<ExerciseFormState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const parsed = readInput(formData);
   if (!parsed.success) return { error: "invalid_input" };
   const input = parsed.data;
@@ -116,6 +119,8 @@ export async function createExerciseAction(_previous: ExerciseFormState, formDat
  * (exercises_update), so another person's exercise or a public one matches no row and nothing changes: the answer is not_found.
  */
 export async function updateExerciseAction(_previous: ExerciseFormState, formData: FormData): Promise<ExerciseFormState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const exerciseId = idSchema.safeParse(field(formData, "exerciseId"));
   const parsed = readInput(formData);
   if (!exerciseId.success || !parsed.success) return { error: "invalid_input" };
@@ -175,6 +180,7 @@ export async function updateExerciseAction(_previous: ExerciseFormState, formDat
  * deletes atomically.
  */
 export async function deleteExerciseAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
   const exerciseId = idSchema.safeParse(field(formData, "exerciseId"));
   if (!exerciseId.success) return;
   const locale = await getLocale();

@@ -6,4 +6,7 @@ import { vi } from "vitest";
 vi.mock("@/lib/consent-gate", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   requireConsent: vi.fn(async () => undefined),
+  // The write actions (issue 183) call these first, and their tests mock the client one query at a time as well
+  assertConsent: vi.fn(async () => null),
+  requireConsentForAction: vi.fn(async () => undefined),
 }));

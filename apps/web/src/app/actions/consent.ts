@@ -15,6 +15,8 @@ export type ConsentActionState = { error?: "consent_required" | "save_failed" | 
  *   * the person is the session: the RPC reads auth.uid(), this sends no id. It writes only where the consent is NULL, so a second
  *     click or a second tab changes nothing and still lands in the app
  *   * nothing travels in the address, and nothing is written as user metadata: this is the only way a consent is made after sign up
+ *   * it must NEVER call loadShellState, requireConsent or assertConsent before the RPC: this is the way out of the gate, and a person
+ *     with no consent would be refused by the very check that this action exists to satisfy
  */
 export async function recordConsentAction(_previous: ConsentActionState, formData: FormData): Promise<ConsentActionState> {
   if (!privacyConsentSchema.safeParse(formData.get(PRIVACY_CONSENT_FIELD)).success) return { error: "consent_required" };

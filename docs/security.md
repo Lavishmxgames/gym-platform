@@ -65,7 +65,7 @@ Issue: [#94](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issue
 
 * Implemented in `packages/db/drizzle/0001_rls_policies.sql` and tested against a real PostgreSQL in memory
 * Tables are closed by default, every grant is explicit and by column where needed
-* Privacy consent gate: an account with no consent (made from the dashboard) is sent to `/app/consent` by the layout and by every private page, fail closed when the state cannot be read. It is the experience and not the authority, row level security decides access, see ADR 0021. The consent is recorded by `public.record_privacy_consent`, a definer function for `auth.uid()` only, where it is NULL, closed to anon
+* Privacy consent gate: an account with no consent (made from the dashboard) is sent to `/app/consent` by the layout and by every private page, fail closed when the state cannot be read. It is the experience and not the authority, row level security decides access, see ADR 0021. The server actions that write refuse without a consent too (`assertConsent`), so a stale tab or a hand made POST stores nothing. The consent is recorded by `public.record_privacy_consent`, a definer function for `auth.uid()` only, where it is NULL, closed to anon
 * Tests cover owners, coaches with and without consent, revocation, demoted coaches, admins, anonymous visitors, references to rows of others, forged provenance and account deletion
 * An independent review of the first migration found five important issues, all fixed with a failing test first, see `packages/db/src/review-findings.test.ts`
 * Validated on the real development project on 2026-11-04, including a behaviour test rolled back at the end, see `packages/db/README.md`

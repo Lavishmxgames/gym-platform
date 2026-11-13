@@ -5,6 +5,7 @@ import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
+import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type StartError = "start_failed" | "open_workout";
@@ -18,7 +19,7 @@ async function findOpenWorkout(supabase: Awaited<ReturnType<typeof createClient>
 }
 
 export type SetState = {
-  error?: "invalid_input" | "weight_below_bar" | "workout_finished" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "workout_finished" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -76,6 +77,7 @@ async function currentUser() {
  * resumed instead of creating another, so tapping twice never leaves two.
  */
 export async function startWorkoutAction(): Promise<void> {
+  await requireConsentForAction();
   const locale = await getLocale();
   const { supabase, user } = await currentUser();
   if (!user) {
@@ -131,6 +133,7 @@ export async function startWorkoutAction(): Promise<void> {
  * is not found for this person, and the database refuses the link too. Tapping twice resumes the same workout.
  */
 export async function startPlannedWorkoutAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
   const workoutId = idSchema.safeParse(formData.get("workoutId"));
   if (!workoutId.success) return;
   const programId = idSchema.safeParse(formData.get("programId"));
@@ -213,6 +216,8 @@ export async function startPlannedWorkoutAction(formData: FormData): Promise<voi
  * The number of the set is the largest one so far plus one, and the database refuses a repeated number.
  */
 export async function addSetAction(_previous: SetState, formData: FormData): Promise<SetState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const weightValue = toNullableNumber(formData.get("weightValue"));
   const parsed = setInputSchema.safeParse({
     workoutLogId: formData.get("workoutLogId"),
@@ -310,6 +315,7 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
 }
 
 export async function deleteSetAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
   const setId = idSchema.safeParse(formData.get("setId"));
   const logId = idSchema.safeParse(formData.get("workoutLogId"));
   if (!setId.success || !logId.success) return;
@@ -338,6 +344,7 @@ export async function deleteSetAction(formData: FormData): Promise<void> {
  * first end and its first snapshot, the function refuses a second finish and the action treats that as done.
  */
 export async function finishWorkoutAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
   const logId = idSchema.safeParse(formData.get("workoutLogId"));
   if (!logId.success) return;
 
@@ -374,6 +381,7 @@ export async function finishWorkoutAction(formData: FormData): Promise<void> {
  * is never read nor written here, and a finished log is never reachable.
  */
 export async function discardWorkoutAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
   const logId = idSchema.safeParse(formData.get("workoutLogId"));
   if (!logId.success) return;
   // One field with the exact value, anything else (no, a repeated field, a file) is not a confirmation

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { CATALOG_COLUMNS, CATALOG_LIMIT, toCatalog } from "@/lib/import-catalog";
 import { programFailure } from "@/lib/program-failure";
+import { assertConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 // Saves a routine file as a DRAFT program (issue 140, part A, ADR 0016). The file is read again here, on the server: what the
@@ -14,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 // as the signed in person, so the owner, the status and the origin are not decided by the file or by the form.
 
 export type ImportState = {
-  error?: "invalid_input" | "catalog_too_large" | "invalid_file" | "unresolved" | "too_large" | "conflict" | "limit_reached" | "value_out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "catalog_too_large" | "invalid_file" | "unresolved" | "too_large" | "conflict" | "limit_reached" | "value_out_of_range" | "save_failed" | "unavailable";
 };
 
 const decisionSchema = z.discriminatedUnion("action", [
@@ -42,6 +43,8 @@ const inputSchema = z.object({
 const idSchema = z.uuid();
 
 export async function importProgramAction(_previous: ImportState, formData: FormData): Promise<ImportState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const parsed = inputSchema.safeParse({ file: formData.get("file"), decisions: formData.get("decisions") ?? "{}" });
   if (!parsed.success) return { error: "invalid_input" };
   const locale = (await getLocale()) === "en" ? "en" : "es";

@@ -364,6 +364,7 @@
       "invalid_input": "Check the details of the set",
       "weight_below_bar": "The total weight cannot be lower than the weight of the bar",
       "save_failed": "The set could not be saved. Try again",
+      "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "start_failed": "The workout could not be started. Try again",
       "workout_finished": "This workout is already finished, sets can no longer be added",
@@ -442,6 +443,7 @@
       "future_date": "The date cannot be in the future",
       "not_estimable": "A max can only be estimated from a set of 1 to 12 reps",
       "save_failed": "The max could not be saved. Try again",
+      "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The max could not be removed. Try again",
       "not_found": "That max was not found",
@@ -489,6 +491,7 @@
     "errors": {
       "invalid_input": "Check the details. The name allows up to 60 characters",
       "save_failed": "The changes could not be saved. Try again",
+      "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "load_failed": "Your settings could not be loaded. Try again"
     },
@@ -537,6 +540,7 @@
       "invalid_input": "Check the name and details of the routine",
       "template_unavailable": "The template is not available right now",
       "save_failed": "The routine could not be created. Try again",
+      "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The routine could not be removed. Try again",
       "limit_reached": "You reached a limit: the number of routines, or what one routine can hold. Remove something to continue",
@@ -625,6 +629,7 @@
         "limit_reached": "You reached a limit: the number of routines, or what one routine can hold. Remove something to continue",
         "value_out_of_range": "A value of the routine is out of range. Check the numbers and try again",
         "save_failed": "The routine could not be saved. Try again",
+        "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
         "unavailable": "The service is not available right now. Try again in a few minutes"
       },
       "prompt": {
@@ -678,6 +683,7 @@
         "not_found": "We could not find this routine. Go back to the list and try again",
         "conflict": "Another routine became active at the same time. Refresh the page and try again",
         "save_failed": "The change could not be saved. Please try again",
+        "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
         "unavailable": "The service is not available right now. Please try again in a few minutes"
       },
       "saveDate": "Save date"
@@ -997,6 +1003,7 @@
         "limit_reached": "Your library has too many exercises. Delete one you do not use.",
         "not_found": "We could not find that exercise among yours.",
         "save_failed": "We could not save the exercise. Please try again.",
+        "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
         "unavailable": "We could not connect. Check your connection and try again."
       }
     }
@@ -1365,6 +1372,7 @@
     "errors": {
       "invalid_input": "Check the answers. Give at least one, hours from 0 to 24 and notes up to {max} characters",
       "save_failed": "The check-in could not be saved. Try again",
+      "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The check-in could not be removed. Try again"
     },
@@ -1413,6 +1421,7 @@
         "invalid_input": "Enter the weight as a number",
         "out_of_range": "That weight is outside the allowed range, from 20 to 500 kg",
         "save_failed": "The weight could not be saved. Try again",
+        "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
         "unavailable": "The service is not available right now. Try again in a few minutes"
       },
       "separate": "The weight is saved on its own, apart from the check-in"

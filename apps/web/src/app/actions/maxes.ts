@@ -15,10 +15,11 @@ import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
+import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type MaxState = {
-  error?: "invalid_input" | "weight_below_bar" | "future_date" | "not_estimable" | "not_found" | "already_corrected" | "out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "future_date" | "not_estimable" | "not_found" | "already_corrected" | "out_of_range" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -59,6 +60,8 @@ async function today(supabase: Awaited<ReturnType<typeof createClient>>, userId:
  * the signed in person and row level security checks it again.
  */
 export async function addMaxAction(_previous: MaxState, formData: FormData): Promise<MaxState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const parsed = oneRepMaxInputSchema.safeParse({
     exerciseId: formData.get("exerciseId"),
     barId: toNullableText(formData.get("barId")),
@@ -99,6 +102,8 @@ export async function addMaxAction(_previous: MaxState, formData: FormData): Pro
 
 /** Saves the maximum estimated from a set, for example 100 kg for 5 reps. It is stored as an estimate. */
 export async function saveEstimateAction(_previous: MaxState, formData: FormData): Promise<MaxState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const exerciseId = idSchema.safeParse(formData.get("exerciseId"));
   const unit = weightUnitSchema.safeParse(formData.get("weightUnit"));
   const value = toNumber(formData.get("weightValue"));
@@ -138,6 +143,8 @@ export async function saveEstimateAction(_previous: MaxState, formData: FormData
  * already corrected, this action reads first only to give a clear message.
  */
 export async function correctMaxAction(_previous: MaxState, formData: FormData): Promise<MaxState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const correctsId = idSchema.safeParse(formData.get("correctsId"));
   if (!correctsId.success) return { error: "invalid_input" };
 
@@ -196,6 +203,7 @@ export async function correctMaxAction(_previous: MaxState, formData: FormData):
 }
 
 export async function deleteMaxAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
   const maxId = idSchema.safeParse(formData.get("maxId"));
   if (!maxId.success) return;
 

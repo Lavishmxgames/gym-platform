@@ -21,16 +21,17 @@ import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
+import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type CheckInState = {
-  error?: "invalid_input" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "save_failed" | "unavailable";
   fieldErrors?: Partial<Record<CheckInField, CheckInFieldError>>;
   saved?: boolean;
 };
 
 export type WeightState = {
-  error?: "invalid_input" | "out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "out_of_range" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -75,6 +76,8 @@ function readDiscomforts(formData: FormData): { zone: DiscomfortZone; intensity:
  * policies check every row.
  */
 export async function saveCheckInAction(_previous: CheckInState, formData: FormData): Promise<CheckInState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) {
@@ -127,6 +130,8 @@ export async function saveCheckInAction(_previous: CheckInState, formData: FormD
  * person and row level security checks it again.
  */
 export async function saveWeeklyWeightAction(_previous: WeightState, formData: FormData): Promise<WeightState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
   const unit = weightUnitSchema.safeParse(formData.get("weightUnit"));
   const value = toNullableNumber(formData.get("weightValue"));
   if (!unit.success || value === null) return { error: "invalid_input" };
@@ -169,6 +174,7 @@ export async function saveWeeklyWeightAction(_previous: WeightState, formData: F
 }
 
 export async function deleteCheckInAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
   const checkInId = idSchema.safeParse(formData.get("checkInId"));
   if (!checkInId.success) return;
 

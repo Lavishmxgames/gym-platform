@@ -15,10 +15,11 @@ vi.mock("@/lib/shell-person", () => ({
   },
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => "es" }));
 
 type ActualGate = typeof ConsentGate;
 // The setup file lets everybody pass in the page tests, here the real gate is under test
-const { requireConsent, ConsentUnreadableError, isConsentPath, CONSENT_PATH, PATHNAME_HEADER } = await vi.importActual<ActualGate>("./consent-gate");
+const { requireConsent, assertConsent, requireConsentForAction, ConsentUnreadableError, isConsentPath, CONSENT_PATH, PATHNAME_HEADER } = await vi.importActual<ActualGate>("./consent-gate");
 
 beforeEach(() => {
   mocks.redirect.mockReset();
@@ -137,5 +138,101 @@ describe("the layout and the routes that stay open", () => {
     const sources = ["app/actions/consent.ts", "lib/consent-gate.ts", "lib/shell-person.ts", "components/consent-form.tsx"].map((file) => readFileSync(join(root, file), "utf8")).join("\n");
     expect(sources).not.toMatch(/updateUser|admin\.|SERVICE_ROLE|service_role|user_metadata|raw_user_meta_data|\.update\(|\.insert\(|\.upsert\(/);
     expect(readFileSync(join(root, "app/actions/consent.ts"), "utf8")).toMatch(/rpc\("record_privacy_consent"/);
+  });
+});
+
+describe("assertConsent, the check of the write actions (issue 183)", () => {
+  it("lets a person with the consent write: null, one cached read, no redirect", async () => {
+    expect(await assertConsent()).toBeNull();
+    expect(mocks.reads).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("refuses a person without the consent with a fixed code, and does not redirect (no loop, the form shows the message)", async () => {
+    mocks.state = { person: null, consent: "missing" };
+    expect(await assertConsent()).toBe("consent_required");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the state cannot be read", async () => {
+    mocks.state = { person: null, consent: "unknown" };
+    expect(await assertConsent()).toBe("unavailable");
+  });
+
+  it("sends a signed out request to log in and still refuses, so the write cannot go on if the redirect returns", async () => {
+    mocks.state = { person: null, consent: "signed_out" };
+    expect(await assertConsent()).toBe("unavailable");
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+  });
+
+});
+
+describe("requireConsentForAction, for the actions that only redirect", () => {
+  it("passes with the consent", async () => {
+    await expect(requireConsentForAction()).resolves.toBeUndefined();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("opens the consent screen without it, and does not go on even if the redirect returns", async () => {
+    mocks.state = { person: null, consent: "missing" };
+    await expect(requireConsentForAction()).rejects.toBeInstanceOf(ConsentUnreadableError);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/consent", locale: "es" });
+  });
+
+  it("sends a signed out request to login, not to the consent screen, and never lets the action go on", async () => {
+    mocks.state = { person: null, consent: "signed_out" };
+    mocks.redirect.mockImplementation(() => {
+      throw new Error("NEXT_REDIRECT");
+    });
+    await expect(requireConsentForAction()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+    // If the redirect returns, the answer is still a refusal
+    mocks.redirect.mockReset();
+    await expect(requireConsentForAction()).rejects.toBeInstanceOf(ConsentUnreadableError);
+  });
+
+  it("throws on an unreadable state, with no redirect", async () => {
+    mocks.state = { person: null, consent: "unknown" };
+    await expect(requireConsentForAction()).rejects.toBeInstanceOf(ConsentUnreadableError);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("every server action that writes runs assertConsent first", () => {
+  // Actions that must NOT be gated, with the reason: the person has to get out (sign out, export, erase), sign in or up before there is a
+  // profile, and the consent action is how the consent gets recorded. Password and email changes are account security, not health data
+  const open: Record<string, string> = {
+    "app/actions/account.ts": "export, erase, password and email: the way out and account security (ADR 0021)",
+    "app/actions/auth.ts": "sign in, sign up, reset and sign out: there is no consent yet",
+    "app/actions/consent.ts": "it records the consent",
+  };
+  const files = walk(join(root, "app")).filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path));
+  const serverFiles = files.filter((path) => /^\s*["']use server["']/.test(readFileSync(path, "utf8"))).map(rel);
+
+  it("found the action files and every allowed one still exists", () => {
+    expect(serverFiles.length).toBeGreaterThanOrEqual(10);
+    for (const file of Object.keys(open)) expect(serverFiles, file).toContain(file);
+  });
+
+  it("finds no server action outside app/actions", () => {
+    expect(serverFiles.filter((file) => !file.startsWith("app/actions/"))).toEqual([]);
+  });
+
+  it.each(serverFiles.filter((file) => !(file in open)))("%s calls the check as the first statement of each exported action", (file) => {
+    const source = code(readFileSync(join(root, file), "utf8"));
+    const starts = [...source.matchAll(/^export async function (\w+)\([^\n]*\{$/gm)];
+    expect(starts.length).toBeGreaterThan(0);
+    // Every export of a function is one the scan matched, so a signature on several lines cannot be skipped
+    expect(source.match(/^export async function/gm)?.length ?? 0).toBe(starts.length);
+    // No generator and no re-export that would hide an action from the scan
+    expect(source.match(/^export\s*[{*]|export async function\s*\*/gm) ?? []).toEqual([]);
+    // No other way to export an action that this scan would not see
+    expect(source.match(/^export (?:default |const |let |var |function )/gm) ?? []).toEqual([]);
+    for (const start of starts) {
+      const body = source.slice(start.index! + start[0].length).split("\n").slice(1, 3).join("\n");
+      expect(body, start[1]).toMatch(/^ {2}(?:const refusal = await assertConsent\(\);\n {2}if \(refusal\) return \{ error: refusal \};|await requireConsentForAction\(\);)/);
+    }
+    expect(source).toContain('from "@/lib/consent-gate"');
   });
 });

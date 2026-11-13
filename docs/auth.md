@@ -32,6 +32,7 @@
 * `/app/consent` has one required checkbox with the sign up wording and one filled button. `recordConsentAction` checks the box on the server and calls `public.record_privacy_consent(p_version)` (migration 0031) with the `PRIVACY_NOTICE_VERSION` of the code. The function acts on `auth.uid()` only, where the consent is NULL, with the clock of the database, and never overwrites
 * A state that cannot be read fails closed: an error state with a retry, never the app. Sign out, the account export and the erase action stay open, and the consent screen offers them to whoever does not accept
 * A new private page must call `requireConsent(locale)` after its session check, a test fails when it does not
+* A new server action that writes must start with `assertConsent()` (state actions, answers `consent_required` or `unavailable`) or `requireConsentForAction()` (actions that redirect). A test scans `app/actions` and lists the open ones (auth, consent, account), see ADR 0021 and issue 183
 
 ## Password reset and email change
 
