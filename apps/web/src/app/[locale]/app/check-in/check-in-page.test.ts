@@ -430,6 +430,20 @@ describe("check-in page", () => {
       ]);
     });
 
+    it("tells the strip which day the form shows, so that day is marked, and falls back to today for a refused day (issue 165)", async () => {
+      arrange({ data: [] });
+      expect(await render()).toMatch(/"chosen":"2026-11-04"/);
+      arrange({ data: [] });
+      expect(await render({ day: "2026-10-31" })).toMatch(/"chosen":"2026-10-31"/);
+      // Outside the window or not a date: the form is for today, and so is the mark
+      arrange({ data: [] });
+      expect(await render({ day: "2026-10-01" })).toMatch(/"chosen":"2026-11-04"/);
+      arrange({ data: [] });
+      expect(await render({ day: "nonsense" })).toMatch(/"chosen":"2026-11-04"/);
+      arrange({ data: [] });
+      expect(await render({ day: "2026-11-05" })).toMatch(/"chosen":"2026-11-04"/);
+    });
+
     it("marks today as done when it has a check-in, and the strip follows the time zone of the person", async () => {
       arrange({ data: [row(1, { checked_on: "2026-11-04" })] });
       expect(daysOf(await render()).at(-1)).toEqual({ day: "2026-11-04", state: "today-done" });

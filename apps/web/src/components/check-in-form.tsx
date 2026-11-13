@@ -6,8 +6,9 @@ import { startTransition, useActionState, useEffect, useRef, useState, useSyncEx
 import { saveCheckInAction, type CheckInState } from "@/app/actions/check-in";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, FormMessage, helpClass, inputClass, selectClass, textareaClass } from "@/components/ui/field";
+import { Field, FormMessage, helpClass, inputClass, textareaClass } from "@/components/ui/field";
 import { AlertIcon } from "@/components/ui/icons";
+import { ScaleField } from "@/components/ui/scale-field";
 import { Section } from "@/components/ui/section";
 import { keepClearOfBar } from "@/lib/keep-clear-of-bar";
 
@@ -51,6 +52,8 @@ const focusOrder: [CheckInField, string][] = [
   ["notes", "notes"],
 ];
 
+const isStrong = (value: string | undefined) => Boolean(value) && hasStrongDiscomfort([{ intensity: Number(value) }]);
+
 const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 
 /**
@@ -69,12 +72,6 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
   const barRef = useRef<HTMLDivElement>(null);
   // Set when the person edits after a save, so "saved" does not stay next to answers that are not saved
   const [edited, setEdited] = useState(false);
-  const strong = hasStrongDiscomfort(
-    Object.values(intensities)
-      .filter((value) => value !== "")
-      .map((value) => ({ intensity: Number(value) })),
-  );
-
   // The action is called by hand and not through the action prop of the form: React resets the fields of a
   // form after its action, and a person who made a mistake would lose everything they typed
   function send(form: HTMLFormElement) {
@@ -94,14 +91,21 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
     keepClearOfBar(event.target as Element, barRef.current);
   }
 
-  // The strong discomfort notice appears when a zone reaches the threshold. It sits in a live region, and it is brought into view
-  // so it is never behind the bar or the navigation (its scroll margin is the room of the bar). Not on load: only when it appears
-  const noticeRef = useRef<HTMLParagraphElement>(null);
-  const hadStrong = useRef(strong);
+  // The strong discomfort notice shows next to the zone in use. The sticky save bar can sit over it (it comes in below the chips, after the
+  // choice), so when a notice appears it is checked against the bar and the page scrolls only if it is covered, just enough to clear it.
+  // Never when the notice was already there (moving between chips with the arrow keys) and never when it is visible: no jump
+  const formRef = useRef<HTMLFormElement>(null);
+  const shownNotices = useRef<Set<DiscomfortZone>>(new Set(discomfortZones.filter((zone) => isStrong(intensities[zone]))));
+  const strongKey = discomfortZones.filter((zone) => isStrong(intensities[zone])).join(",");
   useEffect(() => {
-    if (strong && !hadStrong.current) noticeRef.current?.scrollIntoView({ block: "nearest" });
-    hadStrong.current = strong;
-  }, [strong]);
+    const now = new Set<DiscomfortZone>(strongKey ? (strongKey.split(",") as DiscomfortZone[]) : []);
+    for (const zone of now) {
+      if (shownNotices.current.has(zone)) continue;
+      const notice = formRef.current?.querySelector(`#discomfort_${zone} [data-clear-of-bar]`);
+      if (notice) keepClearOfBar(notice, barRef.current, window, true);
+    }
+    shownNotices.current = now;
+  }, [strongKey]);
 
   // After a failed save the focus goes to the first field with a problem, or to the message when there is none
   useEffect(() => {
@@ -121,7 +125,7 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
   const discomfortsError = errorOf("discomforts");
 
   return (
-    <form method="post" onSubmit={onSubmit} onFocus={onFocus} onChange={() => setEdited(true)} className="flex flex-col gap-7 sm:gap-8 lg:gap-10" noValidate>
+    <form ref={formRef} method="post" onSubmit={onSubmit} onFocus={onFocus} onChange={() => setEdited(true)} className="flex flex-col gap-7 sm:gap-8 lg:gap-10" noValidate>
       <div className="flex flex-col gap-1">
         <h2 id="checkedOn-heading" tabIndex={-1} aria-describedby={describe("checkedOn")} className="text-lg font-bold tracking-tight text-ink outline-offset-2">
           {isToday ? (defaults ? t("editTitle") : t("todayTitle")) : defaults ? t("editDayTitle", { day: dayLabel }) : t("dayTitle", { day: dayLabel })}
@@ -158,18 +162,15 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
                 />
               )}
             </Field>
-            <Field id="sleepQuality" label={t("sleepQuality")} error={errorOf("sleepQuality")}>
-              {(control) => (
-                <select {...control} name="sleepQuality" defaultValue={defaults?.sleepQuality ?? ""} className={selectClass}>
-                  <option value="">{t("noAnswer")}</option>
-                  {numbers(5).map((value) => (
-                    <option key={value} value={value}>
-                      {value} · {t(`quality.${value}`)}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
+            <ScaleField
+              id="sleepQuality"
+              name="sleepQuality"
+              legend={t("sleepQuality")}
+              error={errorOf("sleepQuality")}
+              emptyLabel={t("noAnswer")}
+              options={numbers(5).map((value) => ({ value: String(value), label: `${value} · ${t(`quality.${value}`)}` }))}
+              defaultValue={defaults?.sleepQuality ?? null}
+            />
           </div>
         </Card>
       </Section>
@@ -177,30 +178,28 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
       <Section id="feel" title={t("sections.feel")}>
         <Card level="secondary">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Field id="sessionEffort" label={t("sessionEffort")} help={t("effortHelp")} helpId="effort-help" error={errorOf("sessionEffort")}>
-              {(control) => (
-                <select {...control} name="sessionEffort" defaultValue={defaults?.sessionEffort ?? ""} className={selectClass}>
-                  <option value="">{t("noAnswer")}</option>
-                  {numbers(10).map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <Field id="digestiveTolerance" label={t("digestiveTolerance")} help={t("digestiveHelp")} helpId="digestive-help" error={errorOf("digestiveTolerance")}>
-              {(control) => (
-                <select {...control} name="digestiveTolerance" defaultValue={defaults?.digestiveTolerance ?? ""} className={selectClass}>
-                  <option value="">{t("noAnswer")}</option>
-                  {numbers(5).map((value) => (
-                    <option key={value} value={value}>
-                      {value} · {t(`digestive.${value}`)}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
+            <ScaleField
+              id="sessionEffort"
+              name="sessionEffort"
+              legend={t("sessionEffort")}
+              help={t("effortHelp")}
+              helpId="effort-help"
+              error={errorOf("sessionEffort")}
+              emptyLabel={t("noAnswer")}
+              options={numbers(10).map((value) => ({ value: String(value), label: String(value) }))}
+              defaultValue={defaults?.sessionEffort ?? null}
+            />
+            <ScaleField
+              id="digestiveTolerance"
+              name="digestiveTolerance"
+              legend={t("digestiveTolerance")}
+              help={t("digestiveHelp")}
+              helpId="digestive-help"
+              error={errorOf("digestiveTolerance")}
+              emptyLabel={t("noAnswer")}
+              options={numbers(5).map((value) => ({ value: String(value), label: `${value} · ${t(`digestive.${value}`)}` }))}
+              defaultValue={defaults?.digestiveTolerance ?? null}
+            />
           </div>
         </Card>
       </Section>
@@ -211,27 +210,29 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
             <p id="discomfort-help" className={helpClass}>
               {t("discomfortHelp")}
             </p>
-            {/* One column below 360 px, two from there, three from 1024 px. Each zone is a full field with its own label */}
+            {/* The strong discomfort notice (from intensity 7) shows inside the zone being used, in a live region that is always in the page, so
+                it is announced and next to the radios. The page scrolls only when the sticky bar covers it (see the effect above) */}
+            {/* One column below 360 px, two from there, three from 1024 px. Each zone is a group of radios with its own legend */}
             <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-3">
               {discomfortZones.map((zone) => (
-                <Field key={zone} id={`discomfort_${zone}`} label={t(`zones.${zone}`)}>
-                  {(control) => (
-                    <select
-                      {...control}
-                      name={`discomfort_${zone}`}
-                      value={intensities[zone] ?? ""}
-                      onChange={(event) => setIntensities((previous) => ({ ...previous, [zone]: event.target.value }))}
-                      className={selectClass}
-                    >
-                      <option value="">{t("noDiscomfort")}</option>
-                      {numbers(10).map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
+                <ScaleField
+                  key={zone}
+                  id={`discomfort_${zone}`}
+                  name={`discomfort_${zone}`}
+                  legend={t(`zones.${zone}`)}
+                  emptyLabel={t("noDiscomfort")}
+                  options={numbers(10).map((value) => ({ value: String(value), label: String(value) }))}
+                  defaultValue={intensities[zone] ? Number(intensities[zone]) : null}
+                  onSelect={(value) => setIntensities((previous) => ({ ...previous, [zone]: value }))}
+                  status={
+                    isStrong(intensities[zone]) ? (
+                      <p data-clear-of-bar className="flex items-start gap-3 rounded-2xl border-[1.5px] border-amber-800 bg-amber-50 px-4 py-3 text-base text-amber-950">
+                        <AlertIcon className="mt-0.5" />
+                        <span>{t("strongNotice")}</span>
+                      </p>
+                    ) : null
+                  }
+                />
               ))}
             </div>
             {discomfortsError ? (
@@ -240,14 +241,6 @@ export function CheckInForm({ defaults, notesMax, checkedOn, dayLabel, isToday, 
               </FormMessage>
             ) : null}
           </fieldset>
-          <div role="status">
-            {strong ? (
-              <p ref={noticeRef} data-clear-of-bar className="flex items-start gap-3 rounded-2xl border-[1.5px] border-amber-800 bg-amber-50 px-4 py-3 text-base text-amber-950">
-                <AlertIcon className="mt-0.5" />
-                <span>{t("strongNotice")}</span>
-              </p>
-            ) : null}
-          </div>
         </Card>
       </Section>
 

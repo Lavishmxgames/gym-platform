@@ -191,7 +191,7 @@ export default async function CheckInPage({ params, searchParams }: Props) {
           </details>
 
           <div className="order-4 xl:order-1">
-            <CheckInWeek days={week} />
+            <CheckInWeek days={week} chosen={chosen} />
           </div>
         </div>
 

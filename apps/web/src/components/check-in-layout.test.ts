@@ -63,14 +63,17 @@ describe("the five blocks of the check-in", () => {
     expect(block("notes")).toContain('id="notes"');
   });
 
-  it("keeps the discomfort grid: every zone with its own label, one column under 360 px, two and then three", () => {
+  it("keeps the discomfort grid: every zone with its own legend, one column under 360 px, two and then three", () => {
     const html = form();
     const discomfort = html.match(/<section aria-labelledby="discomfort-title"[\s\S]*?<\/section>/)?.[0] ?? "";
     expect(discomfort).toContain('class="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-3"');
-    expect(discomfort.match(/<select\b/g)).toHaveLength(11);
+    expect(discomfort).not.toContain("<select");
+    // 11 zones, each its own radio group with 11 options (None and 1 to 10)
+    expect(discomfort.match(/<fieldset id="discomfort_/g)).toHaveLength(11);
+    expect(discomfort.match(/<input\b[^>]*type="radio"/g)).toHaveLength(121);
     // The group is named by the title of the block and described by its help
     expect(discomfort).toMatch(/<fieldset[^>]*aria-labelledby="discomfort-title"[^>]*aria-describedby="discomfort-help"/);
-    expect(discomfort).not.toContain("<legend");
+    expect(discomfort.match(/<legend\b/g)).toHaveLength(11);
   });
 
   it("keeps the focus target of a failed save and the heading of the day", () => {
@@ -136,7 +139,7 @@ describe("the save bar", () => {
 describe("accessibility scan of the markup", () => {
   for (const locale of ["en", "es"] as const) {
     it(`every referenced id exists, every control has a label, every button is 44 px or more, no empty heading (${locale})`, () => {
-      const html = form(locale) + render(createElement(CheckInWeek, { days: checkInWeek("2026-11-04", ["2026-11-04"], locale) }), locale) + weight({ reminderDue: true }, locale);
+      const html = form(locale) + render(createElement(CheckInWeek, { days: checkInWeek("2026-11-04", ["2026-11-04"], locale), chosen: "2026-11-04" }), locale) + weight({ reminderDue: true }, locale);
       const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
       for (const match of html.matchAll(/aria-(?:describedby|labelledby)="([^"]+)"/g)) {
         for (const id of match[1]!.split(" ")) expect(ids.has(id), `${id} is referenced but missing`).toBe(true);
@@ -220,7 +223,7 @@ describe("the strip of the last 7 days", () => {
   });
 
   it("tells done, no entry and today with an icon and a word, never colour alone (en)", () => {
-    const html = render(createElement(CheckInWeek, { days: days(["2026-11-01", "2026-11-04"]) }));
+    const html = render(createElement(CheckInWeek, { days: days(["2026-11-01", "2026-11-04"]), chosen: "2026-11-04" }));
     const cells = html.match(/<li[^>]*>[\s\S]*?<\/li>/g) ?? [];
     expect(cells).toHaveLength(7);
     for (const cell of cells) {
@@ -235,13 +238,14 @@ describe("the strip of the last 7 days", () => {
     expect(cells[3]).toContain("M3 8.5l3.2 3L13 4.5");
     expect(cells[0]).toContain("M5.5 8h5");
     expect(cells[6]).toContain("bg-navy");
-    expect(cells[6]).toContain('aria-current="date"');
+    // The chosen day is the one marked as the current page
+    expect(cells[6]).toContain('aria-current="page"');
     expect(html).toContain("2 of 7 days with a check-in");
     expect(plain(html)).toContain("Done, no entry, or today");
   });
 
   it("tells a pending today with a clock and the words today, pending (es)", () => {
-    const html = render(createElement(CheckInWeek, { days: checkInWeek("2026-11-04", [], "es") }), "es");
+    const html = render(createElement(CheckInWeek, { days: checkInWeek("2026-11-04", [], "es"), chosen: "2026-11-04" }), "es");
     const cells = html.match(/<li[^>]*>[\s\S]*?<\/li>/g) ?? [];
     expect(plain(cells[6]!)).toContain("miércoles 4, hoy, pendiente");
     expect(cells[6]).toContain("M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 5v3.4l2 1.2");
@@ -250,8 +254,48 @@ describe("the strip of the last 7 days", () => {
     expect(plain(html)).toContain("Hecho, sin registro, o hoy");
   });
 
+  it("links each day to the form of that day, 44 px or more, with the day and the state as the name (issue 165)", () => {
+    const html = render(createElement(CheckInWeek, { days: days(["2026-11-01"]), chosen: "2026-11-02" }));
+    const cells = html.match(/<li[^>]*>[\s\S]*?<\/li>/g) ?? [];
+    expect(cells).toHaveLength(7);
+    const hrefs = cells.map((cell) => cell.match(/<a href="([^"]+)"/)?.[1]);
+    expect(hrefs).toEqual(["2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04"].map((day) => `/app/check-in?day=${day}`));
+    for (const cell of cells) {
+      const link = cell.match(/<a\b[^>]*>/)?.[0] ?? "";
+      expect(link).toMatch(/\bmin-h-19\b/);
+      expect(link).toMatch(/\bmin-w-11\b/);
+      expect(link).toContain("no-underline");
+      // The name is inside the link: the day and the state, in words
+      expect(plain(cell)).toMatch(/\w+ \d+, (?:done|no entry|today, (?:done|pending))/);
+    }
+    // Only the chosen day is the current page, and it is not necessarily today
+    expect(html.match(/aria-current/g)).toHaveLength(1);
+    expect(cells[4]).toContain('aria-current="page"');
+    expect(cells[6]).not.toContain("aria-current");
+    // The states of the other days do not change: the same icons and the same fill as before
+    expect(cells[3]).toContain("M3 8.5l3.2 3L13 4.5");
+    expect(cells[6]).toContain("bg-navy");
+    expect(plain(cells[6]!)).toContain("Wednesday 4, today, pending");
+    expect(plain(html)).toContain("Tap a day to open it in the form");
+  });
+
+  it("does not prefetch the seven links, which are seven renders of one private page", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    expect(readFileSync(join(import.meta.dirname, "check-in-week.tsx"), "utf8")).toContain("prefetch={false}");
+  });
+
+  it("shows no day as current when the form is for a day outside the strip", () => {
+    expect(render(createElement(CheckInWeek, { days: days([]), chosen: "2026-10-20" }))).not.toContain("aria-current");
+  });
+
+  it("keeps seven columns from 360 px and wraps in four below, so a target stays 44 px wide", () => {
+    const html = render(createElement(CheckInWeek, { days: days([]), chosen: "2026-11-04" }));
+    expect(html).toMatch(/<ol[^>]*class="[^"]*\bgrid-cols-4\b[^"]*min-\[360px\]:grid-cols-7/);
+  });
+
   it("has no red, no green and no score: only the tokens of the page anatomy", () => {
-    const html = render(createElement(CheckInWeek, { days: days(["2026-11-04"]) }));
+    const html = render(createElement(CheckInWeek, { days: days(["2026-11-04"]), chosen: "2026-11-04" }));
     expect(html).not.toMatch(/text-(?:danger|success|red|green)|bg-(?:danger|success|red|green)/);
   });
 });

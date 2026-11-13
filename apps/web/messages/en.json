@@ -1308,6 +1308,7 @@
       "title": "Your last 7 days",
       "subtitle": "{done} of 7 days with a check-in",
       "legend": "Done, no entry, or today",
+      "hint": "Tap a day to open it in the form",
       "listLabel": "Last 7 days",
       "dayLabel": "{name} {number}",
       "done": "done",

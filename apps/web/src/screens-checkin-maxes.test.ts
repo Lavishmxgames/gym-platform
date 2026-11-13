@@ -96,18 +96,20 @@ describe("the check-in form markup", () => {
     );
 
   for (const [locale, messages] of [["en", en], ["es", es]] as const) {
-    it(`gives every field a label with for, an id, a 52 px height and 16 px text (${locale})`, () => {
+    it(`gives every field a label with for, an id, a 52 px height and 16 px text, and every radio a 44 px target (${locale})`, () => {
       const html = render(locale, messages);
       const controls = html.match(/<(input|select|textarea)\b[^>]*>/g)?.filter((tag) => !/type="hidden"/.test(tag)) ?? [];
-      // 3 answers + digestive + 11 zones + notes
-      expect(controls.length).toBeGreaterThanOrEqual(16);
+      // Hours and notes, then the radios of sleep quality (6), effort (11), stomach (6) and 11 zones of 11 options
+      expect(controls.filter((tag) => /type="radio"/.test(tag))).toHaveLength(6 + 11 + 6 + 11 * 11);
+      expect(controls).toHaveLength(2 + 6 + 11 + 6 + 11 * 11);
       for (const tag of controls) {
+        const radio = /type="radio"/.test(tag);
         const id = tag.match(/\sid="([^"]+)"/)?.[1];
         expect(id, tag).toBeTruthy();
         expect(html, tag).toContain(`<label for="${id}"`);
-        expect(tag, tag).toContain("min-h-13");
+        expect(tag, tag).toContain(radio ? "min-h-11" : "min-h-13");
         expect(tag, tag).toContain("text-base");
-        expect(tag, tag).toContain("w-full");
+        expect(tag, tag).toMatch(radio ? /size-full/ : /w-full/);
       }
     });
 
@@ -115,7 +117,8 @@ describe("the check-in form markup", () => {
       const html = render(locale, messages);
       for (const id of ["sleepHours", "sleepQuality", "sessionEffort", "digestiveTolerance", "discomfort_neck", "notes"]) expect(html).toContain(`id="${id}"`);
       expect(html).toContain('id="checkedOn-heading"');
-      expect(html).toMatch(/<select id="sessionEffort"[^>]*aria-describedby="effort-help"/);
+      // The scales are fieldsets with the id the focus goes to, and a tabindex so a script can focus them
+      expect(html).toMatch(/<fieldset id="sessionEffort"[^>]*tabindex="-1"[^>]*aria-describedby="effort-help"/);
       expect(html).toMatch(/<textarea id="notes"[^>]*aria-describedby="notes-help"/);
       expect(html).toContain('id="effort-help"');
       expect(html).toContain('id="discomfort-help"');
@@ -138,6 +141,7 @@ describe("the check-in form markup", () => {
       expect(tag, id).not.toContain("text-xs");
     }
     for (const tag of html.match(/<(input|select|textarea)\b[^>]*>/g) ?? []) if (!/type="hidden"/.test(tag)) expect(tag).toContain("text-base");
+    for (const tag of html.match(/<(?:legend|label)\b[^>]*>/g) ?? []) expect(tag).not.toMatch(/\btext-xs\b/);
   });
 
   it("uses a primary shared Button as the only submit", () => {

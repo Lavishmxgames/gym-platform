@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { discomfortZones } from "@gym/shared";
 import { NextIntlClientProvider } from "next-intl";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -58,6 +59,17 @@ describe("keepClearOfBar", () => {
     expect(scrollBy).not.toHaveBeenCalled();
   });
 
+  it("with reveal, a target below the bar counts as covered, and a visible one is still left alone", () => {
+    const bar = at(barElement("sticky"), 600, 700);
+    const { view, scrollBy } = fakeWindow();
+    expect(keepClearOfBar(at(document.createElement("p"), 760, 812), bar, view)).toBe(false);
+    expect(keepClearOfBar(at(document.createElement("p"), 760, 812), bar, view, true)).toBe(true);
+    expect(scrollBy).toHaveBeenCalledWith({ top: 812 - 600 + 16, behavior: "instant" });
+    scrollBy.mockClear();
+    expect(keepClearOfBar(at(document.createElement("p"), 400, 450), bar, view, true)).toBe(false);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
   it("does nothing when the bar is static: a desktop or a short viewport", () => {
     const bar = at(barElement("static"), 600, 700);
     const { view, scrollBy } = fakeWindow();
@@ -104,11 +116,11 @@ describe("the check-in form in a browser", () => {
       );
     });
   };
+  // Chooses an option of a radio group the way a click does, "" is the explicit no answer option
   const choose = async (id: string, value: string) => {
-    const select = host.querySelector<HTMLSelectElement>(`#${id}`)!;
+    const radio = host.querySelector<HTMLInputElement>(`#${id}-${value === "" ? "none" : value}`)!;
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, value);
-      select.dispatchEvent(new Event("change", { bubbles: true }));
+      radio.click();
     });
   };
   const notice = () => host.querySelector("[data-clear-of-bar]");
@@ -126,16 +138,20 @@ describe("the check-in form in a browser", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the strong discomfort notice inside a live region when a zone reaches the threshold, and brings it into view", async () => {
+  it("shows the strong discomfort notice next to the zone in use, inside a live region that was already in the page, and never scrolls to it", async () => {
     await mount();
     expect(notice()).toBeNull();
+    const region = host.querySelector("#discomfort_neck")!.querySelector('[role="status"]');
+    expect(region).not.toBeNull();
     await choose("discomfort_neck", "7");
     const shown = notice();
     expect(shown?.textContent).toContain("You noted a strong discomfort");
-    // Announced: the notice is inside a role=status region that was already in the page before the notice came
-    expect(shown?.closest('[role="status"]')).not.toBeNull();
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    // Announced: it is inside the role=status region of the zone that was chosen, and that region is the same element as before
+    expect(shown?.closest('[role="status"]')).toBe(region);
+    expect(host.querySelector("#discomfort_neck")?.contains(shown!)).toBe(true);
+    expect(host.querySelector("#discomfort_knee")?.contains(shown!)).toBe(false);
+    // The page does not jump away from the radio being used: nothing is covered here (the bar is static in jsdom)
+    expect(scrollIntoView).not.toHaveBeenCalled();
     // The stylesheet gives it the scroll margin of the bar through this attribute
     expect(shown?.hasAttribute("data-clear-of-bar")).toBe(true);
   });
@@ -147,17 +163,89 @@ describe("the check-in form in a browser", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("scrolls once when it appears, not on every change while it stays, and again when it comes back", async () => {
+  it("scrolls only when the sticky bar covers the notice, a little, and never while the notice is already there", async () => {
     await mount();
+    const bar = host.querySelector("[data-save-bar]") as HTMLElement;
+    bar.style.position = "sticky";
+    at(bar, 600, 700);
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
+    // The notice is made after the choice, so its box is given to every element that carries the attribute
+    let notice = { top: 640, bottom: 690 };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this === bar) return rect(600, 700);
+      return this.hasAttribute("data-clear-of-bar") ? rect(notice.top, notice.bottom) : rect(0, 0);
+    });
+    // Under the bar: it scrolls just enough to bring the bottom of the notice 16 px above the bar
+    await choose("discomfort_neck", "7");
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(scrollBy).toHaveBeenCalledWith({ top: 690 - 600 + 16, behavior: "instant" });
+    // Already there, covered or not, moving between chips with the arrow keys scrolls nothing
     await choose("discomfort_neck", "8");
     await choose("discomfort_neck", "9");
-    await choose("discomfort_knee", "7");
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    await choose("discomfort_neck", "");
-    await choose("discomfort_knee", "");
-    expect(notice()).toBeNull();
     await choose("discomfort_neck", "10");
-    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    // Another zone reaching 7 while visible and clear of the bar: no jump
+    notice = { top: 300, bottom: 350 };
+    await choose("discomfort_knee", "7");
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    // Below the bar, out of sight: it counts as covered, a safety notice must be seen
+    notice = { top: 760, bottom: 810 };
+    await choose("discomfort_hip", "9");
+    expect(scrollBy).toHaveBeenCalledTimes(2);
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 810 - 600 + 16, behavior: "instant" });
+    // Going down to None and back up shows a new notice again, and it is checked again
+    await choose("discomfort_neck", "");
+    notice = { top: 640, bottom: 690 };
+    await choose("discomfort_neck", "7");
+    expect(scrollBy).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not scroll for a notice when the bar is static: a desktop or a short viewport", async () => {
+    await mount();
+    const bar = host.querySelector("[data-save-bar]") as HTMLElement;
+    bar.style.position = "static";
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this === bar ? rect(600, 700) : rect(640, 690);
+    });
+    await choose("discomfort_neck", "9");
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("goes from None to 10 and back with the arrow keys in the browser's way, and the notice follows the value", async () => {
+    await mount();
+    const none = host.querySelector<HTMLInputElement>("#discomfort_neck-none")!;
+    const ten = host.querySelector<HTMLInputElement>("#discomfort_neck-10")!;
+    none.focus();
+    // The browser moves a radio group with the arrow keys and fires the same events as a click: ArrowUp from None wraps to 10
+    await act(async () => {
+      none.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+      ten.click();
+    });
+    expect(ten.checked).toBe(true);
+    expect(notice()?.textContent).toContain("strong discomfort");
+    await act(async () => {
+      ten.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      none.click();
+    });
+    expect(none.checked).toBe(true);
+    expect(notice()).toBeNull();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it.each(discomfortZones)("shows no notice at 6 and one in the zone itself at 7 and 10 (%s)", async (zone) => {
+    await mount();
+    await choose(`discomfort_${zone}`, "6");
+    expect(notice()).toBeNull();
+    for (const value of ["7", "10"]) {
+      await choose(`discomfort_${zone}`, value);
+      const shown = host.querySelectorAll("[data-clear-of-bar]");
+      expect(shown).toHaveLength(1);
+      expect(host.querySelector(`#discomfort_${zone}`)?.contains(shown[0]!)).toBe(true);
+      expect(shown[0]!.closest('[role="status"]')?.parentElement?.id).toBe(`discomfort_${zone}`);
+    }
+    await choose(`discomfort_${zone}`, "");
+    expect(notice()).toBeNull();
   });
 
   it("does not scroll on load when the saved day already has a strong discomfort, but still shows the notice", async () => {

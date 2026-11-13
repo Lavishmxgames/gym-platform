@@ -48,27 +48,31 @@ describe("check-in form before hydration", () => {
     expect(render("es", es, defaults)).toContain("Actualizar registro");
   });
 
-  it("has a labelled digestive tolerance field with the five answers, in both languages (issue 82)", () => {
+  it("has a digestive tolerance group with a legend and the five answers as radios, in both languages (issues 82 and 166)", () => {
     for (const [locale, messages, label, first, last] of [
       ["en", en, "How your stomach felt", "Very uncomfortable", "Very comfortable"],
       ["es", es, "Cómo se sintió tu estómago", "Muy incómodo", "Muy cómodo"],
     ] as const) {
       const html = render(locale, messages);
-      expect(html).toMatch(/<label[^>]*for="digestiveTolerance"[^>]*>/);
-      expect(html).toContain(label);
-      const select = html.match(/<select[^>]*id="digestiveTolerance"[\s\S]*?<\/select>/)?.[0] ?? "";
-      expect(select).toMatch(/name="digestiveTolerance"/);
-      expect(select).toMatch(/aria-describedby="digestive-help"/);
-      expect(select).toContain(first);
-      expect(select).toContain(last);
+      const group = html.match(/<fieldset[^>]*id="digestiveTolerance"[\s\S]*?<\/fieldset>/)?.[0] ?? "";
+      expect(group).toMatch(/aria-describedby="digestive-help"/);
+      expect(group).toMatch(/<legend[^>]*>[^<]*/);
+      expect(group).toContain(label);
+      expect(group).toContain(first);
+      expect(group).toContain(last);
+      // Six radios, the explicit no answer first, all with the one name the action reads
+      expect(group.match(/<input\b[^>]*type="radio"[^>]*>/g)).toHaveLength(6);
+      expect(group.match(/name="digestiveTolerance"/g)).toHaveLength(6);
+      expect([...group.matchAll(/value="(\d?)"/g)].map((match) => match[1])).toEqual(["", "1", "2", "3", "4", "5"]);
       expect(html).toMatch(/id="digestive-help"/);
     }
   });
 
-  it("selects the saved digestive tolerance when the day already has a check-in", () => {
+  it("checks the saved digestive tolerance when the day already has a check-in, and the no answer option when it has none", () => {
     const defaults = { sleepHours: null, sleepQuality: null, sessionEffort: null, digestiveTolerance: 2, notes: null, discomforts: [] };
-    const select = render("en", en, defaults).match(/<select[^>]*id="digestiveTolerance"[\s\S]*?<\/select>/)?.[0] ?? "";
-    expect(select).toMatch(/<option value="2" selected="">/);
+    const checked = (html: string) => [...(html.match(/<fieldset[^>]*id="digestiveTolerance"[\s\S]*?<\/fieldset>/)?.[0] ?? "").matchAll(/<input\b[^>]*checked=""[^>]*>/g)].map((match) => match[0].match(/value="(\d?)"/)?.[1]);
+    expect(checked(render("en", en, defaults))).toEqual(["2"]);
+    expect(checked(render("en", en))).toEqual([""]);
   });
 
   it("sends the chosen day in a hidden field, and the title says which day when it is not today", () => {
@@ -85,6 +89,21 @@ describe("check-in form before hydration", () => {
     );
     expect(past).toContain("Check-in for Monday, 2 November 2026");
     expect(past).toMatch(/name="checkedOn" value="2026-11-02"/);
+  });
+
+  it("writes the strong discomfort notice once, with the exact words, in the zone that is at 7 or more (es and en)", () => {
+    const defaults = { sleepHours: null, sleepQuality: null, sessionEffort: null, digestiveTolerance: null, notes: null, discomforts: [{ zone: "knee" as const, intensity: 7 }, { zone: "neck" as const, intensity: 6 }] };
+    const es_ = render("es", es, defaults);
+    expect(es_.split("Anotaste una molestia fuerte. Considera parar y hablar con un profesional de la salud")).toHaveLength(2);
+    expect(render("en", en, defaults).split("You noted a strong discomfort. Consider stopping and talking to a health professional")).toHaveLength(2);
+    const zone = (html: string, id: string) => {
+      const start = html.indexOf(`<fieldset id="${id}"`);
+      return html.slice(start, html.indexOf("</fieldset>", start));
+    };
+    expect(zone(es_, "discomfort_knee")).toContain("Anotaste una molestia fuerte");
+    expect(zone(es_, "discomfort_neck")).not.toContain("Anotaste");
+    // The live region is in every zone that has a notice slot, empty or not, so a notice that comes later is announced
+    expect(zone(es_, "discomfort_neck")).toContain('role="status"');
   });
 
   it("names the time zone it uses", () => {

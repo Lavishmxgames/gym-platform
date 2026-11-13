@@ -1308,6 +1308,7 @@
       "title": "Tus últimos 7 días",
       "subtitle": "{done} de 7 días con check-in",
       "legend": "Hecho, sin registro, o hoy",
+      "hint": "Toca un día para abrirlo en el formulario",
       "listLabel": "Últimos 7 días",
       "dayLabel": "{name} {number}",
       "done": "hecho",

@@ -6,6 +6,8 @@ describe("formatDay", () => {
     expect(formatDay("2026-11-04", "en")).toContain("November");
     expect(formatDay("2026-11-04", "en")).toContain("2026");
     expect(formatDay("2026-11-04", "es")).toContain("noviembre");
+    // The whole text is in Spanish, the weekday and the month, so the heading of a Spanish page has no English in it
+    expect(formatDay("2026-11-02", "es")).toBe("lunes, 2 de noviembre de 2026");
   });
 
   it("keeps the day whatever the time zone of the machine", () => {
