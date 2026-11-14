@@ -31,6 +31,8 @@ export type WeightModel = {
   day: string;
   ago: number | null;
   period: WeightPeriodKey;
+  /** The period chosen for sleep and effort, kept in the links of this one */
+  sleepPeriod: WeightPeriodKey;
   count: number;
   truncated: boolean;
   unit: string;
@@ -77,3 +79,50 @@ export type ExerciseRow = { id: string; name: string; sets: number; day: string 
 
 /** The loads block: a small chart for the exercises trained most recently, and the list of all of them */
 export type LoadsModel = { items: LoadItem[]; all: ExerciseRow[]; truncated: boolean };
+
+/** The maxes of one exercise by month: the current one with its date and type, a small line and the months written out */
+export type MaxMonthsItem = {
+  id: string;
+  name: string;
+  /** The current max as the person typed it */
+  value: string;
+  /** Type and date of the current max, such as "Tested, Oct 20, 2026" */
+  meta: string;
+  /** Null with fewer than two months that have a max */
+  geometry: LineGeometry | null;
+  box: LineBox;
+  /** The accessible name of the picture */
+  chartLabel: string;
+  /** The same values as text, oldest first, with the type of each. Or the line that says there are none or only one */
+  summary: string;
+};
+
+/** `more` is true when there are more exercises with a max than cards, `shown` is how many cards there are */
+export type MaxMonthsModel = { items: MaxMonthsItem[]; truncated: boolean; limit: number; more: boolean; shown: number };
+
+/** One line of sleep or effort over a period. Only built with two or more values of it in the period */
+export type SleepMetricModel = {
+  /** The latest value as text and its date */
+  value: string;
+  day: string;
+  geometry: LineGeometry;
+  box: LineBox;
+  chartLabel: string;
+  /** The same values as text: count, lowest and highest */
+  range: string;
+};
+
+export type SleepRowModel = { day: string; hours: string; quality: string; effort: string };
+
+/**
+ * Sleep and effort from the check-in of the person. With fewer than two days with a value in the period the view is not drawn
+ * at all (`ready` is false). A metric with fewer than two values has no line and is named in `missing`, already worded.
+ */
+export type SleepModel = {
+  period: WeightPeriodKey;
+  ready: boolean;
+  hours: SleepMetricModel | null;
+  effort: SleepMetricModel | null;
+  missing: string[];
+  rows: SleepRowModel[];
+};

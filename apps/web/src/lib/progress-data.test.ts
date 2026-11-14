@@ -13,6 +13,7 @@ import {
   lineGeometry,
   mondayOf,
   parseWeightPeriod,
+  progressHref,
   weeksScale,
   weeksStart,
   workoutsPerWeek,
@@ -237,5 +238,16 @@ describe("exerciseLoad", () => {
   it("has a wider minimum range for loads than for weights", () => {
     expect(LOAD_MIN_RANGE.kg).toBeGreaterThan(WEIGHT_MIN_RANGE.kg);
     expect(LOAD_MIN_RANGE.lb).toBeGreaterThan(WEIGHT_MIN_RANGE.lb);
+  });
+});
+
+describe("progressHref", () => {
+  it("names the weight period always and the sleep period only when it is not the default", () => {
+    expect(progressHref({ period: "1m", sleep: "3m" }, "weight")).toBe("/app/progress?period=1m");
+    expect(progressHref({ period: "3m", sleep: "1y" }, "weight")).toBe("/app/progress?period=3m&sleep=1y");
+  });
+  it("names the sleep period always, jumps to its section and keeps a weight period that is not the default", () => {
+    expect(progressHref({ period: "3m", sleep: "6m" }, "sleep")).toBe("/app/progress?sleep=6m#sleep");
+    expect(progressHref({ period: "1y", sleep: "3m" }, "sleep")).toBe("/app/progress?period=1y&sleep=3m#sleep");
   });
 });

@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Section } from "@/components/ui/section";
 import { TextLink } from "@/components/ui/text-link";
-import { WEIGHT_PERIODS } from "@/lib/progress-data";
+import { WEIGHT_PERIODS, progressHref } from "@/lib/progress-data";
 import { LineChart } from "./line-chart";
 import type { Loaded, WeightModel } from "./types";
 
@@ -54,7 +54,7 @@ function Content({ weight }: { weight: WeightModel | null }) {
         <SegmentedControl
           label={t("periodLabel")}
           compact
-          options={WEIGHT_PERIODS.map((option) => ({ href: `/app/progress?period=${option.key}`, label: t(`periodShort.${option.key}`), current: option.key === weight.period }))}
+          options={WEIGHT_PERIODS.map((option) => ({ href: progressHref({ period: option.key, sleep: weight.sleepPeriod }, "weight"), label: t(`periodShort.${option.key}`), current: option.key === weight.period }))}
         />
       </div>
 

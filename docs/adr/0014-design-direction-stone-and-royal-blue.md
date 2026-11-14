@@ -420,7 +420,7 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 #### Open points
 
-* The chart by month of the maxes per exercise and the sleep and effort view of the check-in, both named in the issue, are not part of this delivery
+* The chart by month of the maxes per exercise and the sleep and effort view of the check-in, both named in the issue, are not part of this delivery. They are the second delivery, below
 * Decimal separator by language is still the separate change noted before (`78.5 kg` in Spanish)
 * Measured in Chrome at 375, 768, 1024 and 1280 px in Spanish and English with made up data in eight states (full, few points, one entry, empty, hidden weight, block errors, unreadable profile, pounds): no horizontal scroll, no text under 14 px, contrast 4.5 to 1 or more, targets of 44 px or more, no overlapping text, no filled button, only Space Grotesk and Inter, no request to another host
 
@@ -551,3 +551,41 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 * The rest period in a saved copy needs a new column in a later migration (#182)
 * Filtering free workouts, and exact totals per month, were left out
+
+## Progress, maxes by month and sleep and effort (issue 134, second delivery)
+
+### Resumen
+
+* Progreso suma dos bloques de solo lectura, sin migracion y sin tocar ninguna base: Maximos por mes y Sueno y esfuerzo. Leen tablas que ya existen bajo RLS (`one_rep_maxes`, `daily_check_ins`), siempre con el filtro `user_id` de la propia persona
+* Maximos por mes: una tarjeta por ejercicio (los 6 con el maximo mas reciente) con el maximo actual, su fecha y su tipo (probado, estimado o escrito a mano) en texto, una linea pequena de los ultimos 12 meses y los mismos valores escritos debajo. Las correcciones se respetan: una fila reemplazada no sale ni en los meses ni como maximo actual. Cada mes muestra el ultimo maximo medido en ese mes, los meses sin maximo no se inventan. Con menos de dos meses no hay linea, solo el texto. Sin maximos la seccion no se dibuja, el bloque de Maximos de arriba ya explica como registrar el primero
+* Sueno y esfuerzo del check-in, solo para la propia persona: horas de sueno y esfuerzo de la sesion, cada una con su linea y su escala, el ultimo valor con su fecha, el rango en texto y una tabla con todos los valores (tambien la calidad del sueno, como "4 de 5"). Con menos de dos dias con dato no se dibuja nada, solo una linea que dice que falta. Sin palabras de juicio, sin metas, sin lenguaje medico, sin puntos ni records
+* Selector de periodo propio para el sueno (`?sleep=1m|3m|6m|1y`, por defecto 3 meses), como enlaces que funcionan sin JavaScript y que conservan el periodo del peso (`?period=`) y viceversa. El peso sigue con sus enlaces de siempre cuando el periodo del sueno es el predeterminado
+* Donde viven las cargas por ejercicio (la pregunta abierta de los comentarios del issue): en Progreso. La seccion "Cargas por ejercicio" con una tarjeta pequena por ejercicio (entregada en el PR 160) es el lugar definitivo, y cada tarjeta enlaza a la pagina del ejercicio (`/app/progress/[exerciseId]`) con el detalle completo. No vuelven a Hoy, el tablero aprobado de Hoy no las incluye. El panel de Hoy se queda como esta
+* Fallo cerrado: sin perfil legible no hay unidad ni dia de la persona, asi que no se leen ni se dibujan maximos, sueno ni esfuerzo. Con el peso oculto (ADR 0017) el peso no se consulta, y el sueno no depende de esa preferencia
+
+### Summary
+
+#### Decisions
+
+* Maxes by month use a fixed window of the last 12 months, not the period selector: maxes are entered rarely, and a 1 month window would almost never hold two of them. The window starts on the first day of the oldest month, the month of today included
+* One value per month: the newest non replaced row measured in that month, by the same order as the maxes screen (`compareMaxesNewestFirst`). A tested max and an estimate of the same month are separate rows, so the winner keeps its own type and the type is written next to each month. Lines can therefore mix tested and estimated values; the text always says which is which
+* The current max is `currentMaxes` over every row read (not only the 12 months), so it matches the maxes screen. If it is older than the window the card shows it and says no max was entered in the last 12 months
+* Rounding: `displayWeight` rounds to 0.25 kg or 0.5 lb when the number is converted, that is when the typed unit differs from the unit of the profile and for estimates (they have no typed value). The text and the chart use the same function, so they agree, but a converted value can differ slightly from the exact number
+* A row dated after today is left out of the months and of the current max of this block, so a card never shows a future date next to "no max in the last 12 months"
+* The chart plots the number the person typed when it is in their unit (`displayWeight` with the entered value), so the line, the text and the maxes screen agree. Dates are placed on the calendar between the first day of the window and today, so two months apart look further than one month apart
+* Same chart component as the loads: one royal line, straight segments between real entries, no area, no axis numbers (the exception of this ADR is for the large weight chart only), the picture is `role="img"` with a name that has the count and the lowest and highest value, and the full values are visible text in the same card
+* Rows read: no new query for the maxes (the page already reads the newest 500 maxes and all the corrections). Sleep adds one query on `daily_check_ins` with columns `checked_on, sleep_hours, sleep_quality, session_effort` (never the notes), `user_id` equal to the person, the period range and a limit of 400. The table has no coach scope (ADR 0010) and admins get nothing, so the database, not only the page, keeps it private
+* Sleep scale: minimum span of 2 hours and 3 steps of effort, centred on the data with a tenth of margin, as for the weight, so a small change never looks big. No moving average. Values the database would refuse (hours outside 0 to 24, quality outside 1 to 5, effort outside 1 to 10) are dropped, never drawn
+* Words: "Hours slept", "Effort of the session", "Sleep quality" with "n of 5" and "n of 10". The labels of the check-in scale ("Poor", "Good") are not reused here, because next to a line they would read as a grade. A test fails if the sleep texts contain judgment, medical, score or record words in either language
+* Each block fails alone with an icon, words and a retry link that keeps both periods, and is traced with the block name and the error code only (`lib/block-trace.ts`)
+
+#### Differences from the board
+
+* The board has no sleep view and no maxes by month. Both are new here, in the same visual language (secondary cards, royal line, 14 px support text). Position: Maxes by month right after the Maxes list, Sleep and effort last, before the link back
+* No button: Progress reads. The period selector is the same segmented control of links as the weight
+
+#### Open points
+
+* Sleep and effort use the same four periods as the weight; a moving average and a chart of sleep quality were left out on purpose
+* Only the 6 most recent exercises get a card; the maxes screen lists all of them. The owner can ask for more or for a fold
+* Decimal separator: hours use the language of the page (7,5 h in Spanish) through ICU. The weight still follows the older note ("78.5 kg" in Spanish)

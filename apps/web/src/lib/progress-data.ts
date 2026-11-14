@@ -174,3 +174,16 @@ export function exerciseLoad(sets: readonly HistorySet[], unit: WeightUnit): Exe
   if (!series || series.points.length === 0) return null;
   return { metric: series.id === "topLoad" ? "load" : "value", measure: variant.measure, points: series.points.slice(-LOAD_SESSIONS) };
 }
+
+/**
+ * Link to Progress that keeps both period choices, the weight (`period`) and the sleep and effort view (`sleep`), so changing one
+ * never resets the other. The weight link always names its period (as it always did), the sleep link always names its own and
+ * jumps to its section. A choice that is the default is left out when it is not the one being changed. Keys come from the
+ * fixed list, never from the request.
+ */
+export function progressHref(choice: { period: WeightPeriodKey; sleep: WeightPeriodKey }, focus: "weight" | "sleep"): string {
+  const parts: string[] = [];
+  if (focus === "weight" || choice.period !== DEFAULT_WEIGHT_PERIOD.key) parts.push(`period=${choice.period}`);
+  if (focus === "sleep" || choice.sleep !== DEFAULT_WEIGHT_PERIOD.key) parts.push(`sleep=${choice.sleep}`);
+  return `/app/progress?${parts.join("&")}${focus === "sleep" ? "#sleep" : ""}`;
+}

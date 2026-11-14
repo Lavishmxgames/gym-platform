@@ -104,7 +104,7 @@ function seed(over: Record<string, Result[]> = {}) {
   }
 }
 
-const page = async (locale = "en", search: { period?: string | string[] } = {}) => {
+const page = async (locale = "en", search: { period?: string | string[]; sleep?: string | string[] } = {}) => {
   mocks.locale = locale;
   const element = await ProgressPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(search) });
   return renderToString(
@@ -138,13 +138,13 @@ afterEach(() => {
 });
 
 describe("the page anatomy of Progress", () => {
-  it("has one main, one h1 and an h2 for the summary, the weight, the weeks, the maxes and the loads, in that order", async () => {
+  it("has one main, one h1 and an h2 for the summary, the weight, the weeks, the maxes, the maxes by month, the loads and the sleep, in that order", async () => {
     seed();
     const html = await page();
     expect(html.match(/<main\b/g)).toHaveLength(1);
     expect(html).toMatch(/<main id="main-content" tabindex="-1"/);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    const ids = ["summary-title", "weight-title", "weeks-title", "maxes-title", "loads-title"];
+    const ids = ["summary-title", "weight-title", "weeks-title", "maxes-title", "max-months-title", "loads-title", "sleep-title"];
     expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map((match) => match[1])).toEqual(ids);
     for (const heading of ids) expect(html).toContain(`<section aria-labelledby="${heading}"`);
   });
@@ -598,7 +598,7 @@ describe("a person who hides their weight (ADR 0017)", () => {
         expect(html).not.toMatch(/71[.,]3|69[.,]4|157[.,]2/);
         expect(html).not.toContain("<table");
         expect(html).not.toContain("data-grid");
-        expect(html).not.toContain("period=");
+        expect(html).not.toMatch(/Period of the chart|Periodo de la gráfica/);
         expect(callsOf("body_metrics")).toEqual([]);
         mocks.recorded.length = 0;
       }
@@ -960,5 +960,291 @@ describe("the page without a session", () => {
     await ProgressPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) });
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "en" });
     expect(mocks.recorded).toEqual([]);
+  });
+});
+
+// Maxes by month and sleep and effort (issue 134, second delivery). Fictitious fixtures only. Today is 2026-11-04.
+const monthMax = (n: number, exerciseId: string, kg: number, day: string, extra: Record<string, unknown> = {}) => ({ ...maxRow(n, exerciseId, kg, day), ...extra });
+const checkIn = (checked_on: string, sleep_hours: number | null, sleep_quality: number | null, session_effort: number | null) => ({ checked_on, sleep_hours, sleep_quality, session_effort });
+const weekDays = [{ checked_on: "2026-11-04" }, { checked_on: "2026-11-03" }];
+const monthsRegion = (html: string) => region(html, "max-months-title");
+const sleepRegion = (html: string) => region(html, "sleep-title");
+
+describe("maxes by month", () => {
+  const history = [monthMax(1, squat, 90, "2026-08-10"), monthMax(2, squat, 95, "2026-09-12"), monthMax(3, squat, 100, "2026-10-20"), monthMax(4, bench, 80, "2026-10-25")];
+
+  it("shows the current max with its date and type as text, and the months written out next to the chart", async () => {
+    seed({ one_rep_maxes: [{ data: history }, { data: [] }] });
+    const html = await page();
+    const section = monthsRegion(html);
+    expect(text(section)).toContain("Maxes by month");
+    // The newest current max comes first
+    expect(text(section.split("<li ")[1]!)).toContain("Bench press");
+    const card = section.split("<li ").find((part) => part.includes("Back squat"))!;
+    expect(text(card)).toContain("Current max 100 kg Tested, Oct 20, 2026");
+    expect(text(card)).toContain("3 months with a max: " + list(["August 2026 90 kg, Tested", "September 2026 95 kg, Tested", "October 2026 100 kg, Tested"]));
+    expect(card).toContain('role="img"');
+    expect(card).toContain('aria-label="Max of Back squat by month: 3 months, from 90 kg to 100 kg"');
+    expect(card.match(/data-day="/g)).toHaveLength(3);
+  });
+
+  it("draws no line with a single month and says so, with the value still as text", async () => {
+    seed({ one_rep_maxes: [{ data: [monthMax(1, bench, 80, "2026-10-25")] }, { data: [] }] });
+    const section = monthsRegion(await page());
+    expect(section).not.toContain("role=\"img\"");
+    expect(text(section)).toContain("Month with a max: October 2026 80 kg, Tested. Only one of the last 12 months has a max, so no line is drawn.");
+  });
+
+  it("respects corrections: a replaced entry is in neither the months nor the current max", async () => {
+    const wrong = monthMax(1, squat, 140, "2026-10-12");
+    const fixed = monthMax(2, squat, 104, "2026-10-12", { corrects_id: wrong.id, created_at: "2026-10-13T09:00:00Z" });
+    seed({ one_rep_maxes: [{ data: [wrong, monthMax(3, squat, 95, "2026-09-12")] }, { data: [fixed] }] });
+    const section = text(monthsRegion(await page()));
+    expect(section).toContain("104 kg");
+    expect(section).not.toContain("140 kg");
+    expect(section).toContain("2 months with a max");
+  });
+
+  it("writes an estimate as estimated, and a max typed in pounds as typed", async () => {
+    const estimated = monthMax(1, squat, 100, "2026-10-12", { source: "estimated", entered_value: null, entered_unit: null });
+    const pounds = monthMax(2, bench, 81.65, "2026-10-14", { entered_value: 180, entered_unit: "lb" });
+    seed({ profiles: [{ data: profile("lb") }], one_rep_maxes: [{ data: [estimated, pounds] }, { data: [] }] });
+    const section = text(monthsRegion(await page()));
+    expect(section).toContain("Estimated, Oct 12, 2026");
+    expect(section).toContain("October 2026 220.5 lb, Estimated");
+    expect(section).toContain("180 lb");
+    expect(section).not.toMatch(/\bkg\b/);
+  });
+
+  it("is not drawn without maxes, since the maxes block above explains how to log one", async () => {
+    seed({ one_rep_maxes: [{ data: [] }, { data: [] }] });
+    const html = await page();
+    expect(html).not.toContain('id="max-months-title"');
+    expect(text(region(html, "maxes-title"))).toContain("You have not logged any max yet");
+  });
+
+  it("fails on its own with a retry link that keeps both periods, and shows no value", async () => {
+    seed({ one_rep_maxes: [{ error: { message: "boom" } }, { data: [] }] });
+    const html = await page("en", { period: "1y", sleep: "6m" });
+    const section = monthsRegion(html);
+    expect(text(section)).toContain("We could not load this block");
+    expect(section).toContain('href="/app/progress?period=1y&amp;sleep=6m"');
+    expect(section).not.toContain("kg");
+  });
+
+  it("shows no value when the profile cannot be read, since the unit is unknown", async () => {
+    seed({ profiles: [{ data: { weight_unit: "stone" } }], one_rep_maxes: [{ data: history }, { data: [] }] });
+    const section = monthsRegion(await page());
+    expect(text(section)).toContain("We could not load this block");
+    expect(section).not.toMatch(/kg|lb/);
+  });
+
+  it("is in Spanish, with the type of each max, and never says record or points", async () => {
+    const estimated = monthMax(1, squat, 100, "2026-10-12", { source: "estimated", entered_value: null, entered_unit: null });
+    const data = [monthMax(2, squat, 95, "2026-09-12"), estimated];
+    seed({ one_rep_maxes: [{ data }, { data: [] }] });
+    const html = monthsRegion(await page("es"));
+    const section = text(html);
+    expect(section).toContain("Máximos por mes");
+    expect(section).toContain("Máximo actual 100 kg Estimado, 12 oct 2026");
+    expect(section).toContain("septiembre de 2026 95 kg, Probado");
+    expect(section).not.toMatch(/\brécords?\b|\bpuntos?\b/i);
+    expect(html).not.toMatch(/neutral-|\sstyle=/);
+  });
+
+  it("reads no new table for it: the maxes are the ones the page already reads, of the own person", async () => {
+    seed();
+    await page();
+    const maxes = mocks.recorded.filter((entry) => entry.table === "one_rep_maxes");
+    expect(maxes).toHaveLength(2);
+    for (const entry of maxes) expect(entry.calls).toContainEqual({ method: "eq", args: ["user_id", user] });
+  });
+});
+
+describe("sleep and effort", () => {
+  const rows = [checkIn("2026-11-03", 7.5, 4, 6), checkIn("2026-10-30", 6, 3, 8), checkIn("2026-10-20", 8, 5, 5), checkIn("2026-10-10", 7, null, null)];
+  const withSleep = (data: unknown[]) => ({ daily_check_ins: [{ data: weekDays }, { data }] });
+
+  it("draws one line for hours and one for effort, each with a name, the latest value and the same values as text", async () => {
+    seed(withSleep(rows));
+    const html = await page();
+    const section = sleepRegion(html);
+    expect(section.match(/role="img"/g)).toHaveLength(2);
+    expect(section).toContain('aria-label="Hours slept over the last 3 months: 4 entries, from 6 h to 8 h"');
+    expect(section).toContain('aria-label="Effort of the session over the last 3 months: 3 entries, from 5 of 10 to 8 of 10"');
+    const body = text(section);
+    expect(body).toContain("Hours slept 7.5 h Nov 3, 2026");
+    expect(body).toContain("Effort of the session 6 of 10 Nov 3, 2026");
+    expect(body).toContain("4 entries in the last 3 months, from 6 h to 8 h");
+    // The table has every value, newest first, with the missing ones named
+    expect(body).toContain("Nov 3 7.5 h 4 of 5 6 of 10 Oct 30 6 h 3 of 5 8 of 10 Oct 20 8 h 5 of 5 5 of 10 Oct 10 7 h Not logged Not logged");
+    expect(section).toContain("<table");
+    expect(section).toContain('<th scope="col"');
+  });
+
+  it("draws nothing with fewer than two entries, not even a value", async () => {
+    for (const data of [[], [checkIn("2026-11-03", 7.5, 4, 6)], [checkIn("2026-11-03", null, null, null), checkIn("2026-11-02", null, null, null)]]) {
+      seed(withSleep(data));
+      const section = sleepRegion(await page());
+      expect(section).not.toContain('role="img"');
+      expect(section).not.toContain("<table");
+      expect(text(section)).not.toMatch(/7\.5|\d h\b/);
+      expect(text(section)).toContain("Not enough check-ins yet");
+    }
+  });
+
+  it("names a metric that has fewer than two values instead of drawing it", async () => {
+    seed(withSleep([checkIn("2026-11-03", 7, 4, null), checkIn("2026-11-01", 6.5, null, 7)]));
+    const section = sleepRegion(await page());
+    expect(section.match(/role="img"/g)).toHaveLength(1);
+    expect(text(section)).toContain("Fewer than two entries of effort of the session in the last 3 months, so no line is drawn.");
+    expect(text(section)).not.toContain("Effort of the session 7 of 10");
+  });
+
+  it("reads only the own rows of the chosen period, without the notes", async () => {
+    seed(withSleep(rows));
+    await page("en", { sleep: "1y" });
+    const calls = mocks.recorded.filter((entry) => entry.table === "daily_check_ins")[1]!.calls;
+    expect(calls).toContainEqual({ method: "eq", args: ["user_id", user] });
+    expect(calls).toContainEqual({ method: "gte", args: ["checked_on", "2025-11-05"] });
+    expect(calls).toContainEqual({ method: "lte", args: ["checked_on", "2026-11-04"] });
+    const select = calls.find((call) => call.method === "select")!.args[0] as string;
+    expect(select).not.toContain("notes");
+    expect(select).not.toContain("*");
+  });
+
+  it("accepts only the four periods and falls back to three months", async () => {
+    for (const sleep of ["6m", "1m", "1y"]) {
+      seed(withSleep(rows));
+      expect(sleepRegion(await page("en", { sleep }))).toMatch(new RegExp(`href="[^"]*sleep=${sleep}#sleep"[^>]*aria-current="page"`));
+    }
+    for (const sleep of ["2y", "<script>", ["1m", "1y"], ""]) {
+      seed(withSleep(rows));
+      mocks.recorded.length = 0;
+      const section = sleepRegion(await page("en", { sleep }));
+      expect(section).toMatch(/href="[^"]*sleep=3m#sleep"[^>]*aria-current="page"/);
+      expect(mocks.recorded.filter((entry) => entry.table === "daily_check_ins")[1]!.calls).toContainEqual({ method: "gte", args: ["checked_on", "2026-08-07"] });
+    }
+  });
+
+  it("has a period selector of plain links that keeps the period of the weight, and the weight selector keeps this one", async () => {
+    seed(withSleep(rows));
+    const html = await page("en", { period: "1y", sleep: "6m" });
+    const section = sleepRegion(html);
+    expect(section).toContain('aria-label="Period of sleep and effort"');
+    expect(section).toContain('href="/app/progress?period=1y&amp;sleep=1m#sleep"');
+    expect(section).toContain('href="/app/progress?period=1y&amp;sleep=1y#sleep"');
+    const weight = region(html, "weight-title");
+    expect(weight).toContain('href="/app/progress?period=1m&amp;sleep=6m"');
+    expect(weight).toContain('href="/app/progress?period=3m&amp;sleep=6m"');
+    // With the default sleep period the links of the weight are as they always were
+    seed(withSleep(rows));
+    expect(region(await page(), "weight-title")).toContain('href="/app/progress?period=1m"');
+  });
+
+  it("has targets of 44 px: every link of the selector is min-h-11", async () => {
+    seed(withSleep(rows));
+    const links = sleepRegion(await page()).match(/<a [^>]*sleep=[^>]*>/g)!;
+    expect(links).toHaveLength(4);
+    for (const link of links) expect(link).toContain("min-h-11");
+  });
+
+  it("fails on its own with a retry link and shows no value", async () => {
+    seed({ daily_check_ins: [{ data: weekDays }, { error: { code: "42501", message: "secret 7.5 h" } }] });
+    const section = sleepRegion(await page("en", { period: "6m" }));
+    expect(text(section)).toContain("We could not load this block");
+    expect(section).toContain('href="/app/progress?period=6m"');
+    expect(section).not.toContain(`role="img"`);
+    expect(section).not.toMatch(/7\.5/);
+  });
+
+  it("is not drawn and not read when the profile cannot be read (the day of the person is unknown)", async () => {
+    seed({ profiles: [{ data: { weight_unit: "stone" } }], ...withSleep(rows) });
+    const html = await page();
+    expect(html).not.toContain('id="sleep-title"');
+    expect(callsOf("daily_check_ins").filter((call) => call.method === "gte")).toEqual([]);
+  });
+
+  it("does not depend on the preference to hide the weight, and the weight stays unread", async () => {
+    seed({ profiles: [{ data: profile("kg", true) }], ...withSleep(rows) });
+    const html = await page();
+    expect(sleepRegion(html)).toContain("<svg");
+    expect(html).not.toContain('id="weight-title"');
+    expect(callsOf("body_metrics")).toEqual([]);
+  });
+
+  it("does not judge: no good or bad, no goal, no medical wording, no points or records, in both languages", async () => {
+    const banned = /\b(?:good|bad|poor|healthy|unhealthy|insomnia|deficit|debt|recovery|goal|target|best|worst|records?|points?|score|average|normal)\b|\b(?:bueno|buena|malo|mala|saludable|insomnio|déficit|deuda|recuperación|meta|objetivo|mejor|peor|récords?|puntos?|puntaje|promedio)\b/i;
+    for (const locale of ["en", "es"]) {
+      seed(withSleep(rows));
+      expect(text(sleepRegion(await page(locale)))).not.toMatch(banned);
+    }
+    const strings = (value: unknown): string[] => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : []);
+    for (const value of strings(en.Progress.sleep)) expect(value).not.toMatch(banned);
+    for (const value of strings(es.Progress.sleep)) expect(value).not.toMatch(banned);
+  });
+
+  it("is in Spanish with the same values, and uses no style attribute and no legacy classes", async () => {
+    seed(withSleep(rows));
+    const html = sleepRegion(await page("es"));
+    expect(text(html)).toContain("Sueño y esfuerzo");
+    expect(text(html)).toContain("Horas de sueño 7,5 h");
+    expect(text(html)).toContain("Esfuerzo de la sesión 6 de 10");
+    expect(html).toContain('aria-label="Horas de sueño en los últimos 3 meses: 4 registros, de 6 h a 8 h"');
+    expect(html).not.toMatch(/\sstyle=|neutral-|\b(?:animate|transition)-/);
+    expect(html).not.toContain("<button");
+  });
+
+  it("keeps the keys of both languages in sync", () => {
+    const keys = (value: unknown, prefix = ""): string[] => (value && typeof value === "object" ? Object.entries(value).flatMap(([key, child]) => keys(child, `${prefix}${key}.`)) : [prefix]);
+    expect(keys(es.Progress.sleep).sort()).toEqual(keys(en.Progress.sleep).sort());
+    expect(keys(es.Progress.maxMonths).sort()).toEqual(keys(en.Progress.maxMonths).sort());
+  });
+});
+
+describe("review follow ups", () => {
+  const checkInRow = (checked_on: string, sleep_hours: number) => ({ checked_on, sleep_hours, sleep_quality: 3, session_effort: 5 });
+
+  it("says only the most recent exercises are shown when there are more than six, and not otherwise", async () => {
+    const many = Array.from({ length: 7 }, (_, index) => ({ ...maxRow(50 + index, id(300 + index), 100, `2026-10-${String(10 + index).padStart(2, "0")}`) }));
+    const names = many.map((row, index) => exerciseRow(300 + index, `lift-${index}`, `Lift ${index}`, `Ejercicio ${index}`));
+    seed({ one_rep_maxes: [{ data: many }, { data: [] }], exercises: [{ data: names }] });
+    const section = monthsRegion(await page());
+    expect(text(section)).toContain("Showing the 6 exercises with the most recent max. The others are on the maxes screen.");
+    expect(section.match(/<h3\b/g)).toHaveLength(6);
+    seed({ one_rep_maxes: [{ data: many.slice(0, 6) }, { data: [] }], exercises: [{ data: names }] });
+    expect(text(monthsRegion(await page()))).not.toContain("Showing the 6 exercises");
+    seed({ one_rep_maxes: [{ data: many }, { data: [] }], exercises: [{ data: names }] });
+    expect(text(monthsRegion(await page("es")))).toContain("Se muestran los 6 ejercicios con el máximo más reciente");
+  });
+
+  it("does not take the current max from a future dated row", async () => {
+    seed({ one_rep_maxes: [{ data: [monthMax(1, squat, 100, "2026-10-01"), monthMax(2, squat, 150, "2026-12-01")] }, { data: [] }] });
+    const section = text(monthsRegion(await page()));
+    expect(section).toContain("Current max 100 kg");
+    expect(section).not.toContain("150 kg");
+  });
+
+  it("writes the sleep table dates short, with the year only for another year", async () => {
+    seed({ daily_check_ins: [{ data: weekDays }, { data: [checkInRow("2026-11-03", 7), checkInRow("2025-12-20", 6)] }] });
+    const section = text(sleepRegion(await page("en", { sleep: "1y" })));
+    expect(section).toContain("Nov 3 7 h 3 of 5 5 of 10 Dec 20, 2025 6 h");
+  });
+
+  it("names the link to the check-in for what it is, in both languages", () => {
+    expect(en.Progress.sleep).toHaveProperty("checkInLink");
+    expect(es.Progress.sleep).toHaveProperty("checkInLink");
+    expect(en.Progress.sleep).not.toHaveProperty("emptyLink");
+  });
+
+  it("with the weight hidden has no weight section, selector, period link, reminder or weight value anywhere on the page", async () => {
+    seed({ profiles: [{ data: profile("kg", true) }], body_metrics: [{ data: weights(["2026-10-27", 71.3]) }, { data: weights(["2026-10-27", 71.3]) }] });
+    const html = await page("en", { period: "1y" });
+    expect(html).not.toContain('id="weight-title"');
+    expect(html).not.toContain("Period of the chart");
+    expect(html).not.toMatch(/href="[^"]*[?&]period=/);
+    expect(html).not.toMatch(/Latest weight|Hide my weight|Log your weight|\/app\/account#settings/);
+    expect(html).not.toMatch(/71\.3/);
+    expect(callsOf("body_metrics")).toEqual([]);
   });
 });

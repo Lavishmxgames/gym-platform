@@ -2,9 +2,11 @@ import { bodyWeightRowSchema, compareMaxesNewestFirst, currentMaxes, dayInTimeZo
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { LoadsSection } from "@/components/progress/loads-section";
+import { MaxMonthsSection } from "@/components/progress/max-months-section";
 import { MaxesSection } from "@/components/progress/maxes-section";
+import { SleepSection } from "@/components/progress/sleep-section";
 import { SummaryCards } from "@/components/progress/summary-cards";
-import type { ExerciseRow, Loaded, LoadsModel, MaxItem, SummaryModel, WeeksModel, WeightModel } from "@/components/progress/types";
+import type { ExerciseRow, Loaded, LoadsModel, MaxItem, MaxMonthsModel, SleepMetricModel, SleepModel, SummaryModel, WeeksModel, WeightModel } from "@/components/progress/types";
 import { WeeksSection } from "@/components/progress/weeks-section";
 import { WeightSection } from "@/components/progress/weight-section";
 import { Page } from "@/components/ui/page";
@@ -12,10 +14,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Link, redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
 import { CHECK_IN_WINDOW_DAYS, checkInDayRowSchema, checkInWindowStart, countCheckInDays, isPlausibleWeightKg, weightTrend, weightTrendRowSchema, weightTrendStart } from "@/lib/dashboard-data";
-import { formatDayMonth, formatMonth, formatMonthYear, formatShortDay } from "@/lib/format";
+import { formatDayMonth, formatMonth, formatMonthKey, formatMonthYear, formatShortDay } from "@/lib/format";
 import { HISTORY_COLUMNS, HISTORY_LIMIT, historyRowSchema, toHistorySet } from "@/lib/history-data";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, maxWeightText, mergeMaxRows } from "@/lib/maxes-data";
+import { MAX_HISTORY_CARDS, maxHistoryStart, maxesByExercise } from "@/lib/max-months";
+import { EFFORT_MIN_RANGE, SLEEP_COLUMNS, SLEEP_MIN_RANGE, SLEEP_PERIOD_LIMIT, sleepRowSchema, sleepSeries } from "@/lib/sleep-data";
 import {
+  DEFAULT_WEIGHT_PERIOD,
   LOAD_CARDS,
   LOAD_MIN_RANGE,
   VALUE_MIN_RANGE,
@@ -26,6 +31,7 @@ import {
   finishedThisMonth,
   lineGeometry,
   parseWeightPeriod,
+  progressHref,
   weeksScale,
   weeksStart,
   workoutsPerWeek,
@@ -36,7 +42,7 @@ import { exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ period?: string | string[] }>;
+  searchParams: Promise<{ period?: string | string[]; sleep?: string | string[] }>;
 };
 
 /** How many maxes the page lists, the maxes screen has all of them */
@@ -45,6 +51,7 @@ const MAXES_SHOWN = 3;
 /** Size of the large weight chart and of the small ones, in SVG units. Only the proportions of the points matter */
 const WEIGHT_BOX = { width: 1000, height: 300 } as const;
 const LOAD_BOX = { width: 300, height: 64 } as const;
+const SLEEP_BOX = { width: 300, height: 80 } as const;
 
 /** Rows read for the latest weight: a few, so a newest row that is refused (a number out of range) does not hide the older valid ones */
 const LATEST_WEIGHT_ROWS = 5;
@@ -62,7 +69,9 @@ const finishedLogSchema = z.object({ id: z.uuid(), performed_on: z.string() });
 export default async function ProgressPage({ params, searchParams }: Props) {
   const { locale } = await params;
   // Validated against a whitelist, anything else is the default and is never used in a query
-  const period = parseWeightPeriod((await searchParams).period);
+  const query = await searchParams;
+  const period = parseWeightPeriod(query.period);
+  const sleepPeriod = parseWeightPeriod(query.sleep);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -84,9 +93,11 @@ export default async function ProgressPage({ params, searchParams }: Props) {
   const periodStart = weightTrendStart(today, period.days);
   const none = Promise.resolve({ data: [], error: null });
   const dayKnown = profile?.success === true;
-  const retryHref = `/app/progress?period=${period.key}`;
+  // With the weight hidden its period means nothing, so no link carries it
+  const choice = { period: hideWeight ? DEFAULT_WEIGHT_PERIOD.key : period.key, sleep: sleepPeriod.key };
+  const retryHref = progressHref(choice, "weight");
 
-  const [setsResult, exercisesResult, weightResult, trendResult, maxesResult, correctionsResult, workoutsResult, checkInsResult] = await Promise.all([
+  const [setsResult, exercisesResult, weightResult, trendResult, maxesResult, correctionsResult, workoutsResult, checkInsResult, sleepResult] = await Promise.all([
     // Without the unit no load is shown, so the sets are not read either
     unit === null
       ? none
@@ -115,11 +126,25 @@ export default async function ProgressPage({ params, searchParams }: Props) {
     // Without the profile the day of the person is unknown (the time zone would fall back to UTC), so no count by day is read
     !dayKnown ? none : supabase.from("workout_logs").select("id, performed_on").eq("user_id", userId).not("ended_at", "is", null).gte("performed_on", weeksStart(today)).lte("performed_on", today).order("performed_on", { ascending: false }).limit(1000),
     !dayKnown ? none : supabase.from("daily_check_ins").select("checked_on").eq("user_id", userId).gte("checked_on", checkInWindowStart(today)).lte("checked_on", today).limit(CHECK_IN_WINDOW_DAYS * 2),
+    // Sleep and effort of the check-in: only the own rows (the table has no coach scope), and not read without the day of the person
+    !dayKnown
+      ? none
+      : supabase
+          .from("daily_check_ins")
+          .select(SLEEP_COLUMNS)
+          .eq("user_id", userId)
+          .gte("checked_on", weightTrendStart(today, sleepPeriod.days))
+          .lte("checked_on", today)
+          .order("checked_on", { ascending: false })
+          .limit(SLEEP_PERIOD_LIMIT),
   ]);
 
   const t = await getTranslations("Progress");
   const tl = await getTranslations("Progress.loads");
   const tw = await getTranslations("Progress.weeks");
+  const tmm = await getTranslations("Progress.maxMonths");
+  const ts = await getTranslations("Progress.sleep");
+  const tx = await getTranslations("Maxes");
   const list = new Intl.ListFormat(locale, { style: "long", type: "conjunction" });
 
   // The trace keeps only the block and the error code, see lib/block-trace.ts
@@ -130,6 +155,7 @@ export default async function ProgressPage({ params, searchParams }: Props) {
     ["loads", setsResult.error ?? exercisesResult.error],
     ["workouts", workoutsResult.error],
     ["check-ins", checkInsResult.error],
+    ["sleep", sleepResult.error],
   ] as const) {
     if (error) traceBlock(block, error);
   }
@@ -170,6 +196,7 @@ export default async function ProgressPage({ params, searchParams }: Props) {
           day: formatShortDay(last.measured_on, locale),
           ago: ago >= 0 ? ago : null,
           period: period.key,
+          sleepPeriod: sleepPeriod.key,
           count: points.length,
           truncated,
           unit: unitOfWeight,
@@ -291,6 +318,84 @@ export default async function ProgressPage({ params, searchParams }: Props) {
     });
   }
 
+  // The maxes by month: the current max of each exercise with its date and type, and the last 12 months written out. Replaced entries never show
+  function buildMaxMonths(): Loaded<MaxMonthsModel> {
+    if (maxesResult.error || correctionsResult.error || !unit || exercisesResult.error) return { ok: false };
+    return guard("maxes", () => {
+      const rows = mergeMaxRows(parseRows(maxRowSchema, maxesResult.data), parseRows(maxRowSchema, correctionsResult.data));
+      const start = maxHistoryStart(today);
+      const found = maxesByExercise(rows, today);
+      const items = found
+        .slice(0, MAX_HISTORY_CARDS)
+        .map((entry) => {
+          const exercise = exercises.find((row) => row.id === entry.exerciseId);
+          const name = exercise ? exerciseName(exercise, locale) : tx("unknownExercise");
+          const kind = (source: string) => tx(`sources.${source}`);
+          const points = entry.months.map(({ row }) => ({ day: row.measured_on, value: displayWeight(row.value_kg, unit, row.entered_value !== null && row.entered_unit !== null ? { value: row.entered_value, unit: row.entered_unit } : undefined) }));
+          const geometry = lineGeometry(points, { box: LOAD_BOX, minRange: LOAD_MIN_RANGE[unit], axis: false, from: start, to: today });
+          const values = points.map((point) => point.value);
+          const written = list.format(entry.months.map(({ month, row }) => tmm("monthItem", { month: formatMonthKey(month, locale), value: maxWeightText(row, unit), type: kind(row.source) })));
+          return {
+            id: entry.exerciseId,
+            name,
+            value: maxWeightText(entry.current, unit),
+            meta: tmm("currentMeta", { type: kind(entry.current.source), day: formatShortDay(entry.current.measured_on, locale) }),
+            geometry,
+            box: LOAD_BOX,
+            chartLabel: geometry ? tmm("chartLabel", { name, count: points.length, low: formatWeight(Math.min(...values), unit), high: formatWeight(Math.max(...values), unit) }) : "",
+            summary: entry.months.length === 0 ? tmm("noMonths") : `${tmm("months", { count: entry.months.length, list: written })}${entry.months.length === 1 ? ` ${tmm("oneMonth")}` : ""}`,
+          };
+        });
+      return { ok: true, value: { items, more: found.length > items.length, shown: items.length, truncated: Array.isArray(maxesResult.data) && maxesResult.data.length >= MAX_WINDOW, limit: MAX_WINDOW } };
+    });
+  }
+
+  // Sleep and effort from the check-in, as the person wrote them. Fewer than two days in the period: not drawn at all
+  function buildSleep(): Loaded<SleepModel> {
+    if (sleepResult.error) return { ok: false };
+    return guard("sleep", () => {
+      const series = sleepSeries(parseRows(sleepRowSchema, sleepResult.data), today, sleepPeriod.days);
+      const periodName = ts(`periodName.${sleepPeriod.key}`);
+      const from = weightTrendStart(today, sleepPeriod.days);
+      const hoursText = (value: number) => ts("hoursValue", { value });
+      const effortText = (value: number) => ts("effortValue", { value });
+      const metric = (kind: "hours" | "effort", points: typeof series.hours): SleepMetricModel | null => {
+        const last = points.at(-1);
+        const minRange = kind === "hours" ? SLEEP_MIN_RANGE : EFFORT_MIN_RANGE;
+        const geometry = lineGeometry(points, { box: SLEEP_BOX, minRange, axis: false, from, to: today });
+        if (!last || !geometry) return null;
+        const text = kind === "hours" ? hoursText : effortText;
+        const values = points.map((point) => point.value);
+        const facts = { period: periodName, count: points.length, low: text(Math.min(...values)), high: text(Math.max(...values)) };
+        return {
+          value: text(last.value),
+          day: formatShortDay(last.day, locale),
+          geometry,
+          box: SLEEP_BOX,
+          chartLabel: ts(kind === "hours" ? "chartLabelHours" : "chartLabelEffort", facts),
+          range: ts("range", { ...facts, minRange: ts(`minRange.${kind}`) }),
+        };
+      };
+      const ready = series.entries.length >= 2;
+      const hours = ready ? metric("hours", series.hours) : null;
+      const effort = ready ? metric("effort", series.effort) : null;
+      const missing = ready ? (["hours", "effort"] as const).filter((kind) => (kind === "hours" ? hours : effort) === null).map((kind) => ts("notEnough", { metric: ts(`metricName.${kind}`), period: periodName })) : [];
+      const cell = (value: number | null, text: (value: number) => string) => (value === null ? ts("notLogged") : text(value));
+      return {
+        ok: true,
+        value: {
+          period: sleepPeriod.key,
+          ready,
+          hours,
+          effort,
+          missing,
+          // A short date (no year) fits a 320 px table, the year is added only for a day of another year
+          rows: ready ? series.entries.map((entry) => ({ day: entry.day.slice(0, 4) === today.slice(0, 4) ? formatDayMonth(entry.day, locale) : formatShortDay(entry.day, locale), hours: cell(entry.hours, hoursText), quality: cell(entry.quality, (value) => ts("qualityValue", { value })), effort: cell(entry.effort, effortText) })) : [],
+        },
+      };
+    });
+  }
+
   function buildSummary(): SummaryModel {
     const load = (): SummaryModel["load"] => {
       if (!history.ok || !unit) return undefined;
@@ -353,7 +458,10 @@ export default async function ProgressPage({ params, searchParams }: Props) {
           <MaxesSection model={buildMaxes()} retryHref={retryHref} />
         </div>
       </div>
+      <MaxMonthsSection model={buildMaxMonths()} retryHref={retryHref} />
       <LoadsSection model={buildLoads()} retryHref={retryHref} />
+      {/* Sleep and effort are days of the person: without the profile they are not drawn and not read */}
+      {dayKnown ? <SleepSection model={buildSleep()} choice={choice} retryHref={retryHref} /> : null}
 
       <Link href="/app" className="inline-flex min-h-11 min-w-11 items-center self-start text-sm underline">
         {t("back")}
