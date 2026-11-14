@@ -189,7 +189,7 @@ describe("the type scale of the page anatomy (ADR 0014, issue 132)", () => {
   });
 
   it("never uses a text size under 14 px in the new components: no text-xs and no pixel size below 14", () => {
-    for (const file of ["components/ui/page.tsx", "components/ui/page-header.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/ui/card.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/summary-cards.tsx", "components/progress/weeks-section.tsx", "components/progress/loads-section.tsx", "components/progress/line-chart.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "components/bar-selector.tsx"]) {
+    for (const file of ["components/ui/page.tsx", "components/ui/page-header.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/ui/card.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/summary-cards.tsx", "components/progress/weeks-section.tsx", "components/progress/loads-section.tsx", "components/progress/line-chart.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "components/bar-selector.tsx", "components/set-form.tsx"]) {
       const source = readFileSync(join(import.meta.dirname, file), "utf8");
       expect(source, file).not.toMatch(/\btext-xs\b/);
       for (const size of source.matchAll(/text-\[(\d+)px\]/g)) expect(Number(size[1]), file).toBeGreaterThanOrEqual(14);
@@ -252,7 +252,7 @@ describe("the base styles", () => {
 describe("the classes the design components use", () => {
   const alias: Record<string, string> = { primary: "royal", "on-primary": "surface", accent: "sky", "on-accent": "ink", muted: "gray", focus: "royal" };
   const hex = (name: string) => tokens[alias[name] ?? name];
-  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/account-menu.tsx", "components/shell-column.tsx", "components/section-name.tsx", "components/ui/page.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/summary-cards.tsx", "components/progress/weeks-section.tsx", "components/progress/loads-section.tsx", "components/progress/line-chart.tsx", "app/[locale]/app/progress/page.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/ui/scale-field.tsx", "components/check-in-week.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "components/bar-selector.tsx", "app/[locale]/app/programs/page.tsx", "app/[locale]/app/programs/[id]/page.tsx", "app/[locale]/app/programs/new/page.tsx", "app/[locale]/app/programs/[id]/sessions/[workoutId]/page.tsx"];
+  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/account-menu.tsx", "components/shell-column.tsx", "components/section-name.tsx", "components/ui/page.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/summary-cards.tsx", "components/progress/weeks-section.tsx", "components/progress/loads-section.tsx", "components/progress/line-chart.tsx", "app/[locale]/app/progress/page.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/ui/scale-field.tsx", "components/check-in-week.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "components/bar-selector.tsx", "components/set-form.tsx", "app/[locale]/app/programs/page.tsx", "app/[locale]/app/programs/[id]/page.tsx", "app/[locale]/app/programs/new/page.tsx", "app/[locale]/app/programs/[id]/sessions/[workoutId]/page.tsx"];
 
   it("keeps 4.5 to 1 for every text and background pair that sits in the same class string and state", () => {
     let checked = 0;
@@ -289,5 +289,28 @@ describe("the classes the design components use", () => {
       expect(tag).toContain('aria-hidden="true"');
       expect(tag).toMatch(/max-(lg|xl):hidden/);
     }
+  });
+});
+
+describe("the set form (issue 200)", () => {
+  const source = readFileSync(join(import.meta.dirname, "components/set-form.tsx"), "utf8");
+
+  it("uses the shared form pieces and no legacy neutral, red, green or raw size classes", () => {
+    expect(source).not.toMatch(/\b(?:border|text|bg)-(?:neutral|red|green)-\d+/);
+    expect(source).not.toMatch(/\btext-xs\b/);
+    expect(source).not.toMatch(/style=/);
+    for (const piece of ["<Field", "inputClass", "selectClass", "<Button", "<FormMessage"]) expect(source, piece).toContain(piece);
+  });
+
+  it("has one submit, the filled primary button, and keeps the guarded submit and the status region", () => {
+    expect(source.match(/<Button\b/g)).toHaveLength(1);
+    expect(source).not.toContain("<button");
+    expect(source).not.toMatch(/variant=/);
+    expect(source).toContain("useGuardedSubmit");
+    expect(source).toMatch(/aria-live="polite"/);
+    expect(source.match(/aria-live=/g)).toHaveLength(1);
+    expect(source).toContain('size="lg"');
+    expect(source).toContain('type="submit"');
+    expect(source).toContain("disabled:cursor-not-allowed");
   });
 });

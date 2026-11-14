@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
 import { BarSelector, BarSummary } from "@/components/bar-selector";
+import { Button } from "@/components/ui/button";
+import { Field, FormMessage, inputClass, selectClass } from "@/components/ui/field";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 
 export type ExerciseOption = { id: string; name: string; category: string; defaultBarId: string | null };
@@ -60,7 +62,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
   const refused = resolved !== null && !resolved.ok;
 
   const categories = [...new Set(exercises.map((exercise) => exercise.category))];
-  const field = "min-h-11 min-w-0 rounded border border-neutral-500 px-3 py-2 text-base";
+  const invalid = Boolean(state.error) || refused;
 
   /** The field after a change of mode or bar, when the number still comes from the suggestion of the line */
   function followSuggestion(nextMode: WeightMode, nextBarId: string) {
@@ -97,83 +99,102 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
       ) : null}
 
       {line ? null : (
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("exercise")}</span>
-        <select name="exerciseId" value={exerciseId} onChange={(event) => chooseExercise(event.target.value)} className={field}>
-          {categories.map((category) => (
-            <optgroup key={category} label={t(`categories.${category}`)}>
-              {exercises
-                .filter((exercise) => exercise.category === category)
-                .map((exercise) => (
-                  <option key={exercise.id} value={exercise.id}>
-                    {exercise.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+        <Field label={t("exercise")}>
+          {(control) => (
+            <select {...control} name="exerciseId" value={exerciseId} onChange={(event) => chooseExercise(event.target.value)} className={selectClass}>
+              {categories.map((category) => (
+                <optgroup key={category} label={t(`categories.${category}`)}>
+                  {exercises
+                    .filter((exercise) => exercise.category === category)
+                    .map((exercise) => (
+                      <option key={exercise.id} value={exercise.id}>
+                        {exercise.name}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          )}
+        </Field>
       )}
 
       <BarSelector bars={bars} unit={weightUnit} mode={mode} onModeChange={chooseMode} barId={barId} onBarChange={chooseBar} helpId={modeHelpId} />
 
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t(`measures.${measure}`)}</span>
-          <input
-            name="reps" aria-describedby={statusId} aria-invalid={state.error || refused ? true : undefined} autoComplete="off"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={MEASURE_CEILING[measure]}
-            step={1}
-            required
-            defaultValue={line?.suggestedReps ?? undefined}
-            className={field}
-          />
-        </label>
-        <label className="col-span-1 flex flex-col gap-1 text-sm">
-          <span>{mode === "plates" ? barText("weightPlates") : t("weight")}</span>
-          <input
-            name="weightValue" aria-describedby={`${summaryId} ${statusId}`} aria-invalid={state.error || refused ? true : undefined} autoComplete="off"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={2000}
-            step="any"
-            required={!line?.weightOptional}
-            value={weight}
-            onChange={(event) => {
-              setEdited(true);
-              setWeight(event.target.value);
-            }}
-            className={field}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t("unit")}</span>
-          <select name="weightUnit" value={weightUnit} onChange={(event) => setWeightUnit(event.target.value as WeightUnit)} className={field}>
-            <option value="kg">kg</option>
-            <option value="lb">lb</option>
-          </select>
-        </label>
+      <div className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-3">
+        <Field label={t(`measures.${measure}`)} describedBy={statusId}>
+          {(control) => (
+            <input
+              {...control}
+              name="reps"
+              aria-invalid={invalid ? true : undefined}
+              autoComplete="off"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MEASURE_CEILING[measure]}
+              step={1}
+              required
+              defaultValue={line?.suggestedReps ?? undefined}
+              className={inputClass}
+            />
+          )}
+        </Field>
+        <Field label={mode === "plates" ? barText("weightPlates") : t("weight")} describedBy={`${summaryId} ${statusId}`}>
+          {(control) => (
+            <input
+              {...control}
+              name="weightValue"
+              aria-invalid={invalid ? true : undefined}
+              autoComplete="off"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={2000}
+              step="any"
+              required={!line?.weightOptional}
+              value={weight}
+              onChange={(event) => {
+                setEdited(true);
+                setWeight(event.target.value);
+              }}
+              className={inputClass}
+            />
+          )}
+        </Field>
+        <Field label={t("unit")}>
+          {(control) => (
+            <select {...control} name="weightUnit" value={weightUnit} onChange={(event) => setWeightUnit(event.target.value as WeightUnit)} className={selectClass}>
+              <option value="kg">kg</option>
+              <option value="lb">lb</option>
+            </select>
+          )}
+        </Field>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t("rpe")}</span>
-        <input name="rpe" aria-describedby={statusId} aria-invalid={state.error || refused ? true : undefined} autoComplete="off" type="number" inputMode="decimal" min={1} max={10} step={0.5} className={field} />
-      </label>
+      <Field label={t("rpe")} describedBy={statusId}>
+        {(control) => (
+          <input {...control} name="rpe" aria-invalid={invalid ? true : undefined} autoComplete="off" type="number" inputMode="decimal" min={1} max={10} step={0.5} className={inputClass} />
+        )}
+      </Field>
 
       <BarSummary id={summaryId} typed={weight} unit={weightUnit} mode={mode} bars={bars} barId={barId} emptyAllowed={line?.weightOptional ?? false} perSide />
 
-      <div id={statusId} aria-live="polite" className="min-h-5 text-sm">
-        {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
-        {state.saved && !state.error ? <p className="text-green-800">{t("saved")}</p> : null}
+      <div id={statusId} aria-live="polite" className="text-base empty:-mt-4">
+        {state.error ? (
+          <FormMessage tone="error" size="base">
+            {t(`errors.${state.error}`)}
+          </FormMessage>
+        ) : null}
+        {state.saved && !state.error ? (
+          <FormMessage tone="success" size="base">
+            {t("saved")}
+          </FormMessage>
+        ) : null}
       </div>
 
-      <button type="submit" disabled={pending || !guard.ready} className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-60">
+      <Button type="submit" size="lg" disabled={pending || !guard.ready} className="w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:self-start">
         {t("addSet")}
-      </button>
+      </Button>
     </form>
   );
 }
