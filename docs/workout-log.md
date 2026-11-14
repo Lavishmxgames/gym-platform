@@ -24,7 +24,7 @@
 ### Summary
 
 * `startPlannedWorkoutAction` takes the id of a session, checks that it is a gym session of a program of the signed in person, and inserts a log with `workout_id`. An open workout of the same session is resumed. Another open workout asks the person to finish it first, so two are never open at once
-* `discardWorkoutAction` deletes an open log of the signed in person (filters `id`, `user_id` and `ended_at IS NULL`, plus row level security: policy `workout_logs_delete`, migration 0001). The sets go with it by `ON DELETE CASCADE` (migration 0000), so no migration is needed. A log with sets is deleted only when the form carries `confirm=yes`. A finished, missing or foreign log is not touched and the person is sent to Today with no hint of which one it was
+* `discardWorkoutAction` deletes an open log of the signed in person (filters `id`, `user_id` and `ended_at IS NULL`, plus row level security: policy `workout_logs_delete`, migration 0001, which migration 0034 limits to open logs). The sets go with it by `ON DELETE CASCADE` (migration 0000). A log with sets is deleted only when the form carries `confirm=yes`. A finished, missing or foreign log is not touched and the person is sent to Today with no hint of which one it was
 * `/app/log/[id]` reads the session through `workout_id` and the current 1RM of the exercises of the own person. If the program was removed (`workout_id` became null) or the session is not visible, the workout is shown as a free one and its sets keep their data
 * Each line shows `Prescribed` and `Performed`: sets done out of sets prescribed, and for every set whether the reps (or seconds, or meters) and the load are below, met or above the target (`compareLine` in `packages/shared/src/planned.ts`). The words carry the meaning, not only a color
 * Sets without a line, or an exercise added by hand, are listed below as in a free workout
@@ -90,6 +90,7 @@ Issue #78, migration 0016.
 * CHECK ranges follow ADR 0009 and the program lines: sets 1 to 100, reps by measure (200, 3600 or 2000) with min not above max, percent above 0 up to 120, fixed kg and prescribed kg 0 to 2000, 1RM above 0 up to 2000, effort 1 to 10, line order 1 to 1000
 * Since migration 0029 (issue 142) the copy also keeps `prescription_text`, `unit_text`, `equipment` and `bar_kg` of the line, so a free text line ("10 min easy bike") still shows its prescription in a finished workout. They are filled by the same trigger (`app.fill_log_prescription`), nobody can write them by hand, and copies saved before stay null (no backfill, see ADR 0017)
 * Since migration 0032 (issue 146, ADR 0022) the copy also keeps the group of the line: `group_label`, `group_position`, `group_rounds` and `group_rest_seconds` (the one rest after each round). Same trigger, same rules: nobody can write them by hand and old copies stay null. A round of a group is the set number of each of its exercises in `set_logs`, which does not change. The open workout logs a group by rounds (A1, A2, A1, A2 and one rest), see ADR 0022
+* Since migration 0034 (issue 182, ADR 0024) the copy also keeps `rest_seconds`, the rest of the line in seconds (0 to 7200). Same trigger, same rules: nobody can write it (no INSERT grant on the column, no UPDATE), and copies saved before stay null with no backfill. The finished detail shows it in the Prescribed box only from the copy (`Rest 90 s`), never from today's routine, and shows nothing when it is null. A workout with no copy at all still reads today's routine, as before
 * `workout_exercise_id` and `exercise_id` of the snapshot have no foreign key on purpose, the copy must survive an edit or a delete of the program
 * `set_logs.planned_line_id` is a copy of the line id with no foreign key. Only the trigger writes it, when a set is linked, and `ON DELETE SET NULL` of `workout_exercise_id` never clears it. The log page matches the sets of a finished workout to the snapshot rows through it, so deleting a line or the whole program keeps the comparison. It is backfilled for linked sets
 * A finished workout cannot be reopened: a BEFORE UPDATE trigger on `workout_logs` refuses `ended_at` going from a value to null (55000). Ending an open workout with a direct update is still possible, it is the legacy path without a snapshot
@@ -132,6 +133,45 @@ WHERE workout_id IS NOT NULL AND ended_at IS NOT NULL;
 * The previous app keeps working on the new schema (it ends a workout with a plain update and reads the program for the rule), the reverse is not true. Migration 0016 is applied from a clean main right before the PR that needs it is merged, and a rollback starts with the app, then the schema
 * Rollback, in this order: drop `public.finish_workout(uuid)`, the table `workout_log_prescriptions`, the function `app.fill_log_prescription()`, the trigger `set_logs_snapshot` and `app.set_log_snapshot()`, the trigger `workout_logs_no_reopen` with `app.no_reopen_log()`, the function `app.percent_load_kg`, then the constraint `set_logs_rule_pair` and the columns `load_rule`, `per_side` and `planned_line_id` of `set_logs`. The previous version of the app keeps working after it
 
+## Finished workouts stay read only
+
+Issues 181 and 158, migration 0034, ADR 0024.
+
+### Resumen
+
+* El historial es de solo lectura tambien en la base de datos. Un disparador (`set_logs_no_delete_finished`) rechaza borrar una serie de un entrenamiento terminado con el codigo 55000 y el prefijo fijo `set_of_finished_workout`. La app lo traduce a un mensaje seguro en es y en
+* La politica `workout_logs_delete` ahora solo deja a la persona duena borrar un registro ABIERTO (`ended_at IS NULL`). Un registro terminado no se puede descartar ni con una llamada directa a la API
+* Tampoco se puede MOVER una serie fuera de un registro terminado ni hacia uno terminado (`UPDATE set_logs SET workout_log_id`), el mismo disparador lo rechaza con el mismo prefijo
+* Limites conocidos: agregar una serie NUEVA a un registro terminado solo lo rechaza la app (seguimiento en el issue 194), y editar repeticiones o carga de una serie de un registro terminado queda fuera de alcance. Un entrenamiento terminado suelto no se puede borrar desde la app (decision para el piloto): borrar uno a peticion es borrar la cuenta completa o una accion del operador como duena de la base
+* Siguen funcionando: borrar una serie de un registro abierto, descartar un registro abierto (las series caen en cascada) y borrar la cuenta (los registros terminados tambien se van)
+* El descarte se prueba contra las politicas reales en PGlite (issue 158): la persona duena descarta un registro abierto, y un registro terminado, el de otra persona y anon se rechazan
+
+### Summary
+
+* `app.refuse_finished_set_delete()` serves two triggers, BEFORE DELETE (`set_logs_no_delete_finished`) and BEFORE UPDATE OF `workout_log_id` (`set_logs_no_move_finished`). A move out of a finished log, or into one, is refused like a delete, because `set_logs_write` lets the owner change `workout_log_id`. An update that keeps the log is not touched. It locks the log rows it reads with `FOR SHARE` in id order, so `finish_workout` and a delete or move do not run side by side. Cascades never update `workout_log_id` and the log row is already gone in them
+* Known limits, plainly: a NEW set can still be inserted into a finished workout by a direct API call (only the app refuses it, follow up issue 194); reps and load of a set in a finished log can still be updated (out of scope, a possible later issue); a single finished workout cannot be deleted from the app, and a delete on request is a whole account erasure or an operator action as the owner of the database (decision of the owner for the pilot)
+* `app.refuse_finished_set_delete()` is a SECURITY INVOKER trigger function with an empty `search_path`, closed to PUBLIC, anon and authenticated like `app.no_reopen_log`. It raises 55000 with a message that starts with `set_of_finished_workout` when the set belongs to a log that still exists and has `ended_at`. `set_logs_write` still decides who may delete (the owner), the trigger decides when (only while the workout is open). A row that policy hides never reaches the trigger, so a set of someone else is a silent 0 rows
+* The cascade of a delete of the log (discard, account erasure) removes the log first, so when the foreign key deletes the sets the trigger finds no log and lets them go. That is why the discard of an open log and the erasure of an account keep working, also for finished logs in an erasure
+* `workout_logs_delete` is now `user_id = auth.uid() AND ended_at IS NULL` (`ALTER POLICY`). A delete of a finished log changes 0 rows and raises no error, the same as a log of someone else. The account erasure runs inside a SECURITY DEFINER function and is not subject to the policy
+* `deleteSetAction` keeps the consent check first. It maps an error whose message starts with `set_of_finished_workout` to `?error=set_finished`, and the finished detail shows `Finished.setFinished` in a polite status region. Any other error is still the generic `delete_failed`, nothing of the database message reaches the page. The interface has no delete button on a finished workout, this covers a stale tab and a direct call
+* The discard window between counting the sets and deleting (issue 158 note) is not closed by this: it still needs a Postgres function that counts and deletes in one statement
+
+### Audit queries for migration 0034
+
+Counts only. They are also in the header of the migration (before and after, with the expected result of each):
+
+```sql
+-- Sets in finished workouts: after the migration none can be deleted through the API
+SELECT count(*) AS sets_in_finished_workouts FROM public.set_logs s JOIN public.workout_logs l ON l.id = s.workout_log_id WHERE l.ended_at IS NOT NULL;
+-- The new column, the policy and the trigger
+SELECT data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'workout_log_prescriptions' AND column_name = 'rest_seconds';
+SELECT policyname, qual FROM pg_policies WHERE schemaname = 'public' AND tablename = 'workout_logs' AND cmd = 'DELETE';
+SELECT tgname, tgenabled FROM pg_trigger WHERE tgrelid = 'public.set_logs'::regclass AND tgname = 'set_logs_no_delete_finished';
+```
+
+* Order: apply the migration first, then deploy the app. The previous app keeps working on the new schema (its delete of a set of a finished workout is now refused and shows its generic message). The new app reads `rest_seconds`, so it needs the column
+* Rollback: the app first. Then drop the trigger and `app.refuse_finished_set_delete()`, restore `workout_logs_delete` as `user_id = (SELECT auth.uid())`, drop the check and the column `rest_seconds`, and put back `app.fill_log_prescription()` with the body of 0033
+
 ## How a set is saved
 
 * The form sends the exercise, the bar, the reps, the total weight with its unit and the effort. Nothing else counts, extra fields are ignored
@@ -166,6 +206,8 @@ WHERE workout_id IS NOT NULL AND ended_at IS NOT NULL;
 * `packages/shared/src/planned.test.ts` covers the comparison of sets against a line
 * `packages/db/src/planned-log.test.ts` proves in PostgreSQL that a forged `workout_id` or `workout_exercise_id`, a line of another session, exercise or measure, and a coach logging on a client program are refused
 * `packages/db/src/stable-comparison.test.ts` proves in PostgreSQL the stored rule (forged rule, edited or deleted line, update), the snapshot (values and rounding, the 1RM of the day, units, survives program edits), finishing (another person, a coach, anonymous visitors, no session, twice, rows written by hand), direct writes (forged numbers, a line of another session or person, after the end), who reads it, the ranges, the backfill and the audit queries
+* `packages/db/src/finished-sets-and-rest.test.ts` proves migration 0034 in PostgreSQL with the real policies and roles: the rest copied from the line (zero, null, the top of the range) and frozen, no way to write it, a set of an open workout deleted and of a finished one refused (also for another person and anon), a PATCH of `workout_log_id` out of or into a finished log refused (own logs, real roles), the discard of an open log with its sets and copy, a finished log, another person's log, a coach and anon refused, account erasure and cascades still working, the journal and snapshot chain, and the grants of both trigger functions
+* `apps/web/src/lib/finished-rest.test.ts` covers the screen: the saved rest in the Prescribed box in es and en, nothing for an old copy, and the message of a refused delete
 * `packages/shared/src/snapshot.test.ts` covers the shape of a snapshot row, the saved load in the unit of the person, the comparison against it and which source the page uses
 
 ## Progress
@@ -175,7 +217,7 @@ WHERE workout_id IS NOT NULL AND ended_at IS NOT NULL;
 ## Known limits
 
 * A workout cannot be reopened after it is finished, and there is no way to edit a set, only to remove and add it again
-* The database does not stop a set from being added to a finished workout, only the app does. A trigger can enforce it if it becomes a problem
+* The database does not stop a set from being added to a finished workout, only the app does. A trigger can enforce it if it becomes a problem. Deleting is different: since migration 0034 the database refuses to delete a set of a finished workout or a finished workout itself
 * `workout_logs.ended_at` can still be set by a direct update, which skips the snapshot. That workout is read as an older one (live comparison with a note). Revoking the column and ending only through `finish_workout` is a decision for the owner, it also needs the older tests to change
 * A free workout is still possible and stays allowed by the data model. Only a workout started from a program has a link
 * The comparison is per set in order, there is no weekly view or trend yet, that belongs to the adaptation of phase 3

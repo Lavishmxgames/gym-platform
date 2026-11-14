@@ -527,7 +527,7 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * Filters: months run from the first to the last finished workout (newest 60), routines are the own ones (up to 100). If the filters cannot be read the routine filter is dropped and the list still shows, with a message
 * Detail: blocks come from the sections of the routine as it is now, because the copy does not store sections. A line the routine no longer has goes in its own last block, and with no readable routine all lines are one plain list. Old workouts without a copy fall back to today's routine with a notice. The routine changed variant is `comparisonSource` "partial". Loads are shown as recorded (the typed value when the unit matches), the rule of the load is said in words, and nothing is recomputed from the maxes of today. A profile that cannot be read hides every load and the bar weight (never kilograms) and the hours
 * The list shows the title, the routine name and the week of the CURRENT routine, read through the workout the log points at. A log whose workout is gone (`workout_id` null) but that has a saved copy is not a free workout: the row says "Workout" and "Removed routine", like the detail. Without a copy it is "Free workout"
-* Finished sets can no longer be deleted from the UI. That is intended: the history is read only. The database and `deleteSetAction` still allow it, and closing that is a follow up in #181
+* Finished sets can no longer be deleted from the UI. That is intended: the history is read only. Closed in the database by migration 0034 (issue 181, ADR 0024): a trigger refuses to delete a set of a finished workout, `workout_logs_delete` only lets the owner delete an open log, and `deleteSetAction` shows a safe message for the refusal
 * Dropped on purpose from the old finished page: the comparison words per set (below, met, above, issue 131 forbids judgements), the "saved session" and the "partial" notes as small text (now notices with icon and words), the delete button of each set, the Back to workouts link (now Back to History), and the weekday of the planned session. Sets recorded against a free text line are shown in a Performed box under the note, never hidden. The bar weight recorded with a set shows under its load when the unit is known
 * Body weight is never read or shown. The word "peso corporal" only appears as the load type of a bodyweight line, as in the board
 
@@ -542,14 +542,15 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ### Differences from the board
 
-* The rest period is not shown in the Prescribed box of a saved copy: the copy has no rest column (migration 0016 and 0029) and this issue has no migration. It is shown for a workout with no copy, which reads today's routine
+* The rest period was not shown in the Prescribed box of a saved copy because the copy had no rest column (migration 0016 and 0029). Migration 0034 (issue 182, ADR 0024) adds `rest_seconds` to the copy, so it is shown from the copy. Copies saved before stay without it and show nothing. A workout with no copy at all reads today's routine
 * The filter panels open inline under their button, not as a floating layer, so nothing overlaps on a phone
 * "Semana N de M" is shown in the detail and "semana N" in the list
 * No link to the previous or next workout, no "improvement" or score of any kind
 
 ### Open points
 
-* The rest period in a saved copy needs a new column in a later migration (#182)
+* The rest period in a saved copy: done in migration 0034 (#182, ADR 0024)
+* Deleting a set of a finished workout: closed in the database (#181, ADR 0024)
 * Filtering free workouts, and exact totals per month, were left out
 
 ## Progress, maxes by month and sleep and effort (issue 134, second delivery)

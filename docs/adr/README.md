@@ -29,3 +29,4 @@
 * [0021 Privacy consent gate for accounts without a consent](0021-privacy-consent-gate-for-accounts-without-consent.md)
 * [0022 Groups of exercises done back to back (supersets)](0022-exercise-groups-supersets.md)
 * [0023 Atomic delete and merge of an own exercise](0023-atomic-delete-and-merge-of-own-exercises.md)
+* [0024 Finished workouts are read only in the database, and the copy keeps the rest](0024-finished-workouts-read-only-in-the-database.md)

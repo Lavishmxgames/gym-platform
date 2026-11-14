@@ -188,7 +188,7 @@ export function buildFinishedView(input: FinishedInput): FinishedView {
         kind: "lift",
         id: line.id,
         name: input.exerciseName(line.exerciseId),
-        prescribed: { kind: "lift", source: "saved", amount: parts.sets === null ? null : t("prescribed.amount", { sets: parts.sets, reps: parts.target }), detail, equipment: snapshot.equipment ?? null, bar: loadsHidden ? null : barText(snapshot.bar_kg, unit, t), rest: null },
+        prescribed: { kind: "lift", source: "saved", amount: parts.sets === null ? null : t("prescribed.amount", { sets: parts.sets, reps: parts.target }), detail, equipment: snapshot.equipment ?? null, bar: loadsHidden ? null : barText(snapshot.bar_kg, unit, t), rest: snapshot.rest_seconds != null ? t("prescribed.rest", { seconds: snapshot.rest_seconds }) : null },
         performed: performedView(done, snapshot.sets, unit, t, snapshot.load_rule, snapshot.bar_kg != null),
         group: groupOf(snapshot),
       };

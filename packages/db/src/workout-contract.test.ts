@@ -105,13 +105,16 @@ describe("workout log contract", () => {
     expect(removed.rows).toHaveLength(0);
   });
 
-  it("lets the owner finish the workout and remove a set", async () => {
-    const finished = await asUser(db, alice, () => db.query(`UPDATE public.workout_logs SET ended_at = now() WHERE id = '${log}' RETURNING id`));
-    expect(finished.rows).toHaveLength(1);
+  it("lets the owner remove a set of an open workout, finish it, and then refuses to remove one (migration 0034)", async () => {
     const removed = await asUser(db, alice, () =>
       db.query(`DELETE FROM public.set_logs WHERE workout_log_id = '${log}' AND set_number = 3 RETURNING id`),
     );
     expect(removed.rows).toHaveLength(1);
+    const finished = await asUser(db, alice, () => db.query(`UPDATE public.workout_logs SET ended_at = now() WHERE id = '${log}' RETURNING id`));
+    expect(finished.rows).toHaveLength(1);
+    await expect(
+      asUser(db, alice, () => db.query(`DELETE FROM public.set_logs WHERE workout_log_id = '${log}' AND set_number = 2 RETURNING id`)),
+    ).rejects.toThrow(/set_of_finished_workout/);
   });
 
   it("does not let a person start a workout for someone else", async () => {

@@ -126,3 +126,4 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * `src/testing/pglite.ts` builds an in memory PostgreSQL, adds a small stand in for Supabase (`anon`, `authenticated`, `auth.users`, `auth.uid()`) and applies every migration in order
 * `asUser(db, userId, fn)` runs a query the way Supabase would for that person
 * Deleting and merging an own exercise are the functions `public.delete_own_exercise(id)` and `public.merge_own_exercise(own, public)` (migration 0033, SECURITY INVOKER, so the policies apply). Two helpers in `app` are SECURITY DEFINER on purpose, see ADR 0023
+* Finished workouts are read only (migration 0034, ADR 0024): a trigger on `set_logs` refuses to delete a set of a finished workout (55000, prefix `set_of_finished_workout`), `workout_logs_delete` only lets the owner delete an open log, and `workout_log_prescriptions.rest_seconds` is copied from the line by `app.fill_log_prescription`

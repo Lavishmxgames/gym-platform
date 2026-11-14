@@ -70,7 +70,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   if (logResult.error) throw new Error("workout unavailable");
   const log = workoutLogRowSchema.safeParse(logResult.data);
   if (!log.success) notFound();
-  if (log.data.ended_at !== null) return renderFinished({ supabase, userId: auth.user.id, locale, log: log.data });
+  if (log.data.ended_at !== null) return renderFinished({ supabase, userId: auth.user.id, locale, log: log.data, error });
 
   const [setsResult, exercisesResult, barsResult, profileResult] = await Promise.all([
     supabase

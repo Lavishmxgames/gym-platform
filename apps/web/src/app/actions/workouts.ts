@@ -39,6 +39,8 @@ const plannedStartSchema = z.object({
 });
 const UNIQUE_VIOLATION = "23505";
 const ALREADY_FINISHED = "55000";
+/** Fixed prefix of the refusal of migration 0034 (trigger set_logs_no_delete_finished): a set of a finished workout is not deleted */
+const SET_OF_FINISHED = /^set_of_finished_workout/;
 
 /** Empty fields of a form arrive as empty text, a missing number must not turn into zero. */
 function toNumber(value: FormDataEntryValue | null): number {
@@ -327,8 +329,13 @@ export async function deleteSetAction(formData: FormData): Promise<void> {
     return;
   }
 
-  // Row level security only lets the owner remove it, for anyone else no row matches
+  // Row level security only lets the owner remove it, for anyone else no row matches. The database refuses a set of a FINISHED workout
+  // (migration 0034, the history is read only), also for a direct call: that gets its own safe answer, nothing else of the error is shown
   const { data, error } = await supabase.from("set_logs").delete().eq("id", setId.data).select("id");
+  if (error && SET_OF_FINISHED.test(error.message ?? "")) {
+    redirect({ href: `/app/log/${logId.data}?error=set_finished`, locale });
+    return;
+  }
   if (error || !Array.isArray(data) || data.length !== 1) {
     redirect({ href: `/app/log/${logId.data}?error=delete_failed`, locale });
     return;
@@ -370,8 +377,9 @@ export async function finishWorkoutAction(formData: FormData): Promise<void> {
 
 /**
  * Discards a workout that is still open: the log is deleted and its sets go with it (ON DELETE CASCADE of
- * `set_logs.workout_log_id`, migration 0000). No migration is needed: the owner may already DELETE `workout_logs`
- * (policy `workout_logs_delete` of 0001, `user_id = auth.uid()`) and the cascade removes the sets and the saved prescription rows.
+ * `set_logs.workout_log_id`, migration 0000). The owner may DELETE `workout_logs` only while it is open (policy
+ * `workout_logs_delete`, tightened to `ended_at IS NULL` in migration 0034, proved against the real policies in
+ * `packages/db/src/finished-sets-and-rest.test.ts`) and the cascade removes the sets and the saved prescription rows.
  * Only the own, open log is touched: the delete carries `id`, `user_id` and `ended_at IS NULL` besides row level
  * security, so a finished log, a missing one and someone else's end the same way and nothing tells them apart.
  * The sets are counted first. A log with sets is deleted only when the form carries exactly one `confirm` field with

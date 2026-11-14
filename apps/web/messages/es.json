@@ -1140,6 +1140,7 @@
     "freeTitle": "Entrenamiento libre",
     "intro": "{day}. Prescrito es la copia guardada al terminar. Realizado son las series que registraste.",
     "introNoCopy": "{day}. Realizado son las series que registraste.",
+    "setFinished": "Un entrenamiento terminado es de solo lectura, sus series no se pueden quitar",
     "summary": {
       "label": "Resumen del entrenamiento",
       "date": "Fecha",

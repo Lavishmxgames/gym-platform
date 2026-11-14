@@ -37,12 +37,14 @@ export const prescriptionSnapshotSchema = z.object({
   group_position: z.number().int().nullish(),
   group_rounds: z.number().int().nullish(),
   group_rest_seconds: z.number().int().nullish(),
+  // Copied with the line since migration 0034 (issue 182): the rest of the line in seconds. Null on older copies, which are not backfilled
+  rest_seconds: z.number().int().nullish(),
 });
 export type PrescriptionSnapshot = z.infer<typeof prescriptionSnapshotSchema>;
 
 /** Columns to ask for, in the order of the schema above. */
 export const SNAPSHOT_COLUMNS =
-  "workout_exercise_id, exercise_id, line_order, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, one_rep_max_kg, prescribed_load_kg, prescription_text, unit_text, equipment, bar_kg, group_label, group_position, group_rounds, group_rest_seconds";
+  "workout_exercise_id, exercise_id, line_order, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, one_rep_max_kg, prescribed_load_kg, prescription_text, unit_text, equipment, bar_kg, group_label, group_position, group_rounds, group_rest_seconds, rest_seconds";
 
 /** Snapshot rows in the order of the session, whatever order they came in. */
 export function sortSnapshots(rows: readonly PrescriptionSnapshot[]): PrescriptionSnapshot[] {

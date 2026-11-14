@@ -576,6 +576,8 @@ export const workoutLogPrescriptions = pgTable(
     groupPosition: smallint("group_position"),
     groupRounds: smallint("group_rounds"),
     groupRestSeconds: smallint("group_rest_seconds"),
+    // The rest of the line in seconds, copied from the line by the trigger (migration 0034, issue 182). Null on older copies
+    restSeconds: smallint("rest_seconds"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -597,6 +599,7 @@ export const workoutLogPrescriptions = pgTable(
     check("workout_log_prescriptions_group_position_range", sql`${t.groupPosition} IS NULL OR ${t.groupPosition} BETWEEN 1 AND 10`),
     check("workout_log_prescriptions_group_rounds_range", sql`${t.groupRounds} IS NULL OR ${t.groupRounds} BETWEEN 1 AND 100`),
     check("workout_log_prescriptions_group_rest_range", sql`${t.groupRestSeconds} IS NULL OR ${t.groupRestSeconds} BETWEEN 0 AND 7200`),
+    check("workout_log_prescriptions_rest_range", sql`${t.restSeconds} IS NULL OR ${t.restSeconds} BETWEEN 0 AND 7200`),
   ],
 );
 

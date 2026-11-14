@@ -35,7 +35,7 @@ const PLAN_COLUMNS =
  * (its name, its week and its blocks) fails on its own: the exercises show as one list and a retry link says why. A profile that cannot be
  * read as a profile fails closed: no load and no bar weight, never a kilogram value for someone who may use pounds.
  */
-export async function renderFinished({ supabase, userId, locale, log }: { supabase: Supabase; userId: string; locale: string; log: WorkoutLogRow }) {
+export async function renderFinished({ supabase, userId, locale, log, error }: { supabase: Supabase; userId: string; locale: string; log: WorkoutLogRow; error?: string | undefined }) {
   const [setsResult, snapshotResult, profileResult, contextResult] = await Promise.all([
     supabase.from("set_logs").select(SET_COLUMNS).eq("workout_log_id", log.id).order("created_at").order("set_number").limit(SET_LIMIT),
     supabase.from("workout_log_prescriptions").select(SNAPSHOT_COLUMNS).eq("workout_log_id", log.id).order("line_order"),
@@ -158,7 +158,7 @@ export async function renderFinished({ supabase, userId, locale, log }: { supaba
 
   return (
     <Page>
-      <FinishedWorkout view={view} intro={view.hasCopy ? t("intro", { day: view.summary.day }) : t("introNoCopy", { day: view.summary.day })} retryHref={`/app/log/${log.id}`} />
+      <FinishedWorkout view={view} alert={error === "set_finished" ? t("setFinished") : null} intro={view.hasCopy ? t("intro", { day: view.summary.day }) : t("introNoCopy", { day: view.summary.day })} retryHref={`/app/log/${log.id}`} />
     </Page>
   );
 }

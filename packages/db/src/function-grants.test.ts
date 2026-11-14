@@ -290,6 +290,14 @@ describe("a signed in person keeps every path that calls a helper", () => {
     const deleted = await q<{ ok: boolean }>(alice, "SELECT public.delete_own_exercise($1) AS ok", [mine.rows[0]!.id]);
     expect(deleted.rows[0]?.ok).toBe(true);
   });
+
+  it("keeps the two trigger functions of migration 0034 closed to anon, authenticated and PUBLIC", () => {
+    // app.refuse_finished_set_delete blocks deleting a set of a finished workout and app.fill_log_prescription (replaced) copies the rest.
+    // Trigger functions need no EXECUTE for the caller, so nobody has it. Neither is in ALLOWED_OPEN. See the header of the migration
+    for (const fn of ["app.refuse_finished_set_delete()", "app.fill_log_prescription()"]) {
+      expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ returns: "trigger", anon_can: false, public_can: false, authenticated_can: false });
+    }
+  });
 });
 
 describe("the sweep on functions it must handle with care", () => {

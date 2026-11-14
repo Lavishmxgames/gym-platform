@@ -99,10 +99,10 @@ afterAll(async () => {
 });
 
 describe("the migration", () => {
-  it("is the last one of the journal and is additive: four new functions and one replaced trigger function", () => {
-    const files = migrationFiles();
-    expect(files.at(-1)).toMatch(new RegExp(`${TAG}\\.sql$`));
-    const sql = readFileSync(files.at(-1)!, "utf8").split("\n").filter((line) => !line.startsWith("--")).join("\n");
+  it("is additive: four new functions and one replaced trigger function", () => {
+    const file = migrationFiles().find((f) => f.endsWith(`${TAG}.sql`));
+    expect(file).toBeDefined();
+    const sql = readFileSync(file!, "utf8").split("\n").filter((line) => !line.startsWith("--")).join("\n");
     expect(sql.match(/^CREATE FUNCTION /gm)).toHaveLength(4);
     expect(sql).not.toMatch(/\b(ALTER TABLE|DROP |CREATE TABLE|CREATE POLICY|CREATE TRIGGER|GRANT (SELECT|INSERT|UPDATE|DELETE))\b/);
     // Fully qualified names and an empty search_path on all four
@@ -113,8 +113,8 @@ describe("the migration", () => {
     const dir = new URL("../drizzle/meta/", import.meta.url);
     const read = (name: string) => JSON.parse(readFileSync(new URL(name, dir), "utf8")) as { id: string; prevId: string };
     const journal = JSON.parse(readFileSync(new URL("_journal.json", dir), "utf8")) as { entries: { idx: number; when: number; tag: string }[] };
-    const last = journal.entries.at(-1)!;
-    const before = journal.entries.at(-2)!;
+    const last = journal.entries[33]!;
+    const before = journal.entries[32]!;
     expect(last).toMatchObject({ idx: 33, tag: TAG });
     expect(last.when).toBeGreaterThan(before.when);
     expect(read("0033_snapshot.json").prevId).toBe(read("0032_snapshot.json").id);

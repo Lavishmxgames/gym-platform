@@ -259,7 +259,7 @@ function BlockCard({ block, legacy }: { block: BlockView; legacy: boolean }) {
 }
 
 /** The whole detail of a finished workout. The page reads and builds the view, this only draws it */
-export function FinishedWorkout({ view, intro, retryHref }: { view: FinishedView; intro: string; retryHref: string }) {
+export function FinishedWorkout({ view, intro, retryHref, alert = null }: { view: FinishedView; intro: string; retryHref: string; alert?: string | null }) {
   const t = useTranslations("Finished");
   return (
     <>
@@ -271,6 +271,11 @@ export function FinishedWorkout({ view, intro, retryHref }: { view: FinishedView
             <StatusChip state="done">{t("chip")}</StatusChip>
           </div>
           <p className="max-w-prose text-base text-gray">{intro}</p>
+          {alert ? (
+            <p role="status" aria-live="polite" className="text-sm text-red-800">
+              {alert}
+            </p>
+          ) : null}
         </div>
       </div>
       <Summary summary={view.summary} regionLabel={t("summary.label")} />

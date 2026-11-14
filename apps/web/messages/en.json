@@ -1140,6 +1140,7 @@
     "freeTitle": "Free workout",
     "intro": "{day}. Prescribed is the copy saved when you finished. Performed is the sets you logged.",
     "introNoCopy": "{day}. Performed is the sets you logged.",
+    "setFinished": "A finished workout is read only, its sets cannot be removed",
     "summary": {
       "label": "Workout summary",
       "date": "Date",

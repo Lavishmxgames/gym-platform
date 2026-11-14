@@ -349,6 +349,21 @@ describe("deleteSetAction", () => {
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=delete_failed`, locale: "es" });
   });
 
+  it("maps the refusal of a set of a finished workout (migration 0034) to its own safe answer", async () => {
+    queue("set_logs", { error: { code: "55000", message: "set_of_finished_workout: a set of a finished workout cannot be deleted", details: "secret detail", hint: "secret hint" } });
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    // Only a fixed code goes to the address, nothing of the message, the details or the hint
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=set_finished`, locale: "es" });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("does not take another error with the same code for the refusal: it stays the generic failure", async () => {
+    queue("set_logs", { error: { code: "55000", message: "a finished workout cannot be reopened" } });
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=delete_failed`, locale: "es" });
+  });
+
   it("sends the person to login without a session", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
     await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
