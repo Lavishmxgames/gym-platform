@@ -97,7 +97,7 @@ describe("createExerciseAction", () => {
     queue("exercises", { data: [{ slug: "back-squat" }] }, { data: { id: exercise } });
     await createExerciseAction({}, form({ ...valid, createdBy: other, created_by: other, isPublic: "true", is_public: "true", slug: "back-squat", userId: other }));
     const insert = calls("exercises", "insert")[0]?.args[0] as Record<string, unknown>;
-    expect(insert).toEqual({ slug: "sentadilla-bulgara", category: "strength", equipment: "dumbbell", is_public: false, created_by: user });
+    expect(insert).toEqual({ slug: "sentadilla-bulgara", category: "strength", equipment: "dumbbell", default_measure: null, default_load_rule: null, is_public: false, created_by: user });
     expect(JSON.stringify(mocks.recorded)).not.toContain(other);
     expect(calls("exercise_translations", "insert")[0]?.args[0]).toEqual([
       { exercise_id: exercise, locale: "es", name: "Sentadilla búlgara", description: null },
@@ -105,6 +105,18 @@ describe("createExerciseAction", () => {
     ]);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?saved=1`, locale: "es" });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/es/app/programs/exercises");
+  });
+
+  it("saves the default measure and load rule of an own exercise, and refuses a value outside the lists", async () => {
+    queue("exercises", { data: [] }, { data: { id: exercise } });
+    await createExerciseAction({}, form({ ...valid, defaultMeasure: "seconds", defaultLoadRule: "combined" }));
+    const insert = calls("exercises", "insert")[0]?.args[0] as Record<string, unknown>;
+    expect(insert).toMatchObject({ default_measure: "seconds", default_load_rule: "combined", is_public: false, created_by: user });
+
+    mocks.recorded.length = 0;
+    expect(await createExerciseAction({}, form({ ...valid, defaultMeasure: "minutes" }))).toEqual({ error: "invalid_input" });
+    expect(await createExerciseAction({}, form({ ...valid, defaultLoadRule: "heavy" }))).toEqual({ error: "invalid_input" });
+    expect(calls("exercises", "insert")).toHaveLength(0);
   });
 
   it("copies the one name that was written into the other language", async () => {
@@ -169,7 +181,7 @@ describe("updateExerciseAction", () => {
     expect(mocks.recorded).toHaveLength(0);
   });
 
-  it("updates only the category and the equipment of a private exercise of the session user, never the slug or the owner", async () => {
+  it("updates only the category, the equipment and the defaults of a private exercise of the session user, never the slug or the owner", async () => {
     queue("exercises", { data: { id: exercise } }, { data: [{ id: exercise }] });
     await updateExerciseAction({}, form({ ...edit, slug: "hacked", createdBy: other, isPublic: "true" }));
     expect(calls("exercises", "update")[0]?.args[0]).toEqual({ category: "strength", equipment: "dumbbell" });
@@ -185,6 +197,26 @@ describe("updateExerciseAction", () => {
     ]);
     expect(JSON.stringify(mocks.recorded)).not.toContain(other);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?saved=1`, locale: "es" });
+  });
+
+  it("clears or changes the defaults with the edit form, an empty choice is null", async () => {
+    queue("exercises", { data: { id: exercise } }, { data: [{ id: exercise }] });
+    await updateExerciseAction({}, form({ ...edit, defaultMeasure: "meters", defaultLoadRule: "sled" }));
+    expect(calls("exercises", "update")[0]?.args[0]).toEqual({ category: "strength", equipment: "dumbbell", default_measure: "meters", default_load_rule: "sled" });
+    mocks.recorded.length = 0;
+    queue("exercises", { data: { id: exercise } }, { data: [{ id: exercise }] });
+    await updateExerciseAction({}, form({ ...edit, defaultMeasure: "", defaultLoadRule: "" }));
+    expect(calls("exercises", "update")[0]?.args[0]).toMatchObject({ default_measure: null, default_load_rule: null });
+  });
+
+  it("does not touch the defaults when the form does not carry the fields at all, and clears only the one sent empty", async () => {
+    queue("exercises", { data: { id: exercise } }, { data: [{ id: exercise }] });
+    await updateExerciseAction({}, form(edit));
+    expect(calls("exercises", "update")[0]?.args[0]).toEqual({ category: "strength", equipment: "dumbbell" });
+    mocks.recorded.length = 0;
+    queue("exercises", { data: { id: exercise } }, { data: [{ id: exercise }] });
+    await updateExerciseAction({}, form({ ...edit, defaultMeasure: "" }));
+    expect(calls("exercises", "update")[0]?.args[0]).toEqual({ category: "strength", equipment: "dumbbell", default_measure: null });
   });
 
   it("changes nothing for the exercise of another person or a public one: no row matches and the names are not touched", async () => {

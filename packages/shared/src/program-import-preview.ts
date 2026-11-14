@@ -1,3 +1,4 @@
+import type { DefaultsByKey } from "./exercise-defaults";
 import type { PhaseKind, ProgramPlan, SectionKind, WorkoutKind } from "./program";
 import type { ExerciseRef } from "./program-import-match";
 import type { ProgramImport } from "./program-import";
@@ -39,6 +40,8 @@ export type PreviewInput = {
   ids: ReadonlyMap<string, string>;
   /** Library ids that have a recorded 1RM */
   withOneRepMax: ReadonlySet<string>;
+  /** Defaults of the exercises the keys resolved to, for the lines the file does not fully say (ADR 0028) */
+  defaults?: DefaultsByKey;
 };
 
 export function countPlan(plan: ProgramPlan): { sessions: number; lines: number; textOnlyLines: number } {
@@ -60,7 +63,7 @@ export function countPlan(plan: ProgramPlan): { sessions: number; lines: number;
 }
 
 export function buildImportPreview(doc: ProgramImport, input: PreviewInput): ImportPreview {
-  const { name, goal, plan } = expandParsedImport(doc);
+  const { name, goal, plan } = expandParsedImport(doc, input.defaults);
   const totals = countPlan(plan);
 
   const warnings: PreviewWarning[] = [];

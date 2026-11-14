@@ -21,6 +21,11 @@
 * What was performed is not rewritten: a set only changes which exercise it points to. A workout that holds sets of both exercises with the same number refuses the merge and nothing changes. The own names and descriptions are lost, the public ones are used. There is no undo
 * A line in somebody else's program (a coach, for example) that uses your exercise is never touched: it blocks the delete and the merge, and nothing changes
 
+## Defaults per exercise (issue 143, ADR 0028)
+
+* Resumen: cada ejercicio puede tener una medida (repeticiones, segundos, metros) y una regla de carga por defecto, columnas `default_measure` y `default_load_rule` de la migracion 0037. Los 195 publicos las traen. En un ejercicio propio se eligen al crear o editar. Son solo el punto de partida: el importador las usa para lo que el archivo no dice y la serie libre empieza con la medida del ejercicio. Lo que escribes siempre manda
+* Summary: each exercise can hold a default measure (reps, seconds, meters) and a default load rule, columns `default_measure` and `default_load_rule` of migration 0037. The 195 public ones have them. On an own exercise they are set when you create or edit it. They are only a starting point: the importer uses them for what the file does not say and a free set starts with the measure of its exercise. What you type always wins
+
 ## What is in it
 
 * Public exercises have no owner and only an admin can change them. Every person can read them

@@ -74,7 +74,7 @@ describe("the migration", () => {
     const journal = JSON.parse(readFileSync(new URL("_journal.json", dir), "utf8")) as { entries: { idx: number; when: number; tag: string }[] };
     expect(journal.entries[36]).toMatchObject({ idx: 36, tag: TAG });
     expect(journal.entries[36]!.when).toBeGreaterThan(journal.entries[35]!.when);
-    expect(journal.entries).toHaveLength(37);
+    expect(journal.entries.length).toBeGreaterThanOrEqual(37);
     expect(read("0036_snapshot.json").prevId).toBe(read("0035_snapshot.json").id);
     expect(read("0036_snapshot.json").id).not.toBe(read("0035_snapshot.json").id);
   });

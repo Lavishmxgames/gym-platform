@@ -30,6 +30,8 @@ const readInput = (formData: FormData) =>
     descriptionEn: field(formData, "descriptionEn"),
     category: field(formData, "category"),
     equipment: field(formData, "equipment"),
+    defaultMeasure: field(formData, "defaultMeasure"),
+    defaultLoadRule: field(formData, "defaultLoadRule"),
   });
 
 const failure = (error: { code?: string | undefined }): NonNullable<ExerciseFormState["error"]> => (error.code === "23514" || error.code === "22001" ? "invalid_input" : "save_failed");
@@ -77,7 +79,7 @@ export async function createExerciseAction(_previous: ExerciseFormState, formDat
       const slug = uniqueExerciseSlug(input.nameEs, taken);
       const inserted = await supabase
         .from("exercises")
-        .insert({ slug, category: input.category, equipment: input.equipment, is_public: false, created_by: userId })
+        .insert({ slug, category: input.category, equipment: input.equipment, default_measure: input.defaultMeasure, default_load_rule: input.defaultLoadRule, is_public: false, created_by: userId })
         .select("id")
         .single();
       if (inserted.error) {
@@ -113,7 +115,7 @@ export async function createExerciseAction(_previous: ExerciseFormState, formDat
 }
 
 /**
- * Edits an own exercise: both names, both descriptions, the category and the equipment. The slug never changes, so a routine
+ * Edits an own exercise: both names, both descriptions, the category, the equipment and the default measure and load rule. The slug never changes, so a routine
  * file that names it keeps matching. The update names the owner and the private origin on top of row level security
  * (exercises_update), so another person's exercise or a public one matches no row and nothing changes: the answer is not_found.
  */
@@ -153,7 +155,13 @@ export async function updateExerciseAction(_previous: ExerciseFormState, formDat
 
     const updated = await supabase
       .from("exercises")
-      .update({ category: input.category, equipment: input.equipment })
+      .update({
+        category: input.category,
+        equipment: input.equipment,
+        // A form that does not carry the field at all (a page loaded before the deploy) means "do not change". An empty value clears it
+        ...(formData.has("defaultMeasure") ? { default_measure: input.defaultMeasure } : {}),
+        ...(formData.has("defaultLoadRule") ? { default_load_rule: input.defaultLoadRule } : {}),
+      })
       .eq("id", exerciseId.data)
       .eq("created_by", userId)
       .eq("is_public", false)

@@ -90,6 +90,53 @@ describe("analyzeImport", () => {
   });
 });
 
+describe("the defaults of the library in an import (ADR 0028)", () => {
+  const withDefaults = toCatalog(
+    [
+      { ...entry(1, "plank", "Plank", "Plancha"), default_measure: "seconds", default_load_rule: "total" },
+      { ...entry(2, "farmer-walk", "Farmer walk", "Paseo del granjero"), default_measure: "meters", default_load_rule: "combined" },
+      { ...entry(3, "back-squat", "Back squat", "Sentadilla trasera"), default_measure: "not-a-measure", default_load_rule: null },
+    ],
+    user,
+  );
+  const text = (lines: object[]) =>
+    JSON.stringify({
+      version: 1,
+      name: "D",
+      weeks: 1,
+      phases: [],
+      progressions: { p: [{ sets: 3, reps: 30, rpe: 7 }] },
+      sessions: [{ weekday: 1, title: "Day", kind: "gym", sections: [{ label: "Main", kind: "strength", exercises: lines }] }],
+    });
+  const planned = (lines: object[]) => {
+    const analysis = analyzeImport(text(lines), "en", withDefaults, {}, new Set());
+    if (!analysis.ok) throw new Error(JSON.stringify(analysis.errors));
+    return analysis.plan.weeks[0]!.workouts[0]!.sections[0]!.exercises;
+  };
+
+  it("reads the default measure and load rule of each library exercise and drops a value that is not on the lists", () => {
+    expect(withDefaults.map((item) => item.defaults)).toEqual([
+      { measure: "seconds", loadRule: "total" },
+      { measure: "meters", loadRule: "combined" },
+      { measure: null, loadRule: null },
+    ]);
+  });
+
+  it("starts a line the file does not say from the matched exercise, and keeps reps and total without a default", () => {
+    const lines = planned([
+      { exercise: "plank", loadType: "rpe", progression: "p" },
+      { exercise: "farmer-walk", loadType: "rpe", progression: "p" },
+      { exercise: "back-squat", loadType: "rpe", progression: "p" },
+    ]);
+    expect(lines.map((item) => [item.measure, item.loadRule])).toEqual([["seconds", "total"], ["meters", "combined"], ["reps", "total"]]);
+  });
+
+  it("never overrides what the file says", () => {
+    const [line] = planned([{ exercise: "farmer-walk", loadType: "rpe", measure: "reps", loadRule: "total", progression: "p" }]);
+    expect([line!.measure, line!.loadRule]).toEqual(["reps", "total"]);
+  });
+});
+
 describe("how a line of the preview reads", () => {
   const analysis = analyzeImport(fixtureText, "en", catalog, {}, new Set());
   if (!analysis.ok) throw new Error("must parse");

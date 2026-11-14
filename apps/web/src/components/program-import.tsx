@@ -415,6 +415,7 @@ function SessionCard({
 }) {
   const t = useTranslations("Programs.import");
   const tp = useTranslations("Programs");
+  const tf = useTranslations("Exercises.form");
   const locale = useLocale();
   return (
     <article className="rounded-2xl border border-gray/25 bg-surface p-4">
@@ -444,6 +445,8 @@ function SessionCard({
                     <span className="font-semibold">{nameOf(line.slug)}</span>
                     {prescription ? <span className="text-gray"> · {prescription}</span> : null}
                     {equipment ? <span className="block text-sm text-gray">{equipment}</span> : null}
+                    {line.fromDefault?.measure ? <span className="block text-sm text-gray">{t("fromDefaultMeasure", { measure: tf(`measure.${row.measure}`) })}</span> : null}
+                    {line.fromDefault?.loadRule ? <span className="block text-sm text-gray">{t("fromDefaultRule", { rule: tf(`loadRule.${row.load_rule}`) })}</span> : null}
                     {line.notes ? <span className="block text-sm text-gray">{line.notes}</span> : null}
                   </li>
                 );

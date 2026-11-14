@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PlannedExercise, PlannedSection, PlannedWeek, PlannedWorkout, ProgramPlan } from "./program";
+import { readExerciseDefaults, resolveLineDefaults, type DefaultsByKey, type ExerciseDefaultValues } from "./exercise-defaults";
 import type { PlannedGroup } from "./program-groups";
 import { GROUP_LABEL, GROUP_MAX_LINES, GROUP_MAX_REST_SECONDS, GROUP_MAX_ROUNDS } from "./program-groups";
 import { loadRules, MEASURE_CEILING, planSlugs, programPlanPayload, phaseKinds, prescriptionMeasures, PROGRAM_GOAL_MAX, PROGRAM_NAME_MAX, sectionKinds, workoutKinds } from "./program";
@@ -139,9 +140,10 @@ export const importExerciseSchema = z
     // Or the name of the exercise as the person writes it. It is matched with the library in the preview and never invented
     name: text(120).optional(),
     loadType: z.enum(loadTypes).default("bodyweight"),
-    measure: z.enum(prescriptionMeasures).default("reps"),
+    // Not said means "use the default of the exercise" (issue 143, ADR 0028), then reps and total
+    measure: z.enum(prescriptionMeasures).optional(),
     perSide: z.boolean().default(false),
-    loadRule: z.enum(loadRules).default("total"),
+    loadRule: z.enum(loadRules).optional(),
     // Name of a table in `progressions`: one step per week
     progression: text(60).optional(),
     // Or one step that is the same in every week
@@ -162,7 +164,7 @@ export const importExerciseSchema = z
     if ((line.progression === undefined) === (line.fixed === undefined)) problem(ctx, [], "line_needs_one_source", "a line needs exactly one of progression and fixed");
     if (line.name !== undefined && normalizeName(line.name) === "") problem(ctx, ["name"], "name_unreadable", "the name needs letters or numbers");
     // The weight of a bar means "the load is the total with the bar": it contradicts a bodyweight line and any other load rule
-    if (line.barKg !== undefined && (line.loadRule !== "total" || line.loadType === "bodyweight")) problem(ctx, ["barKg"], "bar_needs_total", "barKg only goes with the load rule total and a load that is not bodyweight");
+    if (line.barKg !== undefined && ((line.loadRule ?? "total") !== "total" || line.loadType === "bodyweight")) problem(ctx, ["barKg"], "bar_needs_total", "barKg only goes with the load rule total and a load that is not bodyweight");
   });
 export type ImportExercise = z.infer<typeof importExerciseSchema>;
 
@@ -257,9 +259,11 @@ export const programImportSchema = z
       if (!step) return;
       if (step.reps !== undefined) {
         const [min, max] = Array.isArray(step.reps) ? step.reps : [step.reps, step.reps];
-        const ceiling = MEASURE_CEILING[line.measure];
+        // A measure that is not said is read as reps here: the strictest ceiling, so a default measure can only make it looser
+        const measure = line.measure ?? "reps";
+        const ceiling = MEASURE_CEILING[measure];
         if (min > max) problem(ctx, [...path, "reps"], "reps_reversed", "the minimum is above the maximum");
-        if (max > ceiling) problem(ctx, [...path, "reps"], "reps_above_ceiling", `above ${ceiling} for ${line.measure}`, { ceiling, measure: line.measure });
+        if (max > ceiling) problem(ctx, [...path, "reps"], "reps_above_ceiling", `above ${ceiling} for ${measure}`, { ceiling, measure });
       }
       // A step that is only a text ("as available") has no numbers, so it needs no load
       if (step.sets === undefined) return;
@@ -405,7 +409,7 @@ export function expandProgramImport(input: unknown): ExpandedProgram {
 }
 
 /** The same as `expandProgramImport` for a document that already passed the schema. */
-export function expandParsedImport(doc: ProgramImport): ExpandedProgram {
+export function expandParsedImport(doc: ProgramImport, defaults?: DefaultsByKey): ExpandedProgram {
   const weeks: PlannedWeek[] = Array.from({ length: doc.weeks }, (_, index) => {
     const weekNumber = index + 1;
     const phaseIndex = doc.phases.findIndex((phase) => phase.firstWeek <= weekNumber && weekNumber <= phase.lastWeek);
@@ -429,7 +433,7 @@ export function expandParsedImport(doc: ProgramImport): ExpandedProgram {
               taken.set(declaration.label, position);
               group = { label: declaration.label, position, rounds: declaration.rounds, restSeconds: declaration.restSeconds ?? null };
             }
-            exercises.push(plannedLine(line, step, exercises.length + 1, group));
+            exercises.push(plannedLine(line, step, exercises.length + 1, group, defaults?.get(lineKey(line))));
           }
           // A block whose lines are all skipped this week is left out, a block that was written empty (a warm up note) stays
           if (exercises.length === 0 && section.exercises.length > 0) continue;
@@ -455,11 +459,17 @@ export function expandParsedImport(doc: ProgramImport): ExpandedProgram {
   return { name: doc.name, goal: doc.goal ? doc.goal : null, plan };
 }
 
-function plannedLine(line: ImportExercise, step: ProgressionStep, position: number, group: PlannedGroup | null): PlannedExercise {
+function plannedLine(line: ImportExercise, step: ProgressionStep, position: number, group: PlannedGroup | null, defaults?: ExerciseDefaultValues): PlannedExercise {
   const [repsMin, repsMax] = step.reps === undefined ? [null, null] : Array.isArray(step.reps) ? step.reps : [step.reps, step.reps];
   // A bodyweight exercise with a load added to the body is stored as a fixed load that is added to the body weight
   const addedToBody = line.loadType === "bodyweight" && step.fixedKg !== undefined && step.fixedKg > 0;
   const loadType = addedToBody ? "fixed_kg" : line.loadType;
+  // What the file does not say comes from the exercise (ADR 0028). What it says is never replaced
+  const fromDefault: { measure?: true; loadRule?: true } = {};
+  const started = resolveLineDefaults({ measure: line.measure, loadRule: line.loadRule, loadType, hasBarKg: line.barKg !== undefined }, defaults);
+  // Say it when a default decided something the file did not, and it is not the usual reps and total (the case that can be misread)
+  if (line.measure === undefined && started.measure !== "reps") fromDefault.measure = true;
+  if (line.loadRule === undefined && !addedToBody && started.loadRule !== "total") fromDefault.loadRule = true;
   return {
     slug: lineKey(line),
     position,
@@ -472,9 +482,10 @@ function plannedLine(line: ImportExercise, step: ProgressionStep, position: numb
     targetRpe: loadType === "rpe" ? (step.rpe ?? null) : null,
     // The rest of a line in a group is the rest of the group after each round
     restSeconds: group ? null : (step.restSeconds ?? null),
-    measure: line.measure,
+    measure: started.measure,
     perSide: line.perSide,
-    loadRule: addedToBody ? "added_to_bodyweight" : line.loadRule,
+    loadRule: addedToBody ? "added_to_bodyweight" : started.loadRule,
+    ...(fromDefault.measure || fromDefault.loadRule ? { fromDefault } : {}),
     ...(line.cue !== undefined ? { notes: line.cue } : {}),
     ...(step.text !== undefined ? { prescriptionText: step.text } : {}),
     ...(line.unit !== undefined ? { unitText: line.unit } : {}),
@@ -516,13 +527,13 @@ export function utf8Length(text: string): number {
  * This path is for files that name library exercises by slug. The screen of the app also matches names and can create exercises.
  */
 export async function importProgram(db: ImportDb, input: unknown): Promise<ImportResult> {
-  const { name, goal, plan } = expandProgramImport(input);
-
-  const slugs = planSlugs(plan);
+  const doc = programImportSchema.parse(input);
+  // The first pass only lists the slugs. The plan is expanded again below with the defaults of the exercises (ADR 0028)
+  const slugs = planSlugs(expandParsedImport(doc).plan);
   if (slugs.some((key) => key.startsWith("name:"))) throw new Error("this file names exercises instead of using slugs, import it from the app so the names can be matched");
-  const found = await db.query<{ id: string; slug: string }>(
+  const found = await db.query<{ id: string; slug: string; default_measure?: unknown; default_load_rule?: unknown }>(
     // A private slug equal to a public one is ambiguous: the own exercise of the person wins, always
-    `SELECT DISTINCT ON (slug) id, slug FROM public.exercises
+    `SELECT DISTINCT ON (slug) id, slug, default_measure, default_load_rule FROM public.exercises
       WHERE slug = ANY($1::text[]) AND (is_public OR created_by = (SELECT auth.uid()))
       ORDER BY slug, (created_by = (SELECT auth.uid())) DESC NULLS LAST, id`,
     [slugs],
@@ -530,6 +541,14 @@ export async function importProgram(db: ImportDb, input: unknown): Promise<Impor
   const ids = new Map(found.rows.map((row) => [row.slug, row.id]));
   const missing = slugs.filter((slug) => !ids.has(slug));
   if (missing.length > 0) throw new Error(`unknown exercises, nothing was imported: ${missing.join(", ")}`);
+
+  // The same rule as the app path: what the file does not say comes from the exercise, then reps and total. A line is keyed by its slug here
+  const defaults = new Map<string, ExerciseDefaultValues>();
+  for (const row of found.rows) {
+    const values = readExerciseDefaults(row);
+    if (values.measure !== null || values.loadRule !== null) defaults.set(row.slug, values);
+  }
+  const { name, goal, plan } = expandParsedImport(doc, defaults);
 
   const json = JSON.stringify(programPlanPayload(plan, ids));
   // The database check on the stored jsonb is the authoritative one, this is an early and close estimate in bytes

@@ -319,6 +319,19 @@ describe("the exercise detail", () => {
     expect(html).not.toContain("Propio");
   });
 
+  it("shows the default measure and load rule, in words, or says there is none", async () => {
+    mocks.results.set("exercises", [{ data: detailRow({ default_measure: "seconds", default_load_rule: "combined" } as never) }]);
+    noUse();
+    const withDefaults = plain(await detail(id(1)));
+    expect(withDefaults).toContain("Medida por defecto Segundos");
+    expect(withDefaults).toContain("Cómo se lee la carga por defecto Suma de ambas mancuernas");
+    mocks.results.set("exercises", [{ data: detailRow() }]);
+    noUse();
+    const without = plain(await detail(id(1)));
+    expect(without).toContain("Medida por defecto Sin dato");
+    expect(without).toContain("Cómo se lee la carga por defecto Sin dato");
+  });
+
   it("links to the history of the exercise only when the person has logged sets", async () => {
     mocks.results.set("exercises", [{ data: detailRow() }]);
     noUse();
@@ -468,7 +481,7 @@ describe("the merge into a public exercise", () => {
     const html = await detail(id(3));
     const text = plain(html);
     expect(text).toContain("Unir con un ejercicio público");
-    expect(text).toContain("Tus nombres y descripciones propios se eliminan");
+    expect(text).toContain("Tus nombres, descripciones y valores por defecto (medida y cómo se lee la carga) propios se eliminan");
     expect(html).toContain('name="targetId"');
     expect(html).toContain(`value="${id(11)}"`);
     expect(text.indexOf("Press de banca")).toBeLessThan(text.indexOf("Sentadilla trasera"));
@@ -556,7 +569,10 @@ describe("the new and edit pages", () => {
   it("the new page has one filled button, the two names and no owner field", async () => {
     const html = render((await NewExercisePage({ params: Promise.resolve({ locale: "es" }) })) as ReactElement);
     expect(filled(html)).toBe(1);
-    for (const name of ["nameEs", "nameEn", "descriptionEs", "descriptionEn", "category", "equipment"]) expect(html).toContain(`name="${name}"`);
+    for (const name of ["nameEs", "nameEn", "descriptionEs", "descriptionEn", "category", "equipment", "defaultMeasure", "defaultLoadRule"]) expect(html).toContain(`name="${name}"`);
+    // Both defaults start empty and offer every value of the shared lists
+    expect(html).toContain("Sin valor por defecto");
+    for (const value of ["reps", "seconds", "meters", "total", "per_dumbbell", "combined", "added_to_bodyweight", "sled"]) expect(html).toContain(`<option value="${value}"`);
     expect(html).not.toMatch(/name="(createdBy|created_by|userId|slug|isPublic|is_public)"/);
     expect(mocks.recorded).toHaveLength(0);
   });
@@ -571,6 +587,13 @@ describe("the new and edit pages", () => {
     expect(html).toMatch(/<option value="barbell" selected/);
     expect(html).toContain(`name="exerciseId" value="${id(3)}"`);
     expect(filled(html)).toBe(1);
+  });
+
+  it("the edit page preselects the saved defaults", async () => {
+    mocks.results.set("exercises", [{ data: detailRow({ is_public: false, created_by: user, default_measure: "meters", default_load_rule: "sled" } as never) }]);
+    const html = await edit(id(3));
+    expect(html).toMatch(/<option value="meters" selected/);
+    expect(html).toMatch(/<option value="sled" selected/);
   });
 
   it("the edit page is a 404 for another person's exercise and sends a public one to its read only page", async () => {

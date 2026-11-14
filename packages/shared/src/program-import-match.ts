@@ -1,3 +1,4 @@
+import type { DefaultsByKey, ExerciseDefaultValues } from "./exercise-defaults";
 import type { ExerciseCategory, NewExercise, SectionKind } from "./program";
 import type { ImportExercise, ProgramImport } from "./program-import";
 import { lineKey, normalizeName, PROGRAM_IMPORT_MAX_NEW_EXERCISES } from "./program-import";
@@ -6,7 +7,14 @@ import { lineKey, normalizeName, PROGRAM_IMPORT_MAX_NEW_EXERCISES } from "./prog
 // the person to pick one or to create it as their own exercise: nothing is matched by guess and nothing is created silently.
 
 /** An exercise the person can see: public ones and their own. `names` are its names in every language. */
-export type CatalogExercise = { id: string; slug: string; names: string[]; own: boolean };
+export type CatalogExercise = {
+  id: string;
+  slug: string;
+  names: string[];
+  own: boolean;
+  /** Default measure and load rule of the exercise (ADR 0028). Only a starting point for a line the file does not say */
+  defaults?: ExerciseDefaultValues;
+};
 
 /** An exercise the file uses, once, however many lines name it. */
 export type ExerciseRef = {
@@ -127,6 +135,20 @@ export function matchExercises(refs: readonly ExerciseRef[], catalog: readonly C
     else unknown.push({ ...ref, suggestions: suggest(ref.label, catalog) });
   }
   return { matched, unknown };
+}
+
+/**
+ * The defaults of the exercise each key of the file resolved to, for the keys whose exercise has at least one. A key that creates a
+ * new exercise has no id yet and so no defaults.
+ */
+export function defaultsForKeys(ids: ReadonlyMap<string, string>, catalog: readonly CatalogExercise[]): DefaultsByKey {
+  const byId = new Map(catalog.map((entry) => [entry.id, entry.defaults] as const));
+  const result = new Map<string, ExerciseDefaultValues>();
+  for (const [key, id] of ids) {
+    const defaults = byId.get(id);
+    if (defaults && (defaults.measure !== null || defaults.loadRule !== null)) result.set(key, defaults);
+  }
+  return result;
 }
 
 // ---------- decisions into ids and new exercises ----------

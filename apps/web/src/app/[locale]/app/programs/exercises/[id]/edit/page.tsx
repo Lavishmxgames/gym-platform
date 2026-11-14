@@ -60,6 +60,8 @@ export default async function EditExercisePage({ params }: Props) {
             descriptionEn: byLocale("en")?.description ?? "",
             category: row.data.category,
             equipment: row.data.equipment ?? "",
+            defaultMeasure: row.data.default_measure ?? "",
+            defaultLoadRule: row.data.default_load_rule ?? "",
           }}
         />
       </Card>

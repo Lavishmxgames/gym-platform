@@ -3,9 +3,9 @@ import type { exerciseCategoryEnum, loadRuleEnum, measureEnum } from "../schema"
 // Curated public exercises for the November 2026 catalog (issue 143). Content only: no migration is created here, the SQL
 // that inserts these rows comes next and reads this module. Rules to add or change an entry: docs/exercise-catalog.md.
 //
-// Data in the module that the tables do not store yet (the model gap is written in the PR and in the doc):
-// * `measure` and `loadRule` are the defaults a prescription line would start with. Today they live only on
-//   `workout_exercises`, the `exercises` table has no column for them
+// Notes on the data in the module:
+// * `measure` and `loadRule` are the defaults a prescription line starts with. Migration 0037 (ADR 0028) stores them in
+//   `exercises.default_measure` and `exercises.default_load_rule`, see exercise-defaults.ts
 // * `bar` names a system bar of migration 0005, the seed turns it into `default_bar_id`
 // * `equipment` is an identifier, the interface translates it, like the 0005 seed does
 

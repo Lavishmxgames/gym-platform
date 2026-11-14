@@ -1,6 +1,6 @@
 "use client";
 
-import { MEASURE_CEILING, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
+import { MEASURE_CEILING, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
@@ -8,8 +8,16 @@ import { BarSelector, BarSummary } from "@/components/bar-selector";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, inputClass, selectClass } from "@/components/ui/field";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
+import { measureAfterExerciseChange } from "@/lib/free-measure";
 
-export type ExerciseOption = { id: string; name: string; category: string; defaultBarId: string | null };
+export type ExerciseOption = {
+  id: string;
+  name: string;
+  category: string;
+  defaultBarId: string | null;
+  /** What a free set of this exercise counts to start with. Only a starting point, the person can change it */
+  defaultMeasure?: PrescriptionMeasure | null;
+};
 export type BarOption = { id: string; name: string; weightKg: number };
 
 /**
@@ -54,7 +62,10 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
   // The suggested weight of a prescribed line is a total. While the person has not typed in the field it follows the mode and the
   // bar (plates only starts as the suggestion minus the bar), once they type, their number is theirs and is never changed
   const [edited, setEdited] = useState(false);
-  const measure: PrescriptionMeasure = line?.measure ?? "reps";
+  // A set linked to a line counts what the line prescribes. A free set starts from the default of its exercise, then reps, and the person can change it
+  const [freeMeasure, setFreeMeasure] = useState<PrescriptionMeasure>(exercises[0]?.defaultMeasure ?? "reps");
+  const [measureTouched, setMeasureTouched] = useState(false);
+  const measure: PrescriptionMeasure = line?.measure ?? freeMeasure;
 
   const bar = bars.find((candidate) => candidate.id === barId) ?? null;
   const typed = Number(weight);
@@ -83,6 +94,8 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
 
   function chooseExercise(id: string) {
     setExerciseId(id);
+    // A measure the person picked by hand stays, one that only came from a default follows the new exercise
+    setFreeMeasure((current) => measureAfterExerciseChange({ current, touched: measureTouched, next: exercises.find((exercise) => exercise.id === id)?.defaultMeasure }));
     // Each exercise brings its usual bar, the person can still change it
     setBarId(exercises.find((exercise) => exercise.id === id)?.defaultBarId ?? "");
   }
@@ -112,6 +125,20 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
                       </option>
                     ))}
                 </optgroup>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
+
+      {line ? null : (
+        <Field label={t("measureChoice")}>
+          {(control) => (
+            <select {...control} name="measure" value={freeMeasure} onChange={(event) => { setMeasureTouched(true); setFreeMeasure(prescriptionMeasures.find((value) => value === event.target.value) ?? "reps"); }} className={selectClass}>
+              {prescriptionMeasures.map((value) => (
+                <option key={value} value={value}>
+                  {t(`measures.${value}`)}
+                </option>
               ))}
             </select>
           )}

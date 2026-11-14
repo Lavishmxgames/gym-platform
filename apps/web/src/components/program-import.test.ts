@@ -174,6 +174,34 @@ describe("a file with problems", () => {
   });
 });
 
+describe("a line whose measure comes from the exercise (ADR 0028)", () => {
+  const sprintCatalog = toCatalog([{ ...row(9, "sprint-30m", "Sprint 30 m", "Sprint 30 m"), default_measure: "meters", default_load_rule: "sled" }], user);
+  const file = (line: object) =>
+    JSON.stringify({
+      version: 1, name: "Old file", weeks: 1, phases: [], progressions: { p: [{ sets: 4, reps: 1, rpe: 7 }] },
+      sessions: [{ weekday: 1, title: "Day", kind: "gym", sections: [{ label: "Main", kind: "sprint", exercises: [line] }] }],
+    });
+  const analysed = (text: string, locale: "en" | "es") => {
+    const analysis = analyzeImport(text, locale, sprintCatalog, {}, new Set());
+    if (!analysis.ok) throw new Error(JSON.stringify(analysis.errors));
+    return analysis;
+  };
+  const view = (locale: "en" | "es", text: string) =>
+    render(locale, createElement(ImportPreview, { analysis: analysed(text, locale), text, catalog: sprintCatalog, maxKgByExercise: {}, unit: "kg" as const, decisions: {}, onDecisions: () => undefined }));
+
+  it("says so in both languages, so reps: 1 is not read as one repetition by mistake", () => {
+    const text = file({ exercise: "sprint-30m", loadType: "rpe", progression: "p" });
+    expect(view("en", text)).toContain("Counted in Meters: taken from the exercise, the file does not say it");
+    expect(view("en", text)).toContain("Load read as Sled load: taken from the exercise");
+    expect(view("es", text)).toContain("Se cuenta en Metros: viene del ejercicio, el archivo no lo dice");
+  });
+
+  it("shows no note when the file says the measure and the load rule", () => {
+    const html = view("en", file({ exercise: "sprint-30m", loadType: "rpe", measure: "meters", loadRule: "sled", progression: "p" }));
+    expect(html).not.toContain("taken from the exercise");
+  });
+});
+
 describe("the preview", () => {
   const props = (text: string, locale: "en" | "es" = "en", decisions = {}) => ({
     analysis: analysisOf(text, locale, decisions),

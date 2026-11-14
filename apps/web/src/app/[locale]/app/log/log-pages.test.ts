@@ -273,6 +273,15 @@ describe("workout page details", () => {
     expect(html).toContain("bodyweight");
   });
 
+  it("gives the free set form the default measure of each exercise, and reads only that column for it (ADR 0028)", async () => {
+    arrange({ workoutId: null });
+    mocks.results.set("exercises", [{ data: [{ ...exercise(plank, "plank"), default_measure: "seconds" }, exercise(squat, "back-squat")] }]);
+    const html = await render();
+    expect(html).toContain('"defaultMeasure":"seconds"');
+    expect(html).toContain('"defaultMeasure":null');
+    expect(JSON.stringify(mocks.recorded)).toContain("default_measure");
+  });
+
   it("names the exercise and the number of the set in every delete button", async () => {
     arrange({ sets: [set(1, {}), set(2, { workout_exercise_id: null, exercise_id: plank })] });
     const html = await render();

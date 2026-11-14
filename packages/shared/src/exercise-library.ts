@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { exerciseCategories, type ExerciseCategory } from "./program";
+import { exerciseCategories, loadRules, prescriptionMeasures, type ExerciseCategory } from "./program";
 import { hasUnsafeCharacters, normalizeName, stripUnsafeCharacters } from "./program-import";
 
 // The exercise library screen (issue 143): what the list may ask for, how a search matches, and what an own exercise may hold.
@@ -112,7 +112,7 @@ const readableName = text(EXERCISE_LIBRARY.nameMax)
 
 /**
  * What the form of an own exercise sends. The names are in Spanish and in English, at least one is needed and the other one
- * copies it, as the importer does. Equipment is one identifier or empty. Nothing about the owner, the slug or the origin is read.
+ * copies it, as the importer does. Equipment, the default measure and the default load rule are one value of their list or empty. Nothing about the owner, the slug or the origin is read.
  */
 export const ownExerciseInputSchema = z
   .object({
@@ -122,6 +122,15 @@ export const ownExerciseInputSchema = z
     descriptionEn: optionalText(EXERCISE_LIBRARY.descriptionMax),
     category: z.enum(exerciseCategories),
     equipment: z.union([z.enum(exerciseEquipmentIds), z.literal("")]).transform((value) => (value === "" ? null : value)),
+    // The starting measure and load rule of the exercise (migration 0037, ADR 0028). Empty or missing means no default
+    defaultMeasure: z
+      .union([z.enum(prescriptionMeasures), z.literal("")])
+      .default("")
+      .transform((value) => (value === "" ? null : value)),
+    defaultLoadRule: z
+      .union([z.enum(loadRules), z.literal("")])
+      .default("")
+      .transform((value) => (value === "" ? null : value)),
   })
   .refine((value) => value.nameEs !== "" || value.nameEn !== "", { path: ["nameEs"], message: "name_required" })
   .transform((value) => ({ ...value, nameEs: value.nameEs || value.nameEn, nameEn: value.nameEn || value.nameEs }));

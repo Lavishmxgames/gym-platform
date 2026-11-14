@@ -1,6 +1,6 @@
 "use client";
 
-import { exerciseCategories, exerciseEquipmentIds } from "@gym/shared";
+import { exerciseCategories, exerciseEquipmentIds, loadRules, prescriptionMeasures } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import { createExerciseAction, updateExerciseAction, type ExerciseFormState } from "@/app/actions/exercises";
@@ -17,6 +17,9 @@ export type ExerciseFormValues = {
   descriptionEn: string;
   category: string;
   equipment: string;
+  /** Empty means no default */
+  defaultMeasure: string;
+  defaultLoadRule: string;
 };
 
 /**
@@ -74,6 +77,36 @@ export function ExerciseForm({ mode, values, cancelHref }: { mode: "create" | "e
           )}
         </Field>
       </div>
+      <fieldset className="flex min-w-0 flex-col gap-4 rounded-3xl border border-gray/25 p-4 sm:p-5">
+        <legend className="px-2 text-base font-semibold text-ink">{t("defaultsTitle")}</legend>
+        <p className="text-sm text-gray">{t("defaultsHelp")}</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("defaultMeasure")}>
+            {(control) => (
+              <select {...control} name="defaultMeasure" defaultValue={values?.defaultMeasure ?? ""} className={selectClass}>
+                <option value="">{t("noDefault")}</option>
+                {prescriptionMeasures.map((measure) => (
+                  <option key={measure} value={measure}>
+                    {t(`measure.${measure}`)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={t("defaultLoadRule")}>
+            {(control) => (
+              <select {...control} name="defaultLoadRule" defaultValue={values?.defaultLoadRule ?? ""} className={selectClass}>
+                <option value="">{t("noDefault")}</option>
+                {loadRules.map((rule) => (
+                  <option key={rule} value={rule}>
+                    {t(`loadRule.${rule}`)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+      </fieldset>
       <div id={statusId} aria-live="polite" className="min-h-6">
         {state.error ? (
           <FormMessage tone="error" size="base">

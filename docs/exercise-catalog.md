@@ -16,7 +16,7 @@
 * Slug en minusculas con guiones, unico entre los publicos y de 80 caracteres como maximo
 * Categoria del enum: `strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`
 * Equipo y musculos como identificadores (`trap_bar`, `lower_back`), la interfaz los traduce
-* Medida (`reps`, `seconds`, `meters`) y regla de carga (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`) por defecto de la linea de programa
+* Medida (`reps`, `seconds`, `meters`) y regla de carga (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`) por defecto del ejercicio; la migracion 0037 las guarda en `exercises` desde `exercise-defaults.ts` (los 44 de la 0005 estan ahi, los 151 salen de este modulo)
 * La descripcion dice que es el movimiento, no ensena tecnica ni hace afirmaciones de salud. Los ejercicios de cuello no se prescriben a fallo
 * Sin guiones como puntuacion, sin signos de exclamacion
 
@@ -30,7 +30,7 @@
 
 ### Huecos del modelo
 
-* `exercises` no tiene columnas para medida y regla de carga por defecto, hoy solo viven en `workout_exercises`
+* Medida y regla de carga por defecto: resuelto con la migracion 0037 (ADR 0028), columnas `default_measure` y `default_load_rule`; los 195 publicos las tienen
 * El equipo es texto libre de hasta 80 caracteres, sin tabla ni filtro
 * No hay alias de nombre, por eso el importador no une "Knee-to-wall" con "Ankle mobility drill"
 * No hay categoria de potencia ni de habilidad: las cargadas y el lanzamiento de touch quedan en `strength` y `plyometric`
@@ -52,7 +52,7 @@
 * Slug in lowercase with hyphens, unique among public ones and 80 characters at most
 * Category from the enum: `strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`
 * Equipment and muscles as identifiers (`trap_bar`, `lower_back`), the interface translates them
-* Default measure (`reps`, `seconds`, `meters`) and load rule (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`) of a program line
+* Default measure (`reps`, `seconds`, `meters`) and load rule (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`) of the exercise; migration 0037 stores them in `exercises` from `exercise-defaults.ts` (the 44 of 0005 are listed there, the 151 come from this module)
 * The description says what the movement is, it does not teach technique or make health claims. Neck exercises are never prescribed to failure
 * No dashes as punctuation, no exclamation marks
 
@@ -66,7 +66,7 @@
 
 ### Model gaps
 
-* `exercises` has no columns for the default measure and load rule, today they live only on `workout_exercises`
+* Default measure and load rule: solved by migration 0037 (ADR 0028), columns `default_measure` and `default_load_rule`; all 195 public ones have them
 * Equipment is free text up to 80 characters, with no table and no filter
 * There are no name aliases, so the importer does not join "Knee-to-wall" with "Ankle mobility drill"
 * There is no power or skill category: cleans and the lineout throw sit in `strength` and `plyometric`

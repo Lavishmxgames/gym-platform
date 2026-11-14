@@ -1,4 +1,4 @@
-import { EXERCISE_LIBRARY, exerciseMatches, paginate, type ExerciseListQuery } from "@gym/shared";
+import { EXERCISE_LIBRARY, exerciseMatches, loadRules, paginate, prescriptionMeasures, type ExerciseListQuery } from "@gym/shared";
 import { z } from "zod";
 
 // Shapes and pure rules of the exercise library screen (issue 143). The pages read with the session of the person and row level
@@ -20,7 +20,7 @@ export const listRowSchema = z.object({
 export type ListRow = z.infer<typeof listRowSchema>;
 
 /** The detail reads the descriptions too, and the default bar with its weight */
-export const DETAIL_COLUMNS = "id, slug, category, equipment, primary_muscles, is_public, created_by, default_bar_id, exercise_translations(locale, name, description), bars(name, weight_kg)";
+export const DETAIL_COLUMNS = "id, slug, category, equipment, primary_muscles, is_public, created_by, default_bar_id, default_measure, default_load_rule, exercise_translations(locale, name, description), bars(name, weight_kg)";
 
 export const detailRowSchema = z.object({
   id: z.uuid(),
@@ -31,6 +31,9 @@ export const detailRowSchema = z.object({
   is_public: z.boolean(),
   created_by: z.uuid().nullable(),
   default_bar_id: z.uuid().nullable(),
+  // The starting measure and load rule (migration 0037, ADR 0028). Null means no default
+  default_measure: z.enum(prescriptionMeasures).nullish().transform((value) => value ?? null),
+  default_load_rule: z.enum(loadRules).nullish().transform((value) => value ?? null),
   exercise_translations: z.array(z.object({ locale: z.string(), name: z.string(), description: z.string().nullable() })),
   bars: z.object({ name: z.string(), weight_kg: z.coerce.number() }).nullable(),
 });

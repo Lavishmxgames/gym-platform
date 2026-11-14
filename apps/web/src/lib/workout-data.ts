@@ -1,4 +1,4 @@
-import { loadRules, weightUnitSchema } from "@gym/shared";
+import { loadRules, prescriptionMeasures, weightUnitSchema } from "@gym/shared";
 import { z } from "zod";
 
 // Shapes of what the database returns for the workout screens. They are checked on the way in, so a change
@@ -11,6 +11,8 @@ export const exerciseRowSchema = z.object({
   slug: z.string(),
   category: z.string(),
   default_bar_id: z.uuid().nullable(),
+  // The measure a free set of this exercise starts with (ADR 0028). Pages that do not select it get null
+  default_measure: z.enum(prescriptionMeasures).nullish().transform((value) => value ?? null),
   exercise_translations: z.array(z.object({ locale: z.string(), name: z.string() })),
 });
 export type ExerciseRow = z.infer<typeof exerciseRowSchema>;

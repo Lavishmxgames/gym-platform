@@ -82,7 +82,7 @@ describe("uniqueExerciseSlug", () => {
 describe("ownExerciseInputSchema", () => {
   const valid = { nameEs: "Press", nameEn: "Press", descriptionEs: "", descriptionEn: "", category: "strength", equipment: "" };
   it("accepts a full input and turns empty text into null", () => {
-    expect(ownExerciseInputSchema.parse(valid)).toEqual({ nameEs: "Press", nameEn: "Press", descriptionEs: null, descriptionEn: null, category: "strength", equipment: null });
+    expect(ownExerciseInputSchema.parse(valid)).toEqual({ nameEs: "Press", nameEn: "Press", descriptionEs: null, descriptionEn: null, category: "strength", equipment: null, defaultMeasure: null, defaultLoadRule: null });
   });
   it("copies the name that is there into the one that is missing", () => {
     expect(ownExerciseInputSchema.parse({ ...valid, nameEs: "", nameEn: "Row" })).toMatchObject({ nameEs: "Row", nameEn: "Row" });

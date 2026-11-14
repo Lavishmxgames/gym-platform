@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { planSlugs, programPlanPayload } from "./program";
 import type { ProgramImportInput } from "./program-import";
-import { expandProgramImport, importProgram, programImportSchema } from "./program-import";
+import { expandParsedImport, expandProgramImport, importProgram, programImportSchema } from "./program-import";
 
 const repoRoot = join(import.meta.dirname, "..", "..", "..");
 const example = JSON.parse(readFileSync(join(repoRoot, "docs", "examples", "program-import.example.json"), "utf8")) as ProgramImportInput;
@@ -53,10 +53,14 @@ describe("the fictional example", () => {
 });
 
 describe("programImportSchema", () => {
-  it("fills the defaults of a line", () => {
+  it("fills the defaults of a line, and leaves measure and load rule open for the exercise to supply (ADR 0028)", () => {
     const parsed = programImportSchema.parse(example);
     const line = parsed.sessions[0]!.sections[1]!.exercises[0]!;
-    expect(line).toMatchObject({ measure: "reps", perSide: false, loadRule: "total" });
+    expect(line).toMatchObject({ perSide: false });
+    expect(line.measure).toBeUndefined();
+    expect(line.loadRule).toBeUndefined();
+    const planned = expandParsedImport(parsed).plan.weeks[0]!.workouts[0]!.sections[1]!.exercises[0]!;
+    expect(planned).toMatchObject({ measure: "reps", loadRule: "total" });
   });
 
   it("rejects a wrong version, unknown keys and an empty name", () => {

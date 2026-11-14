@@ -1,5 +1,6 @@
 import {
   buildImportPreview,
+  defaultsForKeys,
   exerciseRefs,
   expandParsedImport,
   matchExercises,
@@ -32,13 +33,16 @@ export function analyzeImport(text: string, locale: ImportLocale, catalog: reado
   const refs = exerciseRefs(parsed.doc);
   const { matched, unknown } = matchExercises(refs, catalog);
   const resolution = resolveExercises(unknown, matched, decisions, catalog);
+  // What the file does not say comes from the matched exercise, the same rule the server uses when it saves (ADR 0028)
+  const defaults = defaultsForKeys(resolution.ids, catalog);
   const preview = buildImportPreview(parsed.doc, {
     refs,
     creating: new Set(resolution.newExercises.map((item) => item.key)),
     ids: resolution.ids,
     withOneRepMax,
+    defaults,
   });
-  return { ok: true, doc: parsed.doc, plan: expandParsedImport(parsed.doc).plan, unknown, matched, resolution, preview };
+  return { ok: true, doc: parsed.doc, plan: expandParsedImport(parsed.doc, defaults).plan, unknown, matched, resolution, preview };
 }
 
 /** A line of the plan in the shape of a stored line, so the preview reads exactly like the program page will. */

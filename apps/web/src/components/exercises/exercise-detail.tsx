@@ -36,6 +36,7 @@ export function ExerciseFacts({ detail }: { detail: ExerciseDetailModel }) {
   const t = useTranslations("Exercises");
   const td = useTranslations("Exercises.detail");
   const tc = useTranslations("Exercises.category");
+  const tf = useTranslations("Exercises.form");
   const none = td("none");
   return (
     <Card level="secondary" as="div">
@@ -45,6 +46,8 @@ export function ExerciseFacts({ detail }: { detail: ExerciseDetailModel }) {
         <Row label={td("category")}>{tc.has(detail.category) ? tc(detail.category) : detail.category}</Row>
         <Row label={td("muscles")}>{detail.muscles.length > 0 ? detail.muscles.map((muscle) => muscleText(t, muscle)).join(", ") : none}</Row>
         <Row label={td("equipment")}>{detail.equipment ? equipmentText(t, detail.equipment) : none}</Row>
+        <Row label={td("defaultMeasure")}>{detail.defaultMeasure && tf.has(`measure.${detail.defaultMeasure}`) ? tf(`measure.${detail.defaultMeasure}`) : none}</Row>
+        <Row label={td("defaultLoadRule")}>{detail.defaultLoadRule && tf.has(`loadRule.${detail.defaultLoadRule}`) ? tf(`loadRule.${detail.defaultLoadRule}`) : none}</Row>
         {detail.bar ? <Row label={td("bar")}>{detail.bar.weight ? td("barValue", { name: detail.bar.name, weight: detail.bar.weight }) : td("barNoWeight", { name: detail.bar.name })}</Row> : null}
       </dl>
     </Card>

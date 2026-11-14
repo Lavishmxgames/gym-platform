@@ -87,7 +87,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       .eq("workout_log_id", id)
       .order("created_at")
       .order("set_number"),
-    supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").order("slug").limit(1000),
+    supabase.from("exercises").select("id, slug, category, default_bar_id, default_measure, exercise_translations(locale, name)").order("slug").limit(1000),
     supabase.from("bars").select("id, name, weight_kg").order("weight_kg", { ascending: false }),
     supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", auth.user.id).maybeSingle(),
   ]);
@@ -110,6 +110,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       name: exerciseName(exercise, locale),
       category: exercise.category,
       defaultBarId: exercise.default_bar_id,
+      defaultMeasure: exercise.default_measure,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 

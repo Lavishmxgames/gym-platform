@@ -73,6 +73,31 @@ describe("importing the example", () => {
     expect(levels.rows.every((row) => row.core_level >= 1 && row.core_level <= 10)).toBe(true);
   });
 
+  it("starts a line the file does not say from the default of the exercise, like the app, and never replaces what the file says (ADR 0028)", async () => {
+    const doc = (lines: object[]) => ({
+      version: 1, name: "Defaults", weeks: 1, phases: [], progressions: { p: [{ sets: 3, reps: 30, rpe: 7 }] },
+      sessions: [{ weekday: 1, title: "Day", kind: "gym", sections: [{ label: "Main", kind: "strength", exercises: lines }] }],
+    });
+    const heidi = "00000000-0000-4000-8700-000000000009";
+    await db.query("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [heidi, "h@x.test"]);
+    const { programId } = await importAs(heidi, doc([
+      { exercise: "plank", loadType: "rpe", progression: "p" },
+      { exercise: "farmer-walk", loadType: "rpe", progression: "p" },
+      { exercise: "farmer-walk", loadType: "rpe", measure: "reps", loadRule: "total", progression: "p" },
+    ]));
+    const rows = await db.query<{ slug: string; measure: string; load_rule: string }>(
+      `SELECT x.slug, e.measure, e.load_rule FROM public.workout_exercises e JOIN public.exercises x ON x.id = e.exercise_id
+         JOIN public.workout_sections s ON s.id = e.section_id JOIN public.workouts w ON w.id = s.workout_id
+         JOIN public.program_weeks k ON k.id = w.program_week_id WHERE k.program_id = $1 ORDER BY e.position`,
+      [programId],
+    );
+    expect(rows.rows).toEqual([
+      { slug: "plank", measure: "seconds", load_rule: "total" },
+      { slug: "farmer-walk", measure: "meters", load_rule: "combined" },
+      { slug: "farmer-walk", measure: "reps", load_rule: "total" },
+    ]);
+  });
+
   it("is invisible to someone else", async () => {
     const { programId } = await importAs(erin);
     const seen = await asUser(db, grace, () => db.query("SELECT id FROM public.programs WHERE id = $1", [programId]));

@@ -189,6 +189,10 @@ export const exercises = pgTable(
     category: exerciseCategoryEnum("category").notNull(),
     primaryMuscles: text("primary_muscles").array().notNull().default(sql`'{}'`),
     equipment: text("equipment"),
+    // Starting values for a prescription line or a free set of this exercise (issue 143, ADR 0028). Null means no opinion. They are
+    // defaults only: what a person types or a prescription says always wins, and nothing already stored is read from them
+    defaultMeasure: measureEnum("default_measure"),
+    defaultLoadRule: loadRuleEnum("default_load_rule"),
     defaultBarId: uuid("default_bar_id").references(() => bars.id, { onDelete: "set null" }),
     animationPath: text("animation_path"),
     isPublic: boolean("is_public").notNull().default(false),

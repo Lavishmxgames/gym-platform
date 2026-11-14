@@ -56,6 +56,9 @@ export type PlannedExercise = {
   measure?: PrescriptionMeasure;
   perSide?: boolean;
   loadRule?: LoadRule;
+  // Set by the importer when the measure or the load rule came from the default of the exercise and not from the file (ADR 0028), only
+  // when it differs from reps and total. For the preview, it is not part of the payload that is saved
+  fromDefault?: { measure?: true; loadRule?: true };
   // Written by a file import (issue 140, ADR 0016). The cue of the line, free text prescription, how the amount is read,
   // the equipment as written and the weight of the bar when the load is the total with the bar
   notes?: string | null;

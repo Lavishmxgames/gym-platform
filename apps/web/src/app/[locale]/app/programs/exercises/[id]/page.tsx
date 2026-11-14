@@ -85,6 +85,8 @@ export default async function ExerciseDetailPage({ params, searchParams }: Props
     own,
     category: exercise.category,
     equipment: exercise.equipment,
+    defaultMeasure: exercise.default_measure,
+    defaultLoadRule: exercise.default_load_rule,
     muscles: exercise.primary_muscles,
     nameEs: byLocale("es")?.name ?? null,
     nameEn: byLocale("en")?.name ?? null,

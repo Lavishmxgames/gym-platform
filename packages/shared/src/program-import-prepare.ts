@@ -1,6 +1,6 @@
 import { programPlanPayload } from "./program";
 import type { CatalogExercise, Decisions } from "./program-import-match";
-import { exerciseRefs, matchExercises, resolveExercises } from "./program-import-match";
+import { defaultsForKeys, exerciseRefs, matchExercises, resolveExercises } from "./program-import-match";
 import type { ImportIssue, ImportLocale } from "./program-import-parse";
 import { parseRoutineText } from "./program-import-parse";
 import { countPlan } from "./program-import-preview";
@@ -30,7 +30,7 @@ export function prepareImport(source: string, locale: ImportLocale, catalog: rea
   const resolution = resolveExercises(unknown, matched, decisions, catalog);
   if (resolution.unresolved.length > 0) return { ok: false, reason: "unresolved", keys: resolution.unresolved };
 
-  const { name, goal, plan } = expandParsedImport(parsed.doc);
+  const { name, goal, plan } = expandParsedImport(parsed.doc, defaultsForKeys(resolution.ids, catalog));
   let payload: ReturnType<typeof programPlanPayload>;
   try {
     payload = programPlanPayload(plan, resolution.ids, resolution.newExercises);

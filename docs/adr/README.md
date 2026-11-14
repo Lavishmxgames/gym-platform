@@ -33,3 +33,4 @@
 * [0025 Profile time zones are validated in the database, and the check-in window uses one function](0025-profile-time-zones-and-check-in-window-in-the-database.md)
 * [0026 Bar selector, total on the bar or plates only](0026-bar-selector-total-or-plates-only.md)
 * [0027 End to end tests against the shared QAE project, local runs only](0027-e2e-tests-against-shared-qae-local-only.md)
+* [0028 Default measure and load rule per exercise](0028-exercise-default-measure-and-load-rule.md)

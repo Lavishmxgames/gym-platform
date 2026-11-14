@@ -12,6 +12,9 @@ export type ExerciseDetailModel = {
   own: boolean;
   category: string;
   equipment: string | null;
+  /** The starting measure and load rule of the exercise, null when it has none */
+  defaultMeasure: string | null;
+  defaultLoadRule: string | null;
   muscles: string[];
   nameEs: string | null;
   nameEn: string | null;
