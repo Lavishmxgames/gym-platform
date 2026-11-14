@@ -156,8 +156,9 @@ describe("the document", () => {
 
   it("names the public exercise on a set instead of copying the library", async () => {
     const deadlift = (await db.query<{ id: string }>("SELECT id FROM public.exercises WHERE slug = 'deadlift' AND is_public")).rows[0]!.id;
-    const log = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on, started_at, ended_at) VALUES ($1, '2026-11-05', now(), now()) RETURNING id", [alice])).rows[0]!.id;
+    const log = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on, started_at) VALUES ($1, '2026-11-05', now()) RETURNING id", [alice])).rows[0]!.id;
     await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, 1, 3, 140)", [log, deadlift]);
+    await db.query("UPDATE public.workout_logs SET ended_at = now() WHERE id = $1", [log]);
     const doc = await exportAs(alice);
     const sets = doc.workout_logs.flatMap((entry) => entry.sets as Array<{ exercise_slug: string }>);
     expect(sets.map((set) => set.exercise_slug)).toContain("deadlift");
@@ -243,13 +244,15 @@ describe("only the person, nothing about anybody else", () => {
       const week = (await db.query<{ id: string }>("INSERT INTO public.program_weeks (program_id, week_number) VALUES ($1, 1) RETURNING id", [program])).rows[0]!.id;
       const workout = (await db.query<{ id: string }>("INSERT INTO public.workouts (program_week_id, weekday, title) VALUES ($1, 1, 'Day') RETURNING id", [week])).rows[0]!.id;
       const section = (await db.query<{ id: string }>("INSERT INTO public.workout_sections (workout_id, position, label, kind) VALUES ($1, 1, 'main', 'strength') RETURNING id", [workout])).rows[0]!.id;
-      log = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on, started_at, ended_at) VALUES ($1, '2026-11-05', now(), now()) RETURNING id", [coach])).rows[0]!.id;
+      log = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on, started_at) VALUES ($1, '2026-11-05', now()) RETURNING id", [coach])).rows[0]!.id;
       exercises.push(a.exercise, publicId, own);
       for (const [i, exercise] of exercises.entries()) {
         await db.query("INSERT INTO public.workout_exercises (section_id, exercise_id, position, sets, reps_min, reps_max) VALUES ($1, $2, $3, 3, 5, 5)", [section, exercise, i + 1]);
         await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, $3, 3, 100)", [log, exercise, i + 1]);
         await db.query("INSERT INTO public.one_rep_maxes (user_id, exercise_id, value_kg, measured_on, source) VALUES ($1, $2, 100, $3, 'manual')", [coach, exercise, `2026-10-0${i + 1}`]);
       }
+      // A finished workout takes no new sets (0036): the sets went in while the log was open
+      await db.query("UPDATE public.workout_logs SET ended_at = now() WHERE id = $1", [log]);
       if (widenPolicy) await db.exec("CREATE POLICY tmp_widened_exercises ON public.exercises FOR SELECT TO authenticated USING (true)");
       const seen = await asSession(db, coach, () => db.query("SELECT slug FROM public.exercises WHERE id = $1", [a.exercise]));
       const doc = await exportAs(coach);

@@ -315,6 +315,15 @@ describe("a signed in person keeps every path that calls a helper", () => {
       expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ returns: "trigger", anon_can: false, public_can: false, authenticated_can: false });
     }
   });
+
+  it("keeps the new insert trigger function of migration 0036 closed to everybody, and the two program functions open to authenticated only", () => {
+    // app.refuse_finished_set_insert refuses a new set in a finished workout; a trigger function needs no EXECUTE for the caller and is not in ALLOWED_OPEN.
+    // activate_program and finish_program were replaced (CREATE OR REPLACE, issue 199): same signature, same grants, EXECUTE for authenticated only
+    expect(afterRows.find((r) => r.fn === "app.refuse_finished_set_insert()"), "trigger").toMatchObject({ returns: "trigger", anon_can: false, public_can: false, authenticated_can: false });
+    for (const fn of ["public.activate_program(p_program uuid, p_starts_on date)", "public.finish_program(p_program uuid)"]) {
+      expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true });
+    }
+  });
 });
 
 describe("the sweep on functions it must handle with care", () => {

@@ -107,8 +107,9 @@ describe("what deleting an exercise does to the data that uses it (why the app c
 
   it("blocks the delete when a set was logged with it: the foreign key has no action", async () => {
     const id = await makeExercise("used-by-a-set");
-    const log = await one("INSERT INTO public.workout_logs (user_id, performed_on, ended_at) VALUES ($1, '2026-11-05', now()) RETURNING id", [ana]);
+    const log = await one("INSERT INTO public.workout_logs (user_id, performed_on) VALUES ($1, '2026-11-05') RETURNING id", [ana]);
     await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, 1, 5, 80)", [log, id]);
+    await db.query("UPDATE public.workout_logs SET ended_at = now() WHERE id = $1", [log]);
     await expect(deleteAs(ana, id)).rejects.toThrow(/foreign key|violates/i);
     expect(await count("SELECT count(*)::int AS n FROM public.exercises WHERE id = $1", [id])).toBe(1);
   });

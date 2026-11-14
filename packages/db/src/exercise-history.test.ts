@@ -53,14 +53,17 @@ beforeAll(async () => {
     )
   ).rows[0]!.id;
 
-  const log = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, workout_id, performed_on, ended_at) VALUES ($1, $2, '2026-11-01', now()) RETURNING id", [alice, workout])).rows[0]!.id;
+  const log = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, workout_id, performed_on) VALUES ($1, $2, '2026-11-01') RETURNING id", [alice, workout])).rows[0]!.id;
   await db.query("INSERT INTO public.set_logs (workout_log_id, workout_exercise_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, $3, 1, 8, 24)", [log, line, squat]);
-  const freeLog = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on, ended_at) VALUES ($1, '2026-11-08', now()) RETURNING id", [alice])).rows[0]!.id;
+  // A finished workout takes no new sets (0036): each set goes in while its log is open, then the log is finished (one open log per person)
+  await db.query("UPDATE public.workout_logs SET ended_at = now() WHERE id = $1", [log]);
+  const freeLog = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on) VALUES ($1, '2026-11-08') RETURNING id", [alice])).rows[0]!.id;
   await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, 1, 5, 100)", [freeLog, squat]);
 
   // Bob has a set of his own on the same exercise
-  const bobLog = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on, ended_at) VALUES ($1, '2026-11-02', now()) RETURNING id", [bob])).rows[0]!.id;
+  const bobLog = (await db.query<{ id: string }>("INSERT INTO public.workout_logs (user_id, performed_on) VALUES ($1, '2026-11-02') RETURNING id", [bob])).rows[0]!.id;
   await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, 1, 3, 200)", [bobLog, squat]);
+  await db.query("UPDATE public.workout_logs SET ended_at = now() WHERE id = ANY($1)", [[freeLog, bobLog]]);
 });
 
 afterAll(async () => {

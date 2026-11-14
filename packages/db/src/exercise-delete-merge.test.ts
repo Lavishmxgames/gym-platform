@@ -352,8 +352,10 @@ describe("merge_own_exercise: a full merge", () => {
     b = await seedPerson(db, dave, "merge-b");
     // Carol already used the public squat before: a max newer than her own chain, and a set in another workout
     await db.query("INSERT INTO public.one_rep_maxes (user_id, exercise_id, value_kg, measured_on, source) VALUES ($1, $2, 120, '2026-10-20', 'manual')", [carol, squat]);
-    const other = await one("INSERT INTO public.workout_logs (user_id, performed_on, started_at, ended_at) VALUES ($1, '2026-11-05', now(), now()) RETURNING id", [carol]);
+    const other = await one("INSERT INTO public.workout_logs (user_id, performed_on, started_at) VALUES ($1, '2026-11-05', now()) RETURNING id", [carol]);
     extraSet = await one("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, 1, 3, 130) RETURNING id", [other, squat]);
+    // A finished workout takes no new sets (0036): the set went in while the log was open
+    await db.query("UPDATE public.workout_logs SET ended_at = now() WHERE id = $1", [other]);
     // Dave has sets and lines on the public squat too, which must not move
     await db.query("INSERT INTO public.one_rep_maxes (user_id, exercise_id, value_kg, measured_on) VALUES ($1, $2, 90, '2026-10-02')", [dave, squat]);
     aliceBefore = await rowsOf(carol);
@@ -443,8 +445,9 @@ describe("merge_own_exercise: conflicts and a merge that cannot be completed", (
 
   it("merges when both exercises are in one workout with different set numbers, renumbering nothing", async () => {
     const mine = await privateExercise(bob, "fits-bob");
-    const log = await one("INSERT INTO public.workout_logs (user_id, performed_on, started_at, ended_at) VALUES ($1, '2026-11-04', now(), now()) RETURNING id", [bob]);
+    const log = await one("INSERT INTO public.workout_logs (user_id, performed_on, started_at) VALUES ($1, '2026-11-04', now()) RETURNING id", [bob]);
     await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, 1, 5, 60), ($1, $2, 2, 5, 60), ($1, $3, 3, 5, 70)", [log, mine, squat]);
+    await db.query("UPDATE public.workout_logs SET ended_at = now() WHERE id = $1", [log]);
     expect(await merge(bob, mine, squat)).toEqual({ lines: 0, sets: 2, maxes: 0, prescriptions: 0 });
     const numbers = await db.query<{ set_number: number; exercise_id: string }>("SELECT set_number, exercise_id FROM public.set_logs WHERE workout_log_id = $1 ORDER BY set_number", [log]);
     expect(numbers.rows).toEqual([{ set_number: 1, exercise_id: squat }, { set_number: 2, exercise_id: squat }, { set_number: 3, exercise_id: squat }]);
@@ -544,8 +547,9 @@ describe("merge: the cases a review asked for", () => {
     const mineLine = await emptyProgram(coach, "Coach program for s9");
     await addLine(mineLine.section, coachs);
     // Rows of a client that name the coach's exercise cannot be made through the app; they are forced as the owner of the database
-    const log = await one("INSERT INTO public.workout_logs (user_id, performed_on, started_at, ended_at) VALUES ($1, '2026-11-07', now(), now()) RETURNING id", [dave]);
+    const log = await one("INSERT INTO public.workout_logs (user_id, performed_on, started_at) VALUES ($1, '2026-11-07', now()) RETURNING id", [dave]);
     await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, reps, load_kg) VALUES ($1, $2, 1, 5, 50)", [log, coachs]);
+    await db.query("UPDATE public.workout_logs SET ended_at = now() WHERE id = $1", [log]);
     await db.query("INSERT INTO public.one_rep_maxes (user_id, exercise_id, value_kg, measured_on) VALUES ($1, $2, 90, '2026-10-02')", [dave, coachs]);
     const before = await pictureOfDatabase(db);
     const error = await mergeFails(coach, coachs, squat);

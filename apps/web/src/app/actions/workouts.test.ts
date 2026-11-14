@@ -191,6 +191,38 @@ describe("addSetAction", () => {
     expect(callsOn("set_logs", "insert")).toHaveLength(0);
   });
 
+  it("maps the refusal of the database for a workout finished in between to the safe message, never the text of the database", async () => {
+    queue("workout_logs", openWorkout);
+    queue("bars", bar20);
+    queue("set_logs", { data: [] }, { error: { code: "55000", message: "set_of_finished_workout: a set cannot be added to a finished workout", details: "secret detail", hint: "secret hint" } });
+    const state = await addSetAction({}, setForm());
+    expect(state).toEqual({ error: "workout_finished" });
+    // It is not retried and nothing is revalidated
+    expect(callsOn("set_logs", "insert")).toHaveLength(1);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(JSON.stringify(state)).not.toMatch(/secret|set_of_finished/);
+  });
+
+  it("keeps another failure as a generic error, not as a finished workout", async () => {
+    queue("workout_logs", openWorkout);
+    queue("bars", bar20);
+    queue("set_logs", { data: [] }, { error: { code: "23514", message: "set_of_other: something else" } });
+    expect(await addSetAction({}, setForm())).toEqual({ error: "save_failed" });
+  });
+
+  it("does not read the prefix on another code, and another 55000 is not a finished workout", async () => {
+    queue("workout_logs", openWorkout);
+    queue("bars", bar20);
+    queue("set_logs", { data: [] }, { error: { code: "23514", message: "set_of_finished_workout: wrong code" } });
+    expect(await addSetAction({}, setForm())).toEqual({ error: "save_failed" });
+    queue("workout_logs", openWorkout);
+    queue("bars", bar20);
+    queue("set_logs", { data: [] }, { error: { code: "55000", message: "some other object is not in the prerequisite state" } });
+    const state = await addSetAction({}, setForm());
+    expect(state.error).not.toBe("workout_finished");
+    expect(state).toEqual({ error: "unavailable" });
+  });
+
   it("ignores a bar weight that the browser sends, the database value wins", async () => {
     queue("set_logs", { data: readyToAdd([]) }, {});
     await addSetAction({}, setForm({ barKg: "0", bar_kg: "0", weightBar: "0" }));

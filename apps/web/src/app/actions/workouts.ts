@@ -39,7 +39,10 @@ const plannedStartSchema = z.object({
 });
 const UNIQUE_VIOLATION = "23505";
 const ALREADY_FINISHED = "55000";
-/** Fixed prefix of the refusal of migration 0034 (trigger set_logs_no_delete_finished): a set of a finished workout is not deleted */
+/**
+ * Fixed prefix of the refusals of migrations 0034 (delete or move a set of a finished workout) and 0036 (add a set to one),
+ * code 55000. Only the prefix is read, the rest of the database message is never shown
+ */
 const SET_OF_FINISHED = /^set_of_finished_workout/;
 
 /** Empty fields of a form arrive as empty text, a missing number must not turn into zero. */
@@ -318,6 +321,9 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
       revalidatePath(`/${await getLocale()}/app/log/${input.workoutLogId}`);
       return { saved: true };
     }
+    // The workout was finished between the read above and the insert (or the check was skipped): the database refuses with a fixed
+    // prefix (0036) and the person gets the same safe message as the check of ended_at, never the text of the database
+    if (error.code === ALREADY_FINISHED && SET_OF_FINISHED.test(error.message ?? "")) return { error: "workout_finished" };
     // Two sets sent at the same moment picked the same number: the loser looks again and tries once more
     if (error.code !== UNIQUE_VIOLATION || attempt === 1) return { error: failure(error) };
   }

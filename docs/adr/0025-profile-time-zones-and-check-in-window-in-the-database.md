@@ -52,7 +52,7 @@ Existing bad zones
 ## Not done
 
 * The partial unique index on `body_metrics (user_id, measured_on)` for `source = 'manual'`. It fails to create if a person has two manual weights on one day, and choosing which to remove is a decision about health data, not a migration detail. It also needs the app to change from a read and then a write to an upsert, and a failed second tap would need its own message. The audit query F of the migration counts the duplicates. Follow up issue when the number is known
-* The two functions of migration 0026 (`activate_program`, `finish_program`) keep their own copy of the old expression. They give the same answer for a canonical zone, which is everything written from now on. Moving them to `app.profile_today` is a follow up
+* Done afterwards in migration 0036 (issue 199), see the addendum below: the two functions of migration 0026 (`activate_program`, `finish_program`) now call `app.profile_today`
 
 ## Consequences
 
@@ -67,3 +67,11 @@ Existing bad zones
 ## Rollback
 
 * See the header of migration 0035: drop the trigger and its function, put the 0025 policy and body of `save_check_in` back, drop the three helpers. The six argument function can be recreated from migration 0015 if ever needed
+
+## Addendum: program activation uses app.profile_today (issue 199, migration 0036)
+
+* `public.activate_program(uuid, date)` and `public.finish_program(uuid)` (migration 0026, ADR 0015) are replaced with `CREATE OR REPLACE`. The body is the one of 0026, the latest that defines them, with one change each: `v_today := app.profile_today(v_user)` instead of the inline `pg_timezone_names` expression with a case sensitive comparison
+* Every check, the advisory lock, the `FOR UPDATE`, the error codes and prefixes (`start_out_of_window`, `program_finished`, `program_not_found`, `invalid_input`), the dates written, SECURITY INVOKER, the empty `search_path` and the grants (no PUBLIC, no anon, EXECUTE for authenticated only) are unchanged
+* Same answer for a zone stored with its canonical capitalization and for a profile with no valid zone (both read as UTC). The PGlite tests run the same inputs on a database before 0036 and one after it, at the edges of the window (15 and 14 days back, today, 90 and 91 days ahead), for UTC+14, UTC-12, daylight saving zones, half hour and 45 minute offsets, zone files that are abbreviations, and invalid values
+* The only differences come from data that migration 0035 already fixed or now stops: a zone stored with other capitalization (the old expression read UTC, the new one reads the zone the person meant), and a `posix/` or `right/` name. Audit query D in the header of 0036 counts the people affected, expected 0
+* There is one definition of today now, so a future change of the rule happens in one place. No new ADR: this completes the decision of this one
