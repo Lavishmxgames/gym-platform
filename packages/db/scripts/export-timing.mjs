@@ -2,7 +2,7 @@
 // Time public.export_my_data() under a statement_timeout with large synthetic accounts (issue 106, ADR 0011).
 // The review of PR 103 worried that the statement_timeout of the API role (typically 8 s on Supabase) could cut the
 // size measurement of a big account. A cut raises 57014, the transaction rolls back, the counter of 3 exports per hour is
-// not charged and the route answers 500 "failed". This script measures it on a real PostgreSQL instead of guessing.
+// not charged and the route answers 503 "timeout". This script measures it on a real PostgreSQL instead of guessing.
 //
 // For each size it creates ONE synthetic person (bulk inserted with the triggers off, so the caps of 0011 and the
 // snapshot triggers do not slow the load), runs export_my_data() as the role authenticated with the claims of a recent
@@ -335,7 +335,7 @@ try {
   console.log(`  ${forced.map((f, i) => `call ${i + 1}: ${f.code} after ${f.ms} ms, counter ${f.counter}/3`).join(" | ")}`);
   const afterForced = await callExport(biggest, TIMEOUT);
   console.log(`  then one call with ${TIMEOUT}: ${describe(afterForced)} in ${Math.round(afterForced.ms)} ms, counter ${await charged(biggest)}/3`);
-  console.log("  The route (account/export/route.ts) maps any code it does not know, 57014 included, to 500 { error: 'failed' }");
+  console.log("  The route (account/export/route.ts) maps 57014 to 503 { error: 'timeout' } (any other unknown code is 500 failed)");
   await admin`DELETE FROM auth.users WHERE id = ${biggest}`;
 
   console.log("\n| size | rows | ms per run | median ms | answer | document MiB | 57014 | charged |");

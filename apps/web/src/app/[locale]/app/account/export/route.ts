@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 //     password sign in), it is used for the single call and closed right after with scope local. The session of the person
 //     in their browser is not replaced and not closed: closing it would sign them out
 //   * the file is an attachment that is never cached, sent in chunks, with a name that holds no personal data
+//   * a database statement timeout (57014) is a 503 with its own code "timeout", so the person is told to try again later
 //   * the contents are never logged, not even on a failure: only a database error code is
 // It does not close the other sessions: asking for a copy of your own data is not a reason to sign out your phone.
 
@@ -84,6 +85,9 @@ function failureOf(error: NonNullable<RpcError>): Response {
       return failure(403, "recent_sign_in");
     case "42501":
       return failure(401, "unauthenticated");
+    case "57014":
+      // statement_timeout cut the function: the transaction rolled back, nothing was built and nothing was counted
+      return failure(503, "timeout");
     default:
       // A request that never got an answer has no code
       return error.code ? failure(500, "failed") : failure(503, "unavailable");

@@ -1284,6 +1284,7 @@
       "export_limited": "You already exported your data 3 times in the last hour. Try again in {minutes, plural, one {# minute} other {# minutes}}",
       "too_large": "Your account has too much data for a single file. Contact us and we will sort it out with you",
       "recent_sign_in": "For your security, sign out, sign in again and repeat the export",
+      "timeout": "Preparing your file took too long and it was not exported. Try again in a few minutes",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "failed": "The file could not be prepared. Try again",
       "captcha_required": "Complete the security check and try again",

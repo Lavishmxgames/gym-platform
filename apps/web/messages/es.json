@@ -1284,6 +1284,7 @@
       "export_limited": "Ya exportaste tus datos 3 veces en la última hora. Inténtalo de nuevo en {minutes, plural, one {# minuto} other {# minutos}}",
       "too_large": "Tu cuenta tiene demasiados datos para un solo archivo. Escríbenos y lo resolvemos contigo",
       "recent_sign_in": "Por seguridad, cierra sesión, inicia sesión de nuevo y repite la exportación",
+      "timeout": "Preparar tu archivo tardó demasiado y no se exportó. Inténtalo de nuevo en unos minutos",
       "unavailable": "El servicio no está disponible ahora. Inténtalo de nuevo en unos minutos",
       "failed": "No se pudo preparar el archivo. Inténtalo de nuevo",
       "captcha_required": "Completa la verificación de seguridad y vuelve a intentarlo",

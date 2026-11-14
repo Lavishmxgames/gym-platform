@@ -13,7 +13,7 @@ Issue: [#32](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issue
 
 * Screen: `/{locale}/app/account`, section "Your data". The form posts the current password with `fetch` to `POST /{locale}/app/account/export` and saves the answer as a file in the browser
 * Route: `apps/web/src/app/[locale]/app/account/export/route.ts`. Order of checks: Origin matches the host, body is a small urlencoded form, the person is confirmed with `getUser()`, the current password is proven behind the counter of 5 per 30 minutes with a sign in on a client that keeps nothing, then `rpc("export_my_data")` on that client
-* Answer: `200` with `Content-Disposition: attachment; filename="gym-export-YYYY-MM-DD.json"`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. On a failure only `{ "error": "<code>" }` with the status (`400 invalid_input`, `401 unauthenticated`, `403 bad_origin`, `wrong_password`, `recent_sign_in`, `413 too_large`, `429 locked`, `rate_limited`, `export_limited` with `Retry-After`, `503 unavailable`, `500 failed`)
+* Answer: `200` with `Content-Disposition: attachment; filename="gym-export-YYYY-MM-DD.json"`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. On a failure only `{ "error": "<code>" }` with the status (`400 invalid_input`, `401 unauthenticated`, `403 bad_origin`, `wrong_password`, `recent_sign_in`, `413 too_large`, `429 locked`, `rate_limited`, `export_limited` with `Retry-After`, `503 timeout` (the database cut the function at its statement timeout, `57014`, nothing is exported or counted), `503 unavailable`, `500 failed`)
 * Nothing from the document is logged. A failure logs only the Postgres error code
 * The temporary session of the proof is closed right after the call (`signOut({ scope: "local" })`), the session of the person in the browser is not touched, and the other sessions are not closed, unlike the email change
 * The file is sent in pieces of 64 KiB with its length, and the route allows 30 seconds (`maxDuration`). The database still builds one document in memory, hence the 8 MiB cap
@@ -36,7 +36,7 @@ Issue: [#32](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issue
 * The size is measured before anything is built: at most 50000 rows, at most 500 plan revisions, an estimate and a final document of at most 8 MiB. The estimate is the stored size of the rows doubled, and the length of the text for plan revisions (compressed size would hide repetitive json)
 * Too large is an answer, not an error (`export_too_large`, a 413 with no file) and it COUNTS as one of the three exports: an exception would roll the counter back and make the measuring free to repeat. Errors before any work (no recent sign in, limit reached) charge nothing
 * 50000 rows is conservative: under SECURITY INVOKER row level security runs per row and the policies of the larger tables call helper functions. It comes from reading the policies, not from a timing on a large account. Time a generated account on gym-dev before raising it
-* The API of Supabase has a statement timeout for signed in roles, a very large export could hit it before the cap. Not a concern for the pilot
+* The API of Supabase has a statement timeout for signed in roles, a very large export could hit it before the cap. Not a concern for the pilot. If it happens the route answers `503 timeout` with a translated message. A retry after a timeout still spends one attempt of the password proof (5 per 30 minutes), even though the export itself is not counted
 
 ## Erasure
 

@@ -125,7 +125,7 @@
 * Cada fila es una persona sintetica con 3 llamadas (el contador se reinicia antes de cada una). Mucha salud (70% `health_samples`) salvo donde se indica
 * Resultado: lo mas lento fue 332 ms para un documento de 7.70 MiB (25k filas). Es unas 24 veces menos que 8 s. Las respuestas "demasiado grande" tardan entre 12 y 145 ms
 * El limite de 8 MiB manda antes que el de 50000 filas: con muestras de salud, una cuenta de unas 26k filas ya no cabe. El tope de filas solo se alcanza con filas pequenas
-* Un corte a mitad (57014, forzado con 50 ms) revierte la transaccion: el contador queda en 0 de 3 en las 5 llamadas seguidas, es decir, mediciones gratis repetidas. La ruta responde 500 `failed` (el codigo no esta en su `switch`)
+* Un corte a mitad (57014, forzado con 50 ms) revierte la transaccion: el contador queda en 0 de 3 en las 5 llamadas seguidas, es decir, mediciones gratis repetidas. Al medirlo la ruta respondia 500 `failed`; ahora responde 503 `timeout` (issue 121)
 * Con los datos de hoy no hay un problema real: ninguna cuenta que cabe, ni una que se rechaza, se acerca a 8 s. Pero no hay margen medido para un hardware mucho mas lento ni para una cache fria
 
 ### Results
@@ -148,7 +148,7 @@
 
 ### Reading it
 
-* The cut in the middle is real and reproducible: it is not charged and the route says `failed`. Nobody gets the data from it, the cost is a repeated measurement of the size without using one of the 3 per hour, plus a vague message for the person
+* The cut in the middle is real and reproducible: it is not charged. When measured the route said `failed`, it now says `timeout` (503, issue 121). Nobody gets the data from it, the cost is a repeated measurement of the size without using one of the 3 per hour, the vague message is fixed
 * It is not reachable with today's numbers at 8 s: the ratio is about 24 to 1 in the worst fitting case. It could become reachable on slower hardware, with a cold cache, with a loaded database, or if the cap grows
 * The refusals are cheap (12 to 145 ms), the expensive path is a document that fits and gets built
 
@@ -158,7 +158,7 @@
 * Charge the attempt even when it fails: today the charge and the work share a transaction. Doing it in another one needs a second call from the route (a function that only charges, then the export) or an extension, and it adds a state to explain
 * Export in parts, by table or by date range: no single statement gets near the limit, and it removes the 8 MiB cap as a hard wall. More work, and the route has to join the parts
 * Lower the row cap: it does not help, the 8 MiB limit already binds first and the work is bounded by the size, not by the rows
-* Show a clearer message: map `57014` in the route to its own answer (for example 503 `timeout`) with text in es and en, instead of 500 `failed`. Independent of the options above, and small
+* Done (issue 121): map `57014` in the route to 503 `timeout` with text in es and en, instead of 500 `failed`. The other options above stay open
 
 ## Rollback
 

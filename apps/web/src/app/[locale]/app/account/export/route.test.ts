@@ -222,6 +222,26 @@ describe("what the database can refuse", () => {
     expect((await call()).status).toBe(503);
   });
 
+  it("the statement timeout (57014): 503 timeout, no 500, nothing from the database in the answer", async () => {
+    refuse({ code: "57014", message: `canceling statement due to statement timeout ${SECRET_VALUE}`, details: SECRET_VALUE, hint: "select * from t" });
+    const response = await call();
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("content-disposition")).toBeNull();
+    const text = await response.text();
+    expect(JSON.parse(text)).toEqual({ error: "timeout" });
+    for (const leak of [SECRET_VALUE, "statement", "select"]) expect(text).not.toContain(leak);
+  });
+
+  it("a timeout in the password counter keeps the neutral unavailable answer and never reaches the export", async () => {
+    rpc.mockImplementation(async (name: string) =>
+      name === "begin_password_attempt" ? { data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } } : { data: null, error: null });
+    const response = await call();
+    expect(response.status).toBe(503);
+    expect(await readJson(response)).toEqual({ error: "unavailable" });
+    expect(rpc).not.toHaveBeenCalledWith("export_my_data");
+  });
+
   it("every failure is no-store and carries nothing but a code", async () => {
     refuse({ code: "XX000", message: `leaked ${SECRET_VALUE}`, details: SECRET_VALUE });
     const response = await call();
@@ -316,6 +336,13 @@ describe("logging", () => {
     await call();
     const logged = JSON.stringify([log.mock.calls, info.mock.calls, warn.mock.calls, error.mock.calls]);
     expect(logged).toContain("XX000");
+    expect(error.mock.calls).toEqual([["account export refused", "XX000"]]);
+    error.mockClear();
+    rpc.mockImplementation(async (name: string) =>
+      name === "begin_password_attempt" ? allowed : { data: null, error: { code: "57014", message: SECRET_VALUE, details: SECRET_VALUE } },
+    );
+    await call();
+    expect(error.mock.calls).toEqual([["account export refused", "57014"]]);
     for (const forbidden of [SECRET_VALUE, PASSWORD, "alice@example.com", ME]) expect(logged).not.toContain(forbidden);
   });
 });
