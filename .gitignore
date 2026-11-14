@@ -40,3 +40,8 @@ apps/web/AGENTS.md
 
 # Personal artwork pending a licensing decision, never commit
 Ejemplo Emotes/
+
+# End to end suite: sessions of the synthetic accounts and reports, local only (docs/e2e.md)
+apps/web/e2e/.auth/
+apps/web/test-results/
+apps/web/playwright-report/

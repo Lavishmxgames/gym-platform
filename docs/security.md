@@ -27,6 +27,7 @@
 * GitHub Actions are pinned to full commit SHAs, workflows use least privilege tokens
 * Commits and PRs are checked by the Policy workflow
 * Daily security review logged in Notion, see the page "Boletin de ciberseguridad"
+* No CI credential for gym-QAE exists on purpose: the database connection string is an administrator credential and is not given to GitHub. The end to end suite is local only, with the marker `e2e_synthetic` on its accounts, see ADR 0027 and `docs/e2e.md`
 
 ## Paths with a dot
 
