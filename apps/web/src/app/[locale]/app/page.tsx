@@ -1,11 +1,11 @@
-import { bodyWeightRowSchema, currentMaxes, dayInTimeZone, daysBetween, displayWeight, formatWeight, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
+import { bodyWeightRowSchema, currentMaxes, groupOf, dayInTimeZone, daysBetween, displayWeight, formatWeight, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { KeyData } from "@/components/dashboard/key-data";
 import { TodayGrid } from "@/components/dashboard/today-grid";
 import { TodayCard } from "@/components/dashboard/today-card";
 import { TodoList } from "@/components/dashboard/todo-list";
-import type { KeyDataModel, Loaded, OpenWorkout, TodayModel, TodayWorkout, TodoModel, WeekModel } from "@/components/dashboard/types";
+import type { KeyDataModel, Loaded, OpenWorkout, TodayEntry, TodayLine, TodayModel, TodayWorkout, TodoModel, WeekModel } from "@/components/dashboard/types";
 import { WeekStrip } from "@/components/dashboard/week-strip";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
@@ -34,6 +34,7 @@ import { formatDay, formatShortDay, formatTime, weekdayName, weekdayNarrow } fro
 import { traceBlock } from "@/lib/block-trace";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { prescriptionParts } from "@/lib/prescription";
+import { selectTodayEntries } from "@/lib/today-entries";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
 import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
@@ -45,7 +46,7 @@ type Props = { params: Promise<{ locale: string }> };
 const MAIN_LINES = 3;
 
 const PLANNED_WEEK_COLUMNS =
-  "id, week_number, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg)))";
+  "id, week_number, workouts(id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg, group_label, group_position, group_rounds, group_rest_seconds)))";
 
 const plannedWeekSchema = z.object({ id: z.uuid(), week_number: z.number().int(), workouts: z.array(plannedWorkoutRowSchema) });
 
@@ -154,7 +155,13 @@ export default async function PrivateHomePage({ params }: Props) {
   const primary = todaysWorkouts.find((workout) => workout.id === openLog?.workout_id) ?? todaysWorkouts.find((workout) => finishedLogOf(workout.id) === null) ?? todaysWorkouts[0] ?? null;
   const primaryLines = primary ? orderedLines(primary) : [];
   const exerciseLines = primaryLines.filter((line) => !isNote(line));
-  const mainLines = (exerciseLines.length > 0 ? exerciseLines : primaryLines).slice(0, MAIN_LINES);
+  // The main lines, with the groups done back to back kept whole (ADR 0022). Blocks are arranged one at a time: a letter names a group only inside its block
+  const selection = selectTodayEntries(
+    primary ? [...primary.workout_sections].sort((a, b) => a.position - b.position).map((section) => [...section.workout_exercises].sort((a, b) => a.position - b.position)) : [],
+    isNote,
+    MAIN_LINES,
+  );
+  const mainLines = selection.entries.flatMap((entry) => (entry.kind === "line" ? [entry.line] : entry.lines));
 
   // Names of the exercises shown, and the current max of each one, so the prescribed load is the same number as in the program
   const mainExerciseIds = [...new Set(mainLines.map((line) => line.exercise_id))];
@@ -196,21 +203,31 @@ export default async function PrivateHomePage({ params }: Props) {
       return exercise ? exerciseName(exercise, locale) : tl("unknownExercise");
     };
 
+    // The one function the program page uses, in pieces: the sets and repetitions as the big number, the load as support text
+    const todayLine = (line: LineRow, inGroup: boolean): TodayLine => {
+      const parts = prescriptionParts(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, tp);
+      // Without a readable profile the unit is unknown: no load is shown, never a kilogram value for a person who may use pounds
+      const detail = profile.success ? parts.detail : [line.prescription_text, line.unit_text].filter(Boolean);
+      // The place (A1, A2) only for a line drawn inside its group frame: a group of one line is a plain line and has no tag
+      const group = inGroup ? groupOf(line) : null;
+      return {
+        id: line.id,
+        name: nameOf(line.exercise_id),
+        amount: parts.sets === null ? "" : t("today.amount", { sets: parts.sets, reps: parts.target }),
+        detail: detail.join(" · "),
+        ...(group ? { position: { label: group.label, position: group.position } } : {}),
+      };
+    };
+
     let workout: TodayWorkout | null = null;
     if (primary && program) {
       workout = {
         id: primary.id,
         title: primary.title,
         programId: program.id,
-        counts: { blocks: primary.workout_sections.length, exercises: exerciseLines.length, notes: primaryLines.length - exerciseLines.length },
-        // The one function the program page uses, in pieces: the sets and repetitions as the big number, the load as support text
-        lines: mainLines.map((line) => {
-          const parts = prescriptionParts(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, tp);
-          // Without a readable profile the unit is unknown: no load is shown, never a kilogram value for a person who may use pounds
-          const detail = profile.success ? parts.detail : [line.prescription_text, line.unit_text].filter(Boolean);
-          return { id: line.id, name: nameOf(line.exercise_id), amount: parts.sets === null ? "" : t("today.amount", { sets: parts.sets, reps: parts.target }), detail: detail.join(" · ") };
-        }),
-        more: primaryLines.length - mainLines.length,
+        counts: { blocks: primary.workout_sections.length, exercises: exerciseLines.length, notes: primaryLines.length - exerciseLines.length, groups: selection.groups },
+        entries: selection.entries.map((entry): TodayEntry => (entry.kind === "line" ? { kind: "line", line: todayLine(entry.line, false) } : { kind: "group", group: entry.group, lines: entry.lines.map((line) => todayLine(line, true)) })),
+        more: primaryLines.length - selection.shown,
       };
     }
 

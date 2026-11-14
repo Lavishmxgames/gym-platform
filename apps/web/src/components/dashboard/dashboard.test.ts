@@ -37,10 +37,10 @@ const workout: TodayWorkout = {
   id: "w1",
   title: "Session title",
   programId: "p1",
-  counts: { blocks: 2, exercises: 3, notes: 1 },
-  lines: [
-    { id: "l1", name: "First", amount: "3 × 6", detail: "a load" },
-    { id: "l2", name: "Second", amount: "", detail: "free text" },
+  counts: { blocks: 2, exercises: 3, notes: 1, groups: 0 },
+  entries: [
+    { kind: "line", line: { id: "l1", name: "First", amount: "3 × 6", detail: "a load" } },
+    { kind: "line", line: { id: "l2", name: "Second", amount: "", detail: "free text" } },
   ],
   more: 2,
 };
@@ -92,8 +92,60 @@ describe("the Today card", () => {
     expect(plain(html)).toContain("2 blocks, 3 exercises, and 1 free note");
   });
 
+  describe("a group done back to back", () => {
+    const grouped: TodayWorkout = {
+      ...workout,
+      counts: { blocks: 1, exercises: 3, notes: 0, groups: 1 },
+      entries: [
+        { kind: "line", line: { id: "l1", name: "Solo lift", amount: "3 × 6", detail: "" } },
+        {
+          kind: "group",
+          group: { label: "A", name: "biset", rounds: 3, restSeconds: 90 },
+          lines: [
+            { id: "l2", name: "Row", amount: "3 × 8", detail: "per side", position: { label: "A", position: 1 } },
+            { id: "l3", name: "Push-up", amount: "3 × 12", detail: "", position: { label: "A", position: 2 } },
+          ],
+        },
+      ],
+      more: 0,
+    };
+
+    it("frames the group with its name, letter, rounds and rest, and numbers each exercise", () => {
+      const html = today({ workout: grouped });
+      expect(html).toContain('aria-label="Superset A, 3 rounds, rest 90 s"');
+      expect(plain(html)).toContain("Superset A, 3 rounds, rest 90 s");
+      expect(plain(html)).toContain("Exercise 1 of group A : A1 Row");
+      expect(plain(html)).toContain("Exercise 2 of group A : A2 Push-up");
+      expect(plain(html)).toContain("1 block, 3 exercises, and 1 group done back to back");
+    });
+
+    it("says the same in Spanish, with the rest left out when the plan gave none", () => {
+      const es_ = today({ workout: grouped }, "es");
+      expect(plain(es_)).toContain("Biserie A, 3 rondas, descanso 90 s");
+      expect(plain(es_)).toContain("1 grupo de ejercicios seguidos");
+      const none: TodayWorkout = { ...grouped, entries: [{ kind: "group", group: { label: "B", name: "triset", rounds: 2, restSeconds: null }, lines: [{ id: "x", name: "Curl", amount: "2 × 10", detail: "", position: { label: "B", position: 1 } }] }] };
+      expect(plain(today({ workout: none }))).toContain("Triset B, 2 rounds ");
+      expect(plain(today({ workout: none }))).not.toContain("rest ");
+    });
+
+    it("keeps the one filled button, the 44 px controls and tokens only", () => {
+      const html = today({ workout: grouped });
+      expect(filled(html)).toBe(1);
+      expect(html).not.toMatch(/style=/);
+      // The rows inside the light frame are ink and gray on the surface, never the light text of the navy card
+      const rows = html.slice(html.indexOf('<ul class="flex flex-col rounded-2xl bg-surface">'));
+      expect(rows.slice(0, rows.indexOf("</ul>"))).not.toMatch(/text-(?:surface|tint)/);
+      expect(rows).toContain("text-ink");
+    });
+
+    it("lists the group inside one item of the card, with a row for each exercise", () => {
+      const html = today({ workout: grouped });
+      expect(html.match(/<li[ >]/g)).toHaveLength(1 + 1 + 2);
+    });
+  });
+
   it("says the session has no exercises when it has none", () => {
-    expect(plain(today({ workout: { ...workout, lines: [], more: 0, counts: { blocks: 1, exercises: 0, notes: 0 } } }))).toContain("This session has no exercises yet.");
+    expect(plain(today({ workout: { ...workout, entries: [], more: 0, counts: { blocks: 1, exercises: 0, notes: 0, groups: 0 } } }))).toContain("This session has no exercises yet.");
   });
 
   it("tells the sentence of the state in both languages", () => {

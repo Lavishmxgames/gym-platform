@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { startPlannedWorkoutAction } from "@/app/actions/workouts";
+import { GroupCard, PositionTag } from "@/components/group-card";
 import { BlockError } from "@/components/ui/block-error";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,7 +9,7 @@ import { StatusChip, StatusIcon } from "@/components/ui/status-chip";
 import { TextLink } from "@/components/ui/text-link";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
 import { formatShortDay } from "@/lib/format";
-import type { Loaded, OpenWorkout, TodayModel, TodayWorkout } from "./types";
+import type { Loaded, OpenWorkout, TodayLine, TodayModel, TodayWorkout } from "./types";
 
 /**
  * Today's workout, the primary card of the screen and the home of its ONE filled button. Start, or Continue when a log of
@@ -85,6 +86,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
     workout.counts.blocks > 0 ? t("blocks", { count: workout.counts.blocks }) : null,
     workout.counts.exercises > 0 ? t("exercises", { count: workout.counts.exercises }) : null,
     workout.counts.notes > 0 ? t("notes", { count: workout.counts.notes }) : null,
+    workout.counts.groups > 0 ? t("groups", { count: workout.counts.groups }) : null,
   ].filter((part): part is string => part !== null);
   const summary = new Intl.ListFormat(locale, { type: "conjunction", style: "long" }).format(parts);
   return (
@@ -101,19 +103,34 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
         {week.fromStart ? null : <p className="text-sm text-tint">{t("firstWeekNote")}</p>}
       </div>
 
-      {workout.lines.length === 0 ? (
+      {workout.entries.length === 0 ? (
         <p className="text-base text-tint">{t("noLines")}</p>
       ) : (
         <ul className="flex flex-col border-t border-tint/30">
-          {workout.lines.map((line) => (
-            <li key={line.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-tint/30 py-3">
-              <span className="min-w-0 text-row font-semibold [overflow-wrap:anywhere]">{line.name}</span>
-              <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-2.5 text-right">
-                {line.amount ? <span className="font-display text-figure font-bold tracking-tight tabular-nums text-surface">{line.amount}</span> : null}
-                {line.detail ? <span className="text-sm text-tint">{line.detail}</span> : null}
-              </span>
-            </li>
-          ))}
+          {workout.entries.map((entry) => {
+            if (entry.kind === "line") {
+              return (
+                <li key={entry.line.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-tint/30 py-3">
+                  <LineRow line={entry.line} tone="dark" />
+                </li>
+              );
+            }
+            const first = entry.lines[0];
+            if (!first) return null;
+            return (
+              <li key={first.id} className="border-b border-tint/30 py-3">
+                <GroupCard group={entry.group}>
+                  <ul className="flex flex-col rounded-2xl bg-surface">
+                    {entry.lines.map((line) => (
+                      <li key={line.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-gray/25 px-3 py-3 last:border-b-0">
+                        <LineRow line={line} tone="light" />
+                      </li>
+                    ))}
+                  </ul>
+                </GroupCard>
+              </li>
+            );
+          })}
           {workout.more > 0 ? <li className="border-b border-tint/30 py-3 text-sm text-tint">{t("more", { count: workout.more })}</li> : null}
         </ul>
       )}
@@ -161,4 +178,21 @@ function StateText({ action, open, workoutTotal }: { action: TodayModel["action"
   if (action === "other" && open) return <p className="text-base text-surface">{open.title === null ? t("otherOpenFree") : t("otherOpen", { title: open.title })}</p>;
   if (action === "finished") return <p className="text-base text-surface">{t("finishedText")}</p>;
   return null;
+}
+
+/** The name and the prescription of a line. On the navy card the text is light, inside a group it sits on a light surface */
+function LineRow({ line, tone }: { line: TodayLine; tone: "dark" | "light" }) {
+  const dark = tone === "dark";
+  return (
+    <>
+      <span className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold [overflow-wrap:anywhere] ${dark ? "" : "text-ink"}`}>
+        {line.position ? <PositionTag label={line.position.label} position={line.position.position} /> : null}
+        <span className="min-w-0">{line.name}</span>
+      </span>
+      <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-2.5 text-right">
+        {line.amount ? <span className={`font-display text-figure font-bold tracking-tight tabular-nums ${dark ? "text-surface" : "text-ink"}`}>{line.amount}</span> : null}
+        {line.detail ? <span className={`text-sm [overflow-wrap:anywhere] ${dark ? "text-tint" : "text-gray"}`}>{line.detail}</span> : null}
+      </span>
+    </>
+  );
 }

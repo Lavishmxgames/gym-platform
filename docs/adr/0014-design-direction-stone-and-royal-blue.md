@@ -440,6 +440,26 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * The DOM order does not change and is also the visual order: workout, to do, week, key data. Difference from the board: there the week comes before to do; here to do is above or on the left so keyboard and screen reader order match what is seen. Cards are not stretched, only top aligned
 * One new breakpoint as a token, `--breakpoint-wide: 1180px`, so its variant sorts after `md:`
 
+## Today shows exercise groups (issue 132)
+
+### Resumen
+
+* La tarjeta del entrenamiento de hoy muestra los grupos de ejercicios seguidos (biserie, triserie, circuito, ADR 0022): el mismo `GroupCard` con la letra, el nombre, las rondas y el descanso, y cada ejercicio con su número (A1, A2). Un grupo con descanso nulo no dice descanso
+* Un grupo nunca se parte: la tarjeta lista hasta 3 líneas, pero un grupo que cabe en lo que queda entra entero, uno que no cabe corta la lista (el primero siempre entra) y "Y N líneas más" cuenta el resto. Excepción documentada: un primer grupo mayor que el límite (un circuito de hasta 10 líneas) se lista entero, así que la tarjeta puede listar más de 3 líneas. El resumen de la tarjeta añade "N grupos de ejercicios seguidos" cuando hay
+* Los bloques se ordenan de uno en uno, porque la letra nombra el grupo solo dentro de su bloque. La función pura está en `lib/today-entries.ts` y usa `arrangeGroups` y `groupOf` de `packages/shared`
+* Falta por hacer ya tenía el check-in de hoy y el aviso semanal del peso (ocultable, falla cerrado), así que esta entrega no los cambia. Sin migración: solo se leen las cuatro columnas de grupo de la semana planificada, con las mismas reglas de RLS
+* Solo se muestra lo prescrito. Lo realizado sigue en el registro
+
+### Summary
+
+* The card of today's workout shows the groups of exercises done back to back (superset, triset, circuit, ADR 0022): the same `GroupCard` with the letter, the name, the rounds and the rest, and each exercise with its number (A1, A2). A group with a null rest does not say rest
+* A group is never cut: the card lists up to 3 lines, but a group that fits what is left goes in whole, one that does not fit stops the list (the first one always goes in) and "And N more lines" counts the rest. Documented exception: a first group bigger than the budget (a circuit of up to 10 lines) is listed whole, so the card can list more than 3 lines. The summary line of the card adds "N groups done back to back" when there are any
+* Blocks are arranged one at a time, because the letter names a group only inside its block. The pure function is `lib/today-entries.ts` and it uses `arrangeGroups` and `groupOf` from `packages/shared`
+* Still to do already had the check-in of today and the weekly weight reminder (hideable, fails closed), so this delivery does not change them. No migration: only the four group columns of the planned week are read, under the same RLS rules
+* Only what is prescribed is shown. What was performed stays in the log
+* Today is no longer "not changed" as ADR 0022 said for phase 2: it is the one place of the home screen that now draws a group
+* Measured in Chrome at 320, 375, 768, 1024 and 1280 px in Spanish and English with made up data in four states (superset with a plain line, circuit with long names, triset with no rest, no groups): no horizontal scroll, no text under 14 px, contrast 4.5 to 1 or more, targets of 44 px or more, no overlapping text, one filled button, no request to another host
+
 ## Exercise library screen (issue 143)
 
 ### Resumen

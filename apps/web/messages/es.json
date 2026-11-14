@@ -208,6 +208,7 @@
       "blocks": "{count, plural, one {# bloque} other {# bloques}}",
       "exercises": "{count, plural, one {# ejercicio} other {# ejercicios}}",
       "notes": "{count, plural, one {# nota libre} other {# notas libres}}",
+      "groups": "{count, plural, one {# grupo de ejercicios seguidos} other {# grupos de ejercicios seguidos}}",
       "amount": "{sets} × {reps}",
       "noLines": "Esta sesión todavía no tiene ejercicios.",
       "more": "Y {count, plural, one {# línea más} other {# líneas más}} en la sesión completa",

@@ -1,4 +1,5 @@
 import type { CurrentWeek, DayStatus, TodayAction } from "@/lib/dashboard-data";
+import type { GroupHeading } from "@/lib/group-text";
 
 // What the Today screens receive. The page builds these from the database and from the translations of the data
 // (prescribed text), the components only draw them. Prescribed and performed stay in separate fields: the Today card
@@ -14,16 +15,21 @@ export type TodayLine = {
   amount: string;
   /** The load and the text of the line, with the load from the current one rep max, as the program page words it */
   detail: string;
+  /** Place inside its group (A1, A2), only for a line that is in a group of the session */
+  position?: { label: string; position: number };
 };
+
+/** What the card lists: a plain line, or a group of lines done back to back with its rounds and rest (ADR 0022) */
+export type TodayEntry = { kind: "line"; line: TodayLine } | { kind: "group"; group: GroupHeading; lines: TodayLine[] };
 
 export type TodayWorkout = {
   id: string;
   title: string;
   programId: string;
   /** What the session holds, for the line under the title */
-  counts: { blocks: number; exercises: number; notes: number };
-  /** Up to three main lines */
-  lines: TodayLine[];
+  counts: { blocks: number; exercises: number; notes: number; groups: number };
+  /** Up to three main lines, a group counted by its lines and always whole */
+  entries: TodayEntry[];
   /** Lines of the session that are not listed */
   more: number;
 };

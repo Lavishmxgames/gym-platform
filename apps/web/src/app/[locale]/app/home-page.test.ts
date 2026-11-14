@@ -207,7 +207,14 @@ const page = async (locale = "en") => {
   );
 };
 
-const region = (html: string, labelledBy: string) => html.match(new RegExp(`<section aria-labelledby="${labelledBy}"[^>]*>([\\s\\S]*?)</section>`))?.[1] ?? "";
+/** From the section titled by `labelledBy` to the next titled section of the page: a nested group frame (aria-label) does not end it */
+const region = (html: string, labelledBy: string) => {
+  const start = html.indexOf(`<section aria-labelledby="${labelledBy}"`);
+  if (start < 0) return "";
+  const rest = html.slice(start + 1).split("</main>")[0]!;
+  const next = rest.indexOf("<section aria-labelledby=");
+  return next < 0 ? rest : rest.slice(0, next);
+};
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const callsOf = (table: string) => mocks.recorded.filter((entry) => entry.table === table).flatMap((entry) => entry.calls);
 /** The links and buttons that are filled: the accent (on navy) and primary (on light) variants of the shared Button */
@@ -355,6 +362,112 @@ describe("the Today card: start, continue and another workout open", () => {
     expect(rows[3]!.trim()).toBe("And 3 more lines in the full session");
     expect(text(card)).toContain("1 block, 5 exercises, and 1 free note");
     expect(text(card)).not.toContain("10 min easy bike");
+  });
+
+  describe("exercise groups done back to back (ADR 0022)", () => {
+    const inGroup = (label: string, position: number, over: Record<string, unknown> = {}) => ({ group_label: label, group_position: position, group_rounds: 3, group_rest_seconds: 90, ...over });
+
+    it("reads the four group columns of the lines, still under the own person", async () => {
+      startSeed();
+      await page();
+      const selects = callsOf("program_weeks").filter((call) => call.method === "select").map((call) => String(call.args[0]));
+      for (const column of ["group_label", "group_position", "group_rounds", "group_rest_seconds"]) expect(selects.join(" ")).toContain(column);
+    });
+
+    it("frames a superset with its rounds and rest and numbers its exercises", async () => {
+      const lines = [line(id(101), squat, 1), line(id(102), bench, 2, inGroup("A", 1)), line(id(103), squat, 3, inGroup("A", 2))];
+      startSeed({ program_weeks: [{ data: plannedWeek([session(workoutA, 3, "Strength A", lines)]) }] });
+      const card = region(await page(), "today-title");
+      expect(text(card)).toContain("Superset A, 3 rounds, rest 90 s");
+      expect(text(card)).toContain("A1");
+      expect(text(card)).toContain("A2");
+      expect(text(card)).toContain("1 block, 3 exercises, and 1 group done back to back");
+      expect(text(card)).not.toContain("more line");
+    });
+
+    it("says it in Spanish", async () => {
+      const lines = [line(id(102), bench, 1, inGroup("A", 1)), line(id(103), squat, 2, inGroup("A", 2))];
+      startSeed({ program_weeks: [{ data: plannedWeek([session(workoutA, 3, "Strength A", lines)]) }] });
+      const card = region(await page("es"), "today-title");
+      expect(text(card)).toContain("Biserie A, 3 rondas, descanso 90 s");
+    });
+
+    it("keeps a group whole and counts the lines left out of the card", async () => {
+      const lines = [line(id(101), squat, 1), line(id(102), bench, 2), line(id(103), squat, 3, inGroup("A", 1)), line(id(104), bench, 4, inGroup("A", 2))];
+      startSeed({ program_weeks: [{ data: plannedWeek([session(workoutA, 3, "Strength A", lines)]) }] });
+      const card = region(await page(), "today-title");
+      expect(text(card)).not.toContain("Superset A");
+      expect(text(card)).toContain("And 2 more lines in the full session");
+    });
+
+    it("keeps the one filled button and loads the max of the lines of a group", async () => {
+      const lines = [line(id(102), bench, 1, inGroup("A", 1)), line(id(103), squat, 2, inGroup("A", 2))];
+      startSeed({ program_weeks: [{ data: plannedWeek([session(workoutA, 3, "Strength A", lines)]) }] });
+      const html = await page();
+      expect(filledButtons(html)).toEqual(["Start workout"]);
+      expect(text(html)).toContain("75 kg");
+    });
+
+    const todayCard = async (lines: ReturnType<typeof line>[], locale = "en") => {
+      startSeed({ program_weeks: [{ data: plannedWeek([session(workoutA, 3, "Strength A", lines)]) }] });
+      return region(await page(locale), "today-title");
+    };
+
+    it("draws no tag and no frame for a group of one line", async () => {
+      const card = await todayCard([line(id(101), squat, 1, inGroup("A", 1))]);
+      expect(text(card)).toContain("Back squat");
+      expect(text(card)).not.toContain("A1");
+      expect(text(card)).not.toContain("Superset");
+      expect(text(card)).not.toContain("group A");
+      expect(text(card)).not.toContain("done back to back");
+    });
+
+    it("says no rest for a rest of 0 and in Spanish too", async () => {
+      const lines = [line(id(102), bench, 1, inGroup("A", 1, { group_rest_seconds: 0 })), line(id(103), squat, 2, inGroup("A", 2, { group_rest_seconds: 0 }))];
+      expect(text(await todayCard(lines))).toContain("Superset A, 3 rounds, no rest");
+      expect(text(await todayCard(lines, "es"))).toContain("Biserie A, 3 rondas, sin descanso");
+    });
+
+    it("follows the order of the blocks and of the lines, not the numbers of the positions", async () => {
+      const second = { id: id(902), position: 2, label: "Two", kind: "strength", duration_minutes: null, workout_exercises: [line(id(104), bench, 1)] };
+      const first = { id: id(901), position: 1, label: "One", kind: "strength", duration_minutes: null, workout_exercises: [line(id(103), squat, 2, inGroup("A", 2)), line(id(102), bench, 1, inGroup("A", 1))] };
+      startSeed({ program_weeks: [{ data: plannedWeek([{ ...session(workoutA, 3, "Strength A", []), workout_sections: [second, first] }]) }] });
+      const html = region(await page(), "today-title");
+      expect(text(html).indexOf("A1")).toBeGreaterThan(-1);
+      expect(text(html).indexOf("A1")).toBeLessThan(text(html).indexOf("A2"));
+      expect(text(html).indexOf("Superset A")).toBeLessThan(text(html).indexOf("Bench press", text(html).indexOf("A2")));
+    });
+
+    it("makes two groups of the same letter when a plain line separates their lines", async () => {
+      const lines = [line(id(101), squat, 1, inGroup("A", 1)), line(id(102), bench, 2), line(id(103), squat, 3, inGroup("A", 2))];
+      const card = await todayCard(lines);
+      expect(text(card)).not.toContain("Superset");
+      expect(text(card)).not.toContain("A1");
+      expect(text(card)).not.toContain("A2");
+    });
+
+    it("falls back to plain lines when the group columns are missing or do not fit", async () => {
+      const lines = [line(id(101), squat, 1, { group_label: "A" }), line(id(102), bench, 2, { group_label: "A", group_position: 2, group_rounds: null })];
+      const card = await todayCard(lines);
+      expect(text(card)).toContain("Back squat");
+      expect(text(card)).toContain("Bench press");
+      expect(text(card)).not.toContain("Superset");
+    });
+
+    it("does not merge the same letter of two blocks into one group", async () => {
+      const two = { ...session(workoutA, 3, "Strength A", []), workout_sections: [
+        { id: id(901), position: 1, label: "One", kind: "strength", duration_minutes: null, workout_exercises: [line(id(102), bench, 1, inGroup("A", 1)), line(id(103), squat, 2, inGroup("A", 2))] },
+        { id: id(902), position: 2, label: "Two", kind: "strength", duration_minutes: null, workout_exercises: [line(id(104), bench, 1, inGroup("A", 1, { group_rounds: 2 })), line(id(105), squat, 2, inGroup("A", 2, { group_rounds: 2 }))] },
+      ] };
+      startSeed({ program_weeks: [{ data: plannedWeek([two]) }] });
+      const card = region(await page(), "today-title");
+      // One group per block: the second one does not fit the card, it is not glued to the first one
+      expect(text(card)).toContain("Superset A, 3 rounds, rest 90 s");
+      expect(text(card)).not.toContain("A3");
+      expect(text(card)).not.toContain("2 rounds");
+      expect(text(card)).toContain("And 2 more lines in the full session");
+      expect(text(card)).toContain("2 blocks, 4 exercises, and 2 groups done back to back");
+    });
   });
 
   it("shows a free text line as written, with no big number, when the session has nothing else", async () => {
