@@ -34,3 +34,5 @@
 * [0026 Bar selector, total on the bar or plates only](0026-bar-selector-total-or-plates-only.md)
 * [0027 End to end tests against the shared QAE project, local runs only](0027-e2e-tests-against-shared-qae-local-only.md)
 * [0028 Default measure and load rule per exercise](0028-exercise-default-measure-and-load-rule.md)
+* [0029 Nutrition safety and language rules](0029-nutrition-safety-and-language-rules.md)
+* [0030 Nutrition data shape, units and import format](0030-nutrition-data-shape.md)

@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "name": "Fictional example menu",
+  "notes": "Made up example that shows the shape of the file. The foods and numbers are invented. Not a recommendation and not the plan of a person.",
+  "targets": [
+    {
+      "kcal": 2000,
+      "proteinG": 80,
+      "carbsG": 370,
+      "fatG": 30,
+      "waterMl": 2000
+    },
+    {
+      "weekday": 6,
+      "kcal": 2000,
+      "proteinG": 70,
+      "carbsG": 370,
+      "fatG": 30,
+      "waterMl": 2000
+    }
+  ],
+  "foods": [
+    {
+      "name": "Example oatmeal",
+      "kcalPer100g": 380,
+      "proteinPer100g": 13,
+      "carbsPer100g": 66,
+      "fatPer100g": 7,
+      "portions": [
+        {
+          "label": "cup",
+          "grams": 90
+        }
+      ]
+    },
+    {
+      "name": "Example plain yogurt",
+      "kcalPer100g": 60,
+      "proteinPer100g": 4,
+      "carbsPer100g": 5,
+      "fatPer100g": 3,
+      "portions": [
+        {
+          "label": "jar",
+          "grams": 150
+        }
+      ]
+    },
+    {
+      "name": "Example cooked rice",
+      "kcalPer100g": 130,
+      "proteinPer100g": 3,
+      "carbsPer100g": 28,
+      "fatPer100g": 0.5,
+      "portions": [
+        {
+          "label": "cup",
+          "grams": 160
+        }
+      ]
+    },
+    {
+      "name": "Example lentil stew",
+      "kcalPer100g": 90,
+      "proteinPer100g": 6,
+      "carbsPer100g": 14,
+      "fatPer100g": 1,
+      "portions": [
+        {
+          "label": "bowl",
+          "grams": 300
+        }
+      ]
+    },
+    {
+      "name": "Example banana",
+      "kcalPer100g": 90,
+      "proteinPer100g": 1,
+      "carbsPer100g": 23,
+      "fatPer100g": 0.3,
+      "portions": [
+        {
+          "label": "piece",
+          "grams": 120
+        }
+      ]
+    }
+  ],
+  "menu": [
+    {
+      "meals": [
+        {
+          "meal": "breakfast",
+          "items": [
+            {
+              "food": "Example oatmeal",
+              "amount": 1.5,
+              "unit": "portion",
+              "portion": "cup"
+            },
+            {
+              "food": "Example plain yogurt",
+              "amount": 1,
+              "unit": "portion",
+              "portion": "jar"
+            },
+            {
+              "text": "Coffee or tea",
+              "amount": 1,
+              "unit": "cup_liquid",
+              "notes": "As you like it"
+            }
+          ]
+        },
+        {
+          "meal": "lunch",
+          "items": [
+            {
+              "food": "Example cooked rice",
+              "amount": 2,
+              "unit": "portion",
+              "portion": "cup"
+            },
+            {
+              "food": "Example lentil stew",
+              "amount": 1,
+              "unit": "portion",
+              "portion": "bowl"
+            }
+          ]
+        },
+        {
+          "meal": "snack",
+          "items": [
+            {
+              "food": "Example banana",
+              "amount": 2,
+              "unit": "portion",
+              "portion": "piece"
+            },
+            {
+              "food": "Example plain yogurt",
+              "amount": 1,
+              "unit": "portion",
+              "portion": "jar"
+            }
+          ]
+        },
+        {
+          "meal": "dinner",
+          "items": [
+            {
+              "food": "Example cooked rice",
+              "amount": 1,
+              "unit": "portion",
+              "portion": "cup"
+            },
+            {
+              "food": "Example lentil stew",
+              "amount": 1,
+              "unit": "portion",
+              "portion": "bowl"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "weekday": 6,
+      "meals": [
+        {
+          "meal": "dinner",
+          "items": [
+            {
+              "food": "Example cooked rice",
+              "amount": 1,
+              "unit": "portion",
+              "portion": "cup"
+            },
+            {
+              "food": "Example plain yogurt",
+              "amount": 1,
+              "unit": "portion",
+              "portion": "jar"
+            },
+            {
+              "food": "Example banana",
+              "amount": 120,
+              "unit": "g",
+              "kcal": 108
+            },
+            {
+              "text": "Something sweet",
+              "notes": "Written by the person, no numbers"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

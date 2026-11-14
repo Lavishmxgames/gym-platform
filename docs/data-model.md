@@ -110,6 +110,19 @@ erDiagram
 * `food_logs`: id, user_id, logged_on, meal (`breakfast`, `lunch`, `dinner`, `snack`), food_id, grams, kcal, protein_g, carbs_g, fat_g, values are a snapshot so history stays stable
 * `nutrition_targets`: id, user_id, valid_from, kcal, protein_g, carbs_g, fat_g, source (`manual`, `coach`, `ai`)
 
+#### Planned change (ADR 0029 and ADR 0030, migrations 0038 and 0039, not applied yet)
+
+* The three tables above are reshaped additively and none has a screen yet. Read `docs/nutrition.md` first
+* `foods`: only `custom` per person for new rows, creator only access (the shared and admin reads of 0001 go), values per 100 g all optional, plus `food_portions` (food, label, grams, for a cup of a food, a piece or a spoon). Unique per person on the lower case name
+* `food_logs`: `kcal`, `grams` and the three macros become nullable (a row can be only a name), new `name`, `entered_value`, `entered_unit` (`g`, `ml`, `oz`, `fl_oz`, `cup_liquid`, `portion`), `portion_label` (only with `portion`), `ml`, `plan_item_id` (copy with no foreign key), `notes`. Values are copied at log time. The day is limited to the check-in window
+* `water_logs` (new): user_id, logged_on, entered_value, entered_unit (`ml`, `fl_oz`, `cup_liquid`), ml, one row per amount added
+* `nutrition_targets`: `kcal` becomes nullable, new `water_ml` and `weekday`, independent of any menu, at least one value per row, history by `valid_from` that past rows never change, two partial unique indexes so a NULL weekday does not escape, `source` moves to a new enum `nutrition_target_source` (`manual`, `import`), old `coach` and `ai` rows map to `manual`, no `ALTER TYPE ... ADD VALUE`. Rows are edited only from today on and the person can delete old ones, up to 500 rows
+* `meal_plans` and `meal_plan_items` (new, 0039): the prescribed menu, apart from `food_logs`, one active plan per person
+* `nutrition_preferences` (new, 0038): user_id, `nutrition_enabled`, `hide_calories`, `hide_macros`, all false by default, owner only with column level grants like `hide_weight`. They are not in `profiles` because a coach with an accepted link reads that row. No row means off
+* Units: g, ml and kcal are canonical. The typed value and unit are stored with the canonical value, like weights. A cup with no food is 240 ml, a cup of a food is a portion with grams
+* Access: single owner row level security on all of it. The policies of migrations 0001 and 0003 that let a coach with the `nutrition` scope read the log and write targets are closed by 0038, which also strips `nutrition` from every `coach_clients.scopes`
+* Export keeps the key `custom_foods` and adds the new keys. Erasure covers every new table
+
 ### Adaptation and health integration
 
 * `plan_revisions`: id, program_id, created_at, input_summary (jsonb), proposal (jsonb), model, status (`proposed`, `accepted`, `rejected`), the history lets us audit and improve the adaptation
