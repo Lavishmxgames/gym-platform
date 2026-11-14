@@ -364,6 +364,7 @@
     "errors": {
       "invalid_input": "Revisa los datos de la serie",
       "weight_below_bar": "El peso total no puede ser menor que el de la barra",
+      "plates_required": "Para la barra sola, elige Total en la barra",
       "save_failed": "No se pudo guardar la serie. Inténtalo de nuevo",
       "consent_required": "Tu consentimiento de privacidad aún no está registrado. Abre la pantalla de consentimiento, acéptalo e inténtalo de nuevo",
       "unavailable": "El servicio no está disponible en este momento. Inténtalo de nuevo en unos minutos",
@@ -410,6 +411,35 @@
     "deleteSetNamed": "Quitar la serie {number} de {name}",
     "openWorkoutLink": "Ir al entrenamiento en curso"
   },
+  "BarSelector": {
+    "modeLegend": "Qué incluye el peso que escribes",
+    "mode": {
+      "total": "Total en la barra",
+      "plates": "Solo discos"
+    },
+    "modeHelp": {
+      "total": "El número que escribes ya incluye la barra",
+      "plates": "El número que escribes es la suma de todos los discos, los dos lados. La barra se suma"
+    },
+    "barLegend": "Barra",
+    "noBar": "Sin barra",
+    "barHelp": "Elige sin barra si usas mancuernas o una máquina",
+    "names": {
+      "olympic": "Barra olímpica",
+      "women": "Barra olímpica femenina",
+      "technique": "Barra de técnica",
+      "ezCurl": "Barra Z",
+      "trap": "Barra hexagonal"
+    },
+    "summary": "Total {total} = {plates} de discos + {bar} de barra",
+    "summaryNoBar": "Total {total}, sin barra",
+    "summaryEmpty": "Escribe el peso para ver el total",
+    "platesRequired": "Para la barra sola, elige Total en la barra",
+    "belowBar": "El peso total no puede ser menor que el de la barra",
+    "tooHeavy": "Este peso es demasiado alto. Revisa el número",
+    "weightTotal": "Peso total en la barra",
+    "weightPlates": "Peso de los discos"
+  },
   "Maxes": {
     "eyebrow": "Progreso",
     "noBar": "Sin barra",
@@ -441,6 +471,7 @@
     "errors": {
       "invalid_input": "Revisa los datos del máximo",
       "weight_below_bar": "El peso total no puede ser menor que el peso de la barra",
+      "plates_required": "Para la barra sola, elige Total en la barra",
       "future_date": "La fecha no puede ser futura",
       "not_estimable": "Un máximo solo se puede estimar desde una serie de 1 a 12 repeticiones",
       "save_failed": "No se pudo guardar el máximo. Inténtalo de nuevo",

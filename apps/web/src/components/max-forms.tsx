@@ -1,9 +1,10 @@
 "use client";
 
-import { displayWeight, estimateOneRepMaxKg, formatWeight, MAX_ESTIMATE_REPS, toKg, type WeightUnit } from "@gym/shared";
+import { displayWeight, estimateOneRepMaxKg, formatWeight, MAX_ESTIMATE_REPS, resolveBarLoad, toKg, type WeightMode, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addMaxAction, saveEstimateAction, type MaxState } from "@/app/actions/maxes";
+import { BarSelector, BarSummary } from "@/components/bar-selector";
 import type { BarOption, ExerciseOption } from "@/components/set-form";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, helpClass, inputClass, selectClass } from "@/components/ui/field";
@@ -61,6 +62,10 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
   const addStatusId = useId();
   const estimateStatusId = useId();
   const hintId = useId();
+  const summaryId = useId();
+  const modeHelpId = useId();
+  const bar = useTranslations("BarSelector");
+  const [mode, setMode] = useState<WeightMode>("total");
   const [addExercise, setAddExercise] = useState(exercises[0]?.id ?? "");
   const [barId, setBarId] = useState(exercises[0]?.defaultBarId ?? "");
   const [addWeight, setAddWeight] = useState("");
@@ -86,6 +91,11 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
   const addGuard = useGuardedSubmit(addAction);
   const estimateGuard = useGuardedSubmit(estimateAction);
 
+  const addBar = bars.find((candidate) => candidate.id === barId) ?? null;
+  const addNumber = Number(addWeight);
+  const addRefused =
+    addWeight.trim() !== "" && Number.isFinite(addNumber) && !resolveBarLoad({ typed: addNumber, unit: weightUnit, mode, barKg: addBar ? addBar.weightKg : null }).ok;
+
   const typed = Number(estimateWeight);
   const reps = Number(estimateReps);
   const estimateKg =
@@ -105,19 +115,17 @@ export function MaxForms({ exercises, bars, unit, today }: Props) {
             setBarId(exercises.find((exercise) => exercise.id === id)?.defaultBarId ?? "");
           }}
         />
-        <Field label={log("bar")} help={t("barHelp")}>
-          {(control) => (
-            <select {...control} name="barId" value={barId} onChange={(event) => setBarId(event.target.value)} className={selectClass}>
-              <option value="">{t("noBar")}</option>
-              {bars.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name} ({formatWeight(displayWeight(option.weightKg, weightUnit), weightUnit)})
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <WeightField value={addWeight} onValueChange={setAddWeight} unit={weightUnit} onUnitChange={setWeightUnit} describedBy={addStatusId} invalid={Boolean(addState.error)} />
+        <BarSelector bars={bars} unit={weightUnit} mode={mode} onModeChange={setMode} barId={barId} onBarChange={setBarId} helpId={modeHelpId} />
+        <WeightField
+          value={addWeight}
+          onValueChange={setAddWeight}
+          unit={weightUnit}
+          onUnitChange={setWeightUnit}
+          describedBy={`${summaryId} ${addStatusId}`}
+          invalid={Boolean(addState.error) || addRefused}
+          label={mode === "plates" ? bar("weightPlates") : bar("weightTotal")}
+        />
+        <BarSummary id={summaryId} typed={addWeight} unit={weightUnit} mode={mode} bars={bars} barId={barId} />
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label={t("date")}>
             {(control) => <input {...control} name="measuredOn" autoComplete="off" type="date" max={today} defaultValue={today} required className={inputClass} />}

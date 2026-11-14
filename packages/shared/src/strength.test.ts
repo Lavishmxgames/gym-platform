@@ -199,6 +199,33 @@ describe("buildOneRepMaxRecord", () => {
   });
 });
 
+describe("buildOneRepMaxRecord, plates only", () => {
+  it("adds the bar: 80 kg of plates on the 20 kg bar is a max of 100 kg typed as 100", () => {
+    const built = buildOneRepMaxRecord(input({ weight: { value: 80, unit: "kg" }, weightMode: "plates" }), { weightKg: 20 });
+    if (!built.ok) throw new Error("expected a record");
+    expect(built.record).toMatchObject({ value_kg: 100, entered_value: 100, entered_unit: "kg" });
+  });
+
+  it("in pounds adds the nominal 45 lb: 180 lb of plates is a max of 225 lb", () => {
+    const built = buildOneRepMaxRecord(input({ weight: { value: 180, unit: "lb" }, weightMode: "plates" }), { weightKg: 20 });
+    if (!built.ok) throw new Error("expected a record");
+    expect(built.record).toMatchObject({ value_kg: 102.058, entered_value: 225, entered_unit: "lb" });
+  });
+
+  it("total mode in pounds compares with the nominal bar", () => {
+    expect(buildOneRepMaxRecord(input({ weight: { value: 44.5, unit: "lb" } }), { weightKg: 20 })).toEqual({ ok: false, error: "weight_below_bar" });
+    expect(buildOneRepMaxRecord(input({ weight: { value: 45, unit: "lb" } }), { weightKg: 20 }).ok).toBe(true);
+  });
+
+  it("the mode is optional and means total", () => {
+    expect(oneRepMaxInputSchema.safeParse({ ...input(), weightMode: undefined }).success).toBe(true);
+    expect(oneRepMaxInputSchema.safeParse({ ...input(), weightMode: "per_side" }).success).toBe(false);
+    const withMode = buildOneRepMaxRecord(input({ weightMode: "total" }), { weightKg: 20 });
+    const without = buildOneRepMaxRecord(input(), { weightKg: 20 });
+    expect(withMode).toEqual(without);
+  });
+});
+
 describe("buildEstimatedMaxRecord", () => {
   it("stores the estimate without a typed value", () => {
     const built = buildEstimatedMaxRecord({ exerciseId: ids.exercise, loadKg: 100, reps: 5, measuredOn: "2026-11-04" });

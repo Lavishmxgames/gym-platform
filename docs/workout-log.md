@@ -243,3 +243,10 @@ Issue #93, migration 0018. Only functions change (CREATE OR REPLACE), no table, 
 * `public.finish_workout`: "could not be finished" is SQLSTATE 55006, 55000 stays "already finished". The previous app reads 55000 as done and any other code as a failure, so 55006 is a failure for it, which is right. Apply 0018 before the new app is deployed
 * `app.percent_load_kg` is PARALLEL SAFE. It is not STRICT on purpose: a NULL unit still answers in kilograms in the 0016 body, STRICT would return NULL
 * Rollback: CREATE OR REPLACE with the 0016 bodies, no data changes. Do not roll `finish_workout` back while the new app is deployed (it would read "could not be finished" as done, roll the app back first). Rolling `set_log_snapshot` back reintroduces the rewrite of the historical rule on any update. Migration 0018 is applied to gym-dev by the owner right before the PR is merged
+
+## Bar selector (issue 195, ADR 0026)
+
+* The set form and the max form ask what the number includes: "Total on the bar" or "Plates only", and the bar as buttons. A live line shows "Total = plates + bar"
+* The form sends `weightMode` (total or plates, missing means total) with `barId`, the weight and the unit. The server reads the bar weight from the database and `resolveBarLoad` does the math
+* In pounds the Olympic bar is 45 lb and the women bar 35 lb, stored as the exact kilograms of those values. Nothing stored is rewritten
+* Plates only adds the bar in the unit typed and keeps the total typed next to the kilograms

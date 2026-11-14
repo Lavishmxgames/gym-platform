@@ -1,10 +1,11 @@
 "use client";
 
-import { displayWeight, formatWeight, type WeightUnit } from "@gym/shared";
+import { displayBarWeight, formatWeight, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { correctMaxAction, type MaxState } from "@/app/actions/maxes";
 import type { BarOption } from "@/components/set-form";
+import { useBarName } from "@/components/bar-selector";
 import { announceMax } from "@/components/max-announcer";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, helpClass, inputClass, selectClass } from "@/components/ui/field";
@@ -26,7 +27,7 @@ type Props = {
  * Correction of a saved max. It saves a new row that replaces the wrong one, the wrong one stays in the history.
  * The exercise is not asked, it is the one of the row that is corrected.
  */
-export function MaxCorrectionForm({ correctsId, bars, initial, today, unit }: Props) {
+export function MaxCorrectionForm({ correctsId, bars, initial, today }: Props) {
   const t = useTranslations("Maxes");
   const log = useTranslations("Log");
   const statusId = useId();
@@ -39,6 +40,7 @@ export function MaxCorrectionForm({ correctsId, bars, initial, today, unit }: Pr
   const [value, setValue] = useState(initial.value);
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(initial.unit);
   const [barId, setBarId] = useState(initial.barId);
+  const barName = useBarName();
 
   return (
     <form method="post" onSubmit={guard.onSubmit} className="mt-3 flex flex-col gap-5 border-t border-gray/25 pt-5 sm:rounded-2xl sm:border-t-0 sm:bg-stone sm:p-5" noValidate>
@@ -50,7 +52,7 @@ export function MaxCorrectionForm({ correctsId, bars, initial, today, unit }: Pr
             <option value="">{t("noBar")}</option>
             {bars.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.name} ({formatWeight(displayWeight(option.weightKg, unit), unit)})
+                {barName(option.name)} ({formatWeight(displayBarWeight(option.weightKg, weightUnit), weightUnit)})
               </option>
             ))}
           </select>

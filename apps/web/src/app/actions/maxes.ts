@@ -19,7 +19,7 @@ import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type MaxState = {
-  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "future_date" | "not_estimable" | "not_found" | "already_corrected" | "out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "plates_required" | "future_date" | "not_estimable" | "not_found" | "already_corrected" | "out_of_range" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -28,6 +28,11 @@ const idSchema = z.uuid();
 function toNumber(value: FormDataEntryValue | null): number {
   if (typeof value !== "string" || value.trim() === "") return Number.NaN;
   return Number(value);
+}
+
+/** A missing field means the total on the bar, the way forms behaved before the selector. Anything else goes to zod as it is. */
+function toWeightMode(value: FormDataEntryValue | null): FormDataEntryValue | undefined {
+  return value === null ? undefined : value;
 }
 
 /** Empty means none. Something that is not text, such as a file, stays invalid. */
@@ -66,10 +71,16 @@ export async function addMaxAction(_previous: MaxState, formData: FormData): Pro
     exerciseId: formData.get("exerciseId"),
     barId: toNullableText(formData.get("barId")),
     weight: { value: toNumber(formData.get("weightValue")), unit: formData.get("weightUnit") },
+    weightMode: toWeightMode(formData.get("weightMode")),
     measuredOn: formData.get("measuredOn"),
     source: formData.get("source"),
   });
-  if (!parsed.success) return { error: "invalid_input" };
+  if (!parsed.success) {
+    // Plates only with no plates and a bar: say what to do instead of a generic error
+    const typed = toNumber(formData.get("weightValue"));
+    const noPlates = !Number.isFinite(typed) || typed <= 0;
+    return { error: formData.get("weightMode") === "plates" && idSchema.safeParse(formData.get("barId")).success && noPlates ? "plates_required" : "invalid_input" };
+  }
   const input = parsed.data;
 
   const { supabase, user } = await currentUser();
@@ -91,7 +102,7 @@ export async function addMaxAction(_previous: MaxState, formData: FormData): Pro
   }
 
   const built = buildOneRepMaxRecord(input, bar);
-  if (!built.ok) return { error: built.error === "weight_below_bar" ? "weight_below_bar" : "invalid_input" };
+  if (!built.ok) return { error: built.error === "weight_below_bar" || built.error === "plates_required" ? built.error : "invalid_input" };
 
   const { error } = await supabase.from("one_rep_maxes").insert({ user_id: user.id, ...built.record });
   if (error) return { error: failure(error) };

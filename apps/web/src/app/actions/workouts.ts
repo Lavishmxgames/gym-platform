@@ -19,7 +19,7 @@ async function findOpenWorkout(supabase: Awaited<ReturnType<typeof createClient>
 }
 
 export type SetState = {
-  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "workout_finished" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "plates_required" | "workout_finished" | "save_failed" | "unavailable";
   saved?: boolean;
 };
 
@@ -51,6 +51,11 @@ function toNumber(value: FormDataEntryValue | null): number {
 function toNullableNumber(value: FormDataEntryValue | null): number | null {
   if (value === null || (typeof value === "string" && value.trim() === "")) return null;
   return toNumber(value);
+}
+
+/** A missing field means the total on the bar, the way forms behaved before the selector. Anything else goes to zod as it is. */
+function toWeightMode(value: FormDataEntryValue | null): FormDataEntryValue | undefined {
+  return value === null ? undefined : value;
 }
 
 /** Empty means none. Something that is not text, such as a file, is not "none": it stays invalid. */
@@ -231,11 +236,14 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
     // An empty weight, or a zero, is a set without load. Only a bodyweight line, or one added to the body weight,
     // allows it. Anything else is refused below
     weight: weightValue === null || weightValue === 0 ? null : { value: weightValue, unit: formData.get("weightUnit") },
+    // Missing means the total on the bar, as before the selector. Anything else but the two modes is refused
+    weightMode: toWeightMode(formData.get("weightMode")),
     rpe: toNullableNumber(formData.get("rpe")),
   });
   if (!parsed.success) return { error: "invalid_input" };
   const input = parsed.data;
-  if (input.weight === null && input.workoutExerciseId === null) return { error: "invalid_input" };
+  // Plates only with no plates on a free set: say what to do instead of a generic error
+  if (input.weight === null && input.workoutExerciseId === null) return { error: input.weightMode === "plates" && input.barId ? "plates_required" : "invalid_input" };
 
   const { supabase, user } = await currentUser();
   if (!user) {
@@ -304,7 +312,7 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
     if ("error" in next) return { error: next.error };
 
     const built = buildSetRecord(input, bar, next.number);
-    if (!built.ok) return { error: built.error === "weight_below_bar" ? "weight_below_bar" : "invalid_input" };
+    if (!built.ok) return { error: built.error === "weight_below_bar" || built.error === "plates_required" ? built.error : "invalid_input" };
     const { error } = await supabase.from("set_logs").insert(built.record);
     if (!error) {
       revalidatePath(`/${await getLocale()}/app/log/${input.workoutLogId}`);

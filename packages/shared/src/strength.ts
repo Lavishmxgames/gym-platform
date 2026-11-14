@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveBarLoad, weightModeSchema } from "./bar-load";
 import { fromKg, roundTo, toKg, weightInputSchema, type WeightUnit } from "./weight";
 
 export const oneRepMaxSources = ["test", "estimated", "manual"] as const;
@@ -62,6 +63,8 @@ export const oneRepMaxInputSchema = z.object({
   exerciseId: z.uuid(),
   barId: z.uuid().nullable(),
   weight: weightInputSchema,
+  /** `total` (the default): the weight includes the bar. `plates`: the weight is only the plates and the bar is added. */
+  weightMode: weightModeSchema.optional(),
   measuredOn: z.string().refine(isCalendarDay, "not a calendar day"),
   source: z.enum(["test", "manual"]),
 });
@@ -79,19 +82,18 @@ export type OneRepMaxRecord = {
   source: OneRepMaxSource;
 };
 
-export type BuiltMax = { ok: true; record: OneRepMaxRecord } | { ok: false; error: "invalid_weight" | "weight_below_bar" };
+export type BuiltMax = { ok: true; record: OneRepMaxRecord } | { ok: false; error: "invalid_weight" | "weight_below_bar" | "plates_required" };
 
 /** A maximum that is typed by hand or tested. The typed value stays next to the kilograms. */
 export function buildOneRepMaxRecord(input: OneRepMaxInput, bar: { weightKg: number } | null): BuiltMax {
-  const valueKg = toKg(input.weight.value, input.weight.unit);
-  if (valueKg <= 0) return { ok: false, error: "invalid_weight" };
-  if (bar && valueKg < bar.weightKg) return { ok: false, error: "weight_below_bar" };
+  const resolved = resolveBarLoad({ typed: input.weight.value, unit: input.weight.unit, mode: input.weightMode ?? "total", barKg: bar ? bar.weightKg : null });
+  if (!resolved.ok) return resolved;
   return {
     ok: true,
     record: {
       exercise_id: input.exerciseId,
-      value_kg: valueKg,
-      entered_value: input.weight.value,
+      value_kg: resolved.load.totalKg,
+      entered_value: resolved.load.entered,
       entered_unit: input.weight.unit,
       bar_id: bar ? input.barId : null,
       measured_on: input.measuredOn,
@@ -142,7 +144,7 @@ export const oneRepMaxCorrectionSchema = oneRepMaxInputSchema.extend({ correctsI
 
 export type OneRepMaxCorrection = z.infer<typeof oneRepMaxCorrectionSchema>;
 
-export type BuiltCorrection = { ok: true; record: OneRepMaxRecord & { corrects_id: string } } | { ok: false; error: "invalid_weight" | "weight_below_bar" };
+export type BuiltCorrection = { ok: true; record: OneRepMaxRecord & { corrects_id: string } } | { ok: false; error: "invalid_weight" | "weight_below_bar" | "plates_required" };
 
 /** Builds the row that replaces another one. The old row is never edited, the history keeps both. */
 export function buildCorrectionRecord(input: OneRepMaxCorrection, bar: { weightKg: number } | null): BuiltCorrection {

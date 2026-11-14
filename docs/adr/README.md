@@ -31,3 +31,4 @@
 * [0023 Atomic delete and merge of an own exercise](0023-atomic-delete-and-merge-of-own-exercises.md)
 * [0024 Finished workouts are read only in the database, and the copy keeps the rest](0024-finished-workouts-read-only-in-the-database.md)
 * [0025 Profile time zones are validated in the database, and the check-in window uses one function](0025-profile-time-zones-and-check-in-window-in-the-database.md)
+* [0026 Bar selector, total on the bar or plates only](0026-bar-selector-total-or-plates-only.md)

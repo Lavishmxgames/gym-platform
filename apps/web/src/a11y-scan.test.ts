@@ -146,6 +146,8 @@ describe("accessibility scan of the screens", () => {
       for (const name of ["input", "select", "textarea"]) {
         for (const tag of tagsOf(source, name)) {
           if (/type="hidden"/.test(tag.text)) continue;
+          // A visually hidden radio is not the target: its label is the 44 px button (bar-selector.test.ts measures the label)
+          if (/type="radio"/.test(tag.text) && /className="sr-only"/.test(tag.text)) continue;
           const classes = classesOf(tag.text, consts);
           if (!MIN_HEIGHT.test(classes) || !/\btext-base\b/.test(classes)) offenders.push(where(file, tag));
         }

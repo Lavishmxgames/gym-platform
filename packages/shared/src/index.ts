@@ -7,6 +7,7 @@ export * from "./program-group-rounds";
 export * from "./roles";
 export * from "./strength";
 export * from "./weight";
+export * from "./bar-load";
 export * from "./workout";
 export * from "./program-import";
 export * from "./planned";

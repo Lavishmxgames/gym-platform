@@ -51,6 +51,8 @@ describe("max forms, server rendered", () => {
       expect(forms(html)).toHaveLength(2);
       for (const tag of html.match(/<(input|select)\b[^>]*>/g) ?? []) {
         if (/type="hidden"/.test(tag)) continue;
+        // The radios of the bar selector are hidden, their labels are the buttons (bar-selector.test.ts)
+        if (/type="radio"/.test(tag) && /class="sr-only"/.test(tag)) continue;
         expect(tag, tag).toMatch(/min-h-13/);
         expect(tag, tag).toMatch(/text-base/);
       }

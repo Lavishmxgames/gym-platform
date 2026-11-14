@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { MEASURE_CEILING, prescriptionMeasures, type PrescriptionMeasure } from "./program";
-import { plateLoadPerSideKg, toKg, weightInputSchema, type WeightUnit } from "./weight";
+import { resolveBarLoad, weightModeSchema } from "./bar-load";
+import { weightInputSchema, type WeightUnit } from "./weight";
 
-/** One set as a person enters it. The weight is the total on the bar, the bar included. */
+/** One set as a person enters it. The weight is the total on the bar, the bar included, unless `weightMode` says plates only. */
 export const setInputSchema = z.object({
   workoutLogId: z.uuid(),
   exerciseId: z.uuid(),
@@ -14,6 +15,8 @@ export const setInputSchema = z.object({
   reps: z.number().int().min(1).max(3600),
   /** Null only for a bodyweight line, the server refuses it anywhere else. */
   weight: weightInputSchema.nullable(),
+  /** `total` (the default): the weight includes the bar. `plates`: the weight is only the plates and the bar is added. */
+  weightMode: weightModeSchema.optional(),
   rpe: z.number().min(1).max(10).multipleOf(0.5).nullable(),
 }).refine((set) => set.reps <= MEASURE_CEILING[set.measure], { path: ["reps"], message: "above the ceiling of the measure" });
 
@@ -40,7 +43,7 @@ export type SetRecord = {
 
 export type BuiltSet =
   | { ok: true; record: SetRecord; platesPerSideKg: number | null }
-  | { ok: false; error: "weight_below_bar" | "invalid_weight" };
+  | { ok: false; error: "weight_below_bar" | "invalid_weight" | "plates_required" };
 
 /**
  * Turns what a person typed into the row to store. The weight of the bar comes from the database, never
@@ -76,24 +79,22 @@ export function buildSetRecord(
       },
     };
   }
-  const loadKg = toKg(input.weight.value, input.weight.unit);
-  // A tiny value such as 0.0001 passes the schema but rounds to zero kilograms, which is not a real set
-  if (loadKg <= 0) return { ok: false, error: "invalid_weight" };
-  const barKg = bar?.weightKg ?? 0;
-  if (loadKg < barKg) return { ok: false, error: "weight_below_bar" };
+  const resolved = resolveBarLoad({ typed: input.weight.value, unit: input.weight.unit, mode: input.weightMode ?? "total", barKg: bar ? bar.weightKg : null });
+  if (!resolved.ok) return resolved;
+  const { load } = resolved;
 
   return {
     ok: true,
-    platesPerSideKg: bar ? plateLoadPerSideKg(loadKg, barKg) : null,
+    platesPerSideKg: bar ? load.perSideKg : null,
     record: {
       workout_log_id: input.workoutLogId,
       exercise_id: input.exerciseId,
       set_number: setNumber,
       reps: input.reps,
-      load_kg: loadKg,
+      load_kg: load.totalKg,
       bar_id: bar ? input.barId : null,
-      bar_kg: barKg,
-      entered_value: input.weight.value,
+      bar_kg: load.barKg,
+      entered_value: load.entered,
       entered_unit: input.weight.unit,
       rpe: input.rpe,
       completed: true,

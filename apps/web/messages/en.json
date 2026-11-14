@@ -364,6 +364,7 @@
     "errors": {
       "invalid_input": "Check the details of the set",
       "weight_below_bar": "The total weight cannot be lower than the weight of the bar",
+      "plates_required": "For the bare bar, choose Total on the bar",
       "save_failed": "The set could not be saved. Try again",
       "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
@@ -410,6 +411,35 @@
     "deleteSetNamed": "Remove set {number} of {name}",
     "openWorkoutLink": "Go to the workout in progress"
   },
+  "BarSelector": {
+    "modeLegend": "What the weight you type includes",
+    "mode": {
+      "total": "Total on the bar",
+      "plates": "Plates only"
+    },
+    "modeHelp": {
+      "total": "The number you type already includes the bar",
+      "plates": "The number you type is all the plates, both sides. The bar is added"
+    },
+    "barLegend": "Bar",
+    "noBar": "No bar",
+    "barHelp": "Choose no bar if you use dumbbells or a machine",
+    "names": {
+      "olympic": "Olympic bar",
+      "women": "Women's olympic bar",
+      "technique": "Technique bar",
+      "ezCurl": "EZ curl bar",
+      "trap": "Trap bar"
+    },
+    "summary": "Total {total} = {plates} of plates + {bar} of bar",
+    "summaryNoBar": "Total {total}, no bar",
+    "summaryEmpty": "Type the weight to see the total",
+    "platesRequired": "For the bare bar, choose Total on the bar",
+    "belowBar": "The total weight cannot be lower than the weight of the bar",
+    "tooHeavy": "This weight is too high. Check the number",
+    "weightTotal": "Total weight on the bar",
+    "weightPlates": "Weight of the plates"
+  },
   "Maxes": {
     "eyebrow": "Progress",
     "noBar": "No bar",
@@ -441,6 +471,7 @@
     "errors": {
       "invalid_input": "Check the details of the max",
       "weight_below_bar": "The total weight cannot be lower than the weight of the bar",
+      "plates_required": "For the bare bar, choose Total on the bar",
       "future_date": "The date cannot be in the future",
       "not_estimable": "A max can only be estimated from a set of 1 to 12 reps",
       "save_failed": "The max could not be saved. Try again",

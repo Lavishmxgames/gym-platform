@@ -209,6 +209,48 @@ describe("addSetAction", () => {
     expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ load_kg: 61.235, entered_value: 135, entered_unit: "lb" });
   });
 
+  it("plates only adds the bar read from the database: 80 kg of plates stores 100 kg", async () => {
+    queue("set_logs", { data: readyToAdd([]) }, {});
+    expect(await addSetAction({}, setForm({ weightValue: "80", weightMode: "plates" }))).toEqual({ saved: true });
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ load_kg: 100, bar_kg: 20, entered_value: 100, entered_unit: "kg" });
+  });
+
+  it("plates only in pounds stores the nominal 45 lb bar as its exact kilograms and the total typed", async () => {
+    queue("set_logs", { data: readyToAdd([]) }, {});
+    await addSetAction({}, setForm({ weightValue: "90", weightUnit: "lb", weightMode: "plates" }));
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ load_kg: 61.235, bar_kg: 20.412, entered_value: 135, entered_unit: "lb" });
+  });
+
+  it("a total in pounds on the standard bar stores the nominal bar too, and never rewrites it", async () => {
+    queue("set_logs", { data: readyToAdd([]) }, {});
+    await addSetAction({}, setForm({ weightValue: "135", weightUnit: "lb", weightMode: "total" }));
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ load_kg: 61.235, bar_kg: 20.412, entered_value: 135 });
+  });
+
+  it("a wrong mode is refused before the database, a missing one means the total", async () => {
+    for (const weightMode of ["", "per_side", "Plates"]) {
+      mocks.recorded.length = 0;
+      expect(await addSetAction({}, setForm({ weightMode })), weightMode).toEqual({ error: "invalid_input" });
+      expect(mocks.recorded).toHaveLength(0);
+    }
+    queue("set_logs", { data: readyToAdd([]) }, {});
+    await addSetAction({}, setForm({ weightValue: "100" }));
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ load_kg: 100 });
+  });
+
+  it("plates only with zero or no plates and a bar says what to do, and writes nothing", async () => {
+    expect(await addSetAction({}, setForm({ weightValue: "0", weightMode: "plates" }))).toEqual({ error: "plates_required" });
+    expect(await addSetAction({}, setForm({ weightValue: "", weightMode: "plates" }))).toEqual({ error: "plates_required" });
+    expect(await addSetAction({}, setForm({ weightValue: "0", weightMode: "plates", barId: "" }))).toEqual({ error: "invalid_input" });
+    expect(callsOn("set_logs", "insert")).toHaveLength(0);
+  });
+
+  it("plates so small that the total equals the bar is refused, not stored as a bare bar", async () => {
+    queue("set_logs", { data: readyToAdd([]) }, {});
+    expect(await addSetAction({}, setForm({ weightValue: "0.0001", weightMode: "plates" }))).toEqual({ error: "plates_required" });
+    expect(callsOn("set_logs", "insert")).toHaveLength(0);
+  });
+
   it("stores a set without a bar and without looking one up", async () => {
     queue("workout_logs", openWorkout);
     queue("set_logs", { data: [] }, {});

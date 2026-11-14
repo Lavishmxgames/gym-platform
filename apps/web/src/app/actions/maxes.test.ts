@@ -110,6 +110,49 @@ describe("addMaxAction", () => {
     expect(callsOn("one_rep_maxes", "insert")[0]?.args[0]).toMatchObject({ entered_value: 315, entered_unit: "lb", value_kg: 142.882 });
   });
 
+  it("plates only adds the bar read from the database: 120 kg of plates is a max of 140 kg", async () => {
+    queue("profiles", profile);
+    queue("bars", bar20);
+    expect(await addMaxAction({}, addForm({ weightValue: "120", weightMode: "plates" }))).toEqual({ saved: true });
+    expect(callsOn("one_rep_maxes", "insert")[0]?.args[0]).toMatchObject({ value_kg: 140, entered_value: 140, entered_unit: "kg", bar_id: ids.bar });
+  });
+
+  it("plates only in pounds adds the nominal 45 lb bar and keeps the total typed", async () => {
+    queue("profiles", profile);
+    queue("bars", bar20);
+    await addMaxAction({}, addForm({ weightValue: "270", weightUnit: "lb", weightMode: "plates" }));
+    expect(callsOn("one_rep_maxes", "insert")[0]?.args[0]).toMatchObject({ entered_value: 315, entered_unit: "lb", value_kg: 142.882 });
+  });
+
+  it("a missing mode is the total on the bar, a wrong one is refused before the database", async () => {
+    queue("profiles", profile);
+    queue("bars", bar20);
+    await addMaxAction({}, addForm({ weightValue: "100" }));
+    expect(callsOn("one_rep_maxes", "insert")[0]?.args[0]).toMatchObject({ value_kg: 100 });
+    for (const weightMode of ["", "per_side", "TOTAL", "plates "]) {
+      mocks.recorded.length = 0;
+      expect(await addMaxAction({}, addForm({ weightMode })), weightMode).toEqual({ error: "invalid_input" });
+      expect(mocks.recorded).toHaveLength(0);
+    }
+  });
+
+  it("plates only with zero or no plates and a bar says what to do, before the database", async () => {
+    for (const weightValue of ["0", "", "-5"]) {
+      mocks.recorded.length = 0;
+      expect(await addMaxAction({}, addForm({ weightValue, weightMode: "plates" })), weightValue).toEqual({ error: "plates_required" });
+      expect(mocks.recorded).toHaveLength(0);
+    }
+    expect(await addMaxAction({}, addForm({ weightValue: "0", weightMode: "plates", barId: "" }))).toEqual({ error: "invalid_input" });
+    expect(await addMaxAction({}, addForm({ weightValue: "0", weightMode: "total" }))).toEqual({ error: "invalid_input" });
+  });
+
+  it("plates only that pass the 2000 kg limit with the bar are refused", async () => {
+    queue("profiles", profile);
+    queue("bars", bar20);
+    expect(await addMaxAction({}, addForm({ weightValue: "1990", weightMode: "plates" }))).toEqual({ error: "invalid_input" });
+    expect(callsOn("one_rep_maxes", "insert")).toHaveLength(0);
+  });
+
   it("accepts a maximum without a bar", async () => {
     queue("profiles", profile);
     await addMaxAction({}, addForm({ barId: "" }));

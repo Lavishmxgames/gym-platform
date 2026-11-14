@@ -100,8 +100,31 @@ describe("buildSetRecord", () => {
     expect(built.record.load_kg).toBe(61.235);
     expect(built.record.entered_value).toBe(135);
     expect(built.record.entered_unit).toBe("lb");
-    expect(built.record.bar_kg).toBe(20);
-    expect(built.platesPerSideKg).toBeCloseTo(20.618, 3);
+    expect(built.record.bar_kg).toBe(20.412);
+    expect(built.platesPerSideKg).toBeCloseTo(20.4115, 3);
+  });
+
+  it("plates only adds the bar: 80 kg of plates on the 20 kg bar stores 100 kg", () => {
+    const built = buildSetRecord(input({ weight: { value: 80, unit: "kg" }, weightMode: "plates" }), { weightKg: 20 }, 1);
+    if (!built.ok) throw new Error("expected a record");
+    expect(built.record).toMatchObject({ load_kg: 100, bar_kg: 20, entered_value: 100, entered_unit: "kg" });
+    expect(built.platesPerSideKg).toBe(40);
+  });
+
+  it("plates only in pounds stores the exact conversion of the nominal 45 lb bar and a typed total of 135 lb", () => {
+    const built = buildSetRecord(input({ weight: { value: 90, unit: "lb" }, weightMode: "plates" }), { weightKg: 20 }, 1);
+    if (!built.ok) throw new Error("expected a record");
+    expect(built.record).toMatchObject({ load_kg: 61.235, bar_kg: 20.412, entered_value: 135, entered_unit: "lb" });
+  });
+
+  it("plates only with no bar is the same as a total", () => {
+    const built = buildSetRecord(input({ barId: null, weight: { value: 24, unit: "kg" }, weightMode: "plates" }), null, 1);
+    if (!built.ok) throw new Error("expected a record");
+    expect(built.record).toMatchObject({ load_kg: 24, bar_kg: 0, bar_id: null, entered_value: 24 });
+  });
+
+  it("plates only is refused when the total passes 2000 kg", () => {
+    expect(buildSetRecord(input({ weight: { value: 1990, unit: "kg" }, weightMode: "plates" }), { weightKg: 20 }, 1)).toEqual({ ok: false, error: "invalid_weight" });
   });
 
   it("uses a bar of zero and no plates for dumbbells and machines", () => {
