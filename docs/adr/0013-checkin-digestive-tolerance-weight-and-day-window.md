@@ -52,6 +52,10 @@ Window of the day
 * Open: the health copy (the five digestive answers, the reminder) needs review by a person with health knowledge before the pilot
 * Reverse this if the digestive data should live with nutrition: add the column there, copy, and drop it from the check-in in a later migration
 
+## Update (ADR 0025)
+
+* The six argument `save_check_in` was dropped by migration 0035, and the window now uses `app.in_check_in_window`, with the time zone validated when it is written. The rules of this ADR do not change
+
 ## Rollback
 
 * See the header of migration 0025: drop the seven argument `save_check_in`, restore the old insert policy, drop the constraints. The column and the weights are kept unless someone drops them on purpose

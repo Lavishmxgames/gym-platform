@@ -35,7 +35,10 @@ beforeAll(async () => {
       ('${utc}', 'u@x.test'), ('${ahead}', 'a@x.test'), ('${behind}', 'b@x.test'), ('${unknown}', 'k@x.test'), ('${other}', 'o@x.test');
     UPDATE public.profiles SET timezone = 'Pacific/Kiritimati' WHERE id = '${ahead}';
     UPDATE public.profiles SET timezone = 'Etc/GMT+12' WHERE id = '${behind}';
+    -- A zone PostgreSQL does not know can only exist as data from before migration 0035: the trigger refuses it now, so it is switched off for this one row
+    ALTER TABLE public.profiles DISABLE TRIGGER profiles_normalize_time_zone;
     UPDATE public.profiles SET timezone = 'Mars/Olympus_Mons' WHERE id = '${unknown}';
+    ALTER TABLE public.profiles ENABLE TRIGGER profiles_normalize_time_zone;
   `);
 });
 

@@ -112,6 +112,18 @@ describe("the My account page", () => {
     expect(form).toContain('id="settings"');
   });
 
+  it("offers a valid stored zone that the runtime does not list, and leaves out a stored zone the action would refuse", async () => {
+    const options = (html: string) => [...html.matchAll(/<option value="([^"]*)"/g)].map((match) => match[1]);
+    mocks.profile = { data: { ...row, timezone: "Etc/GMT+5" } };
+    const html0 = await render("en"); expect(options(html0)).toContain("Etc/GMT+5");
+    for (const bad of ["+01:00", "Mars/Olympus", ""]) {
+      mocks.profile = { data: { ...row, timezone: bad } };
+      const html = await render("en");
+      expect(options(html), bad).not.toContain(bad);
+      expect(options(html), bad).toContain("Europe/Madrid");
+    }
+  });
+
   it("has exactly one filled button: the save of the profile and preferences", async () => {
     for (const locale of ["es", "en"] as const) {
       const html = await render(locale);

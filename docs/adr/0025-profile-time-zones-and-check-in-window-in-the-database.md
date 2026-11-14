@@ -1,0 +1,69 @@
+# ADR 0025: Profile time zones are validated in the database, and the check-in window uses one function
+
+* Status: proposed, becomes accepted when the PR merges
+* Date: 2026-11-14
+* Number: 0024 is the finished workouts ADR, so this one is 0025
+
+## Resumen
+
+* Issues 123 y 124, seguimiento del check-in (issue 82, ADR 0013). Migracion 0035, un solo archivo
+* 123: se elimina `public.save_check_in` de seis argumentos. La migracion 0025 la dejo para la app anterior. Se busco en la app, las pruebas, los documentos y el SQL: nada la llama, la app envia `p_digestive_tolerance`. Queda la de siete argumentos, con el mismo `REVOKE` y `GRANT`
+* 124: `profiles.timezone` era texto libre. Un disparador `BEFORE INSERT OR UPDATE OF timezone` exige un nombre de la base de datos IANA y lo guarda con su capitalizacion canonica (`europe/madrid` pasa a `Europe/Madrid`). Una zona desconocida da 23514 con el prefijo fijo `invalid_time_zone`
+* La politica `daily_check_ins_insert` leia `pg_timezone_names` dos veces por fila y `save_check_in` una mas, y comparaba con distincion de mayusculas mientras `timezone()` no la hace. Ahora hay tres funciones `STABLE`, `SECURITY INVOKER`, con `search_path` vacio, en el esquema `app`: `canonical_time_zone`, `profile_today` e `in_check_in_window`. La politica hace una sola evaluacion por fila. `UTC` responde sin consultar la vista
+* Las reglas no cambian: hoy y hasta 14 dias atras, en la zona de la persona, UTC si no tiene una valida. El error de ventana de la funcion ahora lleva el prefijo fijo `day_out_of_window`
+* Una persona con una zona invalida que ya existe: no se reescribe ni falla. La base y la app usan UTC para ella, la base no bloquea sus demas ajustes, la pantalla de ajustes no ofrece la zona invalida guardada (se ve la zona por defecto) y se arregla eligiendo una zona real. La migracion solo corrige la capitalizacion de las que coinciden con un nombre
+* La app tambien se ajusta: `isValidTimeZone` ya no acepta desfases como `+01:00`, que `Intl` acepta y la base no
+* No se hizo el indice unico parcial de `body_metrics` (el issue decia valorarlo): ver abajo
+* Orden: la migracion y la app pueden ir en cualquier orden. La migracion no se aplica a ninguna base real en este PR, se ensaya en QAE
+
+## Context
+
+* Migration 0025 added the window of the day as a policy on `daily_check_ins` and a seven argument `save_check_in`, and kept the six argument one for the previous app, with a note to drop it later
+* The policy read `pg_timezone_names` twice per row and `save_check_in` once more. The view reads the zone files on every query. With five pilot people it did not matter, and it is easy to fix
+* `n.name = p.timezone` is case sensitive, `timezone()` is not. A profile with `europe/madrid` was UTC for the policy and Madrid for `timezone()` and for the app (`Intl`). At the edge of the day the app and the database could disagree, with error 23514 or 42501 and the message `save_failed`
+* `profiles.timezone` had only a length CHECK of 64 characters. The settings action validates with `isValidTimeZone`, a direct API call did not
+* Health data is sensitive and stays owner only. The window is a product limit and a consistency rule, not an access rule, so no policy gets wider
+
+## Options
+
+Validating the zone when it is written
+* A. A CHECK with a function. Rejected: a CHECK must be immutable, this reads a system view that depends on the zone files of the server, and every dump and restore re-runs it. It would also fail the rows that are bad today, or need NOT VALID, which still checks every later update of the row
+* B. A foreign key to a table of zone names filled from `pg_timezone_names`. Rejected: a table to keep in step with the server version, and a seed to maintain
+* C. A trigger that checks and normalizes only when the zone is new or changes. Chosen
+
+Computing today
+* A. Keep the inline expression and fix the comparison to `lower()`. Rejected: three copies of the same scan stay
+* B. Trust the stored value (the trigger validated it) and call `timezone(p.timezone, now())` directly. Fast, but a legacy bad value would raise an error or read as a POSIX rule, so the app and the database could disagree
+* C. One function that returns the canonical name or `UTC`, `UTC` first so it needs no scan, and two more that build on it. Chosen. A scan is still done for a zone other than `UTC`, once per policy check and once per `save_check_in` (two per save, three before, zero for `UTC`)
+
+Existing bad zones
+* A. Rewrite them to `UTC` in the migration. Rejected: the effect is the same as the fallback, and it would hide that the data was bad
+* B. Leave them and read them as `UTC` (database and app). Chosen. The audit query counts them
+
+## Decision
+
+* `app.canonical_time_zone(text)` returns the name in the capitalization of `pg_timezone_names`, or NULL. It refuses `posix/` and `right/` copies, offsets, abbreviations, POSIX rules, empty text and anything with spaces, so it accepts what `isValidTimeZone` accepts
+* `app.profile_today(uuid)` and `app.in_check_in_window(uuid, date)` read the profile as the caller. Row level security means a person gets their own date and anybody else gets the UTC date
+* The policy is `user_id = auth.uid() AND app.in_check_in_window(user_id, checked_on)`, changed with `ALTER POLICY`. `save_check_in` calls `app.profile_today` and keeps the same checks and the same 23514 for the window, now with the prefix `day_out_of_window`
+* The trigger function `app.normalize_profile_time_zone` is closed to everybody, like the other trigger functions. The three helpers are in `app` (not exposed as RPC), closed to `PUBLIC` and `anon`, executable by `authenticated` only
+* The data fix rewrites the capitalization only, before the trigger exists. Rows with an unknown zone stay as they are
+* `isValidTimeZone` in `packages/shared` rejects text that is not made of letters, digits, `_`, `+`, `-` and `/`, starting with a letter, before asking `Intl`. The write server actions keep the consent check first, and none was changed
+
+## Not done
+
+* The partial unique index on `body_metrics (user_id, measured_on)` for `source = 'manual'`. It fails to create if a person has two manual weights on one day, and choosing which to remove is a decision about health data, not a migration detail. It also needs the app to change from a read and then a write to an upsert, and a failed second tap would need its own message. The audit query F of the migration counts the duplicates. Follow up issue when the number is known
+* The two functions of migration 0026 (`activate_program`, `finish_program`) keep their own copy of the old expression. They give the same answer for a canonical zone, which is everything written from now on. Moving them to `app.profile_today` is a follow up
+
+## Consequences
+
+* Easier: one definition of today for the policy and the function, no scan for `UTC`, no capitalization mismatch, and a clear error for a zone that is not a name
+* Easier: the six argument overload and its tests are gone, and `function-grants.test.ts` asserts that only the seven argument one exists
+* Harder: a zone that `Intl` of a newer browser knows and the server zone files do not is refused by the database. The settings form shows the generic `save_failed` message, and the list the form offers comes from the browser. The error has the fixed prefix `invalid_time_zone` if the app wants to map it later
+* Harder: a `BEFORE INSERT` trigger also fires on `COPY` during `pg_restore`, so a dump that holds a profile with a legacy invalid zone fails to load unless triggers are disabled. Run audit query D before any restore or clone
+* Harder: a person with a bad zone keeps it until they pick another. The database does not block their other settings, the settings page leaves the bad value out of the list, and the action refuses it if it is sent back. They are read as `UTC`, and the check-in screen already says so
+* Open: the scan still costs a few milliseconds for a zone other than `UTC`. A table or a cached setting could remove it if the pilot grows
+* Reverse this by the rollback in the header of migration 0035. No data is restored: the capitalization fix is the same zone
+
+## Rollback
+
+* See the header of migration 0035: drop the trigger and its function, put the 0025 policy and body of `save_check_in` back, drop the three helpers. The six argument function can be recreated from migration 0015 if ever needed

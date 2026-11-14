@@ -1,4 +1,4 @@
-import { profileRowSchema } from "@gym/shared";
+import { isValidTimeZone, profileRowSchema } from "@gym/shared";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { EmailForm, PasswordForm } from "@/components/account-forms";
 import { EraseForm, ExportForm } from "@/components/account-data-forms";
@@ -56,9 +56,11 @@ export default async function AccountPage({ params, searchParams }: Props) {
     .maybeSingle();
   const parsed = profileRowSchema.safeParse(row);
 
-  // A list of time zones that always includes the one stored, even if this runtime does not list it
+  // A list of time zones that includes the one stored, even if this runtime does not list it, but only when it is a valid name. A stored
+  // value that isValidTimeZone refuses (an offset such as +01:00 from before migration 0035) is left out: the action would refuse it
+  // when the form is sent, so the person sees the default and picks a real zone
   const timeZones = Intl.supportedValuesOf("timeZone");
-  if (parsed.success && !timeZones.includes(parsed.data.timezone)) timeZones.unshift(parsed.data.timezone);
+  if (parsed.success && !timeZones.includes(parsed.data.timezone) && isValidTimeZone(parsed.data.timezone)) timeZones.unshift(parsed.data.timezone);
 
   return (
     <Page>

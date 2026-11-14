@@ -51,6 +51,20 @@ describe("time zones", () => {
   });
 });
 
+describe("time zones, same rule as the database", () => {
+  it("refuses what PostgreSQL does not list as a name: offsets, spaces, empty and other junk", () => {
+    for (const zone of ["+01:00", "-05:00", "+0100", "", " UTC", "UTC ", "Europe/Madrid\n", "Mars/Olympus", "posix/UTC", "Europe/Madrid; DROP TABLE x", "1/2"]) {
+      expect(isValidTimeZone(zone), JSON.stringify(zone)).toBe(false);
+    }
+  });
+
+  it("keeps accepting the names with signs, digits and underscores, in any capitalization", () => {
+    for (const zone of ["Etc/GMT+12", "Etc/GMT-14", "America/Argentina/Buenos_Aires", "America/Port-au-Prince", "europe/madrid", "utc", "EST5EDT"]) {
+      expect(isValidTimeZone(zone), zone).toBe(true);
+    }
+  });
+});
+
 describe("toProfileUpdate", () => {
   it("maps the settings to the columns of the table and nothing else", () => {
     const update = toProfileUpdate(profileSettingsSchema.parse(valid));

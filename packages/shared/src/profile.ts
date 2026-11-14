@@ -10,7 +10,12 @@ export const distanceUnitSchema = z.enum(distanceUnits);
 export type Locale = z.infer<typeof localeSchema>;
 export type DistanceUnit = z.infer<typeof distanceUnitSchema>;
 
+/**
+ * A name of the IANA database, the same rule as the database (migration 0035, app.canonical_time_zone). Intl also accepts
+ * offsets such as +01:00, which PostgreSQL does not list as zone names, so they are refused here to keep both sides equal.
+ */
 export function isValidTimeZone(timeZone: string): boolean {
+  if (!/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(timeZone)) return false;
   try {
     new Intl.DateTimeFormat("en", { timeZone });
     return true;

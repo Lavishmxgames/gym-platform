@@ -291,6 +291,23 @@ describe("a signed in person keeps every path that calls a helper", () => {
     expect(deleted.rows[0]?.ok).toBe(true);
   });
 
+  it("has only the seven argument save_check_in after migration 0035, closed to anon and PUBLIC, open to authenticated", () => {
+    // The six argument overload of migration 0015 was dropped (issue 123): nothing calls it, the app sends p_digestive_tolerance. See ADR 0025
+    const saves = afterRows.filter((r) => r.fn.startsWith("public.save_check_in("));
+    expect(saves.map((r) => r.args)).toEqual([7]);
+    expect(saves[0]).toMatchObject({ anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true });
+    expect(saves[0]?.arg_types).toBe("date, numeric, smallint, smallint, text, jsonb, smallint");
+  });
+
+  it("keeps the time zone helpers of migration 0035 open to authenticated only, and the trigger function closed to everybody", () => {
+    // The three helpers run inside a policy, a function and a trigger as the caller, so authenticated needs EXECUTE. They are in app, not exposed as RPC.
+    // The trigger function needs no grant. None is in ALLOWED_OPEN. See the header of the migration and ADR 0025
+    for (const fn of ["app.canonical_time_zone(p_zone text)", "app.profile_today(p_user uuid)", "app.in_check_in_window(p_user uuid, p_day date)"]) {
+      expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true });
+    }
+    expect(afterRows.find((r) => r.fn === "app.normalize_profile_time_zone()"), "trigger").toMatchObject({ returns: "trigger", anon_can: false, public_can: false, authenticated_can: false });
+  });
+
   it("keeps the two trigger functions of migration 0034 closed to anon, authenticated and PUBLIC", () => {
     // app.refuse_finished_set_delete blocks deleting a set of a finished workout and app.fill_log_prescription (replaced) copies the rest.
     // Trigger functions need no EXECUTE for the caller, so nobody has it. Neither is in ALLOWED_OPEN. See the header of the migration
