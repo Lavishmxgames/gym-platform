@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import { startWorkoutAction } from "@/app/actions/workouts";
+import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
+import { quietRowClass } from "@/components/ui/card";
+import { FormMessage } from "@/components/ui/field";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
+import { TextLink } from "@/components/ui/text-link";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatDay } from "@/lib/format";
 import { requireConsent } from "@/lib/consent-gate";
@@ -43,37 +50,35 @@ export default async function LogPage({ params, searchParams }: Props) {
   const t = await getTranslations("Log");
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-
-      <form action={startWorkoutAction}>
-        <button type="submit" className="min-h-11 rounded bg-neutral-900 px-4 py-2 text-white">
-          {t("start")}
-        </button>
-      </form>
+    <Page>
+      <PageHeader
+        title={t("title")}
+        action={
+          <form action={startWorkoutAction} className="flex flex-col sm:flex-row">
+            <Button type="submit" className="w-full sm:w-auto">
+              {t("start")}
+            </Button>
+          </form>
+        }
+      />
       {error === "start_failed" || error === "open_workout" ? (
-        <p role="alert" className="text-sm text-red-800">
-          {t(`errors.${error}`)}
-          {error === "open_workout" && openId.success ? (
-            <>
-              {" "}
-              <Link href={`/app/log/${openId.data}`} className="inline-flex min-h-11 items-center underline">
-                {t("openWorkoutLink")}
-              </Link>
-            </>
-          ) : null}
-        </p>
+        <div role="alert" className="flex flex-col items-start gap-1">
+          <FormMessage tone="error" size="base">
+            {t(`errors.${error}`)}
+          </FormMessage>
+          {error === "open_workout" && openId.success ? <TextLink href={`/app/log/${openId.data}`}>{t("openWorkoutLink")}</TextLink> : null}
+        </div>
       ) : null}
 
       {logs.length === 0 ? (
-        <p className="text-sm text-neutral-600">{t("empty")}</p>
+        <p className="text-base text-gray">{t("empty")}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col border-t border-gray/25">
           {logs.map((log) => (
             <li key={log.id}>
-              <Link href={`/app/log/${log.id}`} className="flex min-h-11 items-center justify-between rounded border border-neutral-200 px-4 py-3">
-                <span>{formatDay(log.performed_on, locale)}</span>
-                <span className="text-sm text-neutral-600">
+              <Link href={`/app/log/${log.id}`} className={`${quietRowClass} flex-wrap justify-between gap-x-4 gap-y-1 text-ink no-underline hover:bg-tint`}>
+                <span className="text-row font-semibold">{formatDay(log.performed_on, locale)}</span>
+                <span className="text-sm text-gray">
                   {t("setCount", { count: log.set_logs.length })}
                   {log.ended_at ? "" : ` · ${t("inProgress")}`}
                 </span>
@@ -83,9 +88,7 @@ export default async function LogPage({ params, searchParams }: Props) {
         </ul>
       )}
 
-      <Link href="/app" className="inline-flex min-h-11 items-center text-sm underline">
-        {t("back")}
-      </Link>
-    </main>
+      <BackLink href="/app">{t("back")}</BackLink>
+    </Page>
   );
 }

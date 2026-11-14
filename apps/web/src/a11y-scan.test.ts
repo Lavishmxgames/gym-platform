@@ -52,6 +52,10 @@ function constants(source: string): Map<string, string> {
 
 /** The classes the shared form pieces export (inputClass and so on), so a field that uses them is read like one with its own classes */
 const sharedConsts = constants(readFileSync(join(root, "components", "ui", "field.tsx"), "utf8"));
+// The exported classes of the text controls and the quiet row (issue 202), only the ones whose name ends in Class so a local `base` is never mixed in
+for (const file of ["text-link.tsx", "card.tsx"]) {
+  for (const [name, value] of constants(readFileSync(join(root, "components", "ui", file), "utf8"))) if (name.endsWith("Class")) sharedConsts.set(name, value);
+}
 const withShared = (source: string) => new Map([...sharedConsts, ...constants(source)]);
 
 /**

@@ -13,6 +13,14 @@ const tones: Record<TextLinkTone, string> = {
   dark: "text-surface hover:text-tint",
 };
 
+/**
+ * The same look for a control that is not a link. 44 px target, 14 px, underlined, never colour alone.
+ * `textButtonClass` is a destructive text button inside a form (danger on surface 8.6 to 1, on tint above 4.5 to 1)
+ * and `summaryLinkClass` is the trigger of a native `details` (royal on surface 9.71 to 1). Each one is a whole literal so the scan tests can read it.
+ */
+export const textButtonClass = "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-2 text-sm font-semibold text-danger underline underline-offset-4 hover:text-ink";
+export const summaryLinkClass = "inline-flex min-h-11 cursor-pointer items-center font-semibold text-royal underline underline-offset-4 hover:text-ink";
+
 /** A link written as underlined text with a small arrow: the way of every secondary action of the page anatomy */
 export function TextLink({ href, tone = "light", className = "", children }: { href: string; tone?: TextLinkTone; className?: string; children: ReactNode }) {
   return (

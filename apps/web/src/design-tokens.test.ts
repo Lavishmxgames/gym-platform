@@ -189,7 +189,7 @@ describe("the type scale of the page anatomy (ADR 0014, issue 132)", () => {
   });
 
   it("never uses a text size under 14 px in the new components: no text-xs and no pixel size below 14", () => {
-    for (const file of ["components/ui/page.tsx", "components/ui/page-header.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/ui/card.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/summary-cards.tsx", "components/progress/weeks-section.tsx", "components/progress/loads-section.tsx", "components/progress/line-chart.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "components/bar-selector.tsx", "components/set-form.tsx"]) {
+    for (const file of ["components/ui/page.tsx", "components/ui/page-header.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/ui/card.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/summary-cards.tsx", "components/progress/weeks-section.tsx", "components/progress/loads-section.tsx", "components/progress/line-chart.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "components/bar-selector.tsx", "components/set-form.tsx", "app/[locale]/app/log/page.tsx", "app/[locale]/app/log/[id]/page.tsx"]) {
       const source = readFileSync(join(import.meta.dirname, file), "utf8");
       expect(source, file).not.toMatch(/\btext-xs\b/);
       for (const size of source.matchAll(/text-\[(\d+)px\]/g)) expect(Number(size[1]), file).toBeGreaterThanOrEqual(14);
@@ -252,7 +252,7 @@ describe("the base styles", () => {
 describe("the classes the design components use", () => {
   const alias: Record<string, string> = { primary: "royal", "on-primary": "surface", accent: "sky", "on-accent": "ink", muted: "gray", focus: "royal" };
   const hex = (name: string) => tokens[alias[name] ?? name];
-  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/account-menu.tsx", "components/shell-column.tsx", "components/section-name.tsx", "components/ui/page.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/summary-cards.tsx", "components/progress/weeks-section.tsx", "components/progress/loads-section.tsx", "components/progress/line-chart.tsx", "app/[locale]/app/progress/page.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/ui/scale-field.tsx", "components/check-in-week.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "components/bar-selector.tsx", "components/set-form.tsx", "app/[locale]/app/programs/page.tsx", "app/[locale]/app/programs/[id]/page.tsx", "app/[locale]/app/programs/new/page.tsx", "app/[locale]/app/programs/[id]/sessions/[workoutId]/page.tsx"];
+  const files = ["app/[locale]/page.tsx", "components/ui/button.tsx", "components/ui/card.tsx", "components/ui/status-badge.tsx", "components/app-shell.tsx", "components/app-nav.tsx", "components/account-menu.tsx", "components/shell-column.tsx", "components/section-name.tsx", "components/ui/page.tsx", "components/ui/section.tsx", "components/ui/text-link.tsx", "components/ui/status-chip.tsx", "components/ui/block-error.tsx", "components/dashboard/today-card.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx", "components/dashboard/key-data.tsx", "components/progress/weight-section.tsx", "components/progress/maxes-section.tsx", "components/progress/summary-cards.tsx", "components/progress/weeks-section.tsx", "components/progress/loads-section.tsx", "components/progress/line-chart.tsx", "app/[locale]/app/progress/page.tsx", "app/[locale]/app/page.tsx", "components/access-layout.tsx", "components/ui/field.tsx", "components/ui/panel.tsx", "components/ui/page-header.tsx", "components/ui/icons.tsx", "components/check-in-form.tsx", "components/ui/scale-field.tsx", "components/check-in-week.tsx", "components/weekly-weight-form.tsx", "components/weight-field.tsx", "components/remove-check-in.tsx", "components/max-forms.tsx", "components/max-correction-form.tsx", "components/max-announcer.tsx", "app/[locale]/app/check-in/page.tsx", "app/[locale]/app/maxes/page.tsx", "components/ui/segmented-control.tsx", "components/ui/back-link.tsx", "components/programs/program-list.tsx", "components/programs/program-view.tsx", "components/programs/program-about.tsx", "components/programs/session-view.tsx", "components/programs/routines-nav.tsx", "components/program-activation.tsx", "components/program-form.tsx", "components/bar-selector.tsx", "components/set-form.tsx", "app/[locale]/app/programs/page.tsx", "app/[locale]/app/programs/[id]/page.tsx", "app/[locale]/app/programs/new/page.tsx", "app/[locale]/app/programs/[id]/sessions/[workoutId]/page.tsx", "app/[locale]/app/log/page.tsx", "app/[locale]/app/log/[id]/page.tsx"];
 
   it("keeps 4.5 to 1 for every text and background pair that sits in the same class string and state", () => {
     let checked = 0;
@@ -312,5 +312,55 @@ describe("the set form (issue 200)", () => {
     expect(source).toContain('size="lg"');
     expect(source).toContain('type="submit"');
     expect(source).toContain("disabled:cursor-not-allowed");
+  });
+});
+
+describe("the open workout pages (issue 202)", () => {
+  const read = (file: string) => readFileSync(join(import.meta.dirname, file), "utf8");
+  const pages = ["app/[locale]/app/log/page.tsx", "app/[locale]/app/log/[id]/page.tsx"];
+
+  it("use the tokens: no neutral, red or green classes, no text-xs, no pixel size under 14 and no inline styles", () => {
+    for (const file of pages) {
+      const source = read(file);
+      expect(source, file).not.toMatch(/\b(?:border|text|bg|ring|divide)-(?:neutral|red|green|gray-\d)/);
+      expect(source, file).not.toMatch(/\btext-xs\b/);
+      expect(source, file).not.toMatch(/style=/);
+      for (const size of source.matchAll(/text-\[(\d+)px\]/g)) expect(Number(size[1]), file).toBeGreaterThanOrEqual(14);
+    }
+  });
+
+  it("build on the shared page, header, button and message pieces, and keep the error region", () => {
+    for (const file of pages) {
+      const source = read(file);
+      for (const piece of ["<Page>", "<PageHeader", "<Button", "<FormMessage", "<BackLink"]) expect(source, `${file} ${piece}`).toContain(piece);
+      expect(source, file).toContain('role="alert"');
+      expect(source, file).not.toMatch(/<main\b/);
+    }
+  });
+
+  it("has no raw underlined button: the delete controls and the summaries use the shared classes", () => {
+    const source = read(pages[1]!);
+    expect(source).not.toMatch(/className="[^"]*\bunderline\b/);
+    expect(source.match(/className=\{textButtonClass\}/g)).toHaveLength(3);
+    expect(source.match(/className=\{summaryLinkClass\}/g)).toHaveLength(2);
+    const link = read("components/ui/text-link.tsx");
+    for (const name of ["textButtonClass", "summaryLinkClass"]) {
+      const classes = link.match(new RegExp(`export const ${name} = "([^"]*)"`))?.[1] ?? "";
+      for (const expected of ["min-h-11", "underline", "font-semibold"]) expect(classes, `${name} ${expected}`).toContain(expected);
+      expect(classes, name).not.toMatch(/\btext-xs\b/);
+      // The base focus-visible ring of globals.css must reach these controls
+      expect(classes, name).not.toMatch(/outline-(?:none|hidden)|focus(?:-visible)?:outline|ring-0|focus:ring/);
+    }
+  });
+
+  it("keeps one filled button: the list has one, the open workout has none of its own (finish is outlined) besides the set form", () => {
+    expect(read(pages[0]!).match(/<Button\b/g)).toHaveLength(1);
+    expect(read(pages[0]!)).not.toMatch(/variant=/);
+    const open = read(pages[1]!);
+    expect(open.match(/<Button\b/g)).toHaveLength(1);
+    expect(open).toContain('variant="secondary"');
+    expect(open).not.toMatch(/variant="(?:primary|accent)"/);
+    expect(open).not.toContain("<button type=\"submit\" className=\"min-h-11 rounded");
+    expect(open).toContain('tone="light"');
   });
 });

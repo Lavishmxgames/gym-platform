@@ -20,11 +20,19 @@ import { z } from "zod";
 import { deleteSetAction, finishWorkoutAction } from "@/app/actions/workouts";
 import { GroupCard, PositionTag } from "@/components/group-card";
 import { SetForm, type PlannedLineOption } from "@/components/set-form";
+import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { FormMessage } from "@/components/ui/field";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
+import { Section } from "@/components/ui/section";
+import { summaryLinkClass, textButtonClass } from "@/components/ui/text-link";
 import { restAfterText } from "@/lib/group-text";
 import { isNote } from "@/lib/programs-view";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
 import { renderFinished } from "./finished-screen";
-import { Link, redirect } from "@/i18n/navigation";
+import { redirect } from "@/i18n/navigation";
 import { formatDay, weekdayName } from "@/lib/format";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { equipmentText, prescriptionText, repsText } from "@/lib/prescription";
@@ -283,7 +291,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                               <form action={deleteSetAction}>
                                 <input type="hidden" name="setId" value={cell.set.id} />
                                 <input type="hidden" name="workoutLogId" value={logId} />
-                                <button type="submit" className="min-h-11 px-2 text-sm underline" aria-label={t("deleteSetNamed", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}>
+                                <button type="submit" className={textButtonClass} aria-label={t("deleteSetNamed", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}>
                                   {t("delete")}
                                 </button>
                               </form>
@@ -291,7 +299,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                           </div>
                           {cell.state === "next" && item.line !== null ? (
                             <details open={isCurrent}>
-                              <summary className="min-h-11 cursor-pointer py-2 text-sm underline">{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
+                              <summary className={summaryLinkClass}>{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
                               <SetForm workoutLogId={logId} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} />
                             </details>
                           ) : null}
@@ -310,23 +318,21 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{formatDay(log.data.performed_on, locale)}</h1>
-      {errorKey ? <p className="text-sm text-red-800">{t(`errors.${errorKey}`)}</p> : null}
-
+    <Page>
+      <PageHeader title={formatDay(log.data.performed_on, locale)} />
+      {errorKey ? (
+        <div role="alert">
+          <FormMessage tone="error" size="base">
+            {t(`errors.${errorKey}`)}
+          </FormMessage>
+        </div>
+      ) : null}
 
       {hasPlan ? (
-        <section aria-labelledby="planned-title" className="flex flex-col gap-4">
-          <div>
-            <h2 id="planned-title" className="text-lg font-medium">
-              {t("plannedSession", { title: plan?.title ?? "" })}
-            </h2>
-            {plan ? <p className="text-xs text-neutral-600">{weekdayName(plan.weekday, locale)}</p> : null}
-            <p className="text-xs text-neutral-600">{t("plannedNote")}</p>
-          </div>
+        <Section id="planned" title={t("plannedSession", { title: plan?.title ?? "" })} subtitle={[plan ? weekdayName(plan.weekday, locale) : "", t("plannedNote")].filter(Boolean).join(" · ")}>
           {blocks.map((group) => (
             <div key={group.id} className="flex flex-col gap-3">
-              {group.label !== null ? <h3 className="text-sm font-medium">{group.label}</h3> : null}
+              {group.label !== null ? <h3 className="text-card font-semibold text-ink">{group.label}</h3> : null}
               <ul className="flex flex-col gap-3">
                 {arrangeGroups(group.items, (candidate) => (candidate.line ? groupOf(candidate.line) : null)).map((entry) => {
                   if (entry.kind === "group") return renderGroup(entry);
@@ -334,27 +340,27 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                   const done = plannedSets.get(item.id) ?? [];
                   const comparison = item.comparison;
                   return (
-                    <li key={item.id} className="rounded border border-neutral-200 px-4 py-3">
-                      <h4 className="font-medium">{nameOf(item.exerciseId)}</h4>
-                      <dl className="mt-1 flex flex-col gap-1 text-sm">
+                    <Card key={item.id} as="li" level="secondary">
+                      <h4 className="text-row font-semibold text-ink [overflow-wrap:anywhere]">{nameOf(item.exerciseId)}</h4>
+                      <dl className="flex flex-col gap-3 text-base">
                         <div>
-                          <dt className="text-xs text-neutral-600">{t("prescribed")}</dt>
+                          <dt className="text-sm text-gray">{t("prescribed")}</dt>
                           <dd>{item.text}</dd>
-                          {item.extra ? <dd className="text-xs text-neutral-600">{item.extra}</dd> : null}
+                          {item.extra ? <dd className="text-sm text-gray">{item.extra}</dd> : null}
                         </div>
                         <div>
-                          <dt className="text-xs text-neutral-600">{t("performed")}</dt>
+                          <dt className="text-sm text-gray">{t("performed")}</dt>
                           <dd>
                             {comparison.prescribedSets === null
                               ? t("setCount", { count: comparison.performedSets })
                               : t("progress", { done: comparison.performedSets, total: comparison.prescribedSets })}
                             {done.length > 0 ? (
-                              <ol className="mt-1 flex flex-col gap-1">
+                              <ol className="mt-1 flex flex-col">
                                 {done.map((set, index) => {
                                   const standing = comparison.sets[index];
                                   return (
                                     <li key={set.id} className="flex items-center justify-between gap-2">
-                                      <span>
+                                      <span className="min-w-0">
                                         {set.set_number}. {setText(set)}
                                         {set.rpe !== null ? ` · RPE ${set.rpe}` : ""}
                                         {standing && standing.reps !== "unknown" ? ` · ${t("repsStanding", { standing: t(`standing.${standing.reps}`) })}` : ""}
@@ -363,7 +369,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                                       <form action={deleteSetAction}>
                                         <input type="hidden" name="setId" value={set.id} />
                                         <input type="hidden" name="workoutLogId" value={log.data.id} />
-                                        <button type="submit" className="min-h-11 px-2 text-xs underline" aria-label={t("deleteSetNamed", { number: set.set_number, name: nameOf(item.exerciseId) })}>
+                                        <button type="submit" className={textButtonClass} aria-label={t("deleteSetNamed", { number: set.set_number, name: nameOf(item.exerciseId) })}>
                                           {t("delete")}
                                         </button>
                                       </form>
@@ -376,31 +382,31 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                         </div>
                       </dl>
                       {item.line === null ? null : (
-                        <details className="mt-2">
-                          <summary className="min-h-11 cursor-pointer py-2 text-sm underline">{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
+                        <details>
+                          <summary className={summaryLinkClass}>{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
                           <SetForm workoutLogId={log.data.id} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} />
                         </details>
                       )}
-                    </li>
+                    </Card>
                   );
                 })}
               </ul>
             </div>
           ))}
-        </section>
+        </Section>
       ) : null}
 
       {freeSets.length === 0 ? (
-        hasPlan ? null : <p className="text-sm text-neutral-600">{t("noSets")}</p>
+        hasPlan ? null : <p className="text-base text-gray">{t("noSets")}</p>
       ) : (
         <div className="flex flex-col gap-4">
           {[...byExercise.entries()].map(([exerciseId, rows]) => (
-            <section key={exerciseId}>
-              <h2 className="font-medium">{nameOf(exerciseId)}</h2>
-              <ol className="mt-1 flex flex-col gap-1 text-sm">
+            <Card key={exerciseId} as="section" level="secondary">
+              <h2 className="text-row font-semibold text-ink [overflow-wrap:anywhere]">{nameOf(exerciseId)}</h2>
+              <ol className="flex flex-col text-base">
                 {rows.map((set) => (
-                  <li key={set.id} className="flex items-center justify-between">
-                    <span>
+                  <li key={set.id} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0">
                       {set.set_number}. {setText(set)}
                       {set.bar_kg ? ` · ${t("withBar", { weight: formatWeight(displayWeight(set.bar_kg, unit), unit) })}` : ""}
                       {set.rpe !== null ? ` · RPE ${set.rpe}` : ""}
@@ -408,39 +414,37 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                     <form action={deleteSetAction}>
                       <input type="hidden" name="setId" value={set.id} />
                       <input type="hidden" name="workoutLogId" value={log.data.id} />
-                      <button type="submit" className="min-h-11 px-2 text-xs underline" aria-label={t("deleteSetNamed", { number: set.set_number, name: nameOf(exerciseId) })}>
+                      <button type="submit" className={textButtonClass} aria-label={t("deleteSetNamed", { number: set.set_number, name: nameOf(exerciseId) })}>
                         {t("delete")}
                       </button>
                     </form>
                   </li>
                 ))}
               </ol>
-            </section>
+            </Card>
           ))}
         </div>
       )}
 
       <section aria-labelledby={hasPlan ? "free-title" : undefined} className="flex flex-col gap-3">
         {hasPlan ? (
-          <h2 id="free-title" className="text-sm font-medium">
+          <h2 id="free-title" className="text-section font-semibold tracking-tight text-ink">
             {t("extraExercise")}
           </h2>
         ) : null}
         <SetForm workoutLogId={log.data.id} exercises={options} bars={bars} unit={unit} />
       </section>
 
-      <div className="flex items-center gap-4 text-sm">
-        <form action={finishWorkoutAction}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
+        <form action={finishWorkoutAction} className="flex flex-col sm:flex-row">
           <input type="hidden" name="workoutLogId" value={log.data.id} />
-          <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-2">
+          <Button type="submit" variant="secondary">
             {t("finish")}
-          </button>
+          </Button>
         </form>
-        <Link href="/app/log" className="inline-flex min-h-11 items-center underline">
-          {t("back")}
-        </Link>
+        <BackLink href="/app/log">{t("back")}</BackLink>
       </div>
       <DiscardWorkout logId={log.data.id} sets={sets.length} tone="light" />
-    </main>
+    </Page>
   );
 }
