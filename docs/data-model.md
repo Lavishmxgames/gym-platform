@@ -75,6 +75,7 @@ erDiagram
 ### Exercise library
 
 * `exercises`: id, slug, category (`strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`), primary_muscles, equipment, default_bar_id (nullable), animation_path, is_public, created_by (empty for public exercises, private ones are unique per owner and slug)
+* An own exercise is deleted with `public.delete_own_exercise(id)` and merged into a public one with `public.merge_own_exercise(own, public)` (migration 0033, ADR 0023). Both run in one transaction with the policies of the caller; the merge changes only `exercise_id` in the rows of the caller (`workout_exercises`, `one_rep_maxes`, `set_logs`, `workout_log_prescriptions`)
 * `bars`: id, user_id (null for system bars), name, weight_kg, notes, system bars include the olympic bar of 20 kg, the women olympic bar of 15 kg, the EZ bar and the trap bar, a person can create or override their own because real weights vary, for example a trap bar between 20 and 30 kg
 * `exercise_translations`: exercise_id, locale, name, description, cues, unique on exercise_id and locale
 

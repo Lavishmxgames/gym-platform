@@ -265,6 +265,31 @@ describe("a signed in person keeps every path that calls a helper", () => {
     const second = await q<{ ok: boolean }>(alice, "SELECT public.record_privacy_consent('2026-11-07') AS ok");
     expect(second.rows[0]?.ok).toBe(false);
   });
+
+  it("keeps the exercise functions of migration 0033 closed to anon, open to authenticated, and definer only where it is needed", async () => {
+    // The two public functions are INVOKER: the policies of exercises, lines, maxes and sets apply to them. The two helpers in app are
+    // DEFINER on purpose: app.own_exercise_use must count rows the caller cannot read (a foreign key cascade removes them anyway) and
+    // app.repoint_log_prescriptions is the only way to change workout_log_prescriptions, which has no UPDATE grant or policy (0016).
+    // Both act on auth.uid() only and none is in ALLOWED_OPEN. See the header of the migration and ADR 0023
+    const expected: [string, boolean][] = [
+      ["app.own_exercise_use(p_exercise uuid)", true],
+      ["app.repoint_log_prescriptions(p_own uuid, p_public uuid)", true],
+      ["public.delete_own_exercise(p_exercise uuid)", false],
+      ["public.merge_own_exercise(p_own uuid, p_public uuid)", false],
+    ];
+    for (const [fn] of expected) {
+      expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true });
+    }
+    const definer = await after.query<{ fn: string; definer: boolean }>(
+      "SELECT n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' AS fn, p.prosecdef AS definer FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.proname IN ('delete_own_exercise', 'merge_own_exercise', 'own_exercise_use', 'repoint_log_prescriptions') ORDER BY 1",
+    );
+    expect(definer.rows.map((r) => [r.fn, r.definer])).toEqual(expected);
+    // Alice can run the delete (an exercise she owns that nothing uses) and a stranger cannot delete hers
+    const mine = await after.query<{ id: string }>("INSERT INTO public.exercises (slug, category, is_public, created_by) VALUES ('grants-own', 'strength', false, $1) RETURNING id", [alice]);
+    await expect(q(bob, "SELECT public.delete_own_exercise($1)", [mine.rows[0]!.id])).rejects.toThrow(/exercise_not_found/);
+    const deleted = await q<{ ok: boolean }>(alice, "SELECT public.delete_own_exercise($1) AS ok", [mine.rows[0]!.id]);
+    expect(deleted.rows[0]?.ok).toBe(true);
+  });
 });
 
 describe("the sweep on functions it must handle with care", () => {

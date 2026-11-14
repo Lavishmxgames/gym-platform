@@ -1,8 +1,9 @@
 import { useTranslations } from "next-intl";
-import { deleteExerciseAction } from "@/app/actions/exercises";
+import { deleteExerciseAction, mergeExerciseAction } from "@/app/actions/exercises";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { TrashIcon } from "@/components/ui/icons";
+import { Field, selectClass } from "@/components/ui/field";
+import { AlertIcon, TrashIcon } from "@/components/ui/icons";
 import { Link } from "@/i18n/navigation";
 import { usageBlocksDelete } from "@/lib/exercise-library";
 import { FigureSlot } from "./exercise-list";
@@ -100,12 +101,67 @@ export function ExerciseUsage({ usage, id }: { usage: ExerciseUsageModel | null;
 }
 
 /**
+ * Merge into a public exercise (issue 163, ADR 0023). The same pattern as Delete: a native `details`, a POST form with no client
+ * JavaScript and the confirmation in the form. The summary is an outlined control and the submit is outlined too, no filled button.
+ * It says what moves, what stays as it was and what is lost (the own names), so nobody merges by surprise.
+ */
+function MergeExercise({ id, options }: { id: string; options: { id: string; name: string }[] | null }) {
+  const t = useTranslations("Exercises.detail");
+  if (options === null || options.length === 0) {
+    return <p className="max-w-prose text-base text-gray">{t("mergeUnavailable")}</p>;
+  }
+  return (
+    <details className="group">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center justify-center rounded-full border-2 border-royal px-6 text-center font-semibold text-royal hover:bg-royal hover:text-surface [&::-webkit-details-marker]:hidden">
+        <span className="group-open:hidden">{t("merge")}</span>
+        <span className="hidden group-open:inline">{t("cancel")}</span>
+      </summary>
+      <div className="mt-3 flex flex-col items-start gap-3">
+        <p className="max-w-prose text-base text-ink">{t("mergeIntro")}</p>
+        <ul className="list-disc pl-6 text-base text-ink">
+          <li>{t("mergeMoves")}</li>
+          <li>{t("mergeKeeps")}</li>
+          <li>{t("mergeLoses")}</li>
+          <li>{t("mergeConflict")}</li>
+        </ul>
+        <form action={mergeExerciseAction} className="flex w-full max-w-md flex-col items-start gap-3">
+          <input type="hidden" name="exerciseId" value={id} />
+          <input type="hidden" name="confirm" value="yes" />
+          <Field label={t("mergeTarget")}>
+            {(control) => (
+              <select {...control} name="targetId" required defaultValue="" className={selectClass}>
+                <option value="" disabled>
+                  {t("mergePlaceholder")}
+                </option>
+                {options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <p className="flex items-start gap-2 text-base font-semibold text-ink">
+            <AlertIcon className="mt-0.5 text-danger" />
+            {t("mergeUndo")}
+          </p>
+          <Button type="submit" variant="secondary">
+            {t("mergeConfirm")}
+          </Button>
+        </form>
+      </div>
+    </details>
+  );
+}
+
+/**
  * The actions of an own exercise: Edit as an outlined link and Delete as an outlined control, never filled (one filled button per
  * screen, ADR 0014). Delete is a POST form with no client JavaScript: a native `details` opens the question with Yes, and the form
  * carries `confirm=yes`. An exercise that is in use shows why it cannot be deleted instead of the control, and the server checks
- * again. `usage` is null when it could not be read: nothing can be deleted then.
+ * again. `usage` is null when it could not be read: nothing can be deleted then. `mergeOptions` are the public exercises the
+ * own one can be merged into, null when they could not be read (the merge is then not offered, the rest of the page stays).
  */
-export function OwnActions({ id, usage }: { id: string; usage: ExerciseUsageModel | null }) {
+export function OwnActions({ id, usage, mergeOptions }: { id: string; usage: ExerciseUsageModel | null; mergeOptions: { id: string; name: string }[] | null }) {
   const t = useTranslations("Exercises.detail");
   const blocked = usage !== null && usageBlocksDelete(usage);
   return (
@@ -115,6 +171,7 @@ export function OwnActions({ id, usage }: { id: string; usage: ExerciseUsageMode
           {t("edit")}
         </Button>
       </div>
+      <MergeExercise id={id} options={mergeOptions} />
       {usage === null ? null : blocked ? (
         <div className="flex flex-col gap-2 text-base text-ink">
           <p>{t("deleteBlocked")}</p>

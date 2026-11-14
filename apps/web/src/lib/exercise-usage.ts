@@ -9,10 +9,10 @@ const USER_OF_LINE = "workout_sections.workouts.program_weeks.programs.user_id";
 
 /**
  * How much of the person's own data an exercise holds up: lines of their routines, sets they logged, maxes they saved and the prescriptions their workouts kept.
- * This is the rule behind deleting an own exercise. The database lets the delete through for lines and maxes (their foreign keys
- * cascade, so a delete would take the lines out of the routines and the maxes with it) and refuses it only for logged sets (no
- * action). The app is stricter than the database on purpose: any of the three stops the delete, so a person never loses a
- * routine line or a max by removing an exercise. Every count names the owner, and row level security narrows it too.
+ * This is what the detail page SHOWS about an own exercise (why it cannot be deleted, what a merge would move). It is not the guard: the
+ * delete and the merge are the database functions public.delete_own_exercise and public.merge_own_exercise (migration 0033, ADR 0023),
+ * which count again, with a row lock and without row level security (the cascade of a foreign key removes rows the person cannot read).
+ * Every count here names the owner, and row level security narrows it too.
  * Null when any of the counts failed: with the use unknown nothing may be deleted.
  */
 export async function countExerciseUsage(supabase: Client, userId: string, exerciseId: string): Promise<ExerciseUsage | null> {

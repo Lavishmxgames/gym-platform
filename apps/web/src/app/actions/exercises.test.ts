@@ -10,12 +10,21 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   queues: new Map<string, { data?: unknown; error?: unknown; count?: number | null }[]>(),
   recorded: [] as { table: string; calls: { method: string; args: unknown[] }[] }[],
+  // The answers of the database functions, one per call; an Error is thrown like a request that never got an answer
+  rpcResults: [] as (Result | Error)[],
+  rpcCalls: [] as { name: string; args: unknown }[],
 }));
 
 // A fake client that records every call and answers from queues, one answer per query
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: mocks.getUser },
+    rpc: async (name: string, args: unknown) => {
+      mocks.rpcCalls.push({ name, args });
+      const next = mocks.rpcResults.shift() ?? { data: null, error: null };
+      if (next instanceof Error) throw next;
+      return { data: null, error: null, ...next };
+    },
     from: (table: string) => {
       const entry: Recorded = { table, calls: [] };
       mocks.recorded.push(entry);
@@ -36,7 +45,7 @@ vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "es" }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
-import { createExerciseAction, deleteExerciseAction, updateExerciseAction } from "./exercises";
+import { createExerciseAction, deleteExerciseAction, mergeExerciseAction, updateExerciseAction } from "./exercises";
 
 const user = "00000000-0000-4000-8000-0000000000a1";
 const other = "00000000-0000-4000-8000-0000000000b2";
@@ -52,16 +61,10 @@ const valid = { nameEs: "Sentadilla búlgara", nameEn: "Bulgarian split squat", 
 const queue = (table: string, ...results: Result[]) => mocks.queues.set(table, results);
 const calls = (table: string, method?: string) => mocks.recorded.filter((entry) => entry.table === table).flatMap((entry) => entry.calls.filter((call) => !method || call.method === method));
 const tables = () => mocks.recorded.map((entry) => entry.table);
-/** The three answers of the use count, in the order of the tables */
-const unused = () => {
-  queue("workout_exercises", { count: 0 });
-  queue("set_logs", { count: 0 });
-  queue("one_rep_maxes", { count: 0 });
-  queue("workout_log_prescriptions", { count: 0 });
-};
-
 beforeEach(() => {
   mocks.recorded.length = 0;
+  mocks.rpcResults.length = 0;
+  mocks.rpcCalls.length = 0;
   mocks.queues.clear();
   mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: user } }, error: null });
   mocks.redirect.mockReset();
@@ -210,67 +213,62 @@ describe("deleteExerciseAction", () => {
   it("ignores a malformed id", async () => {
     await deleteExerciseAction(form({ exerciseId: "x", confirm: "yes" }));
     expect(mocks.recorded).toHaveLength(0);
+    expect(mocks.rpcCalls).toHaveLength(0);
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
   it("does nothing without the confirmation", async () => {
     await deleteExerciseAction(form({ exerciseId: exercise }));
     expect(mocks.recorded).toHaveLength(0);
+    expect(mocks.rpcCalls).toHaveLength(0);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?error=confirm_needed`, locale: "es" });
   });
 
-  it("deletes an unused own exercise, scoped to the owner and the private origin, and goes back to the list", async () => {
-    unused();
-    queue("exercises", { data: [{ id: exercise }] });
-    await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
-    expect(calls("exercises", "eq").map((call) => call.args)).toEqual([["id", exercise], ["created_by", user], ["is_public", false]]);
+  it("makes ONE call to the database function with the id only, and goes back to the list", async () => {
+    mocks.rpcResults.push({ data: true, error: null });
+    await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes", owner: other, created_by: other }));
+    expect(mocks.rpcCalls).toEqual([{ name: "delete_own_exercise", args: { p_exercise: exercise } }]);
+    // No count and no delete from the app: the function counts and deletes in one transaction
+    expect(mocks.recorded).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/programs/exercises?deleted=1", locale: "es" });
-  });
-
-  it("counts the use with the owner on every count, the same way the page does", async () => {
-    unused();
-    queue("exercises", { data: [{ id: exercise }] });
-    await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
-    expect(calls("workout_exercises", "eq").map((call) => call.args)).toEqual([["exercise_id", exercise], ["workout_sections.workouts.program_weeks.programs.user_id", user]]);
-    expect(calls("set_logs", "eq").map((call) => call.args)).toEqual([["exercise_id", exercise], ["workout_logs.user_id", user]]);
-    expect(calls("one_rep_maxes", "eq").map((call) => call.args)).toEqual([["exercise_id", exercise], ["user_id", user]]);
-    expect(calls("workout_log_prescriptions", "eq").map((call) => call.args)).toEqual([["exercise_id", exercise], ["workout_logs.user_id", user]]);
+    expect(mocks.revalidatePath).toHaveBeenCalled();
   });
 
   it.each([
-    ["a routine line", { workout_exercises: 1, set_logs: 0, one_rep_maxes: 0, workout_log_prescriptions: 0 }],
-    ["a logged set", { workout_exercises: 0, set_logs: 3, one_rep_maxes: 0, workout_log_prescriptions: 0 }],
-    ["a saved max", { workout_exercises: 0, set_logs: 0, one_rep_maxes: 1, workout_log_prescriptions: 0 }],
-    ["a prescription kept by a workout", { workout_exercises: 0, set_logs: 0, one_rep_maxes: 0, workout_log_prescriptions: 2 }],
-  ])("refuses to delete an exercise used by %s and never sends the delete", async (_name, counts) => {
-    for (const [table, count] of Object.entries(counts)) queue(table, { count });
-    await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
-    expect(calls("exercises", "delete")).toHaveLength(0);
-    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?error=in_use`, locale: "es" });
-  });
-
-  it("refuses when the use cannot be counted: with the use unknown nothing is deleted", async () => {
-    queue("set_logs", { error: { code: "57P01" } });
-    await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
-    expect(calls("exercises", "delete")).toHaveLength(0);
-    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?error=delete_failed`, locale: "es" });
-  });
-
-  it("answers a foreign key refusal with the in use message and not with the raw error", async () => {
-    unused();
-    queue("exercises", { error: { code: "23503", message: 'update or delete on table "exercises" violates foreign key constraint' } });
+    ["the in use refusal", { code: "23503", message: "exercise_in_use: routine lines, sets, maxes or workout prescriptions still use this exercise" }],
+    ["a bare foreign key refusal", { code: "23503", message: 'update or delete on table "exercises" violates foreign key constraint' }],
+  ])("answers %s with the in use message and not with the raw error", async (_name, error) => {
+    mocks.rpcResults.push({ data: null, error });
     await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledTimes(1);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?error=in_use`, locale: "es" });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("changes nothing for the exercise of another person or a public one: no row is deleted and it says so", async () => {
-    unused();
-    queue("exercises", { data: [] });
+  it.each([
+    ["another person's exercise or a missing one", { code: "P0002", message: "exercise_not_found" }],
+    ["a public exercise", { code: "42501", message: "exercise_public: a public exercise is not deleted here" }],
+    ["an outage", { code: "57P01", message: "terminating connection" }],
+  ])("says it could not delete for %s", async (_name, error) => {
+    mocks.rpcResults.push({ data: null, error });
     await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledTimes(1);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?error=delete_failed`, locale: "es" });
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("does not take an answer that is not true as a delete", async () => {
+    mocks.rpcResults.push({ data: null, error: null });
+    await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?error=delete_failed`, locale: "es" });
+  });
+
+  it("says it could not delete when the request throws", async () => {
+    mocks.rpcResults.push(new Error("network"));
+    await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${exercise}?error=delete_failed`, locale: "es" });
   });
 
   it("is refused for a person who is not signed in", async () => {
@@ -278,5 +276,82 @@ describe("deleteExerciseAction", () => {
     await deleteExerciseAction(form({ exerciseId: exercise, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
     expect(mocks.recorded).toHaveLength(0);
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+});
+
+describe("mergeExerciseAction", () => {
+  const target = "00000000-0000-4000-8000-0000000000d4";
+  const merged = { lines: 1, sets: 2, maxes: 3, prescriptions: 4 };
+  const submit = (fields: Record<string, string> = {}) => mergeExerciseAction(form({ exerciseId: exercise, targetId: target, confirm: "yes", ...fields }));
+  const back = (error: string) => ({ href: `/app/programs/exercises/${exercise}?error=${error}`, locale: "es" });
+
+  it("ignores a malformed own id", async () => {
+    await submit({ exerciseId: "x" });
+    expect(mocks.rpcCalls).toHaveLength(0);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("does nothing without the confirmation", async () => {
+    await submit({ confirm: "" });
+    expect(mocks.rpcCalls).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledWith(back("confirm_needed"));
+  });
+
+  it.each([
+    ["no target", { targetId: "" }],
+    ["a malformed target", { targetId: "x" }],
+    ["the same exercise", { targetId: exercise }],
+  ])("asks for a public exercise when there is %s and never calls the database", async (_name, fields) => {
+    await submit(fields);
+    expect(mocks.rpcCalls).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledWith(back("target_invalid"));
+  });
+
+  it("makes ONE call with the two ids only, never an owner, and opens the public exercise", async () => {
+    mocks.rpcResults.push({ data: merged, error: null });
+    await submit({ owner: other, created_by: other, user_id: other });
+    expect(mocks.rpcCalls).toEqual([{ name: "merge_own_exercise", args: { p_own: exercise, p_public: target } }]);
+    expect(mocks.recorded).toHaveLength(0);
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/programs/exercises/${target}?merged=1`, locale: "es" });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(`/es/app/programs/exercises/${exercise}`);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(`/es/app/programs/exercises/${target}`);
+  });
+
+  it.each([
+    ["a number conflict", { code: "23505", message: "merge_conflict: a workout has sets of both exercises with the same number" }, "merge_conflict"],
+    ["something not theirs still using it", { code: "23503", message: "merge_blocked: something that is not yours still uses the exercise, nothing was merged" }, "merge_blocked"],
+    ["a target that is not public", { code: "22023", message: "target_not_public: the exercise to keep must be a public one" }, "target_invalid"],
+    ["a missing target", { code: "P0002", message: "target_not_found" }, "target_invalid"],
+    ["another person's exercise", { code: "P0002", message: "exercise_not_found" }, "merge_failed"],
+    ["a public exercise as the own one", { code: "42501", message: "exercise_public: a public exercise is not merged" }, "merge_failed"],
+    ["an outage", { code: "57P01", message: "terminating connection" }, "merge_failed"],
+  ])("answers %s with a fixed code and nothing else", async (_name, error, code) => {
+    mocks.rpcResults.push({ data: null, error });
+    await submit();
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenCalledWith(back(code));
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("does not take an empty answer as a merge", async () => {
+    mocks.rpcResults.push({ data: null, error: null });
+    await submit();
+    expect(mocks.redirect).toHaveBeenCalledWith(back("merge_failed"));
+  });
+
+  it("says it could not merge when the request throws", async () => {
+    mocks.rpcResults.push(new Error("network"));
+    await submit();
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenCalledWith(back("merge_failed"));
+  });
+
+  it("is refused for a person who is not signed in", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    await submit();
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
+    expect(mocks.rpcCalls).toHaveLength(0);
   });
 });

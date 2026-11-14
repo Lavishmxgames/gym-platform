@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exerciseCategories, EXERCISE_LIBRARY, exerciseMatches, ownExerciseInputSchema, paginate, parseExerciseListQuery, uniqueExerciseSlug } from "./index";
+import { exerciseCategories, EXERCISE_LIBRARY, exerciseMatches, mergeExerciseInputSchema, ownExerciseInputSchema, paginate, parseExerciseListQuery, uniqueExerciseSlug } from "./index";
 
 describe("parseExerciseListQuery", () => {
   it("defaults to everything on the first page", () => {
@@ -105,5 +105,24 @@ describe("ownExerciseInputSchema", () => {
   });
   it("knows every category of the database", () => {
     for (const category of exerciseCategories) expect(ownExerciseInputSchema.safeParse({ ...valid, category }).success).toBe(true);
+  });
+});
+
+describe("mergeExerciseInputSchema", () => {
+  const a = "00000000-0000-4000-8000-0000000000a1";
+  const b = "00000000-0000-4000-8000-0000000000b2";
+
+  it("accepts two different ids with the confirmation", () => {
+    expect(mergeExerciseInputSchema.parse({ exerciseId: a, targetId: b, confirm: "yes" })).toEqual({ exerciseId: a, targetId: b, confirm: "yes" });
+  });
+
+  it.each([
+    ["the same exercise twice", { exerciseId: a, targetId: a, confirm: "yes" }],
+    ["no confirmation", { exerciseId: a, targetId: b, confirm: "" }],
+    ["another confirmation word", { exerciseId: a, targetId: b, confirm: "true" }],
+    ["a malformed id", { exerciseId: "x", targetId: b, confirm: "yes" }],
+    ["a missing target", { exerciseId: a, confirm: "yes" }],
+  ])("refuses %s", (_label, value) => {
+    expect(mergeExerciseInputSchema.safeParse(value).success).toBe(false);
   });
 });

@@ -34,6 +34,7 @@ const stateActions = [
 const voidActions = [
   ["check-in", "deleteCheckInAction"],
   ["exercises", "deleteExerciseAction"],
+  ["exercises", "mergeExerciseAction"],
   ["maxes", "deleteMaxAction"],
   ["programs", "deleteProgramAction"],
   ["workouts", "startWorkoutAction"],

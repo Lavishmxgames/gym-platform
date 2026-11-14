@@ -1,12 +1,11 @@
 "use server";
 
-import { EXERCISE_LIBRARY, ownExerciseInputSchema, uniqueExerciseSlug } from "@gym/shared";
+import { EXERCISE_LIBRARY, mergeExerciseInputSchema, ownExerciseInputSchema, uniqueExerciseSlug } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
-import { usageBlocksDelete } from "@/lib/exercise-library";
-import { countExerciseUsage } from "@/lib/exercise-usage";
+import { deleteFailure, mergeFailure } from "@/lib/exercise-library";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
@@ -172,12 +171,11 @@ export async function updateExerciseAction(_previous: ExerciseFormState, formDat
 
 /**
  * Deletes an own exercise that nothing uses. The delete is confirmed with `confirm=yes` (a native `details` in the page, no client
- * JavaScript) and the server counts the use itself, right before: a routine line, a logged set or a max stops it. The foreign keys
- * of lines and maxes cascade, so the database would silently remove them: this check is what protects them, and sets are also
- * protected by the database (no action). A foreign key error is still answered with the same clear message. The delete names the
- * owner and the private origin on top of row level security (exercises_delete). Known limit accepted for the pilot: a line added
- * in another tab between the count and the delete would go with the exercise, closing it needs a Postgres function that counts and
- * deletes atomically.
+ * JavaScript) and the work is ONE call to `public.delete_own_exercise` (migration 0033, issue 162): the database locks the exercise,
+ * counts the use (routine lines, logged sets, maxes and the prescriptions workouts kept, of anybody) and deletes in one transaction,
+ * so a line added in another tab can no longer go with the exercise through a cascade. The function is SECURITY INVOKER: row level
+ * security (exercises_delete) lets a person delete their own private exercise only, and a public one or another person's answers
+ * with a fixed error. The action reads nothing but the id and the confirmation, never an owner.
  */
 export async function deleteExerciseAction(formData: FormData): Promise<void> {
   await requireConsentForAction();
@@ -192,7 +190,6 @@ export async function deleteExerciseAction(formData: FormData): Promise<void> {
     redirect({ href: "/login", locale });
     return;
   }
-  const userId = auth.user.id;
   if (field(formData, "confirm") !== "yes") {
     back("confirm_needed");
     return;
@@ -201,14 +198,9 @@ export async function deleteExerciseAction(formData: FormData): Promise<void> {
   // The redirects stay outside the try: in Next a redirect is an exception and must not be caught here
   let outcome: "deleted" | "in_use" | "delete_failed" = "delete_failed";
   try {
-    const usage = await countExerciseUsage(supabase, userId, exerciseId.data);
-    if (usage !== null && usageBlocksDelete(usage)) {
-      outcome = "in_use";
-    } else if (usage !== null) {
-      const deleted = await supabase.from("exercises").delete().eq("id", exerciseId.data).eq("created_by", userId).eq("is_public", false).select("id");
-      if (deleted.error) outcome = deleted.error.code === "23503" ? "in_use" : "delete_failed";
-      else if (Array.isArray(deleted.data) && deleted.data.length === 1) outcome = "deleted";
-    }
+    const { data, error } = await supabase.rpc("delete_own_exercise", { p_exercise: exerciseId.data });
+    if (error) outcome = deleteFailure(error);
+    else if (data === true) outcome = "deleted";
   } catch {
     outcome = "delete_failed";
   }
@@ -219,4 +211,51 @@ export async function deleteExerciseAction(formData: FormData): Promise<void> {
 
   refresh(locale, exerciseId.data);
   redirect({ href: `${LIBRARY_PATH}?deleted=1`, locale });
+}
+
+/**
+ * Merges an own exercise into a public one (issue 163, ADR 0023): the routine lines, the maxes, the logged sets and the prescriptions
+ * of the person are moved to the public exercise and the own one is removed, in ONE call to `public.merge_own_exercise`. The
+ * database does all of it with the rights of the person (SECURITY INVOKER) and only in their own rows, the action sends two ids and
+ * the confirmation, never an owner. Nothing performed is rewritten, only the exercise it points to. A workout that holds sets of
+ * both exercises with the same number, or a line of somebody else's program that still uses the exercise, refuses the whole merge and
+ * changes nothing. Success opens the public exercise.
+ */
+export async function mergeExerciseAction(formData: FormData): Promise<void> {
+  await requireConsentForAction();
+  const exerciseId = idSchema.safeParse(field(formData, "exerciseId"));
+  if (!exerciseId.success) return;
+  const locale = await getLocale();
+  const back = (error: string) => redirect({ href: `${LIBRARY_PATH}/${exerciseId.data}?error=${error}`, locale });
+
+  const supabase = await createClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) {
+    redirect({ href: "/login", locale });
+    return;
+  }
+  const parsed = mergeExerciseInputSchema.safeParse({ exerciseId: exerciseId.data, targetId: field(formData, "targetId"), confirm: field(formData, "confirm") });
+  if (!parsed.success) {
+    // Which part was wrong: the confirmation, or the choice of the public exercise
+    back(field(formData, "confirm") !== "yes" ? "confirm_needed" : "target_invalid");
+    return;
+  }
+
+  let outcome: "merged" | ReturnType<typeof mergeFailure> = "merge_failed";
+  try {
+    const { data, error } = await supabase.rpc("merge_own_exercise", { p_own: parsed.data.exerciseId, p_public: parsed.data.targetId });
+    if (error) outcome = mergeFailure(error);
+    else if (data !== null && typeof data === "object") outcome = "merged";
+  } catch {
+    // The request never got an answer. The function is atomic, so the exercise is either merged or untouched and the page shows which
+    outcome = "merge_failed";
+  }
+  if (outcome !== "merged") {
+    back(outcome);
+    return;
+  }
+
+  refresh(locale, parsed.data.exerciseId);
+  refresh(locale, parsed.data.targetId);
+  redirect({ href: `${LIBRARY_PATH}/${parsed.data.targetId}?merged=1`, locale });
 }

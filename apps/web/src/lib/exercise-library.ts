@@ -95,3 +95,47 @@ export function listHref(query: ExerciseListQuery, change: Partial<ExerciseListQ
 export type ExerciseUsage = { lines: number; sets: number; maxes: number; prescriptions: number };
 
 export const usageBlocksDelete = (usage: ExerciseUsage): boolean => usage.lines > 0 || usage.sets > 0 || usage.maxes > 0 || usage.prescriptions > 0;
+
+type RpcError = { code?: string | undefined; message?: string | undefined };
+
+/**
+ * Maps the answer of `public.delete_own_exercise` (migration 0033) to what the page says. The function raises fixed messages: a
+ * foreign key code 23503 or the prefix `exercise_in_use` means something still uses the exercise. Anything else, a missing exercise,
+ * a public one, a person who is not signed in or an outage, is the same neutral failure, so nothing about other people is told.
+ */
+export function deleteFailure(error: RpcError): "in_use" | "delete_failed" {
+  return error.code === "23503" || /^exercise_in_use/.test(error.message ?? "") ? "in_use" : "delete_failed";
+}
+
+/** The codes of the merge that the page can show, translated under Exercises.detail.errors */
+export type MergeFailure = "merge_conflict" | "merge_blocked" | "target_invalid" | "merge_failed";
+
+/**
+ * Maps the answer of `public.merge_own_exercise` to what the page says, by the fixed prefix of the message (the SQLSTATE alone is not
+ * enough: 23503 is both a block and a foreign key failure). Whatever is not known is `merge_failed`, never the raw error.
+ */
+export function mergeFailure(error: RpcError): MergeFailure {
+  const message = error.message ?? "";
+  if (/^merge_conflict/.test(message)) return "merge_conflict";
+  if (/^(merge_blocked|exercise_in_use)/.test(message)) return "merge_blocked";
+  if (/^(target_not_found|target_not_public)/.test(message)) return "target_invalid";
+  return "merge_failed";
+}
+
+/** The public exercises offered as the one to merge into: one row each with its names, nothing else */
+export const MERGE_OPTION_COLUMNS = "id, slug, exercise_translations(locale, name)";
+
+export const mergeOptionRowSchema = z.object({
+  id: z.uuid(),
+  slug: z.string(),
+  exercise_translations: z.array(z.object({ locale: z.string(), name: z.string() })),
+});
+export type MergeOptionRow = z.infer<typeof mergeOptionRowSchema>;
+
+/** The options of the merge list, by name in the language of the person, the id as the tie break. The own exercise is never one */
+export function buildMergeOptions(rows: readonly MergeOptionRow[], locale: string, ownId: string): { id: string; name: string }[] {
+  return rows
+    .filter((row) => row.id !== ownId)
+    .map((row) => ({ id: row.id, name: localizedName(row, locale) }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: "base" }) || a.id.localeCompare(b.id));
+}

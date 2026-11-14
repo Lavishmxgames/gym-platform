@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a" }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
-vi.mock("@/app/actions/exercises", () => ({ deleteExerciseAction: () => undefined, createExerciseAction: () => ({}), updateExerciseAction: () => ({}) }));
+vi.mock("@/app/actions/exercises", () => ({ deleteExerciseAction: () => undefined, mergeExerciseAction: () => undefined, createExerciseAction: () => ({}), updateExerciseAction: () => ({}) }));
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
   const messages = { es: (await import("../../../../../../messages/es.json")).default, en: (await import("../../../../../../messages/en.json")).default };
@@ -296,7 +296,7 @@ const detailRow = (over: Partial<ReturnType<typeof row>> & { bars?: { name: stri
   ...over,
   exercise_translations: [{ locale: "es", name: "Sentadilla búlgara", description: "Sentadilla a una pierna." }, { locale: "en", name: "Bulgarian split squat", description: "Single leg squat." }],
 });
-const detail = async (exerciseId: string, search: { saved?: string; error?: string } = {}) =>
+const detail = async (exerciseId: string, search: { saved?: string; merged?: string; error?: string } = {}) =>
   render((await ExerciseDetailPage({ params: Promise.resolve({ locale: mocks.locale, id: exerciseId }), searchParams: Promise.resolve(search) })) as ReactElement);
 
 const noUse = () => {
@@ -353,7 +353,7 @@ describe("the exercise detail", () => {
   });
 
   it("explains why an exercise in use cannot be deleted and offers no delete control", async () => {
-    mocks.results.set("exercises", [{ data: detailRow({ is_public: false, created_by: user }) }]);
+    mocks.results.set("exercises", [{ data: detailRow({ is_public: false, created_by: user }) }, { data: [{ id: id(11), slug: "back-squat", exercise_translations: [{ locale: "es", name: "Sentadilla trasera" }] }] }]);
     mocks.results.set("workout_exercises", [
       { count: 2 },
       { data: [{ workout_sections: { workouts: { program_weeks: { programs: { id: id(7), name: "Fuerza base" } } } } }, { workout_sections: { workouts: { program_weeks: { programs: { id: id(7), name: "Fuerza base" } } } } }] },
@@ -368,7 +368,9 @@ describe("the exercise detail", () => {
     expect(text).toContain("3 series registradas");
     expect(text).toContain("1 máximo guardado");
     expect(text).toContain("4 entrenamientos empezados o terminados que lo usan");
-    expect(html).not.toContain("<details");
+    // No delete control, but the way out is there: merging it into a public exercise
+    expect(text).not.toContain("Sí, eliminar");
+    expect(text).toContain("Unir con un ejercicio público");
     expect(html).toContain(`href="/app/programs/${id(7)}"`);
     expect(text.match(/Fuerza base/g)).toHaveLength(1);
   });
@@ -395,7 +397,7 @@ describe("the exercise detail", () => {
     const text = plain(html);
     expect(text).toContain("Sentadilla búlgara");
     expect(text).toContain("No pudimos cargar dónde se usa este ejercicio");
-    expect(html).not.toContain("<details");
+    expect(text).not.toContain("Sí, eliminar");
     // The history link needs the usage count: with it unknown there is no link
     expect(html).not.toContain("/app/progress/");
     expect(trace).toHaveBeenCalledWith("block failed", { block: "exercise-usage", code: "unknown" });
@@ -450,6 +452,101 @@ describe("the exercise detail", () => {
     noUse();
     const text = plain(await detail(id(3)));
     for (const part of ["Delete exercise", "Your exercise", "Dumbbells", "Strength", "Where you use it"]) expect(text).toContain(part);
+  });
+});
+
+describe("the merge into a public exercise", () => {
+  const publics = [
+    { id: id(11), slug: "back-squat", exercise_translations: [{ locale: "es", name: "Sentadilla trasera" }, { locale: "en", name: "Back squat" }] },
+    { id: id(12), slug: "bench-press", exercise_translations: [{ locale: "es", name: "Press de banca" }, { locale: "en", name: "Bench press" }] },
+  ];
+  const own = () => mocks.results.set("exercises", [{ data: detailRow({ is_public: false, created_by: user }) }, { data: publics }]);
+
+  it("offers a POST form with the two ids and the confirmation, the public exercises by name, and no filled button", async () => {
+    own();
+    noUse();
+    const html = await detail(id(3));
+    const text = plain(html);
+    expect(text).toContain("Unir con un ejercicio público");
+    expect(text).toContain("Tus nombres y descripciones propios se eliminan");
+    expect(html).toContain('name="targetId"');
+    expect(html).toContain(`value="${id(11)}"`);
+    expect(text.indexOf("Press de banca")).toBeLessThan(text.indexOf("Sentadilla trasera"));
+    expect(html).toContain(`name="exerciseId" value="${id(3)}"`);
+    expect(html).toContain("required");
+    expect(filled(html)).toBe(0);
+  });
+
+  it("reads only the public exercises, with the id and the names, and never the own one as an option", async () => {
+    mocks.results.set("exercises", [{ data: detailRow({ is_public: false, created_by: user }) }, { data: [...publics, { id: id(3), slug: "own", exercise_translations: [{ locale: "es", name: "Mi propio" }] }] }]);
+    noUse();
+    const html = await detail(id(3));
+    const reads = mocks.recorded.filter((entry) => entry.table === "exercises");
+    expect(reads).toHaveLength(2);
+    expect(reads[1]!.calls.filter((call) => call.method === "eq").map((call) => call.args)).toEqual([["is_public", true]]);
+    expect(reads[1]!.calls.find((call) => call.method === "select")!.args[0]).toBe("id, slug, exercise_translations(locale, name)");
+    expect(plain(html)).not.toContain("Mi propio");
+  });
+
+  it("says on its own line, next to the button, that it cannot be undone", async () => {
+    own();
+    noUse();
+    const html = await detail(id(3));
+    const undo = html.indexOf("No se puede deshacer.");
+    expect(undo).toBeGreaterThan(0);
+    // Its own paragraph in bold, and before the button that confirms
+    expect(html.slice(html.lastIndexOf("<p ", undo), undo)).toContain("font-semibold");
+    expect(undo).toBeLessThan(html.indexOf("Sí, unir con el ejercicio elegido"));
+    // ... and not repeated inside the list of what changes
+    expect(plain(html)).not.toContain("se usan los públicos. No se puede deshacer");
+  });
+
+  it("does not offer a partial list when the read of public exercises reached its limit", async () => {
+    const trace = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const many = Array.from({ length: 1000 }, (_, n) => ({ id: id(1000 + n), slug: `s${n}`, exercise_translations: [{ locale: "es", name: `Ejercicio ${n}` }] }));
+    mocks.results.set("exercises", [{ data: detailRow({ is_public: false, created_by: user }) }, { data: many }]);
+    noUse();
+    const text = plain(await detail(id(3)));
+    expect(text).toContain("unir no está disponible ahora");
+    expect(trace).toHaveBeenCalledWith("block failed", { block: "exercise-merge-options", code: "limit_reached" });
+    trace.mockRestore();
+  });
+
+  it("is not offered on a public exercise, and its options are never read", async () => {
+    mocks.results.set("exercises", [{ data: detailRow() }]);
+    noUse();
+    const html = await detail(id(1));
+    expect(plain(html)).not.toContain("Unir con un ejercicio público");
+    expect(mocks.recorded.filter((entry) => entry.table === "exercises")).toHaveLength(1);
+  });
+
+  it("fails alone: when the public exercises cannot be read the merge says so and the page and its delete stay", async () => {
+    const trace = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.results.set("exercises", [{ data: detailRow({ is_public: false, created_by: user }) }, { error: { code: "57P01" } }]);
+    noUse();
+    const text = plain(await detail(id(3)));
+    expect(text).toContain("Sentadilla búlgara");
+    expect(text).toContain("unir no está disponible ahora");
+    expect(text).toContain("Eliminar ejercicio");
+    expect(trace).toHaveBeenCalledWith("block failed", { block: "exercise-merge-options", code: "57P01" });
+    trace.mockRestore();
+  });
+
+  it("shows the merged message and each merge error from the address, in both languages", async () => {
+    own();
+    noUse();
+    expect(plain(await detail(id(1), { merged: "1" }))).toContain("Unido. Tu historial ahora apunta a este ejercicio.");
+    for (const [code, part] of [["merge_conflict", "series de los dos ejercicios con el mismo número"], ["merge_blocked", "algo que no es tuyo"], ["target_invalid", "Elige un ejercicio público"], ["merge_failed", "No pudimos terminar la unión"]] as const) {
+      own();
+      noUse();
+      expect(plain(await detail(id(3), { error: code }))).toContain(part);
+    }
+    mocks.locale = "en";
+    own();
+    noUse();
+    const text = plain(await detail(id(3), { error: "merge_conflict" }));
+    expect(text).toContain("Merge into a public exercise");
+    expect(text).toContain("Not merged: a workout has sets of both exercises");
   });
 });
 

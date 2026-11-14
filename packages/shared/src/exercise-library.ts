@@ -126,3 +126,12 @@ export const ownExerciseInputSchema = z
   .refine((value) => value.nameEs !== "" || value.nameEn !== "", { path: ["nameEs"], message: "name_required" })
   .transform((value) => ({ ...value, nameEs: value.nameEs || value.nameEn, nameEn: value.nameEn || value.nameEs }));
 export type OwnExerciseInput = z.infer<typeof ownExerciseInputSchema>;
+
+/**
+ * What the form that merges an own exercise into a public one sends (issue 163, ADR 0023): the two ids and the confirmation. Both
+ * ids are checked again by the database function, which only moves rows of the signed in person and only into a public exercise.
+ */
+export const mergeExerciseInputSchema = z
+  .object({ exerciseId: z.uuid(), targetId: z.uuid(), confirm: z.literal("yes") })
+  .refine((value) => value.exerciseId !== value.targetId, { path: ["targetId"], message: "same_exercise" });
+export type MergeExerciseInput = z.infer<typeof mergeExerciseInputSchema>;

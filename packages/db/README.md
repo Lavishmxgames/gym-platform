@@ -30,6 +30,17 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * The script refuses to run when the host is not `localhost` or `127.0.0.1`, because it deletes users between scenarios. Never point it at a Supabase project
 * On an empty database it applies a minimal Supabase stand in and every migration. `CONCURRENCY_REPETITIONS` changes the runs (5 by default). It exits non zero when a scenario fails
 
+## Concurrency check of the exercise functions
+
+* Resumen: `public.delete_own_exercise` y `public.merge_own_exercise` (migracion 0033, ADR 0023) bloquean la fila del ejercicio con `FOR UPDATE`, y `app.fill_log_prescription` toma `FOR KEY SHARE` sobre ella al terminar un entrenamiento. PGlite no puede probar el candado, asi que el script usa dos conexiones reales a un PostgreSQL local desechable
+* Con el mismo cluster desechable de arriba: `CONCURRENCY_DATABASE_URL=postgres://postgres@localhost:54331/postgres node packages/db/scripts/exercise-concurrency.mjs`. Ocho escenarios (una linea o un maximo llega mientras se borra o se une, terminar un entrenamiento contra una union en los dos ordenes, doble clic) y sale con codigo distinto de cero si alguno falla
+* Control negativo: `--without-lock` quita el `FOR UPDATE` de la funcion de borrado y el `FOR KEY SHARE` de `fill_log_prescription` (copias locales, se restauran al final) y debe perder datos y dejar una copia huerfana, imprime `CONTROL OK`
+* Seguridad: los dos scripts de concurrencia se niegan a correr (codigo 2) si la URL trae cualquier query string o fragmento (`?host=` cambiaba el destino despues de la comprobacion), si el host que el driver va a usar no es `localhost` o `127.0.0.1`, o si `auth.users` ya tiene filas, salvo con `CONFIRM_THROWAWAY_DB=yes`. Nunca un proyecto de Supabase. La prueba es `src/local-guard.test.ts`
+* Summary: `public.delete_own_exercise` and `public.merge_own_exercise` (migration 0033, ADR 0023) lock the exercise row with `FOR UPDATE`, and `app.fill_log_prescription` takes `FOR KEY SHARE` on it when a workout is finished. PGlite cannot prove the lock, so the script uses two real connections to a throwaway local PostgreSQL
+* With the same throwaway cluster as above: `CONCURRENCY_DATABASE_URL=postgres://postgres@localhost:54331/postgres node packages/db/scripts/exercise-concurrency.mjs`. Eight scenarios (a line or a max arrives while the exercise is deleted or merged, finishing a workout against a merge in both orders, double click), it exits non zero when one fails
+* Negative control: `--without-lock` removes the `FOR UPDATE` from the delete function and the `FOR KEY SHARE` from `fill_log_prescription` (local copies, restored at the end) and must lose data and leave an orphan copy, it prints `CONTROL OK`
+* Safety: both concurrency scripts refuse to run (exit code 2) when the URL has any query string or fragment (`?host=` changed the target after the check), when the host the driver will really use is not `localhost` or `127.0.0.1`, or when `auth.users` already has rows, unless `CONFIRM_THROWAWAY_DB=yes` is set. Never a Supabase project. The test is `src/local-guard.test.ts`
+
 ## Export timing on real PostgreSQL
 
 * Resumen: mide `public.export_my_data()` con cuentas sinteticas grandes y un `statement_timeout` fijo (issue 106, ADR 0011)
@@ -42,7 +53,6 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 * It creates one synthetic person per size (1k, 10k, 25k, 45k, 50.5k rows and other shapes), calls the function as `authenticated` with a recent sign in and records milliseconds, answer, size, whether 57014 came out and whether the counter was charged. Then it forces the cut with 50 ms
 * `EXPORT_TIMING_TIMEOUT` changes the limit (8s by default, an assumed Supabase value to confirm in the dashboard) and `EXPORT_TIMING_REPEATS` the runs (3 by default)
 * It refuses to run when the host is not `localhost` or `127.0.0.1`, and it deletes the people it creates. Never point it at a Supabase project. The results are in ADR 0011
-
 ## Applying migrations
 
 * Use the Supabase Session pooler connection string, it works on IPv4 networks
@@ -115,3 +125,4 @@ Database schema, migrations and access policies. PostgreSQL on Supabase, Drizzle
 
 * `src/testing/pglite.ts` builds an in memory PostgreSQL, adds a small stand in for Supabase (`anon`, `authenticated`, `auth.users`, `auth.uid()`) and applies every migration in order
 * `asUser(db, userId, fn)` runs a query the way Supabase would for that person
+* Deleting and merging an own exercise are the functions `public.delete_own_exercise(id)` and `public.merge_own_exercise(own, public)` (migration 0033, SECURITY INVOKER, so the policies apply). Two helpers in `app` are SECURITY DEFINER on purpose, see ADR 0023

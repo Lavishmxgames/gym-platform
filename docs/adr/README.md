@@ -28,3 +28,4 @@
 * [0020 Invite only pilot and optional Cloudflare Turnstile CAPTCHA](0020-invite-only-pilot-and-optional-turnstile-captcha.md)
 * [0021 Privacy consent gate for accounts without a consent](0021-privacy-consent-gate-for-accounts-without-consent.md)
 * [0022 Groups of exercises done back to back (supersets)](0022-exercise-groups-supersets.md)
+* [0023 Atomic delete and merge of an own exercise](0023-atomic-delete-and-merge-of-own-exercises.md)

@@ -232,6 +232,13 @@
       "when": 1794517593360,
       "tag": "0032_exercise_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794600000000,
+      "tag": "0033_exercise_delete_and_merge",
+      "breakpoints": true
     }
   ]
 }

@@ -1000,10 +1000,26 @@
       "deleteQuestion": "Delete this exercise? This cannot be undone.",
       "deleteConfirm": "Yes, delete",
       "deleteBlocked": "It cannot be deleted while it is in use, so nothing is lost from your routines, logs or maxes:",
-      "errors": {
+      "merge": "Merge into a public exercise",
+    "mergeIntro": "Use this when your exercise is the same movement as a public one. Pick the public exercise to keep:",
+    "mergeMoves": "Your routine lines, maxes, logged sets and workout records move to the public exercise.",
+    "mergeKeeps": "Nothing you logged changes: reps, loads and dates stay exactly as they are.",
+    "mergeLoses": "Your own names and descriptions are removed and the public ones are used.",
+    "mergeConflict": "If a workout has sets of both exercises with the same number, nothing is merged and you will be told.",
+    "mergeTarget": "Public exercise to keep",
+    "mergePlaceholder": "Choose an exercise",
+    "mergeUndo": "This cannot be undone.",
+    "mergeConfirm": "Yes, merge into the selected exercise",
+    "mergeUnavailable": "We could not load the public exercises, so merging is not available right now.",
+    "merged": "Merged. Your history now points to this exercise.",
+    "errors": {
         "in_use": "Not deleted: the exercise is used in your routines, logs or maxes.",
         "delete_failed": "We could not delete the exercise. Please try again.",
-        "confirm_needed": "Confirm to delete the exercise."
+        "confirm_needed": "Confirm to delete the exercise.",
+        "merge_conflict": "Not merged: a workout has sets of both exercises with the same number. Edit or remove one of them and try again.",
+        "merge_blocked": "Not merged: something that is not yours still uses this exercise. Nothing was changed.",
+        "target_invalid": "Choose a public exercise to merge into.",
+        "merge_failed": "We could not finish the merge. It may or may not have happened: check whether this exercise is still in your list before trying again."
       }
     },
     "form": {

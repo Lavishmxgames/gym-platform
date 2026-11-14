@@ -1000,10 +1000,26 @@
       "deleteQuestion": "¿Eliminar este ejercicio? No se puede deshacer.",
       "deleteConfirm": "Sí, eliminar",
       "deleteBlocked": "No se puede eliminar mientras se use, así no se pierde nada de tus rutinas, registros ni máximos:",
-      "errors": {
+      "merge": "Unir con un ejercicio público",
+    "mergeIntro": "Úsalo cuando tu ejercicio es el mismo movimiento que uno público. Elige el ejercicio público que se queda:",
+    "mergeMoves": "Tus líneas de rutina, máximos, series registradas y registros de entrenamientos pasan al ejercicio público.",
+    "mergeKeeps": "Nada de lo que registraste cambia: repeticiones, cargas y fechas quedan exactamente igual.",
+    "mergeLoses": "Tus nombres y descripciones propios se eliminan y se usan los públicos.",
+    "mergeConflict": "Si un entrenamiento tiene series de los dos ejercicios con el mismo número, no se une nada y te avisamos.",
+    "mergeTarget": "Ejercicio público que se queda",
+    "mergePlaceholder": "Elige un ejercicio",
+    "mergeUndo": "No se puede deshacer.",
+    "mergeConfirm": "Sí, unir con el ejercicio elegido",
+    "mergeUnavailable": "No pudimos cargar los ejercicios públicos, así que unir no está disponible ahora.",
+    "merged": "Unido. Tu historial ahora apunta a este ejercicio.",
+    "errors": {
         "in_use": "No se eliminó: el ejercicio se usa en tus rutinas, registros o máximos.",
         "delete_failed": "No pudimos eliminar el ejercicio. Inténtalo de nuevo.",
-        "confirm_needed": "Confirma para eliminar el ejercicio."
+        "confirm_needed": "Confirma para eliminar el ejercicio.",
+        "merge_conflict": "No se unió: un entrenamiento tiene series de los dos ejercicios con el mismo número. Edita o quita una de ellas e inténtalo de nuevo.",
+        "merge_blocked": "No se unió: algo que no es tuyo todavía usa este ejercicio. No se cambió nada.",
+        "target_invalid": "Elige un ejercicio público para unir.",
+        "merge_failed": "No pudimos terminar la unión. Puede que se haya hecho o no: revisa si este ejercicio sigue en tu lista antes de intentarlo de nuevo."
       }
     },
     "form": {

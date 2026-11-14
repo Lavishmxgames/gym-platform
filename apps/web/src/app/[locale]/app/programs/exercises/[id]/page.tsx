@@ -1,4 +1,4 @@
-import { displayWeight, formatWeight, weightUnitSchema, type WeightUnit } from "@gym/shared";
+import { displayWeight, EXERCISE_LIBRARY, formatWeight, weightUnitSchema, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -12,17 +12,17 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
-import { DETAIL_COLUMNS, detailRowSchema, isOwn, localizedName } from "@/lib/exercise-library";
+import { buildMergeOptions, DETAIL_COLUMNS, detailRowSchema, isOwn, localizedName, MERGE_OPTION_COLUMNS, mergeOptionRowSchema } from "@/lib/exercise-library";
 import { countExerciseUsage, routinesUsing } from "@/lib/exercise-usage";
 import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; merged?: string; error?: string }>;
 };
 
-const ERRORS = ["in_use", "delete_failed", "confirm_needed"] as const;
+const ERRORS = ["in_use", "delete_failed", "confirm_needed", "merge_conflict", "merge_blocked", "target_invalid", "merge_failed"] as const;
 
 /**
  * One exercise, public or own. Public ones are read only for everyone. Own ones (private, created by the person) show Edit and
@@ -32,7 +32,7 @@ const ERRORS = ["in_use", "delete_failed", "confirm_needed"] as const;
  */
 export default async function ExerciseDetailPage({ params, searchParams }: Props) {
   const { locale, id } = await params;
-  const { saved, error } = await searchParams;
+  const { saved, merged, error } = await searchParams;
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
@@ -64,6 +64,19 @@ export default async function ExerciseDetailPage({ params, searchParams }: Props
   if (counts === null) traceBlock("exercise-usage", { code: "unknown" });
   if (routines === null) traceBlock("exercise-routines", { code: "unknown" });
   const usage: ExerciseUsageModel | null = counts ? { ...counts, routines } : null;
+
+  // The public exercises an own one can be merged into. Only read for an own exercise, and a failure only hides the merge
+  let mergeOptions: { id: string; name: string }[] | null = null;
+  if (own) {
+    const publics = await supabase.from("exercises").select(MERGE_OPTION_COLUMNS).eq("is_public", true).order("slug").limit(EXERCISE_LIBRARY.readLimit);
+    const options = publics.error ? null : z.array(mergeOptionRowSchema).safeParse(publics.data ?? []);
+    if (publics.error) traceBlock("exercise-merge-options", publics.error);
+    else if (options && !options.success) traceBlock("exercise-merge-options", { code: "invalid_shape" });
+    // A read that stops at its limit may miss public exercises: no partial list is offered, the merge says it is not available
+    const complete = options?.success === true && options.data.length < EXERCISE_LIBRARY.readLimit;
+    if (options?.success && !complete) traceBlock("exercise-merge-options", { code: "limit_reached" });
+    mergeOptions = options?.success && complete ? buildMergeOptions(options.data, locale, id) : null;
+  }
 
   const byLocale = (code: string) => exercise.exercise_translations.find((entry) => entry.locale === code);
   const detail: ExerciseDetailModel = {
@@ -97,6 +110,12 @@ export default async function ExerciseDetailPage({ params, searchParams }: Props
           {td("saved")}
         </p>
       ) : null}
+      {merged === "1" ? (
+        <p role="status" className="flex items-start gap-2 text-base font-medium text-success">
+          <CheckIcon className="mt-0.5" />
+          {td("merged")}
+        </p>
+      ) : null}
       {failed ? (
         <p role="alert" className="flex items-start gap-2 text-base text-ink">
           <AlertIcon className="mt-0.5 text-danger" />
@@ -116,7 +135,7 @@ export default async function ExerciseDetailPage({ params, searchParams }: Props
           </Section>
           {own ? (
             <Section id="own" title={td("ownTitle")} subtitle={td("ownText")}>
-              <OwnActions id={id} usage={usage} />
+              <OwnActions id={id} usage={usage} mergeOptions={mergeOptions} />
             </Section>
           ) : (
             <p className="text-base text-gray">{td("readOnly")}</p>

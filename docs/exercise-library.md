@@ -10,7 +10,16 @@
 
 * Resumen: Rutinas, opcion Ejercicios (`/app/programs/exercises`). Busca por nombre en es y en, filtra por origen, categoria y equipo, y muestra la ficha de cada ejercicio. Los propios (creados al importar o por la persona) se crean, editan y eliminan solo si ninguna linea de rutina, serie, maximo o entrenamiento los usa. Los publicos son de solo lectura. Detalle y decisiones en el ADR 0014 (seccion Exercise library screen)
 * Summary: Routines, Exercises option (`/app/programs/exercises`). It searches by name in es and en, filters by origin, category and equipment and shows the detail of each exercise. Own exercises (created by the import or by the person) are created, edited and deleted only when no routine line, set, max or workout uses them. Public ones are read only. Details and decisions in ADR 0014 (section Exercise library screen)
-* Rule that matters: the foreign keys of routine lines and maxes cascade and the prescriptions a workout kept (`workout_log_prescriptions`) have no foreign key, so the database would not stop the delete. The app counts the four uses first, `packages/db/src/exercise-library.test.ts` documents it
+* Rule that matters: the foreign keys of routine lines and maxes cascade and the prescriptions a workout kept (`workout_log_prescriptions`) have no foreign key, so the database alone would not stop the delete. Since migration 0033 the delete is the function `public.delete_own_exercise`: it locks the exercise row, counts the four uses (of any owner) and deletes in one transaction, so a line added in another tab cannot go with the exercise. `packages/db/src/exercise-delete-merge.test.ts` and `packages/db/scripts/exercise-concurrency.mjs` prove it
+
+## Delete and merge (issues 162 and 163, ADR 0023)
+
+* Resumen: en la ficha de un ejercicio propio hay dos acciones, ambas funciones de la base de datos en una sola transaccion y con las politicas de la persona (SECURITY INVOKER). Eliminar solo si nada lo usa. Unir con un ejercicio publico mueve a el tus lineas de rutina, maximos, series registradas y registros de entrenamientos, y quita el propio
+* Lo realizado no se reescribe: de cada serie solo cambia a que ejercicio apunta. Si un entrenamiento tiene series de los dos ejercicios con el mismo numero, no se une nada y se avisa. Los nombres y descripciones propios se pierden, los publicos se usan. No hay deshacer
+* Una linea de un programa de otra persona (por ejemplo un entrenador) que use tu ejercicio nunca se toca: bloquea el borrado y la union, y no se cambia nada
+* Summary: the detail of an own exercise has two actions, both database functions in one transaction and with the rights of the person (SECURITY INVOKER). Delete only when nothing uses it. Merge into a public exercise moves your routine lines, maxes, logged sets and workout records to it, and removes the own one
+* What was performed is not rewritten: a set only changes which exercise it points to. A workout that holds sets of both exercises with the same number refuses the merge and nothing changes. The own names and descriptions are lost, the public ones are used. There is no undo
+* A line in somebody else's program (a coach, for example) that uses your exercise is never touched: it blocks the delete and the merge, and nothing changes
 
 ## What is in it
 
@@ -38,7 +47,7 @@
 ## Not done yet
 
 * Images or animations
-* Merging an own exercise into a public one, and an atomic delete function (follow up issues of #143)
+* Undoing a merge (it removes the own exercise, so the audit queries in the header of migration 0033 are the only trace)
 * More exercises: 151 curated ones are prepared in `docs/exercise-catalog.md`, their migration is 0030. People can add private ones
 * Translations of muscles and equipment in the interface
 * Variants and progressions of an exercise

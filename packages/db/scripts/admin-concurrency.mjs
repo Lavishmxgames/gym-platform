@@ -1,4 +1,4 @@
-/* global console, process, URL, setTimeout */
+/* global console, process, setTimeout */
 // Two admins acting at the same time on a REAL PostgreSQL (issue 105, ADR 0011).
 // PGlite has a single connection, so it cannot show the advisory lock `gym.admin_changes` at work. This script opens two
 // real connections, holds the first transaction open with pg_sleep after it took the lock, starts the second one 300 ms
@@ -15,15 +15,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
+import { checkLocalOptions, checkLocalUrl } from "./local-only.mjs";
 
 const url = process.env.CONCURRENCY_DATABASE_URL;
 if (!url) {
   console.error("Set CONCURRENCY_DATABASE_URL to a local throwaway PostgreSQL, for example postgres://postgres@localhost:54329/postgres");
   process.exit(2);
 }
-const host = new URL(url).hostname;
-if (host !== "localhost" && host !== "127.0.0.1") {
-  console.error(`Refusing to run: host "${host}" is not localhost or 127.0.0.1. This script deletes users, local databases only.`);
+const urlCheck = checkLocalUrl(url);
+if (!urlCheck.ok) {
+  console.error(`Refusing to run: ${urlCheck.reason}. This script deletes users, local throwaway databases only.`);
   process.exit(2);
 }
 
@@ -72,6 +73,25 @@ const supabaseShim = `
 `;
 
 const admin = postgres(url, { max: 1, onnotice: () => {} });
+// What the driver parsed, not what the text said: the host and port it will really use (nothing has been sent yet)
+const optionsCheck = checkLocalOptions(admin.options);
+if (!optionsCheck.ok) {
+  console.error(`Refusing to run: ${optionsCheck.reason}. This script deletes users, local throwaway databases only.`);
+  await admin.end({ timeout: 1 }).catch(() => {});
+  process.exit(2);
+}
+
+/** Refuses a database that already holds accounts, unless CONFIRM_THROWAWAY_DB=yes says it is a throwaway one (the script deletes every user) */
+async function refuseNonEmpty() {
+  const [{ present }] = await admin`SELECT to_regclass('auth.users') IS NOT NULL AS present`;
+  if (!present) return;
+  const [{ n }] = await admin`SELECT count(*)::int AS n FROM auth.users`;
+  if (n > 0 && process.env.CONFIRM_THROWAWAY_DB !== "yes") {
+    console.error(`Refusing to run: auth.users already has ${n} rows and this script deletes them all. If this really is a throwaway database, set CONFIRM_THROWAWAY_DB=yes.`);
+    await admin.end({ timeout: 1 }).catch(() => {});
+    process.exit(2);
+  }
+}
 
 async function ensureSchema() {
   const [{ present }] = await admin`SELECT to_regclass('public.profiles') IS NOT NULL AS present`;
@@ -258,6 +278,7 @@ let failed = 0;
 let zeroRuns = 0;
 let totalRuns = 0;
 try {
+  await refuseNonEmpty(); // before the schema is touched: a database with accounts is refused untouched
   await ensureSchema();
   if (WITHOUT_LOCK) await removeLock();
   for (const scenario of WITHOUT_LOCK ? scenarios.slice(0, 3) : scenarios) {
