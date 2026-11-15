@@ -26,12 +26,12 @@ beforeAll(async () => {
       ('${coachPending}', 'p@x.test'), ('${coachRevoked}', 'r@x.test'), ('${other}', 'o@x.test');
     UPDATE public.profiles SET role = 'coach' WHERE id IN ('${coachAll}', '${coachNone}', '${coachPending}', '${coachRevoked}');
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES
-      ('${coachAll}', '${client}', 'accepted', '{training,nutrition,body_metrics,health_samples}'),
+      ('${coachAll}', '${client}', 'accepted', '{training,body_metrics,health_samples}'),
       ('${coachNone}', '${client}', 'accepted', '{training}'),
-      ('${coachPending}', '${client}', 'pending', '{training,nutrition,body_metrics,health_samples}'),
-      ('${coachRevoked}', '${client}', 'revoked', '{training,nutrition,body_metrics,health_samples}');
+      ('${coachPending}', '${client}', 'pending', '{training,body_metrics,health_samples}'),
+      ('${coachRevoked}', '${client}', 'revoked', '{training,body_metrics,health_samples}');
     INSERT INTO public.body_metrics (user_id, measured_on, weight_kg) VALUES ('${client}', '2026-11-04', 80);
-    INSERT INTO public.food_logs (user_id, logged_on, meal, grams, kcal) VALUES ('${client}', '2026-11-04', 'lunch', 100, 100);
+    INSERT INTO public.food_logs (user_id, logged_on, meal, name, grams, kcal) VALUES ('${client}', '2026-11-04', 'lunch', 'Test food', 100, 100);
     INSERT INTO public.nutrition_targets (user_id, valid_from, kcal) VALUES ('${client}', '2026-11-01', 2500);
     INSERT INTO public.health_samples (user_id, type, value, unit, start_at, source, external_id)
       VALUES ('${client}', 'hr', 55, 'bpm', now(), 'apple_health', 'h1');
@@ -45,11 +45,15 @@ afterAll(async () => {
 
 describe("each consent scope", () => {
   it("lets a coach read exactly the scopes that were granted", async () => {
-    for (const table of ["body_metrics", "food_logs", "nutrition_targets", "health_samples", "workout_logs"]) {
+    for (const table of ["body_metrics", "health_samples", "workout_logs"]) {
       expect((await rows(coachAll, `SELECT id FROM public.${table}`)).length, table).toBe(1);
     }
+    // Nutrition is owner only since migration 0038: not even a coach with every other scope reads it (see nutrition-schema.test.ts)
+    for (const table of ["food_logs", "nutrition_targets"]) {
+      expect((await rows(coachAll, `SELECT id FROM public.${table}`)).length, table).toBe(0);
+    }
     expect((await rows(coachNone, "SELECT id FROM public.workout_logs")).length).toBe(1);
-    for (const table of ["body_metrics", "food_logs", "nutrition_targets", "health_samples"]) {
+    for (const table of ["body_metrics", "health_samples"]) {
       expect((await rows(coachNone, `SELECT id FROM public.${table}`)).length, table).toBe(0);
     }
   });
@@ -63,22 +67,16 @@ describe("each consent scope", () => {
     }
   });
 
-  it("lets a coach set nutrition targets only with the nutrition scope, and only as a coach", async () => {
-    await asUser(db, coachAll, () =>
-      db.exec(`INSERT INTO public.nutrition_targets (user_id, valid_from, kcal, source) VALUES ('${client}', '2026-11-10', 2300, 'coach')`),
-    );
-    for (const coach of [coachNone, coachPending, coachRevoked]) {
-      await expect(
-        asUser(db, coach, () =>
-          db.exec(`INSERT INTO public.nutrition_targets (user_id, valid_from, kcal, source) VALUES ('${client}', '2026-11-11', 1, 'coach')`),
-        ),
-      ).rejects.toThrow(denied);
+  it("lets no coach set nutrition targets, whatever the link and the scopes (closed by migration 0038)", async () => {
+    for (const coach of [coachAll, coachNone, coachPending, coachRevoked]) {
+      for (const source of ["manual", "import"]) {
+        await expect(
+          asUser(db, coach, () =>
+            db.exec(`INSERT INTO public.nutrition_targets (user_id, valid_from, kcal, source) VALUES ('${client}', '2030-11-11', 2000, '${source}')`),
+          ),
+        ).rejects.toThrow(denied);
+      }
     }
-    await expect(
-      asUser(db, coachAll, () =>
-        db.exec(`INSERT INTO public.nutrition_targets (user_id, valid_from, kcal, source) VALUES ('${client}', '2026-11-12', 1, 'manual')`),
-      ),
-    ).rejects.toThrow(denied);
   });
 
   it("does not let a coach write body, food or health data of a client", async () => {

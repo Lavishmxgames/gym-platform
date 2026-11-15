@@ -28,7 +28,7 @@ beforeAll(async () => {
     UPDATE public.profiles SET role = 'coach' WHERE id = '${carol}';
     UPDATE public.profiles SET role = 'admin' WHERE id = '${root}';
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes)
-      VALUES ('${carol}', '${alice}', 'accepted', '{training,nutrition,body_metrics,health_samples}');
+      VALUES ('${carol}', '${alice}', 'accepted', '{training,body_metrics,health_samples}');
     INSERT INTO public.programs (id, user_id, created_by, name) VALUES ('${id(200)}', '${alice}', '${alice}', 'A');
     INSERT INTO public.exercises (id, slug, category, is_public, created_by)
       VALUES ('${id(100)}', 'alice-knee-rehab', 'mobility', false, '${alice}'),
@@ -37,7 +37,7 @@ beforeAll(async () => {
       VALUES ('${id(100)}', 'en', 'Knee surgery rehab', 'after ACL');
     INSERT INTO public.bars (id, user_id, name, weight_kg) VALUES ('${id(110)}', '${alice}', 'Alice bar', 22);
     INSERT INTO public.body_metrics (user_id, measured_on, weight_kg) VALUES ('${alice}', '2026-11-04', 80);
-    INSERT INTO public.food_logs (user_id, logged_on, meal, grams, kcal) VALUES ('${alice}', '2026-11-04', 'lunch', 100, 100);
+    INSERT INTO public.food_logs (user_id, logged_on, meal, name, grams, kcal) VALUES ('${alice}', '2026-11-04', 'lunch', 'Test food', 100, 100);
     INSERT INTO public.health_samples (user_id, type, value, unit, start_at, source, external_id)
       VALUES ('${alice}', 'hr', 55, 'bpm', now(), 'apple_health', 'h1');
   `);
@@ -193,9 +193,10 @@ describe("finding 7: provenance fields are forgeable", () => {
   it("does not let a person mark their own nutrition target as coach made", async () => {
     await expect(
       asUser(db, frank, () =>
-        db.exec(`INSERT INTO public.nutrition_targets (user_id, valid_from, kcal, source) VALUES ('${frank}', '2026-11-01', 2000, 'coach')`),
+        db.exec(`INSERT INTO public.nutrition_targets (user_id, valid_from, kcal, source) VALUES ('${frank}', '2030-11-01', 2000, 'coach')`),
       ),
-    ).rejects.toThrow(denied);
+      // Since migration 0038 the value does not exist in the enum nutrition_target_source (manual, import), so it cannot be written at all
+    ).rejects.toThrow(/invalid input value for enum nutrition_target_source: "coach"/);
   });
 
   it("does not let a person create a program that claims to come from a coach", async () => {

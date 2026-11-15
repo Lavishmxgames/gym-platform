@@ -137,6 +137,8 @@ Preference flags
   * Water: one addition above 0 up to 5000 ml
 * These are sanity ranges against typing mistakes and hostile input. They are not health limits (ADR 0029)
 * Caps per person, enforced by triggers with advisory locks as for pending coach requests: 500 own foods, 20 portions per food, 500 target rows, 20 meal plans, 600 items per plan, 100 food log entries per person and day, 50 water additions per person and day. A reached cap raises 23514 with the prefix `limit_reached:`
+* The cap triggers are SECURITY INVOKER (counts under row level security) and return early when the owner of the new row is not the caller, so a stranger learns nothing from the threshold and takes no lock of somebody else (migration 0038). Note for issue 209: `INSERT ... ON CONFLICT DO UPDATE` still fires the BEFORE INSERT cap trigger, so a person at the cap cannot upsert an existing row. Edit an existing row with an `UPDATE` by id instead
+* A new target row needs `valid_from` from today up to today plus 366 days (the insert policy), so a date years away cannot be planted. `nutrition_preferences.updated_at` is set by a trigger
 * On `food_logs` and `meal_plan_items`, `entered_value`, `entered_unit` and `portion_label` are nullable because a row with only a name is valid. CHECKs: `portion_label` is non null if and only if `entered_unit = 'portion'`, and a value and a unit come together. `food_id` is ON DELETE SET NULL, so "a portion needs a food" is validated at write time only (the CHECK cannot see the food), and an old row may keep `portion` with a null `food_id` after its food is deleted, which is fine because the grams and the label were copied
 
 ### Security and privacy

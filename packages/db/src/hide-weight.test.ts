@@ -33,7 +33,7 @@ beforeAll(async () => {
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ('${coach}', '${alice}', 'accepted', '{training}');
     INSERT INTO public.body_metrics (user_id, measured_on, weight_kg, source) VALUES ('${alice}', '2026-11-01', 80.5, 'manual'), ('${bob}', '2026-11-01', 70, 'manual');
   `);
-  await seedPerson(db, alice, "alice");
+  await seedPerson(db, alice, "alice", { nutritionSchema: "before-0038" });
   before = await pictureOfDatabase(db);
   await db.exec(readFileSync(migrationFiles()[index]!, "utf8"));
 });

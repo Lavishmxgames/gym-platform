@@ -326,6 +326,41 @@ describe("a signed in person keeps every path that calls a helper", () => {
   });
 });
 
+describe("migration 0038 adds only trigger functions (the caps of the nutrition tables and the touch of the preferences)", () => {
+  it("keeps the cap functions closed to anon, PUBLIC and authenticated, adds no other function and changes no signature", () => {
+    // app.limit_foods, limit_food_portions, limit_nutrition_targets, limit_food_logs and limit_water_logs are SECURITY INVOKER trigger functions (they count
+    // under row level security and return early for the id of another person, with an advisory lock). A trigger function needs no EXECUTE for the caller, so
+    // nobody has it. None is in ALLOWED_OPEN. The migration adds no RPC function: export_my_data was replaced with the same signature and the same grants. See the header of 0038
+    const caps = ["app.limit_foods()", "app.limit_food_portions()", "app.limit_nutrition_targets()", "app.limit_food_logs()", "app.limit_water_logs()", "app.touch_nutrition_preferences()"];
+    for (const fn of caps) {
+      expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ returns: "trigger", anon_can: false, public_can: false, authenticated_can: false });
+    }
+    expect(afterRows.map((r) => r.fn)).toEqual(expect.arrayContaining(caps));
+    expect(afterRows.find((r) => r.fn === "public.export_my_data()"), "export_my_data").toMatchObject({ anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true });
+  });
+
+  it("makes all six INVOKER with an empty search_path, so none can count or touch a row the caller cannot see", async () => {
+    const rows = await after.query<{ proname: string; prosecdef: boolean; proconfig: string[] | null }>(
+      "SELECT proname, prosecdef, proconfig FROM pg_proc WHERE pronamespace = 'app'::regnamespace AND proname IN ('limit_foods', 'limit_food_portions', 'limit_nutrition_targets', 'limit_food_logs', 'limit_water_logs', 'touch_nutrition_preferences') ORDER BY 1",
+    );
+    expect(rows.rows.map((r) => r.proname)).toEqual(["limit_food_logs", "limit_food_portions", "limit_foods", "limit_nutrition_targets", "limit_water_logs", "touch_nutrition_preferences"]);
+    for (const r of rows.rows) {
+      expect(r.prosecdef, r.proname).toBe(false);
+      expect(r.proconfig, r.proname).toEqual(["search_path=\"\""]);
+    }
+  });
+
+  it("lets nobody call them by hand, not even a signed in person", async () => {
+    await expect(asUser(after, alice, () => after.query("SELECT app.limit_foods()"))).rejects.toThrow(/permission denied for function|trigger functions can only be called as triggers/i);
+  });
+
+  it("keeps the helpers of the window open to authenticated for the new policies (migration 0035 grants, used by 0038)", () => {
+    for (const fn of ["app.profile_today(p_user uuid)", "app.in_check_in_window(p_user uuid, p_day date)", "app.food_visible(fid uuid)"]) {
+      expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true });
+    }
+  });
+});
+
 describe("the sweep on functions it must handle with care", () => {
   const setup = `
     CREATE ROLE migrator NOLOGIN;

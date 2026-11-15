@@ -71,7 +71,7 @@ beforeAll(async () => {
   db = await createTestDb();
   await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${alice}', 'a@x.test'), ('${bob}', 'b@x.test'), ('${coach}', 'c@x.test'), ('${coachNoScope}', 'd@x.test')`);
   await db.exec(`UPDATE public.profiles SET role = 'coach' WHERE id IN ('${coach}', '${coachNoScope}')`);
-  await db.exec(`INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ('${coach}', '${alice}', 'accepted', '{training}'), ('${coachNoScope}', '${alice}', 'accepted', '{nutrition}')`);
+  await db.exec(`INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ('${coach}', '${alice}', 'accepted', '{training}'), ('${coachNoScope}', '${alice}', 'accepted', '{health_samples}')`);
   squat = (await db.query<{ id: string }>("SELECT id FROM public.exercises WHERE slug = 'back-squat'")).rows[0]?.id ?? "";
   bench = (await db.query<{ id: string }>("SELECT id FROM public.exercises WHERE slug = 'bench-press'")).rows[0]?.id ?? "";
 });

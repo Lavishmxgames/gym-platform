@@ -36,7 +36,7 @@ beforeAll(async () => {
     UPDATE public.profiles SET role = 'coach' WHERE id = '${coach}';
     UPDATE public.profiles SET role = 'admin' WHERE id = '${admin}';
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes)
-      VALUES ('${coach}', '${alice}', 'accepted', '{training,nutrition,body_metrics,health_samples}');
+      VALUES ('${coach}', '${alice}', 'accepted', '{training,body_metrics,health_samples}');
   `);
   const created = await run(alice, "INSERT INTO public.daily_check_ins (user_id, checked_on, sleep_hours, sleep_quality, session_effort, notes) VALUES ($1, $2, 7.5, 4, 8, 'tired legs') RETURNING id", [alice, ymd(13)]);
   aliceCheckIn = (created.rows[0] as { id: string }).id;

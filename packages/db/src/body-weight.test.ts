@@ -25,7 +25,7 @@ beforeAll(async () => {
     INSERT INTO auth.users (id, email) VALUES ('${alice}', 'a@x.test'), ('${bob}', 'b@x.test'), ('${coachNutrition}', 'n@x.test'), ('${coachBody}', 'c@x.test');
     UPDATE public.profiles SET role = 'coach' WHERE id IN ('${coachNutrition}', '${coachBody}');
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES
-      ('${coachNutrition}', '${alice}', 'accepted', '{training,nutrition}'),
+      ('${coachNutrition}', '${alice}', 'accepted', '{training,health_samples}'),
       ('${coachBody}', '${alice}', 'accepted', '{body_metrics}');
   `);
 });

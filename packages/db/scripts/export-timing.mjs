@@ -177,8 +177,8 @@ async function seedPerson(counts) {
       FROM tl CROSS JOIN generate_series(1, 10) j JOIN wlines wl ON wl.workout_id = tl.workout_id AND wl.ord = ((j - 1) % 6) + 1`);
     await tx.unsafe(`INSERT INTO public.one_rep_maxes (user_id, exercise_id, value_kg, measured_on)
       SELECT ${u}, ex.id, 80 + g, date '2022-01-01' + g FROM generate_series(0, ${int(counts.oneRepMaxes) - 1}) g JOIN ex ON ex.n = g % 20`);
-    await tx.unsafe(`INSERT INTO public.food_logs (user_id, logged_on, meal, grams, kcal, protein_g, carbs_g, fat_g)
-      SELECT ${u}, date '2022-01-01' + g / 6, (ARRAY['breakfast','lunch','dinner','snack'])[1 + g % 4]::public.meal, 150 + g % 100, 300 + g % 400, 20, 35, 10
+    await tx.unsafe(`INSERT INTO public.food_logs (user_id, logged_on, meal, name, grams, kcal, protein_g, carbs_g, fat_g)
+      SELECT ${u}, date '2022-01-01' + g / 6, (ARRAY['breakfast','lunch','dinner','snack'])[1 + g % 4]::public.meal, 'Test meal ' || g, 150 + g % 100, 300 + g % 400, 20, 35, 10
       FROM generate_series(0, ${int(counts.foodLogs) - 1}) g`);
     await tx.unsafe(`INSERT INTO public.body_metrics (user_id, measured_on, weight_kg, body_fat_percent)
       SELECT ${u}, date '2022-01-01' + g / 2, 80 + (g % 50) / 10.0, 15 + (g % 30) / 10.0 FROM generate_series(0, ${int(counts.bodyMetrics) - 1}) g`);

@@ -62,7 +62,7 @@ beforeAll(async () => {
   await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${alice}', 'a@x.test')`);
   a = await seedPerson(db, alice, "alice");
   // The coach has consent for everything and made a program for Alice. Both are rows of Alice that the coach can read
-  await db.exec(`INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ('${coach}', '${alice}', 'accepted', '{training,nutrition,body_metrics,health_samples}')`);
+  await db.exec(`INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ('${coach}', '${alice}', 'accepted', '{training,body_metrics,health_samples}')`);
   await db.exec(`INSERT INTO public.programs (user_id, created_by, name, origin) VALUES ('${alice}', '${coach}', 'Made by the coach', 'coach')`);
   // Alice is a coach for nobody, but a link where she is the client with a second coach, and one where she is the coach
   await db.exec(`INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ('${alice}', '${bob}', 'pending', '{}')`);
@@ -121,6 +121,9 @@ describe("the document", () => {
       foods: ["custom_foods"],
       food_logs: ["food_logs"],
       nutrition_targets: ["nutrition_targets"],
+      food_portions: ["food_portions"],
+      water_logs: ["water_logs"],
+      nutrition_preferences: ["nutrition_preferences"],
       health_samples: ["health_samples"],
     };
     // Security bookkeeping that is not data of the person and stays out on purpose

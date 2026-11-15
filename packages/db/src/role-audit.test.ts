@@ -260,7 +260,7 @@ describe("the support list for admins", () => {
     await seedPerson(db, other, "other");
     await seedPerson(db, user, "user");
     await db.exec(`UPDATE public.profiles SET display_name = 'Visible Name' WHERE id = '${other}'`);
-    await db.exec(`INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ('${coach}', '${other}', 'accepted', '{training,nutrition,body_metrics,health_samples}')`);
+    await db.exec(`INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ('${coach}', '${other}', 'accepted', '{training,body_metrics,health_samples}')`);
   });
 
   it("returns basic fields only: id, role, created_at, display_name and locale", async () => {

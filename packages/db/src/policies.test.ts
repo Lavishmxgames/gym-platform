@@ -43,7 +43,7 @@ beforeAll(async () => {
 
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES
       ('${carol}', '${alice}', 'accepted', '{training}'),
-      ('${carol}', '${bob}', 'pending', '{training,nutrition}');
+      ('${carol}', '${bob}', 'pending', '{training,health_samples}');
 
     INSERT INTO public.bars (id, user_id, name, weight_kg) VALUES
       ('${barSystem}', NULL, 'Test system bar', 20),
@@ -70,8 +70,8 @@ beforeAll(async () => {
       VALUES ('${workoutLogAlice}', '${exerciseSquat}', 1, 5, 100, 20), ('${workoutLogBob}', '${exerciseSquat}', 1, 5, 60, 20);
     INSERT INTO public.body_metrics (user_id, measured_on, weight_kg) VALUES
       ('${alice}', '2026-11-04', 80), ('${bob}', '2026-11-04', 90);
-    INSERT INTO public.food_logs (user_id, logged_on, meal, grams, kcal) VALUES
-      ('${alice}', '2026-11-04', 'lunch', 200, 300);
+    INSERT INTO public.food_logs (user_id, logged_on, meal, name, grams, kcal) VALUES
+      ('${alice}', '2026-11-04', 'lunch', 'Test food', 200, 300);
     INSERT INTO public.health_samples (user_id, type, value, unit, start_at, source, external_id) VALUES
       ('${alice}', 'resting_heart_rate', 55, 'bpm', now(), 'apple_health', 'a-1');
     INSERT INTO public.nutrition_targets (user_id, valid_from, kcal) VALUES ('${alice}', '2026-11-01', 2500);
@@ -222,7 +222,7 @@ describe("a coach with an accepted link", () => {
 
   it("cannot accept a link or widen its scopes", async () => {
     const result = await asUser(db, carol, () =>
-      db.query(`UPDATE public.coach_clients SET scopes = '{training,nutrition,health_samples}' WHERE coach_id = '${carol}' RETURNING id`),
+      db.query(`UPDATE public.coach_clients SET scopes = '{training,body_metrics,health_samples}' WHERE coach_id = '${carol}' RETURNING id`),
     );
     expect(result.rows).toHaveLength(0);
     await expect(
@@ -427,7 +427,7 @@ describe("account deletion", () => {
       INSERT INTO public.workout_logs (id, user_id, performed_on) VALUES ('${id(51)}', '${erin}', '2026-11-04');
       INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number) VALUES ('${id(51)}', '${exerciseSquat}', 1);
       INSERT INTO public.body_metrics (user_id, measured_on, weight_kg) VALUES ('${erin}', '2026-11-04', 70);
-      INSERT INTO public.food_logs (user_id, logged_on, meal, grams, kcal) VALUES ('${erin}', '2026-11-04', 'lunch', 100, 100);
+      INSERT INTO public.food_logs (user_id, logged_on, meal, name, grams, kcal) VALUES ('${erin}', '2026-11-04', 'lunch', 'Test food', 100, 100);
       INSERT INTO public.health_samples (user_id, type, value, unit, start_at, source, external_id)
         VALUES ('${erin}', 'steps', 1, 'count', now(), 'apple_health', 'e-1');
       INSERT INTO public.programs (user_id, created_by, name) VALUES ('${erin}', '${erin}', 'Erin block');

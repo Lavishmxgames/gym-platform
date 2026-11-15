@@ -85,7 +85,10 @@ export const oneRepMaxSourceEnum = pgEnum("one_rep_max_source", ["test", "estima
 export const testStageEnum = pgEnum("test_stage", ["start", "end", "other"]);
 export const mealEnum = pgEnum("meal", ["breakfast", "lunch", "dinner", "snack"]);
 export const foodSourceEnum = pgEnum("food_source", ["open_food_facts", "usda", "custom"]);
+// The old type is used by no column after migration 0038 (a type cannot lose values), nutrition_targets.source uses the new one
 export const nutritionSourceEnum = pgEnum("nutrition_source", ["manual", "coach", "ai"]);
+export const nutritionTargetSourceEnum = pgEnum("nutrition_target_source", ["manual", "import"]);
+export const foodEnteredUnitEnum = pgEnum("food_entered_unit", ["g", "ml", "oz", "fl_oz", "cup_liquid", "portion"]);
 export const planRevisionStatusEnum = pgEnum("plan_revision_status", [
   "proposed",
   "accepted",
@@ -156,6 +159,8 @@ export const coachClients = pgTable(
     index("coach_clients_client").on(t.clientId),
     // The person writes the scopes, so the list cannot grow without limit
     check("coach_clients_scopes_count", sql`cardinality(${t.scopes}) <= 10`),
+    // Nutrition is owner only (ADR 0029 and 0030): the scope cannot be granted any more
+    check("coach_clients_no_nutrition_scope", sql`array_position(${t.scopes}, 'nutrition') IS NULL`),
   ],
 );
 
@@ -692,29 +697,63 @@ export const checkInDiscomforts = pgTable(
 );
 
 // ---------- nutrition ----------
+// Owner only (ADR 0029 and 0030): no coach scope, no admin policy. Prescribed (targets) and performed (food_logs, water_logs) never share a table
 
+/** The amount as typed by the person, up to three decimals. The canonical value (grams or ml) is stored next to it */
+const enteredValue = (name: string) => numeric(name, { precision: 9, scale: 3, mode: "number" });
+
+// Own foods only (source custom), values per 100 g typed by the person and all optional
 export const foods = pgTable(
   "foods",
   {
     id: id(),
-    source: foodSourceEnum("source").notNull(),
+    source: foodSourceEnum("source").notNull().default("custom"),
     externalId: text("external_id"),
     name: text("name").notNull(),
     brand: text("brand"),
-    kcalPer100g: grams("kcal_per_100g").notNull(),
-    proteinG: grams("protein_g").notNull().default(0),
-    carbsG: grams("carbs_g").notNull().default(0),
-    fatG: grams("fat_g").notNull().default(0),
+    kcalPer100g: grams("kcal_per_100g"),
+    proteinG: grams("protein_g"),
+    carbsG: grams("carbs_g"),
+    fatG: grams("fat_g"),
     createdBy: uuid("created_by").references(() => profiles.id, { onDelete: "cascade" }),
   },
-  // Custom foods are private, so only shared sources need a unique external id
   (t) => [
     maxChars("foods_external_id_len", t.externalId, 100),
     maxChars("foods_name_len", t.name, 120),
     maxChars("foods_brand_len", t.brand, 120),
-    uniqueIndex("foods_external").on(t.source, t.externalId).where(sql`${t.source} <> 'custom'`)],
+    check("foods_custom_only", sql`${t.source} = 'custom' AND ${t.createdBy} IS NOT NULL AND ${t.externalId} IS NULL`),
+    check("foods_name_not_blank", sql`char_length(btrim(${t.name})) >= 1`),
+    check("foods_kcal_range", sql`${t.kcalPer100g} IS NULL OR (${t.kcalPer100g} >= 0 AND ${t.kcalPer100g} <= 1000)`),
+    check("foods_protein_range", sql`${t.proteinG} IS NULL OR (${t.proteinG} >= 0 AND ${t.proteinG} <= 100)`),
+    check("foods_carbs_range", sql`${t.carbsG} IS NULL OR (${t.carbsG} >= 0 AND ${t.carbsG} <= 100)`),
+    check("foods_fat_range", sql`${t.fatG} IS NULL OR (${t.fatG} >= 0 AND ${t.fatG} <= 100)`),
+    // A small tolerance over 100 g for rounding
+    check("foods_macro_sum", sql`coalesce(${t.proteinG}, 0) + coalesce(${t.carbsG}, 0) + coalesce(${t.fatG}, 0) <= 105`),
+    uniqueIndex("foods_owner_name_unique").on(t.createdBy, sql`lower(${t.name})`),
+  ],
 );
 
+// A cup of oatmeal is an own portion with its grams, never 240 ml. The owner is the one of the food
+export const foodPortions = pgTable(
+  "food_portions",
+  {
+    id: id(),
+    foodId: uuid("food_id")
+      .notNull()
+      .references(() => foods.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    grams: grams("grams").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("food_portions_label_len", sql`char_length(btrim(${t.label})) BETWEEN 1 AND 60`),
+    check("food_portions_grams_range", sql`${t.grams} > 0 AND ${t.grams} <= 5000`),
+    index("food_portions_food_id_idx").on(t.foodId),
+    uniqueIndex("food_portions_food_label_unique").on(t.foodId, sql`lower(${t.label})`),
+  ],
+);
+
+// Performed data. A row can be only a name. The values of the food are COPIED here, so editing or deleting the food changes nothing
 export const foodLogs = pgTable(
   "food_logs",
   {
@@ -724,27 +763,126 @@ export const foodLogs = pgTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     loggedOn: date("logged_on").notNull(),
     meal: mealEnum("meal").notNull(),
+    // Text shown, up to 120. Required for new rows by a CHECK that is NOT VALID in the migration (old rows may have no name)
+    name: text("name"),
     foodId: uuid("food_id").references(() => foods.id, { onDelete: "set null" }),
-    grams: grams("grams").notNull(),
-    kcal: grams("kcal").notNull(),
-    proteinG: grams("protein_g").notNull().default(0),
-    carbsG: grams("carbs_g").notNull().default(0),
-    fatG: grams("fat_g").notNull().default(0),
+    enteredValue: enteredValue("entered_value"),
+    enteredUnit: foodEnteredUnitEnum("entered_unit"),
+    portionLabel: text("portion_label"),
+    // Canonical amount: grams for g, oz and portion, ml for ml, fl_oz and cup_liquid, never both
+    grams: grams("grams"),
+    ml: grams("ml"),
+    kcal: grams("kcal"),
+    proteinG: grams("protein_g"),
+    carbsG: grams("carbs_g"),
+    fatG: grams("fat_g"),
+    // A copy of the id of the menu line, no foreign key, like set_logs.planned_line_id
+    planItemId: uuid("plan_item_id"),
+    notes: text("notes"),
+    createdAt: createdAt(),
   },
-  (t) => [index("food_logs_user_date").on(t.userId, t.loggedOn)],
+  (t) => [
+    index("food_logs_user_date").on(t.userId, t.loggedOn),
+    check("food_logs_name_required", sql`${t.name} IS NOT NULL`),
+    check("food_logs_name_len", sql`${t.name} IS NULL OR char_length(btrim(${t.name})) BETWEEN 1 AND 120`),
+    maxChars("food_logs_notes_len", t.notes, 500),
+    check("food_logs_portion_label_len", sql`${t.portionLabel} IS NULL OR char_length(btrim(${t.portionLabel})) BETWEEN 1 AND 60`),
+    check("food_logs_portion_label_iff_portion", sql`(${t.enteredUnit} IS NOT NULL AND ${t.enteredUnit} = 'portion' AND ${t.portionLabel} IS NOT NULL) OR ((${t.enteredUnit} IS NULL OR ${t.enteredUnit} <> 'portion') AND ${t.portionLabel} IS NULL)`),
+    check("food_logs_value_with_unit", sql`(${t.enteredValue} IS NULL) = (${t.enteredUnit} IS NULL)`),
+    check("food_logs_entered_value_range", sql`${t.enteredValue} IS NULL OR (${t.enteredValue} > 0 AND ${t.enteredValue} <= 100000)`),
+    check("food_logs_grams_range", sql`${t.grams} IS NULL OR (${t.grams} > 0 AND ${t.grams} <= 5000)`),
+    check("food_logs_ml_range", sql`${t.ml} IS NULL OR (${t.ml} > 0 AND ${t.ml} <= 5000)`),
+    check("food_logs_kcal_range", sql`${t.kcal} IS NULL OR (${t.kcal} >= 0 AND ${t.kcal} <= 8000)`),
+    check("food_logs_protein_range", sql`${t.proteinG} IS NULL OR (${t.proteinG} >= 0 AND ${t.proteinG} <= 1000)`),
+    check("food_logs_carbs_range", sql`${t.carbsG} IS NULL OR (${t.carbsG} >= 0 AND ${t.carbsG} <= 1000)`),
+    check("food_logs_fat_range", sql`${t.fatG} IS NULL OR (${t.fatG} >= 0 AND ${t.fatG} <= 1000)`),
+    check("food_logs_one_canonical_amount", sql`${t.grams} IS NULL OR ${t.ml} IS NULL`),
+    check(
+      "food_logs_amount_matches_unit",
+      sql`${t.enteredUnit} IS NULL OR CASE ${t.enteredUnit}
+    WHEN 'g' THEN ${t.grams} IS NOT NULL AND ${t.ml} IS NULL AND abs(${t.grams} - ${t.enteredValue}) <= 0.01
+    WHEN 'oz' THEN ${t.grams} IS NOT NULL AND ${t.ml} IS NULL AND abs(${t.grams} - ${t.enteredValue} * 28.349523125) <= 0.01
+    WHEN 'portion' THEN ${t.grams} IS NOT NULL AND ${t.ml} IS NULL
+    WHEN 'ml' THEN ${t.ml} IS NOT NULL AND ${t.grams} IS NULL AND abs(${t.ml} - ${t.enteredValue}) <= 0.01
+    WHEN 'fl_oz' THEN ${t.ml} IS NOT NULL AND ${t.grams} IS NULL AND abs(${t.ml} - ${t.enteredValue} * 29.5735295625) <= 0.01
+    WHEN 'cup_liquid' THEN ${t.ml} IS NOT NULL AND ${t.grams} IS NULL AND abs(${t.ml} - ${t.enteredValue} * 240) <= 0.01
+  END`,
+    ),
+    // With a food only a mass unit makes sense: the values are per 100 g and there is no density
+    check("food_logs_food_needs_mass_unit", sql`${t.foodId} IS NULL OR ${t.enteredUnit} IS NULL OR ${t.enteredUnit} IN ('g', 'oz', 'portion')`),
+  ],
 );
 
-export const nutritionTargets = pgTable("nutrition_targets", {
-  id: id(),
+// Water: one row per addition, so one addition can be removed. The day total is a sum
+export const waterLogs = pgTable(
+  "water_logs",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    loggedOn: date("logged_on").notNull(),
+    enteredValue: enteredValue("entered_value").notNull(),
+    enteredUnit: foodEnteredUnitEnum("entered_unit").notNull(),
+    ml: grams("ml").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("water_logs_user_date").on(t.userId, t.loggedOn),
+    check("water_logs_unit", sql`${t.enteredUnit} IN ('ml', 'fl_oz', 'cup_liquid')`),
+    check("water_logs_entered_value_range", sql`${t.enteredValue} > 0 AND ${t.enteredValue} <= 100000`),
+    check("water_logs_ml_range", sql`${t.ml} > 0 AND ${t.ml} <= 5000`),
+    check(
+      "water_logs_amount_matches_unit",
+      sql`abs(${t.ml} - ${t.enteredValue} * CASE ${t.enteredUnit} WHEN 'fl_oz' THEN 29.5735295625 WHEN 'cup_liquid' THEN 240 ELSE 1 END) <= 0.01`,
+    ),
+  ],
+);
+
+// Prescribed data. Independent of any menu. The target of a day is found with the rule of ADR 0030: the group with the newest valid_from
+// not later than the day, and in it the row of that weekday beats the row with no weekday. A past row is never edited
+export const nutritionTargets = pgTable(
+  "nutrition_targets",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    validFrom: date("valid_from").notNull(),
+    // 1 Monday to 7 Sunday, null for every day
+    weekday: smallint("weekday"),
+    kcal: grams("kcal"),
+    proteinG: grams("protein_g"),
+    carbsG: grams("carbs_g"),
+    fatG: grams("fat_g"),
+    waterMl: grams("water_ml"),
+    source: nutritionTargetSourceEnum("source").notNull().default("manual"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("nutrition_targets_weekday_range", sql`${t.weekday} IS NULL OR ${t.weekday} BETWEEN 1 AND 7`),
+    check("nutrition_targets_one_value", sql`${t.kcal} IS NOT NULL OR ${t.proteinG} IS NOT NULL OR ${t.carbsG} IS NOT NULL OR ${t.fatG} IS NOT NULL OR ${t.waterMl} IS NOT NULL`),
+    check("nutrition_targets_kcal_range", sql`${t.kcal} IS NULL OR (${t.kcal} > 0 AND ${t.kcal} <= 10000)`),
+    check("nutrition_targets_protein_range", sql`${t.proteinG} IS NULL OR (${t.proteinG} > 0 AND ${t.proteinG} <= 500)`),
+    check("nutrition_targets_carbs_range", sql`${t.carbsG} IS NULL OR (${t.carbsG} > 0 AND ${t.carbsG} <= 1500)`),
+    check("nutrition_targets_fat_range", sql`${t.fatG} IS NULL OR (${t.fatG} > 0 AND ${t.fatG} <= 500)`),
+    check("nutrition_targets_water_range", sql`${t.waterMl} IS NULL OR (${t.waterMl} > 0 AND ${t.waterMl} <= 10000)`),
+    // Two partial unique indexes so a NULL weekday does not escape the rule
+    uniqueIndex("nutrition_targets_day_unique").on(t.userId, t.validFrom).where(sql`${t.weekday} IS NULL`),
+    uniqueIndex("nutrition_targets_weekday_unique").on(t.userId, t.validFrom, t.weekday).where(sql`${t.weekday} IS NOT NULL`),
+  ],
+);
+
+// Owner only and NOT in profiles: a coach with an accepted link reads the profile row, and even the fact that nutrition is on is sensitive.
+// No row means nutrition off and calories and macros hidden (the app fails closed)
+export const nutritionPreferences = pgTable("nutrition_preferences", {
   userId: uuid("user_id")
-    .notNull()
+    .primaryKey()
     .references(() => profiles.id, { onDelete: "cascade" }),
-  validFrom: date("valid_from").notNull(),
-  kcal: grams("kcal").notNull(),
-  proteinG: grams("protein_g"),
-  carbsG: grams("carbs_g"),
-  fatG: grams("fat_g"),
-  source: nutritionSourceEnum("source").notNull().default("manual"),
+  nutritionEnabled: boolean("nutrition_enabled").notNull().default(false),
+  hideCalories: boolean("hide_calories").notNull().default(false),
+  hideMacros: boolean("hide_macros").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // ---------- adaptation and health integration ----------

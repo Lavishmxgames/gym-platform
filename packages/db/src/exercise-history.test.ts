@@ -36,7 +36,7 @@ beforeAll(async () => {
     UPDATE public.profiles SET role = 'coach' WHERE id IN ('${coachWithScope}', '${coachOtherScope}', '${coachPending}');
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES
       ('${coachWithScope}', '${alice}', 'accepted', '{training}'),
-      ('${coachOtherScope}', '${alice}', 'accepted', '{nutrition}'),
+      ('${coachOtherScope}', '${alice}', 'accepted', '{health_samples}'),
       ('${coachPending}', '${alice}', 'pending', '{training}');
   `);
   squat = (await db.query<{ id: string }>("SELECT id FROM public.exercises WHERE slug = 'back-squat'")).rows[0]!.id;

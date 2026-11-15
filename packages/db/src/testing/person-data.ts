@@ -25,7 +25,11 @@ const one = async (db: PGlite, sql: string, params: unknown[] = []) => (await db
 /** The tables of the schema public that hold NO personal data of their own: reference data shared by everybody. */
 export const NO_PERSONAL_DATA: string[] = [];
 
-export async function seedPerson(db: PGlite, user: string, tag: string): Promise<PersonIds> {
+/**
+ * `nutritionSchema: "before-0038"` is for a test that seeds a database BEFORE migration 0038 on purpose (the upgrade tests). It is explicit: by
+ * default the new tables are used, and a database without them makes the seed fail instead of falling back to the old row shape.
+ */
+export async function seedPerson(db: PGlite, user: string, tag: string, options: { nutritionSchema?: "current" | "before-0038" } = {}): Promise<PersonIds> {
   const bar = await one(db, "INSERT INTO public.bars (user_id, name, weight_kg) VALUES ($1, $2, 15) RETURNING id", [user, `Bar ${tag}`]);
   const exercise = await one(
     db,
@@ -89,8 +93,20 @@ export async function seedPerson(db: PGlite, user: string, tag: string): Promise
   );
   await db.query("INSERT INTO public.check_in_discomforts (check_in_id, zone, intensity) VALUES ($1, 'knee', 5), ($1, 'neck', 2)", [checkIn]);
   const food = await one(db, "INSERT INTO public.foods (source, name, kcal_per_100g, created_by) VALUES ('custom', $2, 100, $1) RETURNING id", [user, `Food ${tag}`]);
-  await db.query("INSERT INTO public.food_logs (user_id, logged_on, meal, food_id, grams, kcal) VALUES ($1, '2026-11-01', 'lunch', $2, 200, 200)", [user, food]);
-  await db.query("INSERT INTO public.nutrition_targets (user_id, valid_from, kcal) VALUES ($1, '2026-11-01', 2500)", [user]);
+  // Migration 0038 reshaped the nutrition tables and added three
+  if (options.nutritionSchema !== "before-0038") {
+    await db.query(
+      "INSERT INTO public.food_logs (user_id, logged_on, meal, name, food_id, entered_value, entered_unit, grams, kcal) VALUES ($1, '2026-11-01', 'lunch', $3, $2, 200, 'g', 200, 200)",
+      [user, food, `Food ${tag}`],
+    );
+    await db.query("INSERT INTO public.food_portions (food_id, label, grams) VALUES ($1, 'cup', 80)", [food]);
+    await db.query("INSERT INTO public.water_logs (user_id, logged_on, entered_value, entered_unit, ml) VALUES ($1, '2026-11-01', 500, 'ml', 500)", [user]);
+    await db.query("INSERT INTO public.nutrition_preferences (user_id, nutrition_enabled, hide_calories) VALUES ($1, true, true)", [user]);
+    await db.query("INSERT INTO public.nutrition_targets (user_id, valid_from, kcal, water_ml) VALUES ($1, '2026-11-01', 2500, 2000)", [user]);
+  } else {
+    await db.query("INSERT INTO public.food_logs (user_id, logged_on, meal, food_id, grams, kcal) VALUES ($1, '2026-11-01', 'lunch', $2, 200, 200)", [user, food]);
+    await db.query("INSERT INTO public.nutrition_targets (user_id, valid_from, kcal) VALUES ($1, '2026-11-01', 2500)", [user]);
+  }
   await db.query(
     "INSERT INTO public.health_samples (user_id, type, value, unit, start_at, source, external_id) VALUES ($1, 'hr', 55, 'bpm', now(), 'apple_health', $2)",
     [user, `ext-${tag}`],

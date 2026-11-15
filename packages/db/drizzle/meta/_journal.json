@@ -267,6 +267,13 @@
       "when": 1794710000000,
       "tag": "0037_exercise_default_measure_and_load_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794720000000,
+      "tag": "0038_nutrition_targets_foods_and_log",
+      "breakpoints": true
     }
   ]
 }

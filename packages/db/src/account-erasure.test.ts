@@ -332,7 +332,7 @@ describe("rows of other people that point at the person who leaves", () => {
   it("erasing a coach keeps the programs and data of the client, only the link and the coach lines go", async () => {
     const c = await seedPerson(db, coach, "coach");
     const f = await seedPerson(db, client, "client");
-    await db.query("INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ($1, $2, 'accepted', '{training,nutrition,body_metrics,health_samples}')", [coach, client]);
+    await db.query("INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES ($1, $2, 'accepted', '{training,body_metrics,health_samples}')", [coach, client]);
     // A program the coach made for the client, with a line that uses an exercise private to the coach
     const made = (await db.query<{ id: string }>("INSERT INTO public.programs (user_id, created_by, name, origin) VALUES ($1, $2, 'From coach', 'coach') RETURNING id", [client, coach])).rows[0]!.id;
     const week = (await db.query<{ id: string }>("INSERT INTO public.program_weeks (program_id, week_number) VALUES ($1, 1) RETURNING id", [made])).rows[0]!.id;
