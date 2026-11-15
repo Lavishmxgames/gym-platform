@@ -194,3 +194,60 @@ describe("every namespace that the nutrition screens use", () => {
     expect(findings).toEqual([]);
   });
 });
+
+describe("the copy of the daily log, own foods and water (issue 210)", () => {
+  const groups = ["meals", "units", "log", "entry", "water", "totals", "foods"] as const;
+  const all = (messages: typeof es | typeof en) => groups.flatMap((group) => flattenMessages(messages.Nutrition[group] as never, `Nutrition.${group}`));
+
+  it("uses the meal names of the owner decision", () => {
+    expect(Object.values(es.Nutrition.meals)).toEqual(["Desayuno", "Comida", "Cena", "Colación"]);
+    expect(Object.values(en.Nutrition.meals)).toEqual(["Breakfast", "Lunch", "Dinner", "Snack"]);
+  });
+
+  it("words the totals as a sum of the entries that have the number, never as a count or against a target", () => {
+    expect(es.Nutrition.totals.kcal).toBe("Suma de las entradas con kcal");
+    expect(en.Nutrition.totals.kcal).toBe("Sum of the entries with kcal");
+    for (const [key, text] of [...all(es), ...all(en)]) {
+      expect(text, key).not.toMatch(/\d+ (?:de|of) \d+/);
+      expect(normalize(text), key).not.toMatch(/tienen calor|have calories|objetivo|target|referencia|reference|restante|remaining/);
+    }
+  });
+
+  it("has no quick amount for water, no hide flag for water and no search of foods in an outside database", () => {
+    for (const [key] of [...flattenMessages(es.Nutrition.water as never, "Nutrition.water"), ...flattenMessages(en.Nutrition.water as never, "Nutrition.water")]) {
+      expect(key, key).not.toMatch(/quick|chip|hide|ocultar/i);
+    }
+    expect(JSON.stringify(es.Nutrition.account)).not.toMatch(/agua/i);
+    for (const [key, text] of [...flattenMessages(es.Nutrition.foods as never, "Nutrition.foods"), ...flattenMessages(en.Nutrition.foods as never, "Nutrition.foods")]) {
+      expect(normalize(text), key).not.toMatch(/buscar|search|usda|open food/);
+    }
+  });
+
+  it("scans every new group, in both languages, with the same rules as the rest", () => {
+    expect(all(es).length).toBeGreaterThan(100);
+    expect(all(es).map(([key]) => key).sort()).toEqual(all(en).map(([key]) => key).sort());
+    for (const [key, text] of all(es)) expect(scanText(key, text, "es"), key).toEqual([]);
+    for (const [key, text] of all(en)) expect(scanText(key, text, "en"), key).toEqual([]);
+    for (const [key, text] of [...flattenMessages(es.Nutrition.errors as never, "Nutrition.errors"), ...flattenMessages(es.Nutrition.aria as never, "Nutrition.aria")]) expect(scanText(key, text, "es"), key).toEqual([]);
+    for (const [key, text] of [...flattenMessages(en.Nutrition.errors as never, "Nutrition.errors"), ...flattenMessages(en.Nutrition.aria as never, "Nutrition.aria")]) expect(scanText(key, text, "en"), key).toEqual([]);
+  });
+
+  it("keeps the errors of the log blame free: none tells the person what they should have done", () => {
+    for (const [key, text] of flattenMessages(en.Nutrition.errors as never, "Nutrition.errors")) expect(normalize(text), key).not.toMatch(/you (?:should|must|forgot|failed)|your fault|wrong/);
+    for (const [key, text] of flattenMessages(es.Nutrition.errors as never, "Nutrition.errors")) expect(normalize(text), key).not.toMatch(/deberias|debes|olvidaste|fallaste|tu culpa|incorrecto/);
+  });
+
+  it("covers the new components in the scan of colours and drawings", () => {
+    const files = sources.map((entry) => entry.file);
+    for (const file of ["components/nutrition/log-board.tsx", "components/nutrition/entry-sheet.tsx", "components/nutrition/water-sheet.tsx", "components/nutrition/day-totals.tsx", "components/nutrition/day-picker.tsx", "components/nutrition/food-list.tsx", "components/nutrition/food-form.tsx"]) {
+      expect(files).toContain(file);
+    }
+    for (const file of ["app/[locale]/app/nutrition/log/page.tsx", "app/[locale]/app/nutrition/foods/page.tsx", "app/[locale]/app/nutrition/foods/[id]/page.tsx"]) expect(files).toContain(file);
+  });
+
+  it("never puts a nutrition value in an address: the log builds links with a day only", () => {
+    for (const entry of sources) {
+      expect(entry.source, entry.file).not.toMatch(/\?(?:q|kcal|name|food|amount|search)=/);
+    }
+  });
+});

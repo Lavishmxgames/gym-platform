@@ -32,20 +32,29 @@ const render = (locale: "es" | "en", node: ReactElement) =>
 const all = { kcal: true, macros: true, water: true } as const;
 
 describe("the sections of nutrition", () => {
-  it("hold only the targets until issue 210: a link to a page that is not there is not drawn", () => {
-    expect(NUTRITION_SECTIONS.map((section) => section.id)).toEqual(["targets"]);
-    expect(NUTRITION_HOME_HREF).toBe("/app/nutrition/targets");
+  it("are the log, my foods and the targets, each a page that exists, and the entrance is the log", () => {
+    expect(NUTRITION_SECTIONS.map((section) => section.id)).toEqual(["log", "foods", "targets"]);
+    expect(NUTRITION_SECTIONS.map((section) => section.href)).toEqual(["/app/nutrition/log", "/app/nutrition/foods", "/app/nutrition/targets"]);
+    expect(NUTRITION_HOME_HREF).toBe("/app/nutrition/log");
   });
 
   it("knows the section of a path", () => {
     expect(currentNutritionSection("/app/nutrition/targets")).toBe("targets");
+    expect(currentNutritionSection("/app/nutrition/log")).toBe("log");
+    expect(currentNutritionSection("/app/nutrition/foods/new")).toBe("foods");
+    expect(currentNutritionSection("/app/nutrition/foods/abc")).toBe("foods");
     expect(currentNutritionSection("/app/nutrition/targets/")).toBe("targets");
     expect(currentNutritionSection("/app/nutrition")).toBeNull();
     expect(currentNutritionSection("/app/nutrition/targetsx")).toBeNull();
   });
 
-  it("draws no section control with a single section", () => {
-    expect(render("en", createElement(NutritionSectionNav, { current: "targets" }))).toBe("");
+  it("draws the section control with three links, the current one marked, in both languages", () => {
+    for (const [locale, names] of [["es", ["Registro", "Mis alimentos", "Objetivos"]], ["en", ["Log", "My foods", "Targets"]]] as const) {
+      const html = render(locale, createElement(NutritionSectionNav, { current: "foods" }));
+      for (const name of names) expect(html).toContain(name);
+      expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+      for (const href of ["/app/nutrition/log", "/app/nutrition/foods", "/app/nutrition/targets"]) expect(html).toContain(`href="${href}"`);
+    }
   });
 });
 

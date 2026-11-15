@@ -1,6 +1,6 @@
 # Nutrition
 
-* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. The log, foods, import and menu screens are still to come. Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
+* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. Issue 210 built the daily log, own foods and water. The import and menu screens are still to come. Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
 
 ## Resumen
 
@@ -65,10 +65,22 @@
 ## Screens (planned, each needs design approval on the canvas before code)
 
 * Welcome and turn on or off, hide calories and hide macros, manual targets: issue 209, built. The welcome screen is `/app/nutrition`, reached only from My account while nutrition is off. The targets are `/app/nutrition/targets`. The copy for the reviewer is in `docs/nutrition-copy-review.md`
-* Daily log with quick entries, own foods and portions, water: issue 210
+* Daily log with quick entries, own foods and portions, water: issue 210, built (`/app/nutrition/log`, `/app/nutrition/foods`). Details in the section "Daily log, own foods and water" below
 * Import targets and a menu with a preview: issue 211
 * Menu of the day beside the log, and an optional block in Today: issue 212
 * The menu shows what is prescribed and the log shows what was eaten, in separate regions. Copying a menu meal into the log creates a new log entry that the person can edit. The prescription is never changed by logging
+
+## Daily log, own foods and water
+
+* ES: el registro de un dia (`/app/nutrition/log?day=AAAA-MM-DD`) muestra las entradas por toma (Desayuno, Comida, Cena, Colacion), el agua y los totales de kcal y macros del dia (cuando se ven). Solo hay una fecha en la direccion, nunca un valor de nutricion. Hoy y 14 dias atras se puede anadir y editar. Un dia mas viejo es de solo lectura y se puede quitar entradas
+* ES: totales de kcal y de macros con la misma letra cada uno, sumando solo las entradas que tienen ese numero. NO hay total de gramos ni de mililitros de comida (decision de seguridad, ADR 0030). Sin objetivo, restante, porcentaje ni barra. El agua es un total aparte, con cantidad libre en ml, fl oz o taza de liquido, sin botones de cantidad y sin bandera para ocultar
+* ES: con un alimento propio se copian al registrar el nombre, los gramos de la porcion y los valores por 100 g. Llegan rellenados y editables. Los valores ocultos por preferencia nunca se leen para mostrar ni salen del servidor, y si una edicion cambia la cantidad de una entrada que viene de un alimento, todos los valores copiados se recalculan desde el alimento (tambien los ocultos, ADR 0030)
+* ES: Mis alimentos (`/app/nutrition/foods`) lista alfabeticamente con un filtro por nombre que corre en el navegador (lo escrito no sale del dispositivo). Crear y editar un alimento, con valores por 100 g (suma de macros hasta 105) y hasta 20 porciones
+* EN: the log of one day (`/app/nutrition/log?day=YYYY-MM-DD`) shows the entries by meal (Breakfast, Lunch, Dinner, Snack), the water and the kcal and macro totals of the day (when visible). The address holds only a date, never a nutrition value. Today and 14 days back can be added to and edited. An older day is read only and entries can be removed
+* EN: kcal and macro totals with the same type size each, adding only the entries that have that number. There is NO total of the grams or milliliters of food (safety decision, ADR 0030). No target, remaining, percentage or bar. Water is a separate total, with a free amount in ml, fl oz or a cup of liquid, no quick amounts and no hide flag
+* EN: with an own food the name, the grams of the portion and the values per 100 g are copied at log time. They arrive prefilled and editable. Values hidden by preference are never read for display and never leave the server, and when an edit changes the amount of an entry that came from a food, all the copied values are recomputed from the food (hidden ones included, ADR 0030)
+* EN: My foods (`/app/nutrition/foods`) lists alphabetically with a filter by name that runs in the browser (what is typed does not leave the device). Create and edit a food, with values per 100 g (macro sum up to 105) and up to 20 portions
+* The statements the actions send are run under the real roles and policies in `packages/db/src/nutrition-log-statements.test.ts`
 
 ## Import file
 

@@ -12,7 +12,7 @@ export function makeSupabase(results: Record<string, Result | Result[]>, user: {
     from(table: string) {
       let operation = "";
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "insert", "update", "delete", "eq", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "insert", "update", "delete", "eq", "ilike", "in", "order", "limit", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ table, method, args });
           if (operation === "" && ["select", "insert", "update", "delete"].includes(method)) operation = method;

@@ -30,3 +30,4 @@ export * from "./exercise-library";
 export * from "./exercise-defaults";
 export * from "./workout-history";
 export * from "./nutrition";
+export * from "./nutrition-log";

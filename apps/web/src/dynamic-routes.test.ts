@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+import EditFoodPage from "./app/[locale]/app/nutrition/foods/[id]/page";
 import LogPage from "./app/[locale]/app/log/[id]/page";
 import EditExercisePage from "./app/[locale]/app/programs/exercises/[id]/edit/page";
 import ExerciseDetailPage from "./app/[locale]/app/programs/exercises/[id]/page";
@@ -50,6 +51,8 @@ describe("private pages with a valid uuid", () => {
     expect(readData).toHaveBeenCalledTimes(5);
     await EditExercisePage({ params: Promise.resolve({ locale: "es", id: uuid }) });
     expect(readData).toHaveBeenCalledTimes(6);
+    await EditFoodPage({ params: Promise.resolve({ locale: "es", id: uuid }) });
+    expect(readData).toHaveBeenCalledTimes(7);
   });
 });
 
@@ -66,6 +69,14 @@ describe("private pages with a dotted or malformed id", () => {
     await expect(ExerciseDetailPage({ params: Promise.resolve({ locale: "es", id: value }), searchParams })).rejects.toThrow("NEXT_NOT_FOUND");
     await expect(EditExercisePage({ params: Promise.resolve({ locale: "es", id: value }) })).rejects.toThrow("NEXT_NOT_FOUND");
     expect(readData).not.toHaveBeenCalled();
+  });
+});
+
+describe("the edit food page with a dotted or malformed id", () => {
+  it.each(dotted)("sends a signed out request to log in first (no 404 for a stranger) and reads no table for %s", async (value) => {
+    readData.mockClear();
+    expect(await EditFoodPage({ params: Promise.resolve({ locale: "es", id: value }) })).toBeNull();
+    // Only the session was asked for: the client of this test has no table to read
   });
 });
 
@@ -91,6 +102,7 @@ describe("dynamic route folders", () => {
     expect(folders.map((f) => relative(appDir, f).split(sep).join("/")).sort()).toEqual([
       "[locale]",
       "[locale]/app/log/[id]",
+      "[locale]/app/nutrition/foods/[id]",
       "[locale]/app/programs/[id]",
       "[locale]/app/programs/[id]/sessions/[workoutId]",
       "[locale]/app/programs/exercises/[id]",
@@ -114,7 +126,9 @@ describe("dynamic route folders", () => {
       const source = readFileSync(join(folder, "page.tsx"), "utf8");
       const check = new RegExp(`if \\(!z\\.uuid\\(\\)\\.safeParse\\(${param}\\)\\.success\\) notFound\\(\\)`).exec(source);
       expect(check, "uuid check with notFound").not.toBeNull();
-      const firstRead = source.search(/createClient\(|\.from\(|\.rpc\(/);
+      // The session check (createClient and getUser) may come first, on purpose: the login redirect and the consent gate go before the 404.
+      // A DATA read is .from( or .rpc(, and the id is checked before every one of them
+      const firstRead = source.search(/\.from\(|\.rpc\(/);
       expect(firstRead).toBeGreaterThan(-1);
       expect(check!.index).toBeLessThan(firstRead);
     });

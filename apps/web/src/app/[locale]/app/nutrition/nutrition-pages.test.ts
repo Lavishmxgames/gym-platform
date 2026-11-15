@@ -169,7 +169,7 @@ describe("/app/nutrition, the entrance", () => {
 
   it("goes on to the first section when nutrition is on", async () => {
     expect(await entrance("en")).toBeNull();
-    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/nutrition/targets", locale: "en" });
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/nutrition/log", locale: "en" });
   });
 
   it("runs the consent gate before reading the preferences", async () => {
@@ -331,11 +331,12 @@ describe("/app/nutrition/targets", () => {
     expect(((await targets("en", { error: "something" })) ?? "")).not.toContain('role="alert"');
   });
 
-  it("does not draw the section control while the targets are the only section, and has no link to the log or to foods", async () => {
+  it("draws the section control with the log, my foods and the targets, and the targets marked as current", async () => {
     const html = (await targets("en")) ?? "";
-    expect(html).not.toContain("Nutrition sections");
-    expect(html).not.toContain('href="/app/nutrition/log"');
-    expect(html).not.toContain('href="/app/nutrition/foods"');
+    expect(html).toContain("Nutrition sections");
+    expect(html).toContain('href="/app/nutrition/log"');
+    expect(html).toContain('href="/app/nutrition/foods"');
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
   it("does not draw the note for a very low target while it waits for the health reviewer", async () => {
