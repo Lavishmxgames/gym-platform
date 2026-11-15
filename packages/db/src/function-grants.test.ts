@@ -361,6 +361,32 @@ describe("migration 0038 adds only trigger functions (the caps of the nutrition 
   });
 });
 
+describe("migration 0039 adds create_meal_plan and two cap trigger functions", () => {
+  it("opens create_meal_plan to authenticated only, with one jsonb argument and no owner argument", () => {
+    // SECURITY INVOKER, empty search_path, REVOKE from PUBLIC and anon, GRANT to authenticated (modelled on create_program). None is in ALLOWED_OPEN. See the header of 0039
+    const row = afterRows.find((r) => r.fn === "public.create_meal_plan(p_plan jsonb)");
+    expect(row, "create_meal_plan").toMatchObject({ returns: "uuid", anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true, args: 1, arg_types: "jsonb" });
+    expect(afterRows.filter((r) => r.fn.startsWith("public.create_meal_plan(")).map((r) => r.fn)).toEqual(["public.create_meal_plan(p_plan jsonb)"]);
+  });
+
+  it("keeps the two cap functions closed to anon, PUBLIC and authenticated, as INVOKER with an empty search_path", async () => {
+    for (const fn of ["app.limit_meal_plans()", "app.limit_meal_plan_items()"]) {
+      expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ returns: "trigger", anon_can: false, public_can: false, authenticated_can: false });
+    }
+    const rows = await after.query<{ proname: string; prosecdef: boolean; proconfig: string[] | null }>(
+      "SELECT proname, prosecdef, proconfig FROM pg_proc WHERE pronamespace = 'app'::regnamespace AND proname IN ('limit_meal_plans', 'limit_meal_plan_items') ORDER BY 1",
+    );
+    expect(rows.rows.map((r) => r.proname)).toEqual(["limit_meal_plan_items", "limit_meal_plans"]);
+    for (const r of rows.rows) {
+      expect(r.prosecdef, r.proname).toBe(false);
+      expect(r.proconfig, r.proname).toEqual(["search_path=\"\""]);
+    }
+    await expect(asUser(after, alice, () => after.query("SELECT app.limit_meal_plans()"))).rejects.toThrow(/permission denied for function|trigger functions can only be called as triggers/i);
+    // export_my_data was replaced again (CREATE OR REPLACE) with the same signature and the same grants
+    expect(afterRows.find((r) => r.fn === "public.export_my_data()"), "export_my_data").toMatchObject({ anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true });
+  });
+});
+
 describe("the sweep on functions it must handle with care", () => {
   const setup = `
     CREATE ROLE migrator NOLOGIN;

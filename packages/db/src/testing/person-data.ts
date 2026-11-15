@@ -29,7 +29,7 @@ export const NO_PERSONAL_DATA: string[] = [];
  * `nutritionSchema: "before-0038"` is for a test that seeds a database BEFORE migration 0038 on purpose (the upgrade tests). It is explicit: by
  * default the new tables are used, and a database without them makes the seed fail instead of falling back to the old row shape.
  */
-export async function seedPerson(db: PGlite, user: string, tag: string, options: { nutritionSchema?: "current" | "before-0038" } = {}): Promise<PersonIds> {
+export async function seedPerson(db: PGlite, user: string, tag: string, options: { nutritionSchema?: "current" | "before-0039" | "before-0038" } = {}): Promise<PersonIds> {
   const bar = await one(db, "INSERT INTO public.bars (user_id, name, weight_kg) VALUES ($1, $2, 15) RETURNING id", [user, `Bar ${tag}`]);
   const exercise = await one(
     db,
@@ -103,6 +103,14 @@ export async function seedPerson(db: PGlite, user: string, tag: string, options:
     await db.query("INSERT INTO public.water_logs (user_id, logged_on, entered_value, entered_unit, ml) VALUES ($1, '2026-11-01', 500, 'ml', 500)", [user]);
     await db.query("INSERT INTO public.nutrition_preferences (user_id, nutrition_enabled, hide_calories) VALUES ($1, true, true)", [user]);
     await db.query("INSERT INTO public.nutrition_targets (user_id, valid_from, kcal, water_ml) VALUES ($1, '2026-11-01', 2500, 2000)", [user]);
+    // Migration 0039 added the prescribed menu. "before-0039" is for a test that seeds a database at 0038 on purpose (the upgrade test of 0039)
+    if (options.nutritionSchema !== "before-0039") {
+      const plan = await one(db, "INSERT INTO public.meal_plans (user_id, name, notes, source) VALUES ($1, $2, 'Fictional menu', 'import') RETURNING id", [user, `Menu ${tag}`]);
+      await db.query(
+        "INSERT INTO public.meal_plan_items (meal_plan_id, weekday, meal, position, food_id, name, entered_value, entered_unit, grams, kcal) VALUES ($1, NULL, 'lunch', 0, $2, $3, 150, 'g', 150, 180)",
+        [plan, food, `Food ${tag}`],
+      );
+    }
   } else {
     await db.query("INSERT INTO public.food_logs (user_id, logged_on, meal, food_id, grams, kcal) VALUES ($1, '2026-11-01', 'lunch', $2, 200, 200)", [user, food]);
     await db.query("INSERT INTO public.nutrition_targets (user_id, valid_from, kcal) VALUES ($1, '2026-11-01', 2500)", [user]);

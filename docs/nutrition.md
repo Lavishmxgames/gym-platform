@@ -37,7 +37,7 @@
 ## What exists today and what changes
 
 * Since migration 0000 the tables `foods`, `food_logs` and `nutrition_targets` exist, with a required `kcal`, required grams and no portions, water or menu. No screen uses them. Migration 0038 (issue 207) reshaped them and added `food_portions`, `water_logs` and `nutrition_preferences`, the menu comes with 0039
-* Migration 0038 (issue 207) reshapes them, adds portions, water and the preferences, and closes the access of coaches. Migration 0039 (issue 208) adds the menu. The details are in ADR 0030 and the changes are listed in `docs/data-model.md`
+* Migration 0038 (issue 207) reshapes them, adds portions, water and the preferences, and closes the access of coaches. Migration 0039 (issue 208) adds the menu (`meal_plans`, `meal_plan_items`) and `public.create_meal_plan(jsonb)`, which creates only a draft menu, never targets. The details are in ADR 0030 and the changes are listed in `docs/data-model.md`
 
 ## Rules in one place
 

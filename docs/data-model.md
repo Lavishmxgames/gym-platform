@@ -106,7 +106,7 @@ erDiagram
 
 ### Nutrition
 
-Migration 0038 (issue 207) reshaped these tables and added the others below, all owner only. Read `docs/nutrition.md` first. Prescribed data (`nutrition_targets`, later `meal_plans`) and performed data (`food_logs`, `water_logs`) never share a table.
+Migration 0038 (issue 207) reshaped these tables and added the others below, all owner only. Read `docs/nutrition.md` first. Prescribed data (`nutrition_targets`, `meal_plans`) and performed data (`food_logs`, `water_logs`) never share a table.
 
 * `foods`: id, source (`custom` only, the old values stay in the type), external_id (always empty), name (up to 120), brand, kcal_per_100g, protein_g, carbs_g, fat_g (per 100 g, all optional, tight ranges, macros at most 105 per 100 g), created_by. Unique per person on the lower case name, up to 500 per person
 * `food_portions`: id, food_id (cascade), label (up to 60), grams (above 0, up to 5000), created_at. Unique per food on the lower case label, up to 20 per food, the owner is the creator of the food
@@ -114,19 +114,21 @@ Migration 0038 (issue 207) reshaped these tables and added the others below, all
 * `water_logs`: id, user_id, logged_on, entered_value, entered_unit (`ml`, `fl_oz`, `cup_liquid`), ml (above 0, up to 5000), created_at. One row per addition, up to 50 per person and day
 * `nutrition_targets`: id, user_id, valid_from, weekday (1 to 7 or empty), kcal, protein_g, carbs_g, fat_g, water_ml (all optional, at least one), source (`manual`, `import`, enum `nutrition_target_source`), created_at. Up to 500 rows per person
 * `nutrition_preferences`: user_id (primary key), `nutrition_enabled`, `hide_calories`, `hide_macros` (all false), updated_at
+* `meal_plans` (0039): id, user_id, name (up to 120), notes (up to 500), starts_on, ends_on (not before starts_on), source (`manual`, `import`, enum `meal_plan_source`), status (`draft`, `active`, `finished`, default `draft`), created_at. One active plan per person (partial unique index), up to 20 per person
+* `meal_plan_items` (0039): id, meal_plan_id (cascade), weekday (1 to 7 or empty for every day), meal, position, food_id (ON DELETE SET NULL), name (up to 120), entered_value, entered_unit, portion_label (only with `portion`), grams or ml (never both), kcal, protein_g, carbs_g, fat_g (as written in the plan, all optional), notes (up to 200). Up to 600 per plan, the owner is the one of the plan. No column is shared with `food_logs`
 
-#### Design notes (ADR 0029 and ADR 0030, migration 0038 applied, 0039 not yet)
+#### Design notes (ADR 0029 and ADR 0030, migrations 0038 and 0039 applied)
 
 * The tables were reshaped additively and none has a screen yet (issue 209 and later)
 * `foods`: only `custom` per person for new rows, creator only access (the shared and admin reads of 0001 go), values per 100 g all optional, plus `food_portions` (food, label, grams, for a cup of a food, a piece or a spoon). Unique per person on the lower case name
 * `food_logs`: `kcal`, `grams` and the three macros become nullable (a row can be only a name), new `name`, `entered_value`, `entered_unit` (`g`, `ml`, `oz`, `fl_oz`, `cup_liquid`, `portion`), `portion_label` (only with `portion`), `ml`, `plan_item_id` (copy with no foreign key), `notes`. Values are copied at log time. The day is limited to the check-in window
 * `nutrition_targets`: `kcal` becomes nullable, new `water_ml` and `weekday`, independent of any menu, at least one value per row, history by `valid_from` that past rows never change, two partial unique indexes so a NULL weekday does not escape, `source` moves to a new enum `nutrition_target_source` (`manual`, `import`), old `coach` and `ai` rows map to `manual`, no `ALTER TYPE ... ADD VALUE`. Rows are edited only from today on and the person can delete old ones, up to 500 rows
-* `meal_plans` and `meal_plan_items` (new, 0039): the prescribed menu, apart from `food_logs`, one active plan per person
+* `meal_plans` and `meal_plan_items` (new, 0039): the prescribed menu, apart from `food_logs`, one active plan per person, single owner policies with no coach and no admin, a restrictive reference policy so an item can name only a food the person can see, caps by trigger (`limit_reached:`) and the same unit CHECKs as the log. `public.create_meal_plan(p_plan jsonb)` (SECURITY INVOKER, empty search path, no owner argument, authenticated only) creates only the draft menu with its lines and the own foods the person chose to create, all or nothing, with the error prefixes `invalid_plan:` and `limit_reached:`. It writes no targets (a separate explicit step, issue 211). Activate, finish and remove belong to issue 212
 * `nutrition_preferences` (0038): user_id, `nutrition_enabled`, `hide_calories`, `hide_macros`, all false by default, owner only with column level grants like `hide_weight`. They are not in `profiles` because a coach with an accepted link reads that row. No row means off
 * Units: g, ml and kcal are canonical. The typed value and unit are stored with the canonical value, like weights. A cup with no food is 240 ml, a cup of a food is a portion with grams
 * Access: single owner row level security on all of it. The policies of migrations 0001 and 0003 that let a coach with the `nutrition` scope read the log and write targets are closed by 0038, which also strips `nutrition` from every `coach_clients.scopes`
 * Dates: inserts and edits of `food_logs` and `water_logs` only inside the check-in window (`app.in_check_in_window`, today and 14 days back, in the time zone of the profile). A target can be inserted or edited only with `valid_from` today or later (`app.profile_today`), the owner may delete old rows. The columns `user_id`, `logged_on`, `valid_from`, `weekday`, `source` and `created_at` have no UPDATE grant
-* Export keeps the key `custom_foods` and adds `food_portions`, `water_logs` and `nutrition_preferences` (`meal_plans` comes with 0039). Erasure covers every new table through the foreign keys, no change in `erase_my_account`
+* Export keeps the key `custom_foods` and adds `food_portions`, `water_logs` and `nutrition_preferences` and `meal_plans` with their `items` (0039). Erasure covers every new table through the foreign keys, no change in `erase_my_account`
 
 ### Adaptation and health integration
 

@@ -89,6 +89,8 @@ export const foodSourceEnum = pgEnum("food_source", ["open_food_facts", "usda", 
 export const nutritionSourceEnum = pgEnum("nutrition_source", ["manual", "coach", "ai"]);
 export const nutritionTargetSourceEnum = pgEnum("nutrition_target_source", ["manual", "import"]);
 export const foodEnteredUnitEnum = pgEnum("food_entered_unit", ["g", "ml", "oz", "fl_oz", "cup_liquid", "portion"]);
+// Created in migration 0039, in the same file that uses it (drizzle migrate() runs all pending migrations in ONE transaction: no ALTER TYPE ADD VALUE)
+export const mealPlanSourceEnum = pgEnum("meal_plan_source", ["manual", "import"]);
 export const planRevisionStatusEnum = pgEnum("plan_revision_status", [
   "proposed",
   "accepted",
@@ -884,6 +886,91 @@ export const nutritionPreferences = pgTable("nutrition_preferences", {
   hideMacros: boolean("hide_macros").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Prescribed menu (migration 0039, ADR 0030). Owner only like the rest of nutrition. No column is shared with food_logs: copying a line to the log
+// is a user action that inserts a food_logs row with plan_item_id. One active plan per person, like programs (ADR 0015)
+export const mealPlans = pgTable(
+  "meal_plans",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    notes: text("notes"),
+    startsOn: date("starts_on"),
+    endsOn: date("ends_on"),
+    source: mealPlanSourceEnum("source").notNull().default("manual"),
+    status: programStatusEnum("status").notNull().default("draft"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("meal_plans_name_len", sql`char_length(btrim(${t.name})) BETWEEN 1 AND 120`),
+    maxChars("meal_plans_notes_len", t.notes, 500),
+    check("meal_plans_dates_order", sql`${t.startsOn} IS NULL OR ${t.endsOn} IS NULL OR ${t.endsOn} >= ${t.startsOn}`),
+    index("meal_plans_user").on(t.userId),
+    uniqueIndex("meal_plans_one_active_per_user").on(t.userId).where(sql`${t.status} = 'active'`),
+  ],
+);
+
+// The owner is the one of the plan. Amounts follow the same unit rules as food_logs
+export const mealPlanItems = pgTable(
+  "meal_plan_items",
+  {
+    id: id(),
+    mealPlanId: uuid("meal_plan_id")
+      .notNull()
+      .references(() => mealPlans.id, { onDelete: "cascade" }),
+    // 1 Monday to 7 Sunday, null for every day. A weekday replaces the every-day items of the same meal only
+    weekday: smallint("weekday"),
+    meal: mealEnum("meal").notNull(),
+    position: smallint("position").notNull().default(0),
+    foodId: uuid("food_id").references(() => foods.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    enteredValue: enteredValue("entered_value"),
+    enteredUnit: foodEnteredUnitEnum("entered_unit"),
+    portionLabel: text("portion_label"),
+    grams: grams("grams"),
+    ml: grams("ml"),
+    // As written in the plan, all optional
+    kcal: grams("kcal"),
+    proteinG: grams("protein_g"),
+    carbsG: grams("carbs_g"),
+    fatG: grams("fat_g"),
+    notes: text("notes"),
+  },
+  (t) => [
+    index("meal_plan_items_plan").on(t.mealPlanId),
+    index("meal_plan_items_food_id_idx").on(t.foodId),
+    check("meal_plan_items_weekday_range", sql`${t.weekday} IS NULL OR ${t.weekday} BETWEEN 1 AND 7`),
+    check("meal_plan_items_position_range", sql`${t.position} BETWEEN 0 AND 9999`),
+    check("meal_plan_items_name_len", sql`char_length(btrim(${t.name})) BETWEEN 1 AND 120`),
+    maxChars("meal_plan_items_notes_len", t.notes, 200),
+    check("meal_plan_items_portion_label_len", sql`${t.portionLabel} IS NULL OR char_length(btrim(${t.portionLabel})) BETWEEN 1 AND 60`),
+    check("meal_plan_items_portion_label_iff_portion", sql`(${t.enteredUnit} IS NOT NULL AND ${t.enteredUnit} = 'portion' AND ${t.portionLabel} IS NOT NULL) OR ((${t.enteredUnit} IS NULL OR ${t.enteredUnit} <> 'portion') AND ${t.portionLabel} IS NULL)`),
+    check("meal_plan_items_value_with_unit", sql`(${t.enteredValue} IS NULL) = (${t.enteredUnit} IS NULL)`),
+    check("meal_plan_items_entered_value_range", sql`${t.enteredValue} IS NULL OR (${t.enteredValue} > 0 AND ${t.enteredValue} <= 100000)`),
+    check("meal_plan_items_grams_range", sql`${t.grams} IS NULL OR (${t.grams} > 0 AND ${t.grams} <= 5000)`),
+    check("meal_plan_items_ml_range", sql`${t.ml} IS NULL OR (${t.ml} > 0 AND ${t.ml} <= 5000)`),
+    check("meal_plan_items_kcal_range", sql`${t.kcal} IS NULL OR (${t.kcal} >= 0 AND ${t.kcal} <= 8000)`),
+    check("meal_plan_items_protein_range", sql`${t.proteinG} IS NULL OR (${t.proteinG} >= 0 AND ${t.proteinG} <= 1000)`),
+    check("meal_plan_items_carbs_range", sql`${t.carbsG} IS NULL OR (${t.carbsG} >= 0 AND ${t.carbsG} <= 1000)`),
+    check("meal_plan_items_fat_range", sql`${t.fatG} IS NULL OR (${t.fatG} >= 0 AND ${t.fatG} <= 1000)`),
+    check("meal_plan_items_one_canonical_amount", sql`${t.grams} IS NULL OR ${t.ml} IS NULL`),
+    check(
+      "meal_plan_items_amount_matches_unit",
+      sql`${t.enteredUnit} IS NULL OR CASE ${t.enteredUnit}
+    WHEN 'g' THEN ${t.grams} IS NOT NULL AND ${t.ml} IS NULL AND abs(${t.grams} - ${t.enteredValue}) <= 0.01
+    WHEN 'oz' THEN ${t.grams} IS NOT NULL AND ${t.ml} IS NULL AND abs(${t.grams} - ${t.enteredValue} * 28.349523125) <= 0.01
+    WHEN 'portion' THEN ${t.grams} IS NOT NULL AND ${t.ml} IS NULL
+    WHEN 'ml' THEN ${t.ml} IS NOT NULL AND ${t.grams} IS NULL AND abs(${t.ml} - ${t.enteredValue}) <= 0.01
+    WHEN 'fl_oz' THEN ${t.ml} IS NOT NULL AND ${t.grams} IS NULL AND abs(${t.ml} - ${t.enteredValue} * 29.5735295625) <= 0.01
+    WHEN 'cup_liquid' THEN ${t.ml} IS NOT NULL AND ${t.grams} IS NULL AND abs(${t.ml} - ${t.enteredValue} * 240) <= 0.01
+  END`,
+    ),
+    check("meal_plan_items_food_needs_mass_unit", sql`${t.foodId} IS NULL OR ${t.enteredUnit} IS NULL OR ${t.enteredUnit} IN ('g', 'oz', 'portion')`),
+  ],
+);
 
 // ---------- adaptation and health integration ----------
 

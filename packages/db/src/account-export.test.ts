@@ -124,6 +124,8 @@ describe("the document", () => {
       food_portions: ["food_portions"],
       water_logs: ["water_logs"],
       nutrition_preferences: ["nutrition_preferences"],
+      meal_plans: ["meal_plans"],
+      meal_plan_items: ["meal_plans", "items"],
       health_samples: ["health_samples"],
     };
     // Security bookkeeping that is not data of the person and stays out on purpose
