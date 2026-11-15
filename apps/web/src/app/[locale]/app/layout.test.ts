@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
   pathname: "/es/app" as string | null,
   redirect: vi.fn(),
   reads: vi.fn(),
+  nutrition: vi.fn(async () => ({ status: "off", hideCalories: true, hideMacros: true }) as { status: string }),
 }));
+vi.mock("@/lib/nutrition-preferences", () => ({ loadNutritionPreferences: () => mocks.nutrition() }));
 
 vi.mock("@/lib/shell-person", () => ({
   loadShellState: async () => {
@@ -29,8 +31,11 @@ const run = async (locale = "es") => (await AppLayout({ children: child, params:
 const typeOf = (node: ReactElement | null) => (node === null ? null : typeof node.type === "string" ? node.type : "fragment");
 
 beforeEach(() => {
+  // The release switch of the feature is on for these tests, the off case has its own tests
+  vi.stubEnv("NUTRITION_ENABLED", "true");
   mocks.redirect.mockReset();
   mocks.reads.mockReset();
+  mocks.nutrition.mockReset().mockResolvedValue({ status: "off" });
   mocks.state = { person: { name: "Alex", email: "a@x.test" }, consent: "granted" };
   mocks.pathname = "/es/app";
 });
@@ -47,6 +52,37 @@ describe("a person with the consent", () => {
   it("is not asked for the path at all", async () => {
     mocks.pathname = null;
     expect(typeOf(await run())).toBe("app-shell");
+  });
+});
+
+describe("the nutrition entry of the navigation (issue 209)", () => {
+  it("is off by default: the shell is drawn with nutritionOn false", async () => {
+    expect((await run())?.props).toMatchObject({ nutritionOn: false });
+  });
+
+  it("is on only when the preferences say on", async () => {
+    mocks.nutrition.mockResolvedValue({ status: "on" });
+    expect((await run())?.props).toMatchObject({ nutritionOn: true });
+  });
+
+  it("fails closed: unreadable preferences draw no entry", async () => {
+    mocks.nutrition.mockResolvedValue({ status: "error" });
+    expect((await run())?.props).toMatchObject({ nutritionOn: false });
+  });
+
+  it.each([undefined, "", "false", "TRUE"])("draws no entry and reads nothing when the release switch is %j, even if the person has it on", async (value) => {
+    vi.stubEnv("NUTRITION_ENABLED", value as string);
+    mocks.nutrition.mockResolvedValue({ status: "on" });
+    expect((await run())?.props).toMatchObject({ nutritionOn: false });
+    expect(mocks.nutrition).not.toHaveBeenCalled();
+  });
+
+  it("is not read at all without the consent, so no nutrition query runs for a person who has not accepted", async () => {
+    mocks.state = { person: { name: null, email: "a@x.test" }, consent: "missing" };
+    await run();
+    mocks.state = { person: null, consent: "unknown" };
+    await run();
+    expect(mocks.nutrition).not.toHaveBeenCalled();
   });
 });
 

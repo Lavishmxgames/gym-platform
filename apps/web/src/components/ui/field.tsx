@@ -16,6 +16,8 @@ export const helpClass = "text-sm text-gray";
 /**
  * A problem or a result, written in words with an icon so colour is never the only sign (WCAG 1.4.1).
  * Danger on surface and on stone, success on surface and on stone, all above 4.5 to 1 in the contrast test.
+ * `neutral` is a plain line of ink with no icon and no colour, for a confirmation that sits next to a number (nutrition, ADR 0029): a check or
+ * a green line there would read as a verdict on the number.
  */
 export function FormMessage({
   tone,
@@ -24,16 +26,16 @@ export function FormMessage({
   size = "sm",
   children,
 }: {
-  tone: "error" | "success";
+  tone: "error" | "success" | "neutral";
   id?: string;
   role?: "alert" | "status";
   size?: "sm" | "base";
   children: ReactNode;
 }) {
-  const color = tone === "error" ? "text-danger" : "text-success";
+  const color = tone === "error" ? "text-danger" : tone === "success" ? "text-success" : "text-ink";
   return (
     <p id={id} role={role} className={`flex items-start gap-2 font-medium ${size === "base" ? "text-base" : "text-sm"} ${color}`}>
-      {tone === "error" ? <AlertIcon className="mt-0.5" /> : <CheckIcon className="mt-0.5" />}
+      {tone === "error" ? <AlertIcon className="mt-0.5" /> : tone === "success" ? <CheckIcon className="mt-0.5" /> : null}
       <span>{children}</span>
     </p>
   );

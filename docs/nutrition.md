@@ -1,6 +1,6 @@
 # Nutrition
 
-* Status: design only. No code and no migration yet. Decisions: ADR 0029 (safety and language) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
+* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. The log, foods, import and menu screens are still to come. Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
 
 ## Resumen
 
@@ -39,6 +39,12 @@
 * Since migration 0000 the tables `foods`, `food_logs` and `nutrition_targets` exist, with a required `kcal`, required grams and no portions, water or menu. No screen uses them. Migration 0038 (issue 207) reshaped them and added `food_portions`, `water_logs` and `nutrition_preferences`, the menu comes with 0039
 * Migration 0038 (issue 207) reshapes them, adds portions, water and the preferences, and closes the access of coaches. Migration 0039 (issue 208) adds the menu (`meal_plans`, `meal_plan_items`) and `public.create_meal_plan(jsonb)`, which creates only a draft menu, never targets. The details are in ADR 0030 and the changes are listed in `docs/data-model.md`
 
+## Release switch / Interruptor de lanzamiento
+
+* ES: toda la funcion esta detras de la variable de entorno `NUTRITION_ENABLED`, solo del servidor y apagada salvo que valga exactamente `true`. Apagada no hay bloque en Mi cuenta, ni entrada en la navegacion, las dos paginas dan 404 y las acciones se niegan. Se quita cuando la persona revisora de salud firme (issue de la puerta del piloto). Ver ADR 0029, adenda de la revision del PR 220
+* EN: the whole feature sits behind the environment variable `NUTRITION_ENABLED`, server only and off unless it is exactly `true`. Off means no block in My account, no navigation entry, both pages answer 404 and the actions refuse. It is removed when the health reviewer signs off (pilot gate issue). See ADR 0029, addendum of the PR 220 review
+* To try it locally: put `NUTRITION_ENABLED=true` in `apps/web/.env.local`. Never set it in Production before the sign off
+
 ## Rules in one place
 
 | Topic | Rule | Where |
@@ -58,7 +64,7 @@
 
 ## Screens (planned, each needs design approval on the canvas before code)
 
-* Welcome and turn on or off, hide calories and hide macros, manual targets: issue 209
+* Welcome and turn on or off, hide calories and hide macros, manual targets: issue 209, built. The welcome screen is `/app/nutrition`, reached only from My account while nutrition is off. The targets are `/app/nutrition/targets`. The copy for the reviewer is in `docs/nutrition-copy-review.md`
 * Daily log with quick entries, own foods and portions, water: issue 210
 * Import targets and a menu with a preview: issue 211
 * Menu of the day beside the log, and an optional block in Today: issue 212

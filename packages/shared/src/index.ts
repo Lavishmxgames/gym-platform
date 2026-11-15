@@ -29,3 +29,4 @@ export * from "./program-import-prepare";
 export * from "./exercise-library";
 export * from "./exercise-defaults";
 export * from "./workout-history";
+export * from "./nutrition";

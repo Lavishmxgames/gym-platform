@@ -1,0 +1,196 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { describe, expect, it } from "vitest";
+import en from "../../messages/en.json";
+import es from "../../messages/es.json";
+import { ALLOWED, FORBIDDEN_EN, FORBIDDEN_ES, flattenMessages, holdsPhrase, normalize, scanText } from "./nutrition-copy-scan";
+
+// The copy scan of ADR 0029: every key of the Nutrition namespace, in Spanish and in English, against the forbidden words and phrases. A human
+// review by a person with health knowledge is still needed (docs/nutrition-copy-review.md). This test helps and does not replace it.
+
+const spanish = flattenMessages(es.Nutrition as never, "Nutrition");
+const english = flattenMessages(en.Nutrition as never, "Nutrition");
+
+describe("the scanner", () => {
+  it("matches whole words and phrases, ignoring accents and case", () => {
+    expect(holdsPhrase(normalize("Qué BUENO es"), "bueno")).toBe(true);
+    expect(holdsPhrase(normalize("Qué búeno es"), "bueno")).toBe(true);
+    expect(holdsPhrase(normalize("Meta cumplida"), "meta cumplida")).toBe(true);
+    expect(holdsPhrase(normalize("meta   cumplida"), "meta cumplida")).toBe(true);
+    expect(holdsPhrase(normalize("Lo que falta por comer"), "lo que falta")).toBe(true);
+    expect(holdsPhrase(normalize("Sigue así"), "sigue asi")).toBe(true);
+  });
+
+  it("does not match part of a longer word", () => {
+    expect(holdsPhrase(normalize("buenos días"), "bueno")).toBe(false);
+    expect(holdsPhrase(normalize("recover the cover"), "over")).toBe(false);
+    expect(holdsPhrase(normalize("the culture"), "cut")).toBe(false);
+    expect(holdsPhrase(normalize("remaining"), "remain")).toBe(false);
+    expect(holdsPhrase(normalize("supervolumen"), "volumen")).toBe(false);
+  });
+
+  it("catches the pressure and the framing of the ADR, in both languages", () => {
+    const es = ["Llevas una racha de 3 días", "Meta cumplida", "Te faltan 300 kcal", "Hoy comiste mal, mala semana", "Tu dieta de volumen", "Debes anotar hoy", "Sigue así", "Un premio por hoy"];
+    const en = ["A 3 day streak", "Goal met", "You are over your target", "Good job, keep it up", "Your daily deficit", "Bulk and cut", "You should log today", "Healthy choices", "Burn it off"];
+    for (const text of es) expect(scanText("Nutrition.x", text, "es"), text).not.toEqual([]);
+    for (const text of en) expect(scanText("Nutrition.x", text, "en"), text).not.toEqual([]);
+  });
+
+  it("catches exclamation marks, dashes as punctuation and emoji", () => {
+    for (const text of ["Listo!", "¡Listo", "Guardado - gracias", "Guardado — gracias", "Guardado 🎉", "Hecho ✅"]) expect(scanText("Nutrition.x", text, "es"), text).not.toEqual([]);
+    // A hyphen inside a word is plain text
+    expect(scanText("Nutrition.x", "Check-in de hoy", "en")).toEqual([]);
+  });
+
+  it("lets an allowed phrase through only in the key the allow list names", () => {
+    expect(scanText("Nutrition.errors.number", "You must type a number", "en")).toEqual([]);
+    expect(scanText("Nutrition.welcomeIntro", "You must type a number", "en")).not.toEqual([]);
+    expect(scanText("Nutrition.errors.number", "Debes escribir un número", "es")).toEqual([]);
+    expect(scanText("Nutrition.welcomeIntro", "Debes escribir un número", "es")).not.toEqual([]);
+    // An entry with no key allows nothing yet
+    expect(scanText("Nutrition.errors.number", "Over there", "en")).not.toEqual([]);
+    expect(scanText("Nutrition.errors.number", "El volumen de agua", "es")).not.toEqual([]);
+  });
+
+  it("proves that every rule added by the review can fail", () => {
+    const esSamples = ["Quema lo que comiste", "Se lo merece", "Debe anotar hoy", "Te quedan 300", "Un 50 por ciento", "Tu porcentaje", "Tu progreso", "Lo restante", "Ganas puntos", "Una insignia", "Calorías netas", "Otra dieta"];
+    const enSamples = ["You earned it", "Burned today", "Stop cheating", "Feeling guilty", "Dieting again", "Two treats", "A percent", "Your percentage", "Your progress", "A badge", "Ten points", "Net calories", "Eat back"];
+    for (const text of esSamples) expect(scanText("Nutrition.x", text, "es"), text).not.toEqual([]);
+    for (const text of enSamples) expect(scanText("Nutrition.x", text, "en"), text).not.toEqual([]);
+    expect(scanText("Nutrition.x", "Un 50% del total", "es")).not.toEqual([]);
+    expect(scanText("Nutrition.x", "50 %", "en")).not.toEqual([]);
+  });
+
+  it("keeps the allow list narrow: exact keys only, no wildcard, and a new error key does not inherit the allowance", () => {
+    for (const entry of ALLOWED) expect(entry.keys.some((key) => key.includes("*")), entry.phrase).toBe(false);
+    expect(scanText("Nutrition.errors.range", "You must type a number", "en")).toEqual([]);
+    expect(scanText("Nutrition.errors.save_failed", "You must type a number", "en")).not.toEqual([]);
+    expect(scanText("Nutrition.errors.brand_new", "Debes escribir un número", "es")).not.toEqual([]);
+  });
+
+  it("has an allow list where every entry gives a reason, and the reviewer can see each one", () => {
+    expect(ALLOWED.length).toBeGreaterThanOrEqual(10);
+    for (const entry of ALLOWED) {
+      expect(entry.reason.length).toBeGreaterThan(10);
+      expect(entry.keys.every((key) => key.startsWith("Nutrition."))).toBe(true);
+      // An allowed phrase is a forbidden one: the allow list never adds a word
+      expect(entry.language === "es" ? FORBIDDEN_ES : FORBIDDEN_EN).toContain(entry.phrase);
+    }
+  });
+
+  it("keeps the lists of the ADR", () => {
+    for (const word of ["racha", "meta cumplida", "te faltan", "por encima", "trampa", "deberias", "sigue asi", "deficit", "dieta", "premio", "antojo", "permitirse"]) expect(FORBIDDEN_ES).toContain(word);
+    for (const word of ["streak", "goal met", "on track", "left to eat", "make up for", "great job", "keep it up", "bulk", "cut", "junk", "indulge"]) expect(FORBIDDEN_EN).toContain(word);
+  });
+});
+
+describe("the Nutrition messages", () => {
+  it("are many, and the same keys exist in Spanish and English", () => {
+    expect(spanish.length).toBeGreaterThan(60);
+    expect(spanish.map(([key]) => key).sort()).toEqual(english.map(([key]) => key).sort());
+  });
+
+  it.each(spanish)("%s has no forbidden word, symbol or exclamation mark in Spanish", (key, text) => {
+    expect(scanText(key, text, "es")).toEqual([]);
+  });
+
+  it.each(english)("%s has no forbidden word, symbol or exclamation mark in English", (key, text) => {
+    expect(scanText(key, text, "en")).toEqual([]);
+  });
+
+  it("holds the professional help notice of ADR 0029 as the proposal, word for word", () => {
+    expect(es.Nutrition.professionalNotice).toBe(
+      "Este espacio es solo para anotar lo que comes. No da consejos ni evalúa tu alimentación. Si comer o el peso te generan angustia, o si necesitas un plan de alimentación, habla con un profesional de la salud.",
+    );
+    expect(en.Nutrition.professionalNotice).toBe(
+      "This space is only for noting what you eat. It gives no advice and does not judge your eating. If food or weight causes you distress, or if you need an eating plan, talk to a health professional.",
+    );
+  });
+
+  it("never mention a weight rule, a workout or calories burned", () => {
+    for (const [key, text] of [...spanish, ...english]) {
+      expect(normalize(text), key).not.toMatch(/entrenamiento|rutina|workout|routine|calories burned|calorias quemadas/);
+    }
+  });
+});
+
+// The components of the nutrition screens: no colour that means good or bad, no red outside a form validation, no bar, ring or gauge, no inline style
+const root = join(import.meta.dirname, "..");
+const walk = (dir: string, out: string[] = []): string[] => {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) walk(path, out);
+    else out.push(path);
+  }
+  return out;
+};
+const sources = [join(root, "components", "nutrition"), join(root, "app", "[locale]", "app", "nutrition")]
+  .flatMap((dir) => walk(dir))
+  .filter((path) => /\.tsx$/.test(path) && !/\.test\./.test(path))
+  .map((path) => ({ file: relative(root, path).split(sep).join("/"), source: readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "") }));
+
+describe("the nutrition components", () => {
+  it("found the files", () => {
+    expect(sources.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it.each(sources.map((entry) => [entry.file, entry.source]))("%s uses no colour of good or bad and no progress drawing", (_file, source) => {
+    // Error colours come from FormMessage and the field classes of the design system, which are for a form validation only
+    expect(source).not.toMatch(/\b(?:text|bg|border|ring|fill|stroke|outline|from|to)-(?:danger|success|red|green|amber|yellow|orange|emerald|rose|lime|teal)\b/);
+    expect(source).not.toMatch(/role="(?:progressbar|meter)"|<progress|<meter|conic-gradient|<circle|<svg[^>]*(?:gauge|ring)/i);
+    // The colour of a FormMessage comes from its tone: never green, and red only inside a form that validates a field
+    expect(source).not.toMatch(/tone="success"/);
+    if (/tone="error"/.test(source)) expect(source).toMatch(/useActionState/);
+    expect(source).not.toMatch(/\sstyle=/);
+    expect(source).not.toMatch(/dangerouslySetInnerHTML/);
+  });
+});
+
+describe("the review list for the health reviewer", () => {
+  const doc = readFileSync(join(root, "..", "..", "..", "docs", "nutrition-copy-review.md"), "utf8");
+
+  it("lists every key of the Nutrition namespace, so a new string cannot skip the review", () => {
+    const missing = spanish.map(([key]) => key).filter((key) => !doc.includes(`| \`${key}\` |`));
+    expect(missing).toEqual([]);
+  });
+
+  it("lists no key that does not exist any more", () => {
+    const listed = [...doc.matchAll(/^\| `(Nutrition\.[^`]+)` \|/gm)].map((match) => match[1]);
+    const known = new Set(spanish.map(([key]) => key));
+    expect(listed.filter((key) => !known.has(key ?? ""))).toEqual([]);
+    expect(listed).toHaveLength(spanish.length);
+  });
+
+  it("marks the professional notice as a proposal that needs the reviewer, and names the two open gates", () => {
+    expect(doc).toMatch(/`Nutrition\.professionalNotice`[^\n]*PROPOSAL/);
+    expect(doc).toContain("Low target note");
+    expect(doc).toContain("Water hide flag");
+  });
+});
+
+describe("every namespace that the nutrition screens use", () => {
+  const nutritionFiles = [join(root, "components", "nutrition"), join(root, "app", "[locale]", "app", "nutrition")]
+    .flatMap((dir) => walk(dir))
+    .filter((path) => /\.tsx$/.test(path) && !/\.test\./.test(path))
+    .map((path) => readFileSync(path, "utf8"));
+  const used = [...new Set(nutritionFiles.flatMap((source) => [...source.matchAll(/(?:useTranslations|getTranslations)\("([^"]+)"\)/g)].map((match) => match[1] ?? "")))];
+  const at = (tree: unknown, path: string) => path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], tree);
+  // The shell label of the fifth navigation entry is the one string of the nutrition screens that lives outside the namespace
+  const extra = ["AppShell.nav.nutrition"];
+
+  it("found the namespaces, and they are all inside Nutrition", () => {
+    expect(used.length).toBeGreaterThanOrEqual(2);
+    expect(used.filter((namespace) => namespace !== "Nutrition" && !namespace.startsWith("Nutrition."))).toEqual([]);
+  });
+
+  it.each(["es", "en"] as const)("scans every message of those namespaces and the extra keys in %s", (language) => {
+    const messages = language === "es" ? es : en;
+    const entries = [...used, ...extra].flatMap((path) => {
+      const node = at(messages, path);
+      return typeof node === "string" ? [[path, node] as [string, string]] : flattenMessages(node as never, path);
+    });
+    expect(entries.length).toBeGreaterThan(60);
+    const findings = entries.flatMap(([key, text]) => scanText(key, text, language));
+    expect(findings).toEqual([]);
+  });
+});

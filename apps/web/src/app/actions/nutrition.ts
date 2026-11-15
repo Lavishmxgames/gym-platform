@@ -1,0 +1,97 @@
+"use server";
+
+import { hideCaloriesFromAnswer, nutritionPreferencesInputSchema } from "@gym/shared";
+import { getLocale } from "next-intl/server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "@/i18n/navigation";
+import { assertConsent } from "@/lib/consent-gate";
+import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
+import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
+import { signedInUserId } from "@/lib/signed-in-user";
+import { createClient } from "@/lib/supabase/server";
+
+export type NutritionState = {
+  error?: "consent_required" | "invalid_input" | "save_failed" | "unavailable" | "feature_off" | "nutrition_off";
+  saved?: boolean;
+};
+
+type Flags = { nutrition_enabled?: boolean; hide_calories?: boolean; hide_macros?: boolean };
+type Outcome = "ok" | "save_failed" | "unavailable";
+
+function failure(error: { code?: string | undefined }): Outcome {
+  return error.code === undefined || error.code.startsWith("5") ? "unavailable" : "save_failed";
+}
+
+/**
+ * Writes the preferences of the person. The row is changed with an UPDATE by `user_id`, and only when there is none it is inserted: an upsert
+ * would send `user_id` in the SET of the conflict, and the column grants of migration 0038 allow only the three flags (and `updated_at`) to be
+ * updated. Two requests at once can both miss the row: the loser of the insert gets 23505 and updates. The owner is the session, never the form.
+ */
+async function writePreferences(userId: string, flags: Flags): Promise<Outcome> {
+  const supabase = await createClient();
+  const update = () => supabase.from("nutrition_preferences").update(flags).eq("user_id", userId).select("user_id");
+
+  const first = await update();
+  if (first.error) return failure(first.error);
+  if (first.data && first.data.length === 1) return "ok";
+
+  const inserted = await supabase.from("nutrition_preferences").insert({ user_id: userId, ...flags });
+  if (!inserted.error) return "ok";
+  if (inserted.error.code !== "23505") return failure(inserted.error);
+
+  const again = await update();
+  if (again.error) return failure(again.error);
+  return again.data && again.data.length === 1 ? "ok" : "save_failed";
+}
+
+/**
+ * The welcome screen: the person turns nutrition on and answers "do you want to see calories?". No is the default, and anything that is not
+ * exactly "yes" is a no (owner decision 2, ADR 0029). The macros follow the answer, because they are a proxy for calories: No hides both, Yes
+ * shows both, and each can be changed on its own later. Re-activation rewrites both from the new answer. This is the ONLY action that turns
+ * nutrition on. The only input is the answer, the owner is the session.
+ */
+export async function activateNutritionAction(_previous: NutritionState, formData: FormData): Promise<NutritionState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
+  if (!nutritionFeatureEnabled()) return { error: "feature_off" };
+  const userId = await signedInUserId();
+  if (userId === null) return {};
+
+  const hide = hideCaloriesFromAnswer(formData.get("showCalories"));
+  const outcome = await writePreferences(userId, { nutrition_enabled: true, hide_calories: hide, hide_macros: hide });
+  if (outcome !== "ok") return { error: outcome };
+
+  redirect({ href: "/app/nutrition/targets?activated=1", locale: await getLocale() });
+  return {};
+}
+
+/**
+ * The block of My account: turn nutrition off, hide calories, hide macros. It NEVER turns nutrition on: a crafted POST that asks for it is
+ * refused, unless it is already on, because turning on is a decision made on the welcome screen with the notice and the calorie question. A
+ * checkbox sends "on" or nothing, and nothing is a no. Turning nutrition off keeps every flag and every row (ADR 0029). There is no redirect: the
+ * block shows its own status, so the unsaved edits of the profile form are not thrown away, and the layout is refreshed for the navigation.
+ */
+export async function saveNutritionPreferencesAction(_previous: NutritionState, formData: FormData): Promise<NutritionState> {
+  const refusal = await assertConsent();
+  if (refusal) return { error: refusal };
+  if (!nutritionFeatureEnabled()) return { error: "feature_off" };
+  const parsed = nutritionPreferencesInputSchema.safeParse({
+    nutritionEnabled: formData.get("nutritionEnabled") === "on",
+    hideCalories: formData.get("hideCalories") === "on",
+    hideMacros: formData.get("hideMacros") === "on",
+  });
+  if (!parsed.success) return { error: "invalid_input" };
+  // Only a person who has nutrition on can use this form. A state that cannot be read fails closed, and off means the welcome screen is the way in
+  const current = await loadNutritionPreferences();
+  if (current.status === "error") return { error: "unavailable" };
+  if (current.status !== "on") return { error: "nutrition_off" };
+  const userId = await signedInUserId();
+  if (userId === null) return {};
+
+  const outcome = await writePreferences(userId, { nutrition_enabled: parsed.data.nutritionEnabled, hide_calories: parsed.data.hideCalories, hide_macros: parsed.data.hideMacros });
+  if (outcome !== "ok") return { error: outcome };
+
+  // The navigation lives in the layout: refresh it, and the page, in this same response
+  revalidatePath("/", "layout");
+  return { saved: true };
+}

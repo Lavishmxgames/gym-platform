@@ -12,13 +12,26 @@ export const APP_NAV_ITEMS = [
   { id: "checkIn", href: "/app/check-in", prefixes: ["/app/check-in"] },
 ] as const;
 
-export type AppNavId = (typeof APP_NAV_ITEMS)[number]["id"];
+/**
+ * The fifth entry, drawn ONLY when nutrition is on (issue 209, ADR 0029): off means no link anywhere, My account is the only door. It is not
+ * part of APP_NAV_ITEMS so a caller cannot draw it by looping over the list by mistake. Use `appNavItems(nutritionOn)`.
+ */
+export const NUTRITION_NAV_ITEM = { id: "nutrition", href: "/app/nutrition", prefixes: ["/app/nutrition"] } as const;
+
+export type AppNavId = (typeof APP_NAV_ITEMS)[number]["id"] | typeof NUTRITION_NAV_ITEM.id;
+
+export type AppNavItem = { id: AppNavId; href: string; prefixes: readonly string[] };
+
+/** The entries of the navigation: the four sections, and nutrition at the end only when the person turned it on */
+export function appNavItems(nutritionOn: boolean): readonly AppNavItem[] {
+  return nutritionOn ? [...APP_NAV_ITEMS, NUTRITION_NAV_ITEM] : APP_NAV_ITEMS;
+}
 
 /** The item that owns a path without the language (`/app/programs/123` is Routines). Null outside the area. */
 export function currentNavId(pathname: string): AppNavId | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   if (path === "/app") return "today";
-  for (const item of APP_NAV_ITEMS) {
+  for (const item of [...APP_NAV_ITEMS, NUTRITION_NAV_ITEM] as readonly AppNavItem[]) {
     if (item.prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return item.id;
   }
   return null;

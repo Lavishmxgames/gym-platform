@@ -191,3 +191,57 @@ Progress display
 ## Rollback
 
 * The behaviour is in the app and in migration 0038 (ADR 0030). To stop using nutrition: set `nutrition_enabled` to false for everyone and hide the navigation. To undo the closing of coach access (not recommended) restore the policies of migrations 0001 and 0003 from the header of 0038
+
+## Addendum 2026-11-15: owner decisions for the screens of issue 209
+
+### Resumen
+
+* El dueno aprobo el boceto de las pantallas de la issue 209 y estas decisiones. Obligan igual que el resto de este ADR
+* 1. Con nutricion apagada no hay ningun enlace en ninguna parte, salvo Mi cuenta, que es la unica puerta. La pantalla de bienvenida solo se llega desde ahi y no lee ninguna tabla de nutricion
+* 2. Al encender, la persona responde "Quieres ver calorias?" con "No" elegido de antemano. `hide_calories` queda en verdadero al activar, salvo que la persona elija que si. Cualquier valor que no sea exactamente "yes" cuenta como no. `hide_macros` no se pregunta y conserva su valor (falso en la primera activacion)
+* 3. Los totales usan palabras neutras como "Suma de las entradas con kcal", nunca un conteo como "6 de 8 tienen calorias"
+* 4. No se muestra ningun objetivo de referencia en el registro
+* 5. Los ajustes para ocultar viven en Mi cuenta Y como un enlace al pie de cada pantalla de nutricion
+* 6. El agua no tiene bandera para ocultar ni botones de cantidad rapida
+* 7. La nota para un objetivo de kcal muy bajo es una DECISION DE PUERTA del piloto. El hueco esta dibujado bajo el formulario de objetivos y oculto detras de una constante (`LOW_TARGET_NOTE_ENABLED`, falsa) y de un umbral que no existe (`LOW_TARGET_KCAL_THRESHOLD`, nulo) hasta que la persona revisora de salud decida el umbral y el texto. No se inventa ningun umbral clinico ni ningun texto
+* 8. Sin confirmacion de mayoria de edad en el piloto
+* 9. Los nombres de las tomas son Desayuno, Comida, Cena y Colacion (en: Breakfast, Lunch, Dinner, Snack). Nutricion es el quinto elemento de la navegacion SOLO cuando esta encendida, con las secciones Registro, Mis alimentos y Objetivos. La issue 209 construye el marco y Objetivos. Registro y Mis alimentos son de la issue 210: hasta entonces NO estan en la navegacion ni como enlaces, porque un enlace a una pagina que no existe es un enlace roto. El control de secciones aparece solo cuando hay mas de una, y la issue 210 agrega sus entradas a `apps/web/src/lib/nutrition-sections.ts`
+* 10. Quitar un objetivo usa una confirmacion corta en la misma linea, como descartar un entrenamiento, y se permite fuera de cualquier ventana (los datos son de la persona)
+* 11. Los valores copiados de un alimento llegan rellenados y editables (issue 210)
+* Textos: la lista completa para la persona revisora esta en `docs/nutrition-copy-review.md`, con la propuesta del aviso de ayuda profesional marcada
+
+### Summary
+
+* The owner approved the sketch of the screens of issue 209 and these decisions. They bind like the rest of this ADR
+* 1. With nutrition off there is no link anywhere except My account, which is the only door. The welcome screen is reached only from there and reads no nutrition table
+* 2. When turning it on, the person is asked "Do you want to see calories?" with "No" preselected. `hide_calories` is true at activation unless the person chooses yes. Any value that is not exactly "yes" counts as no. `hide_macros` is not asked and keeps its value (false on the first activation)
+* 3. Totals use neutral wording such as "Sum of the entries with kcal", never a count like "6 of 8 have calories"
+* 4. No reference target is shown on the log
+* 5. The hide settings live in My account AND as a link at the foot of each nutrition screen
+* 6. Water has no hide flag and no quick amount chips
+* 7. The note for a very low kcal target is a pilot GATE decision. The slot is drawn under the targets form and hidden behind a constant (`LOW_TARGET_NOTE_ENABLED`, false) and a threshold that does not exist (`LOW_TARGET_KCAL_THRESHOLD`, null) until the health reviewer decides the threshold and the text. No clinical threshold and no text are invented
+* 8. No adult confirmation for the pilot
+* 9. Meal names are Desayuno, Comida, Cena and Colacion (en: Breakfast, Lunch, Dinner, Snack). Nutrition is the fifth navigation item ONLY when it is on, with the sections Log, My foods and Targets. Issue 209 builds the shell and Targets. Log and My foods belong to issue 210: until then they are NOT in the navigation or as links, because a link to a page that does not exist is a dead link. The section control is drawn only when there is more than one, and issue 210 adds its entries to `apps/web/src/lib/nutrition-sections.ts`
+* 10. Removing a target uses a short inline confirm like the workout discard, and it is allowed outside any window (the data is the person's)
+* 11. Copied food values arrive prefilled and editable (issue 210)
+* Copy: the full list for the reviewer is in `docs/nutrition-copy-review.md`, with the proposal of the professional help notice marked
+
+### Addendum, review of PR 220: release switch and changes to decision 2
+
+#### Resumen
+
+* Los textos de salud, la nota de kcal muy bajo y la bandera del agua no estan firmados por la persona revisora, asi que TODA la funcion de nutricion queda detras de un interruptor del servidor: la variable de entorno `NUTRITION_ENABLED`, que se lee SOLO en el servidor (nunca `NEXT_PUBLIC`) y vale encendido unicamente si es exactamente el texto `true`. Faltante, vacia o cualquier otro valor es apagado
+* Apagado: el bloque de Mi cuenta no se dibuja, la quinta entrada de la navegacion no se dibuja, `/app/nutrition` y `/app/nutrition/targets` responden 404, y cada accion de nutricion se niega con un error fijo antes de tocar la base de datos (despues de la comprobacion del consentimiento, que va siempre primera)
+* El interruptor se quita cuando la persona revisora de salud firme. La lista de pendientes esta en la issue de la puerta del piloto
+* Cambio a la decision 2: los macros son un sustituto de las calorias. Responder "No" a ver calorias tambien pone `hide_macros` en verdadero al activar, y "Si" muestra ambos. Cada uno se puede cambiar por separado despues en Mi cuenta y al pie de cada pantalla. Una reactivacion reescribe ambos con la nueva respuesta
+* Solo `activateNutritionAction` enciende nutricion. El bloque de Mi cuenta nunca la enciende: una peticion armada a mano se rechaza si nutricion no esta ya encendida
+* Una confirmacion junto a un numero se muestra en tinta, sin marca de verificacion ni verde
+
+#### Summary
+
+* The health copy, the low kcal note and the water flag are not signed off by the reviewer, so the WHOLE nutrition feature sits behind a server switch: the environment variable `NUTRITION_ENABLED`, read ONLY on the server (never `NEXT_PUBLIC`), which is on only when it is exactly the text `true`. Missing, empty or any other value is off
+* Off: the My account block is not drawn, the fifth navigation entry is not drawn, `/app/nutrition` and `/app/nutrition/targets` answer 404, and every nutrition action refuses with a fixed error before touching the database (after the consent check, which always goes first)
+* The switch is removed when the health reviewer signs off. The to do list is in the pilot gate issue
+* Change to decision 2: macros are a proxy for calories. Answering "No" to seeing calories also sets `hide_macros` to true at activation, and "Yes" shows both. Each can be changed on its own afterwards in My account and at the foot of each screen. A re-activation rewrites both from the new answer
+* Only `activateNutritionAction` turns nutrition on. The My account block never turns it on: a hand made request is refused unless nutrition is already on
+* A confirmation next to a number is shown in ink, with no check mark and no green

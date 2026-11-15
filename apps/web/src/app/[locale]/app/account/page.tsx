@@ -2,6 +2,7 @@ import { isValidTimeZone, profileRowSchema } from "@gym/shared";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { EmailForm, PasswordForm } from "@/components/account-forms";
 import { EraseForm, ExportForm } from "@/components/account-data-forms";
+import { NutritionAccountBlock } from "@/components/nutrition/account-block";
 import { OpenOnHash } from "@/components/open-on-hash";
 import { ProfileForm } from "@/components/profile-form";
 import { AccountCard, accountRowLabelClass } from "@/components/ui/account-card";
@@ -13,6 +14,8 @@ import { TextLink } from "@/components/ui/text-link";
 import { redirect } from "@/i18n/navigation";
 import { isRecoverySession } from "@/lib/recovery";
 import { requireConsent } from "@/lib/consent-gate";
+import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
+import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = {
@@ -55,6 +58,9 @@ export default async function AccountPage({ params, searchParams }: Props) {
     .eq("id", data.user.id)
     .maybeSingle();
   const parsed = profileRowSchema.safeParse(row);
+  // Fails closed (ADR 0030): no row is nutrition off, a read error draws no switch. Only the three flags are read
+  // Behind the release switch: with it off nothing is read and the block is not drawn
+  const nutrition = nutritionFeatureEnabled() ? await loadNutritionPreferences() : null;
 
   // A list of time zones that includes the one stored, even if this runtime does not list it, but only when it is a valid name. A stored
   // value that isValidTimeZone refuses (an offset such as +01:00 from before migration 0035) is left out: the action would refuse it
@@ -78,6 +84,12 @@ export default async function AccountPage({ params, searchParams }: Props) {
       ) : null}
 
       {parsed.success ? <ProfileForm initial={parsed.data} timeZones={timeZones} email={data.user.email ?? null} /> : <FormMessage tone="error" role="alert">{settings("errors.load_failed")}</FormMessage>}
+
+      {nutrition ? (
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <NutritionAccountBlock prefs={nutrition} />
+        </div>
+      ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <AccountCard id="security" title={t("securityTitle")}>

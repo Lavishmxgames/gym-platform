@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_NAV_ITEMS, currentNavId, currentSectionId, isAccountPath } from "./app-nav";
+import { APP_NAV_ITEMS, appNavItems, currentNavId, currentSectionId, isAccountPath, NUTRITION_NAV_ITEM } from "./app-nav";
 
 describe("currentNavId", () => {
   it("marks Today only on the dashboard itself", () => {
@@ -46,5 +46,30 @@ describe("currentNavId", () => {
 
   it("gives every item a different route", () => {
     expect(new Set(APP_NAV_ITEMS.map((item) => item.href)).size).toBe(APP_NAV_ITEMS.length);
+  });
+});
+
+describe("the nutrition entry (issue 209, ADR 0029)", () => {
+  it("is not in the list of the four sections, so nothing can draw it by looping over that list", () => {
+    expect(APP_NAV_ITEMS.map((item) => item.id)).not.toContain("nutrition");
+  });
+
+  it("is added only when nutrition is on, and last", () => {
+    expect(appNavItems(false).map((item) => item.id)).toEqual(["today", "programs", "progress", "checkIn"]);
+    expect(appNavItems(true).map((item) => item.id)).toEqual(["today", "programs", "progress", "checkIn", "nutrition"]);
+    expect(NUTRITION_NAV_ITEM.href).toBe("/app/nutrition");
+  });
+
+  it("owns the pages under /app/nutrition and nothing that only starts the same", () => {
+    expect(currentNavId("/app/nutrition")).toBe("nutrition");
+    expect(currentNavId("/app/nutrition/targets")).toBe("nutrition");
+    expect(currentNavId("/app/nutrition/targets/")).toBe("nutrition");
+    expect(currentNavId("/app/nutritionx")).toBeNull();
+    expect(currentSectionId("/app/nutrition/targets")).toBe("nutrition");
+  });
+
+  it("keeps a different route from every other entry", () => {
+    const all = appNavItems(true);
+    expect(new Set(all.map((item) => item.href)).size).toBe(all.length);
   });
 });

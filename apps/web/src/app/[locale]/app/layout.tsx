@@ -4,6 +4,8 @@ import { AppShell } from "@/components/app-shell";
 import { ConsentUnavailable } from "@/components/consent-unavailable";
 import { redirect } from "@/i18n/navigation";
 import { CONSENT_PATH, isConsentPath, PATHNAME_HEADER } from "@/lib/consent-gate";
+import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
+import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
 import { loadShellState } from "@/lib/shell-person";
 
 /**
@@ -33,5 +35,12 @@ export default async function AppLayout({ children, params }: { children: ReactN
     return <>{children}</>;
   }
 
-  return <AppShell person={person}>{children}</AppShell>;
+  // The fifth entry of the navigation exists only when nutrition is on. A preference that cannot be read is off: no entry, fail closed (ADR 0029)
+  // With the release switch off nothing is read at all (ADR 0029 addendum)
+  const nutritionOn = nutritionFeatureEnabled() && (await loadNutritionPreferences()).status === "on";
+  return (
+    <AppShell person={person} nutritionOn={nutritionOn}>
+      {children}
+    </AppShell>
+  );
 }

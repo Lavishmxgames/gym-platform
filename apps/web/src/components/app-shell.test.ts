@@ -19,7 +19,7 @@ import { AppShell } from "./app-shell";
 
 const alex = { name: "Alex Rivera", email: "alex@example.com" };
 
-const render = (locale: "en" | "es", messages: object, person: { name: string | null; email: string | null } | null = alex) =>
+const render = (locale: "en" | "es", messages: object, person: { name: string | null; email: string | null } | null = alex, nutritionOn?: boolean) =>
   renderToString(
     createElement(NextIntlClientProvider, {
       locale,
@@ -28,7 +28,7 @@ const render = (locale: "en" | "es", messages: object, person: { name: string | 
       onError: (error: Error) => {
         throw error;
       },
-      children: createElement(AppShell, { person, children: createElement("main", { id: "main-content" }, "page") }),
+      children: createElement(AppShell, { person, ...(nutritionOn === undefined ? {} : { nutritionOn }), children: createElement("main", { id: "main-content" }, "page") }),
     }),
   );
 
@@ -98,6 +98,30 @@ describe("app shell", () => {
     expect(sidebar).not.toContain("<form");
     expect(sidebar).not.toContain("Sign out");
     expect(html).not.toContain("<select");
+  });
+});
+
+describe("the nutrition entry", () => {
+  it("is drawn nowhere when nutrition is off, which is the default: no link in the sidebar, the bottom bar or the top bar", () => {
+    for (const html of [render("en", en), render("en", en, alex, false), render("es", es, alex, false)]) {
+      expect(html).not.toContain("/app/nutrition");
+      expect(html).not.toMatch(/Nutrition<|Nutrición</);
+    }
+  });
+
+  it("is the fifth link in both navigations when nutrition is on, and is marked on its pages", () => {
+    mocks.pathname = "/app/nutrition/targets";
+    for (const [locale, messages, label] of [["en", en, "Nutrition"], ["es", es, "Nutrición"]] as const) {
+      const html = render(locale, messages, alex, true);
+      const navs = html.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/g) ?? [];
+      expect(navs).toHaveLength(2);
+      for (const nav of navs) {
+        expect(nav.match(/<a\b/g)).toHaveLength(5);
+        expect(nav).toContain('href="/app/nutrition"');
+        expect(nav).toContain(`${label}</a>`);
+        expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+      }
+    }
   });
 });
 

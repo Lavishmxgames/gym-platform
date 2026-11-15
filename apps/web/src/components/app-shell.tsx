@@ -13,13 +13,14 @@ import type { ShellPerson } from "@/lib/person-label";
  * shell only surrounds it. `on-dark` gives the focus ring the light colour on the navy parts, and the top bar sets it by hand because it is navy only on a phone. The top bar is navy and 60 px on a phone
  * (the brand and the avatar) and light from 1024 px (the section name and the avatar with the name), see ADR 0019.
  */
-export function AppShell({ children, person = null }: { children: ReactNode; person?: ShellPerson | null }) {
+export function AppShell({ children, person = null, nutritionOn = false }: { children: ReactNode; person?: ShellPerson | null; nutritionOn?: boolean }) {
   const t = useTranslations("AppShell");
   const labels = {
     today: t("nav.today"),
     programs: t("nav.programs"),
     progress: t("nav.progress"),
     checkIn: t("nav.checkIn"),
+    nutrition: t("nav.nutrition"),
   };
 
   const topBar = (
@@ -36,13 +37,13 @@ export function AppShell({ children, person = null }: { children: ReactNode; per
     <div className="min-h-screen">
       <div className="on-dark hidden bg-navy p-5 text-surface lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:gap-6 lg:overflow-y-auto">
         <span className="px-3 font-display text-2xl font-bold tracking-tight">{t("brand")}</span>
-        <AppNav label={t("navLabel")} labels={labels} variant="sidebar" />
+        <AppNav label={t("navLabel")} labels={labels} variant="sidebar" nutritionOn={nutritionOn} />
       </div>
 
       <ShellColumn topBar={topBar}>{children}</ShellColumn>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray bg-surface px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-        <AppNav label={t("navLabel")} labels={labels} variant="bottom" />
+        <AppNav label={t("navLabel")} labels={labels} variant="bottom" nutritionOn={nutritionOn} />
       </div>
     </div>
   );

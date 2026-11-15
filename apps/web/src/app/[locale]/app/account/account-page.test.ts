@@ -15,7 +15,11 @@ const mocks = vi.hoisted(() => ({
   profile: { data: null as unknown },
   locale: "es",
   filters: [] as { method: string; args: unknown[] }[],
+  nutrition: { status: "off", hideCalories: true, hideMacros: true } as { status: string; hideCalories: boolean; hideMacros: boolean },
 }));
+
+// The preferences of nutrition have their own loader (lib/nutrition-preferences.test.ts), here it only says what state the block draws
+vi.mock("@/lib/nutrition-preferences", () => ({ loadNutritionPreferences: async () => mocks.nutrition }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -40,6 +44,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/app/actions/account", () => ({ changeEmailAction: async () => ({}), updatePasswordAction: async () => ({}), eraseAccountAction: async () => ({}) }));
 vi.mock("@/app/actions/profile", () => ({ saveProfileAction: async () => ({}) }));
+vi.mock("@/app/actions/nutrition", () => ({ saveNutritionPreferencesAction: async () => ({}), activateNutritionAction: async () => ({}) }));
 
 import AccountPage from "./page";
 
@@ -71,17 +76,20 @@ const render = async (locale: "es" | "en", search: { reset?: string; saved?: str
 };
 
 beforeEach(() => {
+  // The release switch of the feature is on for these tests, the off case has its own tests
+  vi.stubEnv("NUTRITION_ENABLED", "true");
   mocks.filters.length = 0;
   mocks.redirect.mockReset();
   mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: "u1", email: "alex@example.com" } }, error: null });
   mocks.getClaims.mockReset().mockResolvedValue({ data: null, error: new Error("no claims") });
   mocks.profile = { data: row };
+  mocks.nutrition = { status: "off", hideCalories: true, hideMacros: true };
 });
 
 describe("the My account page", () => {
   for (const [locale, titles] of [
-    ["es", ["Perfil", "Preferencias", "Seguridad", "Privacidad y datos", "Eliminar mi cuenta"]],
-    ["en", ["Profile", "Preferences", "Security", "Privacy and data", "Delete my account"]],
+    ["es", ["Perfil", "Preferencias", "Nutrición", "Seguridad", "Privacidad y datos", "Eliminar mi cuenta"]],
+    ["en", ["Profile", "Preferences", "Nutrition", "Security", "Privacy and data", "Delete my account"]],
   ] as const) {
     it(`has one h1 and the sections in order: profile, preferences, security, privacy and data, then the danger zone (${locale})`, async () => {
       const html = await render(locale);
@@ -91,7 +99,7 @@ describe("the My account page", () => {
       expect(headings).toEqual(titles);
       expect(html.match(/<main\b/g)).toHaveLength(1);
       // Each section is a named region
-      expect(html.match(/<section\b[^>]*aria-labelledby=/g)).toHaveLength(5);
+      expect(html.match(/<section\b[^>]*aria-labelledby=/g)).toHaveLength(6);
     });
   }
 
@@ -138,7 +146,7 @@ describe("the My account page", () => {
 
   it("draws white cards on the white page, and a dashed danger zone apart", async () => {
     const html = await render("en");
-    expect(html.match(/<section\b[^>]*bg-paper/g)).toHaveLength(5);
+    expect(html.match(/<section\b[^>]*bg-paper/g)).toHaveLength(6);
     const danger = html.match(/<section\b[^>]*id="delete"[^>]*>/)?.[0] ?? "";
     expect(danger).toContain("border-dashed");
     expect(danger).toContain("border-danger");
@@ -206,5 +214,63 @@ describe("the My account page", () => {
     expect(html).not.toContain('name="displayName"');
     expect(html).toContain('id="change-password"');
     expect(html).toContain('id="delete"');
+  });
+});
+
+describe("the nutrition block of My account (issue 209)", () => {
+  const block = (html: string) => html.match(/<section[^>]*id="nutrition"[\s\S]*?<\/section>/)?.[0] ?? "";
+
+  it("is the only door while nutrition is off: a short line and a link, no switch and no form", async () => {
+    for (const locale of ["es", "en"] as const) {
+      const html = block(await render(locale));
+      expect(html).toContain(locale === "es" ? "Ver cómo funciona" : "See how it works");
+      expect(html).toContain('href="/app/nutrition"');
+      expect(html).not.toContain("<form");
+      expect(html).not.toContain('type="checkbox"');
+    }
+  });
+
+  it("draws the three switches and its own outline save when nutrition is on, with the stored choices", async () => {
+    mocks.nutrition = { status: "on", hideCalories: true, hideMacros: false };
+    const html = block(await render("en"));
+    expect(html.match(/<form\b/g)).toHaveLength(1);
+    for (const name of ["nutritionEnabled", "hideCalories", "hideMacros"]) expect(html, name).toContain(`name="${name}"`);
+    expect(html).toMatch(/name="nutritionEnabled"[^>]*checked/);
+    expect(html).toMatch(/name="hideCalories"[^>]*checked/);
+    expect(html).not.toMatch(/name="hideMacros"[^>]*checked/);
+    expect(html).toContain("Save nutrition");
+    // One filled button on the page: the save of the profile. The nutrition save is an outline button
+    expect(html).not.toContain("bg-primary");
+    expect(html).toContain("Nothing is deleted");
+  });
+
+  it("fails closed when the preferences cannot be read: a plain line and no switch to turn something on by mistake", async () => {
+    mocks.nutrition = { status: "error", hideCalories: true, hideMacros: true };
+    const html = block(await render("es"));
+    expect(html).toContain("No pudimos leer tus preferencias de nutrición");
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain('type="checkbox"');
+  });
+
+  it("keeps the page working when only the nutrition read failed", async () => {
+    mocks.nutrition = { status: "error", hideCalories: true, hideMacros: true };
+    const html = await render("en");
+    expect(html).toContain('name="displayName"');
+    expect(html).toContain('id="delete"');
+  });
+});
+
+describe("the release switch of nutrition (ADR 0029 addendum)", () => {
+  it.each([undefined, "", "false", "TRUE", "1"])("does not draw the block, and does not read the preferences, when NUTRITION_ENABLED is %j", async (value) => {
+    vi.stubEnv("NUTRITION_ENABLED", value as string);
+    mocks.nutrition = { status: "on", hideCalories: false, hideMacros: false };
+    const html = await render("en");
+    expect(html).not.toContain('id="nutrition"');
+    expect(html).not.toContain("Use nutrition");
+    expect(html).not.toContain("nutritionEnabled");
+    // The page is otherwise the same: the profile and the danger zone are there
+    expect(html).toContain('name="displayName"');
+    expect(html).toContain('id="delete"');
+    expect(html.match(/<section\b[^>]*aria-labelledby=/g)).toHaveLength(5);
   });
 });
