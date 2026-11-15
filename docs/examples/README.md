@@ -25,7 +25,7 @@
 * Sabado: la cena del sabado REEMPLAZA solo la cena de todos los dias, las otras tomas se quedan. Cena arroz 1 taza 208, yogur 1 frasco 90, platano 120 g 108 (kcal escritos), mas un texto libre sin numeros: 406. Total 513 + 90 + 416 + 270 + 216 + 90 + 406 = 2001 kcal. Objetivo: 2000 kcal. Proteina 72 g, carbohidratos 371 g, grasa 29 g, aproximados
 * Cafe o te es una taza de liquido (240 ml) sin alimento, no tiene kcal. Una taza de un alimento es una porcion con gramos: `1.5 x cup` en markdown, `"unit": "portion", "portion": "cup"` en JSON
 * La fecha desde la que rigen los objetivos no esta en el archivo. La persona la elige en la vista previa, en un paso aparte y apagado por defecto
-* El JSON y el markdown tienen el mismo contenido
+* El JSON y el markdown tienen el mismo contenido. Una prueba (`packages/shared/src/nutrition-import.test.ts`) los lee, comprueba que dan el mismo documento y la misma carga para `create_meal_plan`, y una prueba de base de datos (`packages/db/src/nutrition-import-statements.test.ts`) guarda las dos y compara lo guardado
 
 ## Nutrition example arithmetic
 
@@ -35,4 +35,4 @@
 * Saturday: the Saturday dinner REPLACES the every-day dinner only, the other meals stay. Dinner rice 1 cup 208, yogurt 1 jar 90, banana 120 g 108 (typed kcal), plus a free text item with no numbers: 406. Total 513 + 90 + 416 + 270 + 216 + 90 + 406 = 2001 kcal. Target: 2000 kcal. Protein 72 g, carbs 371 g, fat 29 g, approximate
 * Coffee or tea is a cup of liquid (240 ml) with no food, so it has no kcal. A cup of a food is a portion with grams: `1.5 x cup` in markdown, `"unit": "portion", "portion": "cup"` in JSON
 * The date the targets apply from is not in the file. The person chooses it in the preview, in a separate step that is off by default
-* The JSON and the markdown hold the same content
+* The JSON and the markdown hold the same content. A test (`packages/shared/src/nutrition-import.test.ts`) reads both, checks that they give the same document and the same payload for `create_meal_plan`, and a database test (`packages/db/src/nutrition-import-statements.test.ts`) saves both and compares what was stored

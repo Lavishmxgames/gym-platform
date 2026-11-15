@@ -1,6 +1,6 @@
 # Nutrition
 
-* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. Issue 210 built the daily log, own foods and water. The import and menu screens are still to come. Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
+* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. Issue 210 built the daily log, own foods and water. Issue 211 built the import from a file. The menu of the day screens are still to come. Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
 
 ## Resumen
 
@@ -66,7 +66,7 @@
 
 * Welcome and turn on or off, hide calories and hide macros, manual targets: issue 209, built. The welcome screen is `/app/nutrition`, reached only from My account while nutrition is off. The targets are `/app/nutrition/targets`. The copy for the reviewer is in `docs/nutrition-copy-review.md`
 * Daily log with quick entries, own foods and portions, water: issue 210, built (`/app/nutrition/log`, `/app/nutrition/foods`). Details in the section "Daily log, own foods and water" below
-* Import targets and a menu with a preview: issue 211
+* Import targets and a menu with a preview: issue 211, built (`/app/nutrition/import`). Details in the section "Import file" below
 * Menu of the day beside the log, and an optional block in Today: issue 212
 * The menu shows what is prescribed and the log shows what was eaten, in separate regions. Copying a menu meal into the log creates a new log entry that the person can edit. The prescription is never changed by logging
 
@@ -82,11 +82,75 @@
 * EN: My foods (`/app/nutrition/foods`) lists alphabetically with a filter by name that runs in the browser (what is typed does not leave the device). Create and edit a food, with values per 100 g (macro sum up to 105) and up to 20 portions
 * The statements the actions send are run under the real roles and policies in `packages/db/src/nutrition-log-statements.test.ts`
 
-## Import file
+## Import file / Archivo de importacion
 
-* Format and limits: ADR 0030, section "Import format". The file is data: nothing in it is evaluated, fetched or rendered as HTML
-* Fictitious examples with invented foods and numbers, equal in both formats: `docs/examples/nutrition-import.example.json` and `docs/examples/nutrition-import.example.md`. They are not a recommendation and not the plan of a person
-* Never put a real plan, a photo of a plan or any personal health data in the repository. The reference plan of the owner is imported into their own account
+### Resumen
+
+* Pantalla: `/app/nutrition/import`, con un enlace en la pagina de objetivos. Eliges un archivo o pegas el texto, ves una VISTA PREVIA y solo entonces guardas. Todo esta detras de `NUTRITION_ENABLED`
+* El archivo lo haces tu: JSON o markdown, con el mismo contenido. Se lee en tu navegador como texto, el servidor lo vuelve a leer en memoria cuando pides la vista previa y cuando guardas, y NO se guarda en ningun lado. No hay indicacion para un asistente: no pegues datos de salud en una herramienta de terceros
+* El menu entra siempre como BORRADOR por `public.create_meal_plan`, en una sola llamada (todo o nada, con los alimentos que decidas crear). Activarlo llega con la issue 212
+* Los objetivos son un paso APARTE, con la casilla "Usar estos objetivos desde el [fecha]" apagada. La fecha es hoy por defecto, hasta hoy mas 366 dias. Guardar el menu nunca cambia tus objetivos
+* La vista previa muestra lo que dice el archivo: nombre, objetivos, alimentos (cuales se crearan, cuales ya tienes, cuales hay que elegir), y el menu por dia y toma con la cantidad tal como se escribio. Avisos neutros (por ejemplo lineas sin cantidad). Sin totales, sin comparar con los objetivos, sin porcentajes
+* Si ocultaste calorias o macros, esos numeros NO salen del servidor ni se dibujan en la vista previa. Un aviso en palabras dice que algunos numeros del archivo no se muestran porque elegiste ocultarlos. Se guardan tal como estan escritos y aparecen si dejas de ocultarlos (ADR 0029 y 0030, addendum de la issue 211)
+* Los errores dicen la LINEA del archivo y una frase fija. Nunca repiten el texto del archivo ni un mensaje de la base de datos. Nada se registra
+
+### Como pasar un plan al formato
+
+1. Abre el plan que te dio tu profesional y copia a mano lo que quieras importar. No lo pegues en un asistente de terceros ni lo subas a ningun lado
+2. Empieza por el titulo: `# Nombre del menu` en markdown, o `"version": 1` y `"name"` en JSON
+3. Objetivos (opcional): una fila por cada dia distinto. `todos los dias` o un dia de la semana, y los numeros que el plan trae (kcal, proteina, carbohidratos, grasa, agua en ml). El archivo no lleva fecha: la eliges en la vista previa
+4. Alimentos (opcional): una fila por alimento con sus valores por 100 g y sus porciones (`taza=90;frasco=150`). Una porcion es una medida con sus gramos. Los alimentos que ya tienes en Mis alimentos se reconocen por el nombre, sin importar mayusculas ni acentos
+5. Menu: una seccion `## Todos los dias` y una por cada dia que cambie (`## Sabado`), con las tomas `### Desayuno`, `### Comida`, `### Cena`, `### Colacion`. Un dia de la semana REEMPLAZA solo la misma toma de todos los dias
+6. Cada linea: `* Alimento | cantidad`. Cantidades: `60 g`, `2 oz`, `250 ml`, `8 fl oz`, `1 taza` (una taza de liquido de 240 ml, solo en una linea sin alimento), y `1.5 x taza` (1,5 de la porcion llamada taza, solo con un alimento). Una linea sin alimento empieza con `texto: ...`. Claves opcionales despues de la cantidad: `kcal: 108`, `proteina: 5`, `carbohidratos: 20`, `grasa: 3` (los numeros tal como los trae el plan) y `notas: ...`
+7. Un numero lleva coma o punto decimal. `1,500` se rechaza por ambiguo: escribe `1500` o `1,5`
+8. Revisa la vista previa. Si algo no cuadra, el error dice la linea
+
+Ejemplos inventados, iguales en los dos formatos: `docs/examples/nutrition-import.example.json` y `docs/examples/nutrition-import.example.md`. Las cuentas estan en `docs/examples/README.md`. Un plan real, una foto de un plan o cualquier dato de salud personal NO entra al repositorio: el plan de referencia del dueno se importa en su propia cuenta
+
+### Limites
+
+* 100 KB, 10000 lineas, 8 niveles de anidacion, lineas de markdown de hasta 4000 caracteres, tablas de hasta 60 filas
+* 14 filas de objetivos, 200 alimentos, 10 porciones por alimento, 8 dias, 8 tomas por dia, 30 lineas por toma, 600 lineas en total
+* Texto de 1 a 120 caracteres (notas de linea hasta 200, nota del menu hasta 500, porcion hasta 60). Sin caracteres de control, separadores de linea o de parrafo, controles bidi ni nombres hechos de espacios invisibles
+* Rangos como la base de datos: por 100 g kcal 0 a 1000 y proteina, carbohidratos y grasa 0 a 100 (suma hasta 105). Por linea hasta 5000 g o 5000 ml, kcal 0 a 8000, macros 0 a 1000. Objetivos: kcal hasta 10000, proteina 500, grasa 500, carbohidratos 1500, agua 10000 ml
+* Claves que el formato no conoce son un error. Un archivo valido de una version anterior sigue valiendo
+
+### Summary
+
+* Screen: `/app/nutrition/import`, with a link on the targets page. You pick a file or paste the text, read a PREVIEW and only then save. All of it sits behind `NUTRITION_ENABLED`
+* You make the file: JSON or markdown, with the same content. It is read in your browser as text, the server reads it again in memory when you ask for the preview and when you save, and it is NOT stored anywhere. There is no assistant prompt: do not paste health data into a third party tool
+* The menu is always saved as a DRAFT through `public.create_meal_plan`, in one call (all or nothing, with the foods you decide to create). Activating it comes with issue 212
+* The targets are a SEPARATE step, with the box "Use these targets from [date]" off. The date is today by default, up to today plus 366 days. Saving the menu never changes your targets
+* The preview shows what the file says: name, targets, foods (which will be created, which you already have, which need a choice), and the menu by day and meal with the amount as it was written. Neutral notices (for example lines with no amount). No totals, no comparison with the targets, no percentages
+* If you hide calories or macros, those numbers do NOT leave the server and are not drawn in the preview. A notice in words says that some numbers in the file are not shown because you chose to hide them. They are saved as written and show up if you stop hiding them (ADR 0029 and 0030, addendum of issue 211)
+* Errors name the LINE of the file and a fixed sentence. They never repeat the text of the file or a message of the database. Nothing is logged
+
+### How to turn a plan into the format
+
+1. Open the plan your professional gave you and copy by hand what you want to import. Do not paste it into a third party assistant or upload it anywhere
+2. Start with the title: `# Name of the menu` in markdown, or `"version": 1` and `"name"` in JSON
+3. Targets (optional): one row for each different day. `every day` or a weekday, and the numbers the plan has (kcal, protein, carbs, fat, water in ml). The file carries no date: you choose it in the preview
+4. Foods (optional): one row per food with its values per 100 g and its portions (`cup=90;jar=150`). A portion is a measure with its grams. Foods you already have in My foods are recognized by name, ignoring case and accents
+5. Menu: a section `## Every day` and one for each day that changes (`## Saturday`), with the meals `### Breakfast`, `### Lunch`, `### Dinner`, `### Snack`. A weekday REPLACES only the same meal of every day
+6. Each line: `* Food | amount`. Amounts: `60 g`, `2 oz`, `250 ml`, `8 fl oz`, `1 cup` (a cup of liquid, 240 ml, only on a line with no food), and `1.5 x cup` (1.5 of the portion called cup, only with a food). A line with no food starts with `text: ...`. Optional keys after the amount: `kcal: 108`, `protein: 5`, `carbs: 20`, `fat: 3` (the numbers as the plan has them) and `notes: ...`
+7. A number takes a comma or a dot as the decimal mark. `1,500` is refused as ambiguous: write `1500` or `1.5`
+8. Read the preview. If something does not fit, the error names the line
+
+Made up examples, equal in both formats: `docs/examples/nutrition-import.example.json` and `docs/examples/nutrition-import.example.md`. The arithmetic is in `docs/examples/README.md`. A real plan, a photo of a plan or any personal health data does NOT go into the repository: the reference plan of the owner is imported into their own account
+
+### Limits
+
+* 100 KB, 10000 lines, 8 levels of nesting, markdown lines up to 4000 characters, tables up to 60 rows
+* 14 target rows, 200 foods, 10 portions per food, 8 days, 8 meals per day, 30 lines per meal, 600 lines in all
+* Text from 1 to 120 characters (line notes up to 200, menu note up to 500, portion label up to 60). No control characters, line or paragraph separators, bidi controls or names made of invisible spaces
+* Ranges like the database: per 100 g kcal 0 to 1000 and protein, carbs and fat 0 to 100 (sum up to 105). Per line up to 5000 g or 5000 ml, kcal 0 to 8000, macros 0 to 1000. Targets: kcal up to 10000, protein 500, fat 500, carbs 1500, water 10000 ml
+* A key the format does not know is an error. A file valid in an earlier version keeps working
+
+### Where the code is
+
+* `packages/shared/src/nutrition-import.ts` (schema and limits), `nutrition-import-markdown.ts` (the line reader), `nutrition-import-parse.ts` (`parseNutritionText`), `nutrition-import-plan.ts` (foods, the payload of `create_meal_plan`, the preview, the rows of the targets step and the mapping of database failures)
+* `apps/web/src/app/actions/nutrition-import.ts` (three actions: preview, save the menu, use the targets), `apps/web/src/components/nutrition/import-form.tsx` and `import-preview.tsx`
+* `packages/db/src/nutrition-import-statements.test.ts` runs the exact payloads and statements under the real roles and policies, with the example in both formats
 
 ## Copy review before the pilot
 

@@ -9,6 +9,7 @@ import { UnreadableState } from "@/components/nutrition/unreadable-state";
 import { FormMessage } from "@/components/ui/field";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { TextLink } from "@/components/ui/text-link";
 import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import { requireConsent } from "@/lib/consent-gate";
@@ -94,6 +95,10 @@ export default async function NutritionTargetsPage({ params, searchParams }: Pro
           {t("errors.remove_failed")}
         </FormMessage>
       ) : null}
+
+      <div>
+        <TextLink href="/app/nutrition/import">{t("import.importLink")}</TextLink>
+      </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <TargetsForm today={today} lastDay={shiftDay(today, TARGET_MAX_DAYS_AHEAD)} visible={visible} />

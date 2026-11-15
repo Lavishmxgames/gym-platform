@@ -3,6 +3,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 import es from "../../messages/es.json";
+import { NUTRITION_IMPORT_CODES } from "@gym/shared";
 import { ALLOWED, FORBIDDEN_EN, FORBIDDEN_ES, flattenMessages, holdsPhrase, normalize, scanText } from "./nutrition-copy-scan";
 
 // The copy scan of ADR 0029: every key of the Nutrition namespace, in Spanish and in English, against the forbidden words and phrases. A human
@@ -248,6 +249,81 @@ describe("the copy of the daily log, own foods and water (issue 210)", () => {
   it("never puts a nutrition value in an address: the log builds links with a day only", () => {
     for (const entry of sources) {
       expect(entry.source, entry.file).not.toMatch(/\?(?:q|kcal|name|food|amount|search)=/);
+    }
+  });
+});
+
+describe("the copy of the import from a file (issue 211)", () => {
+  const importEs = flattenMessages(es.Nutrition.import as never, "Nutrition.import");
+  const importEn = flattenMessages(en.Nutrition.import as never, "Nutrition.import");
+  const placeholders = (text: string) => [...text.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]).sort();
+
+  it("has the same keys and the same placeholders in Spanish and English", () => {
+    expect(importEs.map(([key]) => key).sort()).toEqual(importEn.map(([key]) => key).sort());
+    const english = new Map(importEn);
+    for (const [key, text] of importEs) expect(placeholders(text), key).toEqual(placeholders(english.get(key) ?? ""));
+  });
+
+  it("has a fixed sentence for every code of the import, so an error never shows text of the file or of the database", () => {
+    for (const messages of [es.Nutrition.import.errors, en.Nutrition.import.errors] as Record<string, string>[]) {
+      for (const code of NUTRITION_IMPORT_CODES) expect(Object.keys(messages), code).toContain(code);
+    }
+  });
+
+  it("scans every string with the same rules as the rest, in both languages", () => {
+    expect(importEs.length).toBeGreaterThan(100);
+    for (const [key, text] of importEs) expect(scanText(key, text, "es"), key).toEqual([]);
+    for (const [key, text] of importEn) expect(scanText(key, text, "en"), key).toEqual([]);
+  });
+
+  it("says in neutral words that hidden numbers are not shown, and that they are kept as written", () => {
+    expect(es.Nutrition.import.hiddenValues).toMatch(/no se muestran porque elegiste ocultarlos/);
+    expect(en.Nutrition.import.hiddenValues).toMatch(/not shown because you chose to hide them/);
+    expect(es.Nutrition.import.hiddenValues).toMatch(/Se guardan tal como/);
+    expect(en.Nutrition.import.hiddenValues).toMatch(/saved as written/);
+  });
+
+  it("has no assistant prompt, and tells the person NOT to paste the file into a third party assistant", () => {
+    for (const [key] of importEs) expect(key, key).not.toMatch(/prompt|assistant|asistente/i);
+    expect(normalize(es.Nutrition.import.privacyNote)).toMatch(/no lo pegues en un asistente de terceros/);
+    expect(normalize(en.Nutrition.import.privacyNote)).toMatch(/do not paste it into a third party assistant/);
+  });
+
+  it("holds no total, comparison, percentage or verdict, and never mentions the other area of the app", () => {
+    for (const [key, text] of [...importEs, ...importEn]) {
+      expect(normalize(text), key).not.toMatch(/\btotal\b|\bsuma de\b|porcentaje|percent|restante|remaining|objetivo alcanzado|target reached|goal met|cumplid|entrenamiento|rutina|workout|routine/);
+    }
+  });
+
+  it("words the targets step as a separate step that starts off, and the menu as a draft", () => {
+    expect(en.Nutrition.import.targetsStepHelp).toMatch(/separate step and it starts off/);
+    expect(es.Nutrition.import.targetsStepHelp).toMatch(/paso aparte y viene apagado/);
+    expect(en.Nutrition.import.saveMenu).toMatch(/draft/);
+    expect(es.Nutrition.import.saveMenu).toMatch(/borrador/);
+    expect(en.Nutrition.import.useTargets).toBe("Use these targets from {date}");
+  });
+
+  it("shows no calorie number or example in any import string, because a person who hides calories reads these too", () => {
+    for (const [key, text] of [...importEs, ...importEn]) expect(text, key).not.toMatch(/kcal\s*:?\s*\d|\d\s*kcal|\bkcal\b/i);
+  });
+
+  it("never tells the person to remove a menu while no screen can do it, and says what exists today for each cap", () => {
+    for (const messages of [es.Nutrition.import.errors, en.Nutrition.import.errors] as Record<string, string>[]) {
+      expect(messages.limit_menus).not.toMatch(/quita alguno|remove one/i);
+      expect(messages.limit_foods).toMatch(/Mis alimentos|My foods/);
+      expect(messages.limit_targets).toMatch(/Objetivos|Targets/);
+    }
+  });
+
+  it("covers the import components in the scan of colours, drawings and inline styles", () => {
+    const files = sources.map((entry) => entry.file);
+    for (const file of ["components/nutrition/import-form.tsx", "components/nutrition/import-preview.tsx", "app/[locale]/app/nutrition/import/page.tsx"]) expect(files).toContain(file);
+  });
+
+  it("puts nothing from the file in an address", () => {
+    for (const entry of sources.filter((item) => /import/.test(item.file))) {
+      expect(entry.source, entry.file).not.toMatch(/\?(?:file|text|data|kcal|name|food)=/);
+      expect(entry.source, entry.file).not.toMatch(/localStorage|sessionStorage|indexedDB|console\./);
     }
   });
 });

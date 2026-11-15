@@ -130,7 +130,16 @@ describe("the migration in the journal", () => {
     expect(header).not.toContain("statement-breakpoint");
   });
 
-  it("is not used by the app yet: nothing in apps or in the other packages names the tables or the function", () => {
+  // The exact files that may name the menu tables or the function: the import and the copy that talks about it. Nothing else, and no entry that is not needed
+  const ALLOWED_CALLERS = [
+    "apps/web/src/app/actions/nutrition-import.test.ts",
+    "apps/web/src/app/actions/nutrition-import.ts",
+    "packages/shared/src/nutrition-import-plan.test.ts",
+    "packages/shared/src/nutrition-import-plan.ts",
+    "packages/shared/src/nutrition-import.test.ts",
+    "packages/shared/src/nutrition-import.ts",
+  ];
+  it("is used only by the import of issue 211: nothing else in apps or in the other packages names the tables or the function", () => {
     // The compatibility claim of the header (apply the migration first, then deploy) holds only while this is true
     const roots = [join(import.meta.dirname, "..", "..", "..", "apps"), join(import.meta.dirname, "..", "..", "shared", "src")];
     const hits: string[] = [];
@@ -139,11 +148,12 @@ describe("the migration in the journal", () => {
         if (entry.name === "node_modules" || entry.name === ".next") continue;
         const path = join(dir, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (/\.(ts|tsx|sql|mjs)$/.test(entry.name) && /meal_plan|create_meal_plan|mealPlan/.test(readFileSync(path, "utf8"))) hits.push(path);
+        else if (/\.(ts|tsx|sql|mjs)$/.test(entry.name) && /meal_plan|create_meal_plan|mealPlan/.test(readFileSync(path, "utf8"))) hits.push(path.replaceAll("\\", "/").replace(/^.*\/(apps|packages)\//, "$1/"));
       }
     };
     roots.forEach(walk);
-    expect(hits).toEqual([]);
+    // The import (issue 211) is the one caller: the app is deployed after the migration, as the header says
+    expect(hits.sort()).toEqual(ALLOWED_CALLERS);
   });
 });
 
