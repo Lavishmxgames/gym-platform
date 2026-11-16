@@ -35,6 +35,7 @@ Foto del 2026-11-05, tomada de los hitos de GitHub. La fuente de verdad son los 
 * `packages/shared`: esquemas zod y logica pura compartida entre paquetes
 * `docs`: notas de funciones, de seguridad y decisiones en `docs/adr`
 * Pruebas de extremo a extremo: ver [docs/e2e.md](docs/e2e.md)
+* Respaldos locales cifrados: ver [docs/backups.md](docs/backups.md)
 
 ## Stack
 

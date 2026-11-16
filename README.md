@@ -35,6 +35,7 @@ Snapshot of 2026-11-05, taken from the GitHub milestones. The issues are the sou
 * `packages/shared`: zod schemas and pure logic shared by the packages
 * `docs`: feature notes, security notes and decisions in `docs/adr`
 * End to end tests: see [docs/e2e.md](docs/e2e.md)
+* Encrypted local backups: see [docs/backups.md](docs/backups.md)
 
 ## Stack
 
