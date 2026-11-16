@@ -43,9 +43,9 @@ vi.mock("next-intl/server", async () => {
 });
 // The form is drawn as a marker with the line it answers, so the test can see which exercise offers the next set
 vi.mock("@/components/set-form", () => ({
-  SetForm: ({ line }: { line?: { id: string; exerciseId: string } }) => {
+  SetForm: ({ line, nested }: { line?: { id: string; exerciseId: string }; nested?: boolean }) => {
     if (line) mocks.forms.push({ line });
-    return line ? createElement("span", { "data-form": line.id }) : null;
+    return line ? createElement("span", { "data-form": line.id, "data-nested": String(Boolean(nested)) }) : createElement("span", { "data-free": "", "data-nested": String(Boolean(nested)) });
   },
 }));
 vi.mock("@/app/actions/workouts", () => ({ deleteSetAction: () => undefined, finishWorkoutAction: () => undefined, discardWorkoutAction: () => undefined, startWorkoutAction: () => undefined }));
@@ -327,4 +327,30 @@ describe("the open workout with groups", () => {
     expect(plain(html)).toContain("Superset A, 2 rounds, rest 30 s");
     expect(html).not.toContain("<img src=x");
   });
+});
+
+describe("one filled save button per screen (issue 215)", () => {
+  const nestedOf = (html: string, marker: string) => html.match(new RegExp(`${marker}[^>]*data-nested="(true|false)"`))?.[1];
+  const filled = (html: string) => [...html.matchAll(/data-nested="false"/g)].length;
+
+  for (const locale of ["es", "en"] as const) {
+    it(`keeps the current group line form and nests every other form (${locale})`, async () => {
+      arrange(groupedPlan);
+      const html = await draw(locale);
+      // The current line of the first group is filled, the next lines, the other group, the plain line and the free form are outlined
+      expect(nestedOf(html, `data-form="${lRow}"`)).toBe("false");
+      expect(nestedOf(html, `data-form="${lPush}"`)).toBe("true");
+      expect(nestedOf(html, `data-form="${lSquat}"`)).toBe("true");
+      expect(nestedOf(html, "data-free")).toBe("true");
+      expect(filled(html)).toBe(1);
+    });
+
+    it(`keeps the free form filled when no group has a current form (${locale})`, async () => {
+      arrange(planOf([line({ id: lSquat, exercise_id: xSquat })]));
+      const html = await draw(locale);
+      expect(nestedOf(html, `data-form="${lSquat}"`)).toBe("true");
+      expect(nestedOf(html, "data-free")).toBe("false");
+      expect(filled(html)).toBe(1);
+    });
+  }
 });

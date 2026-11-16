@@ -44,9 +44,14 @@ type Props = {
   bars: BarOption[];
   unit: WeightUnit;
   line?: PlannedLineOption;
+  /**
+   * The form sits inside a line or a group of the open workout, next to other forms. Its save button is outlined, so the page keeps
+   * one filled button: the free exercise form, or the form of the current line, which are left as `false`
+   */
+  nested?: boolean;
 };
 
-export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
+export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = false }: Props) {
   const t = useTranslations("Log");
   const barText = useTranslations("BarSelector");
   const [state, formAction, pending] = useActionState<SetState, FormData>(addSetAction, {});
@@ -219,7 +224,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line }: Props) {
         ) : null}
       </div>
 
-      <Button type="submit" size="lg" disabled={pending || !guard.ready} className="w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:self-start">
+      <Button type="submit" size="lg" variant={nested ? "secondary" : "primary"} disabled={pending || !guard.ready} className="w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:self-start">
         {t("addSet")}
       </Button>
     </form>

@@ -393,3 +393,30 @@ describe("the max form with the bar selector", () => {
     expect(estimate.querySelectorAll('input[type="radio"]')).toHaveLength(0);
   });
 });
+
+describe("the save button of the set form (issue 215)", () => {
+  for (const locale of ["es", "en"] as const) {
+    const submit = (html: string) => html.match(/<button[^>]*type="submit"[^>]*>/)?.[0] ?? "";
+
+    it(`is filled by default and outlined when nested, same size and text (${locale})`, () => {
+      const filled = submit(renderToString(wrap(locale, setForm("kg"))));
+      const outlined = submit(renderToString(wrap(locale, setForm("kg", { nested: true }))));
+      expect(filled).toContain("bg-primary");
+      expect(filled).not.toContain("border-royal");
+      expect(outlined).toContain("border-royal");
+      expect(outlined).not.toContain("bg-primary");
+      for (const button of [filled, outlined]) {
+        expect(button).toContain("min-h-11");
+        expect(button).toContain("h-14");
+        expect(button).toContain("text-lg");
+      }
+    });
+
+    it(`keeps the same fields and text in both variants (${locale})`, () => {
+      const strip = (html: string) => html.replace(/class="[^"]*"/g, "").replace(/(?:id|for|aria-describedby)="[^"]*"/g, "");
+      const plain = renderToString(wrap(locale, setForm("kg")));
+      const nested = renderToString(wrap(locale, setForm("kg", { nested: true })));
+      expect(strip(nested)).toBe(strip(plain));
+    });
+  }
+});

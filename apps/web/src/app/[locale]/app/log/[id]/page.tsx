@@ -243,8 +243,22 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
    * plan show as extra rounds. The sets are the same rows of `set_logs`, linked to the line: a round is only a way of reading them.
    */
   const logId = log.data.id;
+  const roundsOf = (entry: ArrangedGroup<PlannedItem>) =>
+    planRounds(entry.items, entry.rounds, (item) => plannedSets.get(item.id) ?? [], (item) => item.line !== null && isNote(item.line));
+  // The one filled save button of the page: the form of the first current line of a group when there is one, otherwise the free exercise
+  // form. Every other form is nested and outlined, also the current line of a later group
+  const filledLineId = blocks
+    .flatMap((block) => arrangeGroups(block.items, (candidate) => (candidate.line ? groupOf(candidate.line) : null)))
+    .flatMap((entry) => {
+      if (entry.kind !== "group") return [];
+      const rounds = roundsOf(entry);
+      const current = rounds.current;
+      const cells = current === null ? [] : rounds.rounds.filter((round) => round.number === current.round).flatMap((round) => round.cells);
+      return cells.filter((cell) => cell.position === current?.position && cell.state === "next" && cell.item.line !== null).map((cell) => cell.item.id);
+    })[0];
+  const hasCurrentForm = filledLineId !== undefined;
   function renderGroup(entry: ArrangedGroup<PlannedItem>) {
-    const rounds = planRounds(entry.items, entry.rounds, (item) => plannedSets.get(item.id) ?? [], (item) => item.line !== null && isNote(item.line));
+    const rounds = roundsOf(entry);
     const afterRound = restAfterText(tg, entry.restSeconds);
     return (
       <li key={`group-${entry.items[0]!.id}`}>
@@ -301,7 +315,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                           {cell.state === "next" && item.line !== null ? (
                             <details open={isCurrent}>
                               <summary className={summaryLinkClass}>{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
-                              <SetForm workoutLogId={logId} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} />
+                              <SetForm workoutLogId={logId} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} nested={!isCurrent || item.id !== filledLineId} />
                             </details>
                           ) : null}
                         </li>
@@ -385,7 +399,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                       {item.line === null ? null : (
                         <details>
                           <summary className={summaryLinkClass}>{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
-                          <SetForm workoutLogId={log.data.id} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} />
+                          <SetForm workoutLogId={log.data.id} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} nested />
                         </details>
                       )}
                     </Card>
@@ -433,7 +447,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
             {t("extraExercise")}
           </h2>
         ) : null}
-        <SetForm workoutLogId={log.data.id} exercises={options} bars={bars} unit={unit} />
+        <SetForm workoutLogId={log.data.id} exercises={options} bars={bars} unit={unit} nested={hasCurrentForm} />
       </section>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">

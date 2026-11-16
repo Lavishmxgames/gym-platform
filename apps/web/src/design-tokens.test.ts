@@ -302,10 +302,12 @@ describe("the set form (issue 200)", () => {
     for (const piece of ["<Field", "inputClass", "selectClass", "<Button", "<FormMessage"]) expect(source, piece).toContain(piece);
   });
 
-  it("has one submit, the filled primary button, and keeps the guarded submit and the status region", () => {
+  it("has one submit, filled by default and outlined when nested, and keeps the guarded submit and the status region", () => {
     expect(source.match(/<Button\b/g)).toHaveLength(1);
     expect(source).not.toContain("<button");
-    expect(source).not.toMatch(/variant=/);
+    expect(source.match(/variant=/g)).toHaveLength(1);
+    // Filled by default, outlined only for a nested form, so a page with several open forms keeps one filled button (issue 215)
+    expect(source).toContain('variant={nested ? "secondary" : "primary"}');
     expect(source).toContain("useGuardedSubmit");
     expect(source).toMatch(/aria-live="polite"/);
     expect(source.match(/aria-live=/g)).toHaveLength(1);
@@ -362,5 +364,14 @@ describe("the open workout pages (issue 202)", () => {
     expect(open).not.toMatch(/variant="(?:primary|accent)"/);
     expect(open).not.toContain("<button type=\"submit\" className=\"min-h-11 rounded");
     expect(open).toContain('tone="light"');
+  });
+
+  it("passes nested to every set form but the free one, which is nested only while a current line form is open (issue 215)", () => {
+    const open = read(pages[1]!);
+    const forms = open.match(/<SetForm\b[^>]*\/>/g) ?? [];
+    expect(forms).toHaveLength(3);
+    expect(forms.filter((form) => form.includes("line=")).every((form) => /\bnested\b/.test(form))).toBe(true);
+    expect(forms.find((form) => form.includes("nested={!isCurrent || item.id !== filledLineId}"))).toBeDefined();
+    expect(forms.find((form) => !form.includes("line="))).toContain("nested={hasCurrentForm}");
   });
 });

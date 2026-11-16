@@ -267,8 +267,8 @@ None of them has a hover lift or a transition. The old `tone` of `Card` stays fo
 
 * Royal on light surfaces, sky with ink text on navy (`Button` variants `primary` and `accent`). Everything else is an outline button or an underlined `TextLink`
 * It lives in the header (create), in a task panel (start or continue) or at the end of a form (save). Progress reads and has none
-* Entrenamiento abierto (issue 202): la pagina puede mostrar el boton de guardar de cada formulario de serie abierto, plegados por defecto. Terminar y Descartar son de contorno. Una variante de contorno anidada de `SetForm` queda como seguimiento
-* Open workout (issue 202): the page may show the save button of each open set form, collapsed by default. Finish and Discard are outlined. A nested outlined `SetForm` variant is a follow-up
+* Entrenamiento abierto (issue 202): la pagina puede mostrar el boton de guardar de cada formulario de serie abierto, plegados por defecto. Terminar y Descartar son de contorno. `SetForm` tiene la propiedad `nested`: los formularios dentro de una linea o de un grupo usan el boton de contorno, y solo el de la primera linea actual de un grupo, o el del ejercicio libre cuando no hay ninguna, queda relleno (issue 215)
+* Open workout (issue 202): the page may show the save button of each open set form, collapsed by default. Finish and Discard are outlined. `SetForm` has a `nested` prop: forms inside a line or a group use the outlined button, and only the first current line of a group, or the free exercise form when there is none, stays filled (issue 215)
 * Today: Start workout, Continue workout, Continue the open workout, or none (finished session, a session that is not a gym session, a failed block). With no program the empty state offers Create a program as the filled one, and with an open workout and nothing to start it is Continue. `todayAction` in `lib/dashboard-data.ts` decides it and is tested without a database
 
 #### States by icon, word and shape
