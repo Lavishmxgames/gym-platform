@@ -14,6 +14,7 @@
 * `src/lib/supabase/server.ts` builds a client from the cookies of the request, every query then runs under row level security (ADR 0007)
 * `src/proxy.ts` refreshes the session first and localizes second. A refresh rotates the refresh token, so the page that renders next must receive the new cookies in the same request, and a test proves it. It never authorizes, a failure is logged and does not take the site down
 * `src/app/actions/auth.ts` holds the sign in, sign up, sign out and password reset request server actions. Inputs are validated with the schemas of `packages/shared`
+* `src/app/actions/sign-out-everywhere.ts` closes every session of the person (`signOut({ scope: "global" })`) from My account, after the consent and the session checks, with no password. The menu sign out in `auth.ts` is `scope: "local"` on purpose, the default of supabase-js is global. Both are explained in ADR 0032. Refresh tokens are revoked, access tokens already issued live until they expire
 * `src/app/auth/callback/route.ts` receives the link from the confirmation email and exchanges the one time code for a session
 * `src/app/[locale]/app/page.tsx` is the private area. It identifies the person with `getClaims()`, which validates the token, and redirects to login when there is none
 

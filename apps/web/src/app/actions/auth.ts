@@ -163,8 +163,12 @@ export async function requestPasswordResetAction(_previous: AuthState, formData:
   return { notice: "reset_sent" };
 }
 
+/**
+ * Closes the session of THIS device only. The scope is explicit because the default of supabase-js is "global", which would close every
+ * device and make "Sign out on all devices" in My account (issue 196) the same button. That one has its own action.
+ */
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   redirect({ href: "/", locale: await getLocale() });
 }

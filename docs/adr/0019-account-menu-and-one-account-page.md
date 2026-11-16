@@ -32,7 +32,7 @@
 * Easier: one place for account and settings, a navigation of four entries, language and sign out reachable from any page of the area
 * Harder: the layout of `/app` now makes one read of the profile for the name of the avatar
 * Open: the old `LocaleSwitcher` stays for the public pages that use another layout
-* Open: coach status and sign out on every device wait for those features
+* Open: coach status waits for its feature. Sign out on every device was built in issue 196, see ADR 0032
 
 ## Summary
 

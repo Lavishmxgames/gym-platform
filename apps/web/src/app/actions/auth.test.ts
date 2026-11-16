@@ -237,7 +237,8 @@ describe("sign out", () => {
   it("ends the session and goes to the home page", async () => {
     signOut.mockResolvedValue({ error: null });
     await signOutAction();
-    expect(signOut).toHaveBeenCalled();
+    // This device only: the default of supabase-js is global, which is the job of the button in My account
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(redirect).toHaveBeenCalledWith({ href: "/", locale: "en" });
   });
 });

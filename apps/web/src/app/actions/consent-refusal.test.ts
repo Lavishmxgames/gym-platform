@@ -45,6 +45,7 @@ const stateActions = [
   ["programs", "activateProgramAction"],
   ["programs", "finishProgramAction"],
   ["workouts", "addSetAction"],
+  ["sign-out-everywhere", "signOutEverywhereAction"],
 ] as const;
 
 const voidActions = [

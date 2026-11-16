@@ -109,6 +109,7 @@
     "en": "Inglés"
   },
   "Auth": {
+    "signedOutEverywhere": "Cerraste sesión en todos los dispositivos. Inicia sesión para continuar.",
     "loginTitle": "Iniciar sesión",
     "signupTitle": "Crear cuenta",
     "email": "Correo electrónico",
@@ -1276,6 +1277,20 @@
   },
   "Account": {
     "title": "Mi cuenta",
+    "signOutAllTitle": "Cerrar sesión en todos los dispositivos",
+    "signOutAllHelp": "Cierra tu sesión en todos lados, por ejemplo si perdiste un teléfono o usaste una computadora compartida.",
+    "signOutAllButton": "Cerrar sesión en todos los dispositivos",
+    "signOutAllConfirm": "A todos los dispositivos, incluido este, se les pedirá iniciar sesión otra vez. Vas a necesitar tu contraseña.",
+    "signOutAllLimit": "Los dispositivos que están abiertos ahora pueden seguir funcionando un rato corto, hasta que venza su acceso actual, pero no pueden renovarlo.",
+    "signOutAllYes": "Sí, cerrar sesión en todos lados",
+    "signOutAllCancel": "Cancelar",
+    "signOutAllWorking": "Cerrando sesión",
+    "signOutAllErrors": {
+      "failed": "No pudimos confirmarlo. Tus otros dispositivos pueden seguir con la sesión abierta y este puede pedirte iniciar sesión otra vez. Inicia sesión e intenta de nuevo.",
+      "rate_limited": "Demasiados intentos. Espera unos minutos e intenta de nuevo. No se cerró ninguna sesión.",
+      "unavailable": "El servicio no está disponible ahora. No se cerró ninguna sesión. Intenta de nuevo en unos minutos.",
+      "consent_required": "Aún no hay un consentimiento de privacidad registrado. Abre la pantalla de consentimiento, acéptalo e intenta de nuevo."
+    },
     "resetBanner": "Elige tu contraseña nueva",
     "newPassword": "Contraseña nueva",
     "confirmPassword": "Repite la contraseña nueva",

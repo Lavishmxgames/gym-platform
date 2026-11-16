@@ -37,3 +37,4 @@
 * [0029 Nutrition safety and language rules](0029-nutrition-safety-and-language-rules.md)
 * [0030 Nutrition data shape, units and import format](0030-nutrition-data-shape.md)
 * [0031 Local encrypted backups instead of the Pro plan](0031-local-encrypted-backups-instead-of-pro-plan.md)
+* [0032 Sign out on all devices, local sign out by default](0032-sign-out-on-all-devices.md)

@@ -5,6 +5,7 @@ import { EraseForm, ExportForm } from "@/components/account-data-forms";
 import { NutritionAccountBlock } from "@/components/nutrition/account-block";
 import { OpenOnHash } from "@/components/open-on-hash";
 import { ProfileForm } from "@/components/profile-form";
+import { SignOutEverywhere } from "@/components/sign-out-everywhere";
 import { AccountCard, accountRowLabelClass } from "@/components/ui/account-card";
 import { FormMessage } from "@/components/ui/field";
 import { ChevronIcon } from "@/components/ui/icons";
@@ -111,6 +112,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
               <EmailForm current={data.user.email ?? null} />
             </div>
           </details>
+          <SignOutEverywhere />
         </AccountCard>
 
         <AccountCard id="privacy" title={t("privacyDataTitle")}>

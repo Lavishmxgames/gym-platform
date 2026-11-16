@@ -109,6 +109,7 @@
     "en": "English"
   },
   "Auth": {
+    "signedOutEverywhere": "You signed out on all devices. Sign in to continue.",
     "loginTitle": "Sign in",
     "signupTitle": "Create account",
     "email": "Email",
@@ -1276,6 +1277,20 @@
   },
   "Account": {
     "title": "My account",
+    "signOutAllTitle": "Sign out on all devices",
+    "signOutAllHelp": "Close your session everywhere, for example if you lost a phone or used a shared computer.",
+    "signOutAllButton": "Sign out on all devices",
+    "signOutAllConfirm": "Every device, including this one, will be asked to sign in again. You will need your password.",
+    "signOutAllLimit": "Devices that are open right now can keep working for a short time, until their current access expires, but they cannot renew it.",
+    "signOutAllYes": "Yes, sign out everywhere",
+    "signOutAllCancel": "Cancel",
+    "signOutAllWorking": "Signing out",
+    "signOutAllErrors": {
+      "failed": "We could not confirm it. Your other devices may still be signed in, and this one may ask you to sign in again. Sign in and try once more.",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again. Your devices were not signed out.",
+      "unavailable": "The service is not available right now. Your devices were not signed out. Try again in a few minutes.",
+      "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again."
+    },
     "resetBanner": "Choose your new password",
     "newPassword": "New password",
     "confirmPassword": "Repeat the new password",
