@@ -318,3 +318,23 @@ Migration 0039 (issue 208), after 0038:
 * Screens: Menus is a new section (`log`, `menus`, `foods`, `targets`). The menu of the day appears only for the ACTIVE menu that has started and not ended, on a day inside the window of the log. Copy to the log uses the same row builder and the same statement as the log plus `plan_item_id`: the amount is the one written in the menu, values are copied ONLY when visible (a hidden value is not selected and the row gets null), and the menu is not touched
 * The Today block selects no value of food. No menu screen has totals, counts, remaining, percentages, bars or a comparison with the log or a target. Error messages are neutral sentences in ink, never red
 * Open question for the reviewer (docs/nutrition-copy-review.md): with calories and macros hidden the menu of the day shows names and amounts. A menu with a future date finishes the previous one at once, like programs
+
+## Addendum 2026-11-17: deleting nutrition data with nutrition off (issue 226)
+
+### Resumen
+
+* Problema: quitar un menu pasaba por `writeGate`, que devuelve `nutrition_off`. Quitar alimentos, anotaciones, agua y objetivos redirigia a la pantalla de bienvenida. Quien apago la nutricion no podia borrar sus datos desde la interfaz, y la regla del proyecto es que los datos se pueden borrar a peticion
+* DECISION: BORRAR se permite con la nutricion encendida o apagada. Crear y editar siguen exigiendo la nutricion encendida (`writeGate`). Orden en cada accion de borrar: consentimiento primero, luego el interruptor de lanzamiento (`NUTRITION_ENABLED` apagado sigue siendo 404 y rechazo, nada cambia), luego la sesion, luego la preferencia. Una preferencia que no se puede leer falla cerrado: no se borra nada
+* DECISION: la pagina `/app/nutrition/saved-data` es el lugar para borrar con la nutricion apagada. Se llega desde el bloque de Mi cuenta (solo apagada). NO aparece en la navegacion ni en el control de secciones. Con la nutricion encendida redirige a la primera seccion
+* DECISION, excepcion acotada a la regla "apagada no se lee nada": esta pagina lee solo `id` y nombre o fecha (`status`, `starts_on` y `ends_on` de un menu, `weekday` de un objetivo). Nunca kcal, macros, cantidades, notas ni agua en ml, sin importar las preferencias de ocultar. No muestra valores ni totales y no ofrece crear ni editar
+* Despues de borrar con la nutricion apagada se vuelve a esa pagina, no a una pantalla que mandaria a la bienvenida. No hay migracion: los permisos DELETE y las politicas son del dueno y no dependen de la preferencia
+* Opcional del issue, NO construido: idempotencia de copiar dos veces la misma linea del menu al registro. Ver las opciones en la PR
+
+### Summary
+
+* Problem: removing a menu went through `writeGate`, which returns `nutrition_off`. Removing foods, entries, water and targets redirected to the welcome screen. A person who turned nutrition off could not delete their data from the UI, and the project rule is that data can be deleted on request
+* DECISION: DELETING is allowed with nutrition ON or OFF. Creating and editing still need nutrition ON (`writeGate`). Order in every delete action: consent first, then the release switch (`NUTRITION_ENABLED` off is still a 404 and a refusal, nothing changes), then the session, then the preference. A preference that cannot be read fails closed: nothing is deleted
+* DECISION: the page `/app/nutrition/saved-data` is the place to delete with nutrition off. It is reached from the My account block (only while off). It is NOT in the navigation or in the section control. With nutrition ON it redirects to the first section
+* DECISION, a narrow exception to the rule "off reads nothing": this page reads only `id` and a name or a date (`status`, `starts_on` and `ends_on` of a menu, `weekday` of a target). Never kcal, macros, amounts, notes or water ml, whatever the hide preferences are. It shows no values or totals and offers no create or edit
+* After deleting with nutrition off the person returns to that page, not to a screen that would send them to the welcome screen. There is no migration: the DELETE grants and policies are owner based and do not depend on the preference
+* Optional item of the issue, NOT built: idempotency of copying the same menu line to the log twice. The options are in the PR

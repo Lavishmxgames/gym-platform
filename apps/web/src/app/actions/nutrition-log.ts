@@ -27,8 +27,8 @@ import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
-import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
 import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
+import { removalHrefs, removalMode } from "@/lib/nutrition-removal";
 import { failure, readOptional, todayOf, writeGate, type WriteError } from "@/lib/nutrition-write";
 import { signedInUserId } from "@/lib/signed-in-user";
 import { createClient } from "@/lib/supabase/server";
@@ -288,26 +288,27 @@ export async function deleteLogEntryAction(formData: FormData) {
     redirect({ href: "/app", locale });
     return;
   }
-  const query = dayQuery(formData);
-  const prefs = await loadNutritionPreferences();
-  if (prefs.status !== "on") {
+  const userId = await signedInUserId();
+  if (userId === null) return;
+  const mode = await removalMode();
+  if (mode === "unavailable") {
     redirect({ href: "/app/nutrition", locale });
     return;
   }
+  const query = dayQuery(formData);
+  const to = removalHrefs(mode, { ok: `/app/nutrition/log?${query}removed=1`, fail: `/app/nutrition/log?${query}error=remove` });
   const id = idSchema.safeParse(formData.get("entryId"));
   if (!id.success) {
-    redirect({ href: `/app/nutrition/log?${query}error=remove`, locale });
+    redirect({ href: to.fail, locale });
     return;
   }
-  const userId = await signedInUserId();
-  if (userId === null) return;
   const supabase = await createClient();
   const { data, error } = await supabase.from("food_logs").delete().eq("id", id.data).eq("user_id", userId).select("id");
   if (error || !data || data.length !== 1) {
-    redirect({ href: `/app/nutrition/log?${query}error=remove`, locale });
+    redirect({ href: to.fail, locale });
     return;
   }
-  redirect({ href: `/app/nutrition/log?${query}removed=1`, locale });
+  redirect({ href: to.ok, locale });
 }
 
 /**
@@ -352,24 +353,25 @@ export async function deleteWaterAction(formData: FormData) {
     redirect({ href: "/app", locale });
     return;
   }
-  const query = dayQuery(formData);
-  const prefs = await loadNutritionPreferences();
-  if (prefs.status !== "on") {
+  const userId = await signedInUserId();
+  if (userId === null) return;
+  const mode = await removalMode();
+  if (mode === "unavailable") {
     redirect({ href: "/app/nutrition", locale });
     return;
   }
+  const query = dayQuery(formData);
+  const to = removalHrefs(mode, { ok: `/app/nutrition/log?${query}removedWater=1`, fail: `/app/nutrition/log?${query}error=remove` });
   const id = idSchema.safeParse(formData.get("waterId"));
   if (!id.success) {
-    redirect({ href: `/app/nutrition/log?${query}error=remove`, locale });
+    redirect({ href: to.fail, locale });
     return;
   }
-  const userId = await signedInUserId();
-  if (userId === null) return;
   const supabase = await createClient();
   const { data, error } = await supabase.from("water_logs").delete().eq("id", id.data).eq("user_id", userId).select("id");
   if (error || !data || data.length !== 1) {
-    redirect({ href: `/app/nutrition/log?${query}error=remove`, locale });
+    redirect({ href: to.fail, locale });
     return;
   }
-  redirect({ href: `/app/nutrition/log?${query}removedWater=1`, locale });
+  redirect({ href: to.ok, locale });
 }

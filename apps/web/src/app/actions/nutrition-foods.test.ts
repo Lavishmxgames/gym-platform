@@ -76,18 +76,34 @@ describe("the gate of the food actions", () => {
       expect(supabase.calls).toEqual([]);
     }
   });
-  it("deleteFoodAction redirects and touches nothing when the switch is off or nutrition is off", async () => {
+  it("deleteFoodAction redirects and touches nothing when the release switch is off", async () => {
     vi.stubEnv("NUTRITION_ENABLED", "false");
-    let supabase = setup();
+    const supabase = setup();
     await deleteFoodAction(form({ foodId: FOOD }));
     expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app", locale: "en" });
     expect(supabase.calls).toEqual([]);
-    vi.stubEnv("NUTRITION_ENABLED", "true");
+  });
+  it("deleteFoodAction still removes the own food when nutrition is OFF (issue 226) and lands on the neutral page", async () => {
     mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
-    supabase = setup();
+    const supabase = setup({ "foods.delete": { data: [{ id: FOOD }] } });
+    await deleteFoodAction(form({ foodId: FOOD }));
+    expect(supabase.on("foods", "eq").map((call) => call.args)).toEqual([["id", FOOD], ["created_by", ME]]);
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?removed=1", locale: "en" });
+    setup({ "foods.delete": { data: [] } });
+    await deleteFoodAction(form({ foodId: FOOD }));
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?error=remove", locale: "en" });
+  });
+  it("deleteFoodAction fails closed when the preference cannot be read, and without a session it does nothing", async () => {
+    mocks.prefs = { status: "error", hideCalories: true, hideMacros: true };
+    let supabase = setup({ "foods.delete": { data: [{ id: FOOD }] } });
     await deleteFoodAction(form({ foodId: FOOD }));
     expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition", locale: "en" });
-    expect(supabase.calls).toEqual([]);
+    expect(supabase.on("foods", "delete")).toEqual([]);
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    mocks.redirect.mockClear();
+    supabase = setup({ "foods.delete": { data: [{ id: FOOD }] } }, null);
+    await deleteFoodAction(form({ foodId: FOOD }));
+    expect(supabase.on("foods", "delete")).toEqual([]);
   });
 });
 

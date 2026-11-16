@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/consent-gate", () => ({ assertConsent: () => mocks.assertConsent(), requireConsentForAction: async () => undefined }));
 vi.mock("@/lib/nutrition-preferences", () => ({ loadNutritionPreferences: async () => mocks.prefs }));
 
-import { activateMenuAction, copyMenuLineToLogAction, finishMenuAction, removeMenuAction } from "./nutrition-menus";
+import { activateMenuAction, copyMenuLineToLogAction, finishMenuAction, removeMenuAction, removeSavedMenuAction } from "./nutrition-menus";
 
 // The actions of the menus (issue 212). Fictitious data only. The database is a recorder: it answers with the results registered per `table.operation`
 // and `rpc.name`, and keeps every call, so the tests can read what was asked and what was sent. The statements themselves run under the real roles and
@@ -89,7 +89,7 @@ describe("every action starts with the consent check, then the release switch, a
     expect(await run(full)).toEqual({ error: "consent_required" });
   });
 
-  it.each(all)("%s writes nothing when nutrition is off or the preferences cannot be read (fail closed)", async (_name, run) => {
+  it.each(all.filter(([name]) => name !== "removeMenuAction"))("%s writes nothing when nutrition is off or the preferences cannot be read (fail closed)", async (_name, run) => {
     for (const status of ["off", "error"]) {
       const supabase = setup();
       mocks.prefs = { status, hideCalories: true, hideMacros: true };
@@ -212,6 +212,43 @@ describe("removeMenuAction", () => {
     expect(rpcCalls(supabase, "remove_meal_plan")[0]!.args[0]).toEqual({ p_plan: PLAN });
     expect(supabase.on("meal_plans", "delete")).toEqual([]);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/nutrition/menus?removed=1", locale: "en" });
+  });
+
+  it("still removes the menu when nutrition is OFF (issue 226) and lands on the neutral page, never on the menus", async () => {
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    const supabase = setup();
+    await removeMenuAction({}, form({ planId: PLAN }));
+    expect(rpcCalls(supabase, "remove_meal_plan")[0]!.args[0]).toEqual({ p_plan: PLAN });
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/nutrition/saved-data?removed=1", locale: "en" });
+  });
+
+  it("keeps the order consent, release switch, session, and fails closed on an unreadable preference", async () => {
+    mocks.prefs = { status: "error", hideCalories: true, hideMacros: true };
+    const closed = setup();
+    expect(await removeMenuAction({}, form({ planId: PLAN }))).toEqual({ error: "unavailable" });
+    expect(closed.calls).toEqual([]);
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    const noSession = setup({}, null);
+    expect(await removeMenuAction({}, form({ planId: PLAN }))).toEqual({ error: "unavailable" });
+    expect(rpcCalls(noSession, "remove_meal_plan")).toEqual([]);
+    vi.stubEnv("NUTRITION_ENABLED", "false");
+    const off = setup();
+    expect(await removeMenuAction({}, form({ planId: PLAN }))).toEqual({ error: "feature_off" });
+    expect(off.calls).toEqual([]);
+    mocks.assertConsent.mockResolvedValueOnce("consent_required");
+    expect(await removeMenuAction({}, form({ planId: PLAN }))).toEqual({ error: "consent_required" });
+  });
+
+  it("the form of the neutral page sends a failure back to that page with a fixed notice, and a success only redirects", async () => {
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    setup({ "rpc.remove_meal_plan": { error: { code: "P0002", message: "plan_not_found" } } });
+    await removeSavedMenuAction(form({ planId: PLAN }));
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?error=remove", locale: "en" });
+    mocks.redirect.mockClear();
+    setup();
+    await removeSavedMenuAction(form({ planId: PLAN }));
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?removed=1", locale: "en" });
   });
 
   it("does not redirect when it failed, and says why in a fixed code", async () => {

@@ -2,6 +2,7 @@ import type { NutritionPreferences } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { AccountCard } from "@/components/ui/account-card";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { NutritionPreferencesForm } from "./preferences-form";
 
 /**
@@ -21,6 +22,10 @@ export function NutritionAccountBlock({ prefs }: { prefs: NutritionPreferences }
           <Button href="/app/nutrition" variant="secondary" className="sm:self-start">
             {t("seeHow")}
           </Button>
+          <div className="flex flex-col gap-2 border-t border-gray/25 pt-4">
+            <p className="text-sm text-gray">{t("savedHelp")}</p>
+            <TextLink href="/app/nutrition/saved-data">{t("savedLink")}</TextLink>
+          </div>
         </div>
       ) : (
         <div className="flex flex-col gap-5">

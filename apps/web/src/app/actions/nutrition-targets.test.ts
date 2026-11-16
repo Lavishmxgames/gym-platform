@@ -393,8 +393,19 @@ describe("deleteTargetAction", () => {
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/nutrition/targets?removed=1", locale: "en" });
   });
 
-  it("does nothing when nutrition is off, and goes to the welcome screen", async () => {
+  it("still removes the row when nutrition is OFF (issue 226), and lands on the neutral page", async () => {
     mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    const supabase = setup(removed);
+    await deleteTargetAction(form({ targetId: ROW }));
+    expect(supabase.on("nutrition_targets", "eq").map((call) => call.args)).toEqual([["id", ROW], ["user_id", ME]]);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/nutrition/saved-data?removed=1", locale: "en" });
+    setup({ "nutrition_targets.delete": { data: [] } });
+    await deleteTargetAction(form({ targetId: ROW }));
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?error=remove", locale: "en" });
+  });
+
+  it("does nothing and goes to the welcome screen when the preference cannot be read", async () => {
+    mocks.prefs = { status: "error", hideCalories: true, hideMacros: true };
     const supabase = setup(removed);
     await deleteTargetAction(form({ targetId: ROW }));
     expect(supabase.on("nutrition_targets", "delete")).toEqual([]);

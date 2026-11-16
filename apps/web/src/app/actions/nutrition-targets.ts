@@ -21,6 +21,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
+import { removalHrefs, removalMode } from "@/lib/nutrition-removal";
 import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
 import { signedInUserId } from "@/lib/signed-in-user";
 import { createClient } from "@/lib/supabase/server";
@@ -206,24 +207,25 @@ export async function deleteTargetAction(formData: FormData) {
     redirect({ href: "/app", locale });
     return;
   }
-  const id = idSchema.safeParse(formData.get("targetId"));
-  const prefs = await loadNutritionPreferences();
-  if (prefs.status !== "on") {
+  const userId = await signedInUserId();
+  if (userId === null) return;
+  const mode = await removalMode();
+  if (mode === "unavailable") {
     redirect({ href: "/app/nutrition", locale });
     return;
   }
+  const to = removalHrefs(mode, { ok: "/app/nutrition/targets?removed=1", fail: "/app/nutrition/targets?error=delete" });
+  const id = idSchema.safeParse(formData.get("targetId"));
   if (!id.success) {
-    redirect({ href: "/app/nutrition/targets?error=delete", locale });
+    redirect({ href: to.fail, locale });
     return;
   }
-  const userId = await signedInUserId();
-  if (userId === null) return;
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("nutrition_targets").delete().eq("id", id.data).eq("user_id", userId).select("id");
   if (error || !data || data.length !== 1) {
-    redirect({ href: "/app/nutrition/targets?error=delete", locale });
+    redirect({ href: to.fail, locale });
     return;
   }
-  redirect({ href: "/app/nutrition/targets?removed=1", locale });
+  redirect({ href: to.ok, locale });
 }

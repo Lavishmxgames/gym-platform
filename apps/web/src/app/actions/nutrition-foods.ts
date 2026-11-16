@@ -16,8 +16,8 @@ import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
-import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
 import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
+import { removalHrefs, removalMode } from "@/lib/nutrition-removal";
 import { failure, writeGate, type WriteError } from "@/lib/nutrition-write";
 import { signedInUserId } from "@/lib/signed-in-user";
 import { createClient } from "@/lib/supabase/server";
@@ -300,7 +300,7 @@ export async function updateFoodAction(_previous: FoodState, formData: FormData)
 
 /**
  * Removes one own food. The entries of the log that came from it keep their copied values: the database sets their `food_id` to NULL, and the name,
- * the amount and the numbers stay (ADR 0030). The owner is the session. Allowed whatever the preferences are, the data is the person's
+ * the amount and the numbers stay (ADR 0030). The owner is the session. Allowed whatever the preferences are (on or off, issue 226), the data is the person's
  */
 export async function deleteFoodAction(formData: FormData) {
   await requireConsentForAction();
@@ -309,23 +309,24 @@ export async function deleteFoodAction(formData: FormData) {
     redirect({ href: "/app", locale });
     return;
   }
-  const prefs = await loadNutritionPreferences();
-  if (prefs.status !== "on") {
+  const userId = await signedInUserId();
+  if (userId === null) return;
+  const mode = await removalMode();
+  if (mode === "unavailable") {
     redirect({ href: "/app/nutrition", locale });
     return;
   }
+  const to = removalHrefs(mode, { ok: "/app/nutrition/foods?removed=1", fail: "/app/nutrition/foods?error=remove" });
   const id = idSchema.safeParse(formData.get("foodId"));
   if (!id.success) {
-    redirect({ href: "/app/nutrition/foods?error=remove", locale });
+    redirect({ href: to.fail, locale });
     return;
   }
-  const userId = await signedInUserId();
-  if (userId === null) return;
   const supabase = await createClient();
   const { data, error } = await supabase.from("foods").delete().eq("id", id.data).eq("created_by", userId).select("id");
   if (error || !data || data.length !== 1) {
-    redirect({ href: "/app/nutrition/foods?error=remove", locale });
+    redirect({ href: to.fail, locale });
     return;
   }
-  redirect({ href: "/app/nutrition/foods?removed=1", locale });
+  redirect({ href: to.ok, locale });
 }

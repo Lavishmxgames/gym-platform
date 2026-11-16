@@ -230,6 +230,17 @@ describe("the nutrition block of My account (issue 209)", () => {
     }
   });
 
+  it("offers the way to review and delete what was saved only while nutrition is off, with no nutrition read (issue 226)", async () => {
+    const off = block(await render("en"));
+    expect(off).toContain("Review and delete saved data");
+    expect(off).toContain('href="/app/nutrition/saved-data"');
+    expect(block(await render("es"))).toContain("Revisar y borrar lo guardado");
+    for (const status of ["on", "error"]) {
+      mocks.nutrition = { status, hideCalories: true, hideMacros: true };
+      expect(block(await render("en")), status).not.toContain("saved-data");
+    }
+  });
+
   it("draws the three switches and its own outline save when nutrition is on, with the stored choices", async () => {
     mocks.nutrition = { status: "on", hideCalories: true, hideMacros: false };
     const html = block(await render("en"));

@@ -16,8 +16,9 @@ import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
-import { assertConsent } from "@/lib/consent-gate";
+import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { menuFailure, type MenuError } from "@/lib/nutrition-menus";
+import { removalMode, SAVED_DATA_HREF } from "@/lib/nutrition-removal";
 import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
 import { failure, todayOf, writeGate } from "@/lib/nutrition-write";
 import { signedInUserId } from "@/lib/signed-in-user";
@@ -42,6 +43,19 @@ async function enter() {
   const gate = await writeGate();
   if ("error" in gate) return { error: gate.error } as const;
   return { userId, visible: gate.visible } as const;
+}
+
+/**
+ * The gate of the REMOVAL of a menu (issue 226): the same order (the consent check came first, then the release switch, then the session), but nutrition
+ * may be ON or OFF. A person who turned it off must still be able to delete what they saved. Only an unreadable preference refuses (fail closed)
+ */
+async function enterToRemove() {
+  if (!nutritionFeatureEnabled()) return { error: "feature_off" } as const;
+  const userId = await signedInUserId();
+  if (userId === null) return { done: true } as const;
+  const mode = await removalMode();
+  if (mode === "unavailable") return { error: "unavailable" } as const;
+  return { userId, mode } as const;
 }
 
 function refresh(locale: string, planId?: string) {
@@ -110,12 +124,13 @@ export async function finishMenuAction(_previous: MenuState, formData: FormData)
 
 /**
  * Removes a menu, in any status, with its lines (they go by cascade in the database). What was logged stays: a log row only keeps the id of the line it
- * came from. Allowed outside any window (the data is the person's). On success it goes back to the list
+ * came from. Allowed outside any window (the data is the person's) and with nutrition ON or OFF (issue 226). On success it goes back to the list, or to the
+ * neutral page of saved data when nutrition is off
  */
 export async function removeMenuAction(_previous: MenuState, formData: FormData): Promise<MenuState> {
   const refusal = await assertConsent();
   if (refusal) return { error: refusal };
-  const entered = await enter();
+  const entered = await enterToRemove();
   if ("done" in entered) return { error: "unavailable" };
   if ("error" in entered) return { error: entered.error };
 
@@ -131,8 +146,18 @@ export async function removeMenuAction(_previous: MenuState, formData: FormData)
     return { error: "unavailable" };
   }
   refresh(locale);
-  redirect({ href: "/app/nutrition/menus?removed=1", locale });
+  redirect({ href: entered.mode === "off" ? `${SAVED_DATA_HREF}?removed=1` : "/app/nutrition/menus?removed=1", locale });
   return { saved: true };
+}
+
+/**
+ * The same removal for the neutral page of saved data, which is a plain form (no state to show): a failure goes back to that page with a fixed notice.
+ * The removal itself, the order of the checks and the owner are the ones of removeMenuAction
+ */
+export async function removeSavedMenuAction(formData: FormData) {
+  await requireConsentForAction();
+  const state = await removeMenuAction({}, formData);
+  if (state.error) redirect({ href: `${SAVED_DATA_HREF}?error=remove`, locale: await getLocale() });
 }
 
 /**

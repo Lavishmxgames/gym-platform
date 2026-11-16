@@ -1,6 +1,6 @@
 # Nutrition
 
-* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. Issue 210 built the daily log, own foods and water. Issue 211 built the import from a file. Issue 212 built the menus, the menu of the day beside the log and the block in Today (migration 0040). Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
+* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. Issue 210 built the daily log, own foods and water. Issue 211 built the import from a file. Issue 212 built the menus, the menu of the day beside the log and the block in Today (migration 0040). Issue 226 lets a person with nutrition off delete their saved data. Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
 
 ## Resumen
 
@@ -81,6 +81,14 @@
 * EN: with an own food the name, the grams of the portion and the values per 100 g are copied at log time. They arrive prefilled and editable. Values hidden by preference are never read for display and never leave the server, and when an edit changes the amount of an entry that came from a food, all the copied values are recomputed from the food (hidden ones included, ADR 0030)
 * EN: My foods (`/app/nutrition/foods`) lists alphabetically with a filter by name that runs in the browser (what is typed does not leave the device). Create and edit a food, with values per 100 g (macro sum up to 105) and up to 20 portions
 * The statements the actions send are run under the real roles and policies in `packages/db/src/nutrition-log-statements.test.ts`
+
+## Deleting with nutrition off / Borrar con la nutricion apagada
+
+* ES: quien apago la nutricion puede borrar lo que guardo (issue 226). En Mi cuenta, con la nutricion apagada, hay un enlace "Revisar y borrar lo guardado" que lleva a `/app/nutrition/saved-data`. La pagina lista por nombre y fecha los menus, los alimentos propios, las anotaciones, el agua y los objetivos, cada uno con "Quitar" y una pregunta en la misma linea. NO muestra valores ni totales, no deja crear ni editar y no esta en la navegacion
+* ES: las acciones de borrar (menu, alimento, anotacion, agua, objetivo) siguen el orden consentimiento, interruptor de lanzamiento, sesion, y luego aceptan la nutricion encendida o apagada. Una preferencia ilegible no borra nada. Crear y editar siguen pidiendo la nutricion encendida. Con `NUTRITION_ENABLED` apagado todo sigue igual: 404 y rechazo
+* EN: a person who turned nutrition off can delete what they saved (issue 226). In My account, while nutrition is off, a link "Review and delete saved data" leads to `/app/nutrition/saved-data`. The page lists menus, own foods, entries, water and targets by name and date, each with "Remove" and a question in the same line. It shows NO values or totals, does not allow creating or editing and is not in the navigation
+* EN: the delete actions (menu, food, entry, water, target) follow the order consent, release switch, session, and then accept nutrition ON or OFF. An unreadable preference deletes nothing. Creating and editing still need nutrition ON. With `NUTRITION_ENABLED` off everything stays the same: 404 and refusal
+* The page reads only `id`, names and dates (columns named one by one). Details in the addendum of ADR 0030 of 2026-11-17. The strings are in `docs/nutrition-copy-review.md` (`Nutrition.savedData.*`, `Nutrition.account.savedLink`, `Nutrition.account.savedHelp`)
 
 ## Import file / Archivo de importacion
 

@@ -41,6 +41,9 @@ describe("the sections of nutrition", () => {
   it("knows the section of a path", () => {
     expect(currentNutritionSection("/app/nutrition/targets")).toBe("targets");
     expect(currentNutritionSection("/app/nutrition/log")).toBe("log");
+    // The page of saved data (issue 226) is not a section: it never shows in the section control, and nothing in the navigation points to it
+    expect(currentNutritionSection("/app/nutrition/saved-data")).toBeNull();
+    expect(NUTRITION_SECTIONS.map((section) => section.href)).not.toContain("/app/nutrition/saved-data");
     expect(currentNutritionSection("/app/nutrition/menus")).toBe("menus");
     expect(currentNutritionSection("/app/nutrition/menus/abc")).toBe("menus");
     expect(currentNutritionSection("/app/nutrition/foods/new")).toBe("foods");

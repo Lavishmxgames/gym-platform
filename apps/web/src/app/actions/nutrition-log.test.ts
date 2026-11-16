@@ -466,16 +466,28 @@ describe("deleteLogEntryAction", () => {
     expect(supabase.on("food_logs", "delete")).toEqual([]);
   });
 
-  it("starts with the consent check and sends a person with nutrition off to the welcome screen", async () => {
+  it("starts with the consent check, and when the preference cannot be read it goes to the welcome screen and removes nothing", async () => {
     mocks.requireConsentForAction.mockRejectedValue(new Error("refused"));
     const supabase = setup();
     await expect(deleteLogEntryAction(form({ entryId: ENTRY }))).rejects.toThrow("refused");
     expect(supabase.calls).toEqual([]);
     mocks.requireConsentForAction.mockResolvedValue(undefined);
-    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    mocks.prefs = { status: "error", hideCalories: true, hideMacros: true };
+    const after = setup({ "food_logs.delete": { data: [{ id: ENTRY }] } });
     await deleteLogEntryAction(form({ entryId: ENTRY }));
     expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition", locale: "en" });
-    expect(supabase.calls).toEqual([]);
+    expect(after.on("food_logs", "delete")).toEqual([]);
+  });
+
+  it("still removes the entry when nutrition is OFF (issue 226), ignores the day, and lands on the neutral page", async () => {
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    const supabase = setup({ "food_logs.delete": { data: [{ id: ENTRY }] } });
+    await deleteLogEntryAction(form({ entryId: ENTRY, day: "2026-09-01" }));
+    expect(supabase.on("food_logs", "eq").map((call) => call.args)).toEqual([["id", ENTRY], ["user_id", ME]]);
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?removed=1", locale: "en" });
+    setup({ "food_logs.delete": { data: [] } });
+    await deleteLogEntryAction(form({ entryId: ENTRY }));
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?error=remove", locale: "en" });
   });
 });
 
@@ -538,5 +550,18 @@ describe("water", () => {
     setup({ "water_logs.delete": { data: [] } });
     await deleteWaterAction(form({ waterId: ENTRY, day: TODAY }));
     expect(mocks.redirect).toHaveBeenLastCalledWith({ href: `/app/nutrition/log?day=${TODAY}&error=remove`, locale: "en" });
+  });
+
+  it("still removes an addition when nutrition is OFF (issue 226), and refuses when the preference cannot be read", async () => {
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    const supabase = setup({ "water_logs.delete": { data: [{ id: ENTRY }] } });
+    await deleteWaterAction(form({ waterId: ENTRY }));
+    expect(supabase.on("water_logs", "eq").map((call) => call.args)).toEqual([["id", ENTRY], ["user_id", ME]]);
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?removed=1", locale: "en" });
+    mocks.prefs = { status: "error", hideCalories: true, hideMacros: true };
+    const closed = setup({ "water_logs.delete": { data: [{ id: ENTRY }] } });
+    await deleteWaterAction(form({ waterId: ENTRY }));
+    expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition", locale: "en" });
+    expect(closed.on("water_logs", "delete")).toEqual([]);
   });
 });
