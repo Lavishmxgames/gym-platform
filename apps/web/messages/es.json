@@ -1775,6 +1775,72 @@
     "eu8": "Cambios: publicamos cada cambio en esta página con una nueva versión y fecha"
   },
   "Nutrition": {
+    "menus": {
+      "title": "Menús",
+      "intro": "Los menús que guardaste o importaste de un archivo. Solo uno está activo a la vez.",
+      "listLabel": "Tus menús, el más nuevo primero",
+      "empty": "Todavía no tienes menús guardados. Puedes traer uno desde un archivo.",
+      "importLink": "Importar un menú desde un archivo",
+      "removedNotice": "Menú quitado.",
+      "loadError": "No se pudieron cargar los menús.",
+      "status": {
+        "draft": "Borrador",
+        "active": "Activo",
+        "finished": "Terminado"
+      },
+      "from": "Desde el {date}",
+      "until": "Hasta el {date}",
+      "range": "Del {start} al {end}",
+      "startsLater": "Empieza el {date}",
+      "open": "Abrir",
+      "openAria": "Abrir {name}",
+      "back": "Volver a los menús",
+      "linesTitle": "Líneas del menú",
+      "noLines": "Este menú no tiene líneas.",
+      "everyDay": "Todos los días",
+      "weekdayRule": "Una línea de un día de la semana reemplaza las líneas de todos los días de la misma toma.",
+      "lineAria": "Líneas de {day}, {meal}",
+      "activation": {
+        "title": "Activar este menú",
+        "intro": "Elige el día en que empieza. Desde entonces el menú del día aparece junto al registro y en Hoy.",
+        "dateLabel": "Fecha de inicio",
+        "dateHelp": "Del {min} al {max}.",
+        "replaces": "Al activar este menú se termina {name}.",
+        "activate": "Activar menú",
+        "activateReplacing": "Activar y terminar {name}",
+        "emptyHelp": "Un menú sin líneas no se puede activar.",
+        "startTitle": "Fecha de inicio",
+        "startsOn": "Empieza el {date}.",
+        "startedOn": "Empezó el {date}.",
+        "changeStart": "Cambiar la fecha de inicio",
+        "changeStartHelp": "Cambiar la fecha no termina nada.",
+        "saveDate": "Guardar la fecha",
+        "activated": "El menú está activo.",
+        "activatedPrevious": "El menú está activo. El anterior quedó terminado.",
+        "finish": "Terminar este menú",
+        "finishQuestion": "¿Terminar este menú?",
+        "finishYes": "Sí, terminar",
+        "finishHelp": "Un menú terminado queda en la lista y no se puede activar de nuevo.",
+        "finished": "El menú está terminado.",
+        "remove": "Quitar este menú",
+        "removeQuestion": "¿Quitar este menú y sus líneas? Lo que anotaste en el registro se queda."
+      }
+    },
+    "menuDay": {
+      "title": "Menú del día",
+      "from": "De {name}",
+      "intro": "Lo que tu menú activo indica para este día. Copiar una línea la añade al registro, el menú no cambia.",
+      "empty": "Tu menú no indica nada para este día.",
+      "startsLater": "Tu menú empieza el {date}.",
+      "copy": "Copiar al registro",
+      "copyAria": "Copiar {name} al registro",
+      "listAria": "Líneas de {meal} en el menú",
+      "error": "No se pudo cargar el menú del día."
+    },
+    "today": {
+      "title": "Menú de hoy",
+      "openLog": "Abrir el registro"
+    },
     "import": {
       "title": "Importar desde un archivo",
       "intro": "Trae tus objetivos y un menú desde un archivo JSON o markdown que hiciste tú. Antes de guardar nada ves una vista previa. El menú entra como borrador.",
@@ -1834,7 +1900,7 @@
       "itemCarbs": "carbohidratos {value} g",
       "itemFat": "grasa {value} g",
       "saveMenuTitle": "Guardar el menú",
-      "saveMenuHelp": "Entra como borrador. Activarlo es un paso que llega más adelante. Guardar el menú no cambia tus objetivos. Si lo guardas dos veces se crean dos borradores.",
+      "saveMenuHelp": "Entra como borrador. Puedes activarlo desde Menús. Guardar el menú no cambia tus objetivos. Si lo guardas dos veces se crean dos borradores.",
       "saveMenu": "Guardar el menú como borrador",
       "menuSaved": "El menú se guardó como borrador.",
       "targetsStepTitle": "Usar los objetivos del archivo",
@@ -1909,7 +1975,7 @@
         "md_item_empty": "Esta línea de lista está vacía.",
         "invalid_file": "El archivo tiene problemas. Revisa la lista.",
         "rejected": "El servicio no aceptó el archivo. Revisa los valores e intenta de nuevo.",
-        "limit_menus": "Llegaste al máximo de menús guardados. Por ahora no hay una pantalla para quitar menús: escribe a quien te dio el acceso al piloto.",
+        "limit_menus": "Llegaste al máximo de menús guardados. Quita uno en Menús para guardar otro.",
       "limit_foods": "Llegaste al máximo de alimentos propios o de porciones. Quita alguno en Mis alimentos y vuelve a intentar.",
       "limit_targets": "Llegaste al máximo de filas de objetivos. Quita alguna en Objetivos y vuelve a intentar.",
       "limit_reached": "Llegaste a un máximo de lo que se puede guardar. Revisa el archivo o escribe a quien te dio el acceso al piloto.",
@@ -1964,6 +2030,7 @@
     "sectionsLabel": "Secciones de nutrición",
     "sections": {
       "log": "Registro",
+      "menus": "Menús",
       "foods": "Mis alimentos",
       "targets": "Objetivos"
     },
@@ -2045,6 +2112,14 @@
       "portion_missing": "Elige una porción de la lista.",
       "meal": "Elige una toma.",
       "day_window": "Elige hoy o uno de los últimos 14 días.",
+      "out_of_window": "Elige una fecha de inicio dentro del rango indicado.",
+      "not_found": "Este menú ya no está. Vuelve a la lista.",
+      "plan_finished": "Un menú terminado no se puede activar de nuevo.",
+      "plan_empty": "Un menú sin líneas no se puede activar.",
+      "plan_not_active": "Solo se puede terminar un menú activo.",
+      "conflict": "El menú cambió al mismo tiempo. Recarga la página e inténtalo de nuevo.",
+      "session": "Tu sesión terminó. Inicia sesión de nuevo.",
+      "invalid_line": "Esa línea no se puede copiar.",
       "duplicate_name": "Ya tienes un alimento con ese nombre.",
       "macro_sum": "Proteína, carbohidratos y grasa pueden sumar como máximo 105 g por cada 100 g.",
       "portion_label": "Escribe un nombre para la porción, de hasta 60 caracteres.",
@@ -2112,7 +2187,8 @@
       "removedWater": "Agua quitada.",
       "removeQuestion": "¿Quitar esta entrada?",
       "removeWaterQuestion": "¿Quitar esta cantidad de agua?",
-      "entryWithFood": "De Mis alimentos"
+      "entryWithFood": "De Mis alimentos",
+      "copiedEntry": "Línea copiada al registro."
     },
     "entry": {
       "sheetTitle": "Añadir entrada",

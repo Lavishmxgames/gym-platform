@@ -47,3 +47,9 @@
 ## Rollback
 
 * See the header of migration 0026: drop `finish_program`, drop `activate_program`, drop the index. Statuses and dates stay as they are
+
+
+## Addendum 2026-11-16: the menus follow the same rules (issue 212)
+
+* ES: los menus de nutricion (`meal_plans`) siguen estas reglas con `public.activate_meal_plan`, `finish_meal_plan` y `remove_meal_plan` (migracion 0040): un solo menu activo, activar termina al anterior en la misma transaccion, la misma ventana de fecha, un terminado no se reactiva. Diferencias a proposito: un borrador SIN lineas no se activa, un borrador no se termina, las dos funciones que escriben `status` son SECURITY DEFINER (el permiso de columna se quito para la persona) y se quito del permiso UPDATE `status`, `starts_on` y `ends_on`. Los programas no cambian. Detalle en el ADR 0030
+* EN: the nutrition menus (`meal_plans`) follow these rules with `public.activate_meal_plan`, `finish_meal_plan` and `remove_meal_plan` (migration 0040): one active menu, activating finishes the previous one in the same transaction, the same date window, a finished one is never reactivated. Differences on purpose: a draft with NO lines is not activated, a draft is not finished, the two functions that write `status` are SECURITY DEFINER (the column grant was removed for the person) and `status`, `starts_on` and `ends_on` were removed from the UPDATE grant. Programs do not change. Detail in ADR 0030

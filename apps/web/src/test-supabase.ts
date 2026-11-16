@@ -27,9 +27,11 @@ export function makeSupabase(results: Record<string, Result | Result[]>, user: {
           return builder;
         };
       }
-      builder.then = (resolve: (value: unknown) => unknown) => {
+      builder.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => {
         const queue = queues.get(`${table}.${operation}`);
         const next = queue && queue.length > 1 ? queue.shift() : queue?.[0];
+        // A result with `throws` is a request that never got an answer
+        if (next?.throws && reject) return reject(new Error("network"));
         return resolve({ data: null, error: null, ...(next ?? {}) });
       };
       return builder;

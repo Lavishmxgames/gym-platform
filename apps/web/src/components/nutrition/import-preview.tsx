@@ -206,6 +206,7 @@ export function ImportPreview({ preview, text, today, lastDay, headingRef }: Pro
             {menuState.error ? <FormMessage tone="error">{sentence(menuState.error)}</FormMessage> : null}
           </div>
           {menuState.issues && menuState.issues.length > 0 ? <ImportIssues issues={menuState.issues} /> : null}
+          {menuSaved ? <TextLink href="/app/nutrition/menus">{tn("menus.title")}</TextLink> : null}
           {menuSaved ? null : (
             <Button type="submit" variant="primary" disabled={menuPending || !menuGuard.ready || unresolved > 0} aria-describedby={`${menuStatus}${unresolved > 0 ? ` ${unresolvedId}` : ""}`} className="disabled:opacity-60 max-sm:w-full sm:self-start">
               {t("saveMenu")}

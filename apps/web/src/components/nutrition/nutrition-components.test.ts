@@ -32,15 +32,17 @@ const render = (locale: "es" | "en", node: ReactElement) =>
 const all = { kcal: true, macros: true, water: true } as const;
 
 describe("the sections of nutrition", () => {
-  it("are the log, my foods and the targets, each a page that exists, and the entrance is the log", () => {
-    expect(NUTRITION_SECTIONS.map((section) => section.id)).toEqual(["log", "foods", "targets"]);
-    expect(NUTRITION_SECTIONS.map((section) => section.href)).toEqual(["/app/nutrition/log", "/app/nutrition/foods", "/app/nutrition/targets"]);
+  it("are the log, the menus, my foods and the targets, each a page that exists, and the entrance is the log", () => {
+    expect(NUTRITION_SECTIONS.map((section) => section.id)).toEqual(["log", "menus", "foods", "targets"]);
+    expect(NUTRITION_SECTIONS.map((section) => section.href)).toEqual(["/app/nutrition/log", "/app/nutrition/menus", "/app/nutrition/foods", "/app/nutrition/targets"]);
     expect(NUTRITION_HOME_HREF).toBe("/app/nutrition/log");
   });
 
   it("knows the section of a path", () => {
     expect(currentNutritionSection("/app/nutrition/targets")).toBe("targets");
     expect(currentNutritionSection("/app/nutrition/log")).toBe("log");
+    expect(currentNutritionSection("/app/nutrition/menus")).toBe("menus");
+    expect(currentNutritionSection("/app/nutrition/menus/abc")).toBe("menus");
     expect(currentNutritionSection("/app/nutrition/foods/new")).toBe("foods");
     expect(currentNutritionSection("/app/nutrition/foods/abc")).toBe("foods");
     expect(currentNutritionSection("/app/nutrition/targets/")).toBe("targets");

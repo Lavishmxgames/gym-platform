@@ -307,9 +307,9 @@ describe("the copy of the import from a file (issue 211)", () => {
     for (const [key, text] of [...importEs, ...importEn]) expect(text, key).not.toMatch(/kcal\s*:?\s*\d|\d\s*kcal|\bkcal\b/i);
   });
 
-  it("never tells the person to remove a menu while no screen can do it, and says what exists today for each cap", () => {
+  it("sends the person to the screen that exists for each cap: Menus for a menu, My foods for a food, Targets for a target", () => {
     for (const messages of [es.Nutrition.import.errors, en.Nutrition.import.errors] as Record<string, string>[]) {
-      expect(messages.limit_menus).not.toMatch(/quita alguno|remove one/i);
+      expect(messages.limit_menus).toMatch(/Menús|Menus/);
       expect(messages.limit_foods).toMatch(/Mis alimentos|My foods/);
       expect(messages.limit_targets).toMatch(/Objetivos|Targets/);
     }
@@ -324,6 +324,88 @@ describe("the copy of the import from a file (issue 211)", () => {
     for (const entry of sources.filter((item) => /import/.test(item.file))) {
       expect(entry.source, entry.file).not.toMatch(/\?(?:file|text|data|kcal|name|food)=/);
       expect(entry.source, entry.file).not.toMatch(/localStorage|sessionStorage|indexedDB|console\./);
+    }
+  });
+});
+
+describe("the copy of the menus, the menu of the day and the Today block (issue 212)", () => {
+  const groups = [["menus"], ["menuDay"], ["today"]] as const;
+  const of = (messages: typeof es | typeof en) => groups.flatMap(([group]) => flattenMessages(messages.Nutrition[group] as never, `Nutrition.${group}`));
+  const placeholders = (text: string) => [...text.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]).sort();
+
+  it("has the same keys and the same placeholders in Spanish and English", () => {
+    const spanishKeys = of(es).map(([key]) => key).sort();
+    expect(spanishKeys).toEqual(of(en).map(([key]) => key).sort());
+    expect(spanishKeys.length).toBeGreaterThan(50);
+    const english = new Map(of(en));
+    for (const [key, text] of of(es)) expect(placeholders(text), key).toEqual(placeholders(english.get(key) ?? ""));
+    for (const key of ["out_of_window", "not_found", "plan_finished", "plan_empty", "plan_not_active", "conflict", "session", "invalid_line"]) {
+      expect((es.Nutrition.errors as Record<string, string>)[key], key).toBeTruthy();
+      expect((en.Nutrition.errors as Record<string, string>)[key], key).toBeTruthy();
+    }
+    expect(es.Nutrition.sections.menus).toBe("Menús");
+    expect(en.Nutrition.sections.menus).toBe("Menus");
+    expect(es.Nutrition.log.copiedEntry).toBeTruthy();
+    expect(en.Nutrition.log.copiedEntry).toBeTruthy();
+  });
+
+  it("scans every new string with the rules of the ADR, in both languages", () => {
+    for (const [key, text] of of(es)) expect(scanText(key, text, "es"), key).toEqual([]);
+    for (const [key, text] of of(en)) expect(scanText(key, text, "en"), key).toEqual([]);
+    for (const key of ["out_of_window", "not_found", "plan_finished", "plan_empty", "plan_not_active", "conflict", "session", "invalid_line"]) {
+      expect(scanText(`Nutrition.errors.${key}`, (es.Nutrition.errors as Record<string, string>)[key] ?? "", "es"), key).toEqual([]);
+      expect(scanText(`Nutrition.errors.${key}`, (en.Nutrition.errors as Record<string, string>)[key] ?? "", "en"), key).toEqual([]);
+    }
+  });
+
+  it("shows no remaining, percentage, progress, total or comparison with the log or a target, and no count", () => {
+    const banned = /\b(?:restante|restantes|faltan?|te quedan?|lo que queda|porcentaje|progreso|avance|total|suma|objetivos?|meta|compara\w*|remaining|left to eat|percent\w*|progress|sum|goals?|targets?|compar\w*)\b|\b\d+ (?:de|of) \d+\b|\b\d+ lines?\b|\b\d+ l[ií]neas?\b/;
+    for (const [key, text] of [...of(es), ...of(en)]) expect(normalize(text), key).not.toMatch(banned);
+    for (const [key, text] of [...of(es), ...of(en)]) expect(text, key).not.toMatch(/%|\d/);
+  });
+
+  it("words the state of a menu with plain nouns, never as a verdict, and the confirm questions short and without loss framing", () => {
+    expect(Object.values(en.Nutrition.menus.status)).toEqual(["Draft", "Active", "Finished"]);
+    expect(Object.values(es.Nutrition.menus.status)).toEqual(["Borrador", "Activo", "Terminado"]);
+    for (const text of [en.Nutrition.menus.activation.finishQuestion, es.Nutrition.menus.activation.finishQuestion, en.Nutrition.menus.activation.removeQuestion, es.Nutrition.menus.activation.removeQuestion]) {
+      expect(normalize(text), text).not.toMatch(/seguro|are you sure|give up|rendirte|perder|lose|waste/);
+    }
+    expect(en.Nutrition.menus.activation.removeQuestion).toContain("What you logged stays");
+    expect(es.Nutrition.menus.activation.removeQuestion).toContain("Lo que anotaste en el registro se queda");
+  });
+
+  it("keeps the errors blame free: none tells the person what they should have done", () => {
+    for (const key of ["out_of_window", "not_found", "plan_finished", "plan_empty", "plan_not_active", "conflict", "session", "invalid_line"]) {
+      expect(normalize((en.Nutrition.errors as Record<string, string>)[key] ?? ""), key).not.toMatch(/you (?:should|must|forgot|failed)|your fault|wrong/);
+      expect(normalize((es.Nutrition.errors as Record<string, string>)[key] ?? ""), key).not.toMatch(/deberias|debes|olvidaste|fallaste|tu culpa|incorrecto/);
+    }
+  });
+
+  it("covers the new components and pages in the scan of colours, drawings and inline styles", () => {
+    const files = sources.map((entry) => entry.file);
+    for (const file of [
+      "components/nutrition/menu-actions.tsx",
+      "components/nutrition/menu-list.tsx",
+      "components/nutrition/menu-lines.tsx",
+      "components/nutrition/menu-line.tsx",
+      "components/nutrition/menu-of-the-day.tsx",
+      "components/nutrition/copy-to-log.tsx",
+      "components/nutrition/today-menu.tsx",
+      "app/[locale]/app/nutrition/menus/page.tsx",
+      "app/[locale]/app/nutrition/menus/[id]/page.tsx",
+    ]) expect(files, file).toContain(file);
+  });
+
+  it("never puts a menu line, a name or a value in an address: the links hold a menu id or a day only", () => {
+    for (const entry of sources.filter((item) => /menu|today-menu|copy-to-log/.test(item.file))) {
+      expect(entry.source, entry.file).not.toMatch(/\?(?:q|kcal|name|food|amount|search|line)=/);
+      expect(entry.source, entry.file).not.toMatch(/localStorage|sessionStorage|indexedDB|console\./);
+    }
+  });
+
+  it("never colours a quantity: the menu screens use no red, and a message is plain ink", () => {
+    for (const entry of sources.filter((item) => /menu|today-menu|copy-to-log/.test(item.file))) {
+      expect(entry.source, entry.file).not.toMatch(/tone="error"|tone="success"|text-danger|text-success/);
     }
   });
 });

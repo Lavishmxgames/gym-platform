@@ -387,6 +387,28 @@ describe("migration 0039 adds create_meal_plan and two cap trigger functions", (
   });
 });
 
+describe("migration 0040 adds the three functions that change the status of a menu", () => {
+  it("opens activate, finish and remove to authenticated only, with no owner argument and nothing for anon or PUBLIC", () => {
+    // None is in ALLOWED_OPEN. activate and finish are SECURITY DEFINER on purpose (the column grant of status is revoked), see the header of 0040
+    const expected: [string, string, number, string][] = [
+      ["public.activate_meal_plan(p_plan uuid, p_starts_on date)", "uuid", 2, "uuid, date"],
+      ["public.finish_meal_plan(p_plan uuid)", "void", 1, "uuid"],
+      ["public.remove_meal_plan(p_plan uuid)", "void", 1, "uuid"],
+    ];
+    for (const [fn, returns, args, types] of expected) {
+      expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ returns, anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true, args, arg_types: types });
+    }
+    expect(afterRows.filter((r) => /^public[.](activate|finish|remove)_meal_plan[(]/.test(r.fn))).toHaveLength(3);
+    expect(open(afterRows)).toEqual([]);
+  });
+
+  it("is refused to anon at run time", async () => {
+    for (const call of ["SELECT public.activate_meal_plan(NULL, NULL)", "SELECT public.finish_meal_plan(NULL)", "SELECT public.remove_meal_plan(NULL)"]) {
+      await expect(asUser(after, null, () => after.query(call), "anon"), call).rejects.toThrow(denied);
+    }
+  });
+});
+
 describe("the sweep on functions it must handle with care", () => {
   const setup = `
     CREATE ROLE migrator NOLOGIN;

@@ -7,6 +7,7 @@ import {
   targetVisibility,
   visibleFoodColumns,
   visibleLogColumns,
+  visibleMenuItemColumns,
   waterReadSchema,
   waterTotal,
   WATER_COLUMNS,
@@ -16,6 +17,7 @@ import { z } from "zod";
 import { DayPicker } from "@/components/nutrition/day-picker";
 import { DayTotalsBlock } from "@/components/nutrition/day-totals";
 import { LogBoard } from "@/components/nutrition/log-board";
+import { MenuOfTheDayBlock } from "@/components/nutrition/menu-of-the-day";
 import type { EntryItem, FoodOption, WaterItem } from "@/components/nutrition/log-types";
 import { NutritionFooter } from "@/components/nutrition/nutrition-footer";
 import { UnreadableState } from "@/components/nutrition/unreadable-state";
@@ -26,6 +28,7 @@ import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import { requireConsent } from "@/lib/consent-gate";
 import { formatDay } from "@/lib/format";
+import { loadMenuOfTheDay } from "@/lib/nutrition-menus";
 import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
 import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
 import { todayOf } from "@/lib/nutrition-write";
@@ -33,7 +36,7 @@ import { createClient } from "@/lib/supabase/server";
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ day?: string | string[]; saved?: string; removed?: string; water?: string; removedWater?: string; error?: string }>;
+  searchParams: Promise<{ day?: string | string[]; saved?: string; removed?: string; water?: string; removedWater?: string; copied?: string; error?: string }>;
 };
 
 // The database keeps at most 100 entries and 50 additions of water per person and day, and 500 own foods (ADR 0030), so one read holds them all
@@ -85,10 +88,12 @@ export default async function NutritionLogPage({ params, searchParams }: Props) 
   const { day, refused } = resolveLogDay(search.day, today);
   const readOnly = !dayInLogWindow(day, today);
 
-  const [entriesResult, waterResult, foodsResult] = await Promise.all([
+  const [entriesResult, waterResult, foodsResult, menuOfDay] = await Promise.all([
     supabase.from("food_logs").select(visibleLogColumns(visible)).eq("user_id", auth.user.id).eq("logged_on", day).order("created_at", { ascending: true }).limit(MAX_ENTRIES),
     supabase.from("water_logs").select(WATER_COLUMNS).eq("user_id", auth.user.id).eq("logged_on", day).order("created_at", { ascending: true }).limit(MAX_WATER),
     readOnly ? Promise.resolve({ data: [], error: null }) : supabase.from("foods").select(visibleFoodColumns(visible)).eq("created_by", auth.user.id).order("name", { ascending: true }).limit(MAX_FOODS),
+    // The menu of the day is PRESCRIBED data in its own read, apart from the entries. Only the visible value columns are named. Outside the window it is not offered. A failure of this block does not stop the log
+    readOnly ? Promise.resolve({ state: "none" } as const) : loadMenuOfTheDay(supabase, auth.user.id, day, visibleMenuItemColumns(visible)).catch(() => ({ state: "error" }) as const),
   ]);
   const entryRows = z.array(logReadSchema).safeParse(entriesResult.data);
   const waterRows = z.array(waterReadSchema).safeParse(waterResult.data);
@@ -144,12 +149,14 @@ export default async function NutritionLogPage({ params, searchParams }: Props) 
           {search.saved === "1" ? notice(t("log.savedEntry")) : null}
           {search.water === "1" ? notice(t("log.savedWater")) : null}
           {search.removed === "1" ? notice(t("log.removedEntry")) : null}
+          {search.copied === "1" ? notice(t("log.copiedEntry")) : null}
           {search.removedWater === "1" ? notice(t("log.removedWater")) : null}
           {search.error === "remove" ? notice(t("errors.remove_failed"), "alert") : null}
         </>
       }
       picker={<DayPicker day={day} today={today} refused={refused} />}
       totals={<DayTotalsBlock totals={totals} visible={visible} />}
+      menu={<MenuOfTheDayBlock menu={menuOfDay} day={day} visible={visible} />}
     />
   );
 }

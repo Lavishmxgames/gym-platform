@@ -1,6 +1,6 @@
 # Nutrition
 
-* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. Issue 210 built the daily log, own foods and water. Issue 211 built the import from a file. The menu of the day screens are still to come. Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
+* Status: tables and menu function exist (migrations 0038 and 0039). Issue 209 built the opt in, the hide preferences and the manual targets. Issue 210 built the daily log, own foods and water. Issue 211 built the import from a file. Issue 212 built the menus, the menu of the day beside the log and the block in Today (migration 0040). Decisions: ADR 0029 (safety and language, with the addendum of the screens of issue 209) and ADR 0030 (data shape). Umbrella issue 61, children 207 to 212
 
 ## Resumen
 
@@ -67,7 +67,7 @@
 * Welcome and turn on or off, hide calories and hide macros, manual targets: issue 209, built. The welcome screen is `/app/nutrition`, reached only from My account while nutrition is off. The targets are `/app/nutrition/targets`. The copy for the reviewer is in `docs/nutrition-copy-review.md`
 * Daily log with quick entries, own foods and portions, water: issue 210, built (`/app/nutrition/log`, `/app/nutrition/foods`). Details in the section "Daily log, own foods and water" below
 * Import targets and a menu with a preview: issue 211, built (`/app/nutrition/import`). Details in the section "Import file" below
-* Menu of the day beside the log, and an optional block in Today: issue 212
+* Menus, menu of the day beside the log, and an optional block in Today: issue 212, built (`/app/nutrition/menus`). Details in the section "Menus, menu of the day and Today block" below
 * The menu shows what is prescribed and the log shows what was eaten, in separate regions. Copying a menu meal into the log creates a new log entry that the person can edit. The prescription is never changed by logging
 
 ## Daily log, own foods and water
@@ -88,7 +88,7 @@
 
 * Pantalla: `/app/nutrition/import`, con un enlace en la pagina de objetivos. Eliges un archivo o pegas el texto, ves una VISTA PREVIA y solo entonces guardas. Todo esta detras de `NUTRITION_ENABLED`
 * El archivo lo haces tu: JSON o markdown, con el mismo contenido. Se lee en tu navegador como texto, el servidor lo vuelve a leer en memoria cuando pides la vista previa y cuando guardas, y NO se guarda en ningun lado. No hay indicacion para un asistente: no pegues datos de salud en una herramienta de terceros
-* El menu entra siempre como BORRADOR por `public.create_meal_plan`, en una sola llamada (todo o nada, con los alimentos que decidas crear). Activarlo llega con la issue 212
+* El menu entra siempre como BORRADOR por `public.create_meal_plan`, en una sola llamada (todo o nada, con los alimentos que decidas crear). Activarlo, terminarlo y quitarlo se hace en Menus (issue 212)
 * Los objetivos son un paso APARTE, con la casilla "Usar estos objetivos desde el [fecha]" apagada. La fecha es hoy por defecto, hasta hoy mas 366 dias. Guardar el menu nunca cambia tus objetivos
 * La vista previa muestra lo que dice el archivo: nombre, objetivos, alimentos (cuales se crearan, cuales ya tienes, cuales hay que elegir), y el menu por dia y toma con la cantidad tal como se escribio. Avisos neutros (por ejemplo lineas sin cantidad). Sin totales, sin comparar con los objetivos, sin porcentajes
 * Si ocultaste calorias o macros, esos numeros NO salen del servidor ni se dibujan en la vista previa. Un aviso en palabras dice que algunos numeros del archivo no se muestran porque elegiste ocultarlos. Se guardan tal como estan escritos y aparecen si dejas de ocultarlos (ADR 0029 y 0030, addendum de la issue 211)
@@ -119,7 +119,7 @@ Ejemplos inventados, iguales en los dos formatos: `docs/examples/nutrition-impor
 
 * Screen: `/app/nutrition/import`, with a link on the targets page. You pick a file or paste the text, read a PREVIEW and only then save. All of it sits behind `NUTRITION_ENABLED`
 * You make the file: JSON or markdown, with the same content. It is read in your browser as text, the server reads it again in memory when you ask for the preview and when you save, and it is NOT stored anywhere. There is no assistant prompt: do not paste health data into a third party tool
-* The menu is always saved as a DRAFT through `public.create_meal_plan`, in one call (all or nothing, with the foods you decide to create). Activating it comes with issue 212
+* The menu is always saved as a DRAFT through `public.create_meal_plan`, in one call (all or nothing, with the foods you decide to create). Activating, finishing and removing it is done in Menus (issue 212)
 * The targets are a SEPARATE step, with the box "Use these targets from [date]" off. The date is today by default, up to today plus 366 days. Saving the menu never changes your targets
 * The preview shows what the file says: name, targets, foods (which will be created, which you already have, which need a choice), and the menu by day and meal with the amount as it was written. Neutral notices (for example lines with no amount). No totals, no comparison with the targets, no percentages
 * If you hide calories or macros, those numbers do NOT leave the server and are not drawn in the preview. A notice in words says that some numbers in the file are not shown because you chose to hide them. They are saved as written and show up if you stop hiding them (ADR 0029 and 0030, addendum of issue 211)
@@ -151,6 +151,33 @@ Made up examples, equal in both formats: `docs/examples/nutrition-import.example
 * `packages/shared/src/nutrition-import.ts` (schema and limits), `nutrition-import-markdown.ts` (the line reader), `nutrition-import-parse.ts` (`parseNutritionText`), `nutrition-import-plan.ts` (foods, the payload of `create_meal_plan`, the preview, the rows of the targets step and the mapping of database failures)
 * `apps/web/src/app/actions/nutrition-import.ts` (three actions: preview, save the menu, use the targets), `apps/web/src/components/nutrition/import-form.tsx` and `import-preview.tsx`
 * `packages/db/src/nutrition-import-statements.test.ts` runs the exact payloads and statements under the real roles and policies, with the example in both formats
+
+## Menus, menu of the day and Today block (issue 212)
+
+### Resumen
+
+* Menus (`/app/nutrition/menus`): borradores, el menu activo y los terminados, cada uno con un icono y una palabra. Abrir un menu (`/app/nutrition/menus/[id]`) muestra sus lineas por dia de la semana y toma, con la cantidad tal como se escribio. Ahi se activa (con fecha de inicio, hoy por defecto), se termina y se quita, con una pregunta corta en la misma linea
+* Las reglas son las del ADR 0015: un solo menu activo, activar termina al anterior en la misma transaccion, la fecha va de 14 dias atras a 90 dias adelante de hoy en la zona horaria del perfil, y un menu terminado no se vuelve a activar. Las tres operaciones son funciones de la base de datos (migracion 0040). La persona ya NO puede cambiar `status`, `starts_on` ni `ends_on` con un UPDATE directo
+* Decisiones del menu vacio y del borrador: un borrador sin lineas NO se puede activar (`plan_empty`, activarlo terminaria el menu en uso y no dejaria nada que mostrar). Un borrador NO se puede terminar (`plan_not_active`, se quita)
+* Menu del dia junto al registro: lo que el menu ACTIVO indica para ese dia de la semana (una linea de un dia reemplaza solo las lineas de todos los dias de la MISMA toma, ADR 0030). Es una region de solo lectura, aparte de las entradas. Cada linea tiene "Copiar al registro", que agrega una entrada NUEVA (con `plan_item_id`) y deja el menu como estaba. No se ofrece en un dia mas viejo que la ventana, ni antes de la fecha de inicio ni despues del fin
+* Bloque en Hoy: solo con nutricion encendida y un menu activo. El menu de hoy como lineas simples y un enlace al registro. Sin conteos, sin "lo que falta", sin avance, sin valores de calorias o macros, y nunca lee el registro
+* Todo detras de `NUTRITION_ENABLED`: apagado es 404 en las rutas nuevas, sin entradas en la navegacion, sin bloque en Hoy, y cada accion nueva se niega con `feature_off` antes de tocar la base de datos. El consentimiento se revisa primero. Las preferencias fallan cerrado y una caloria o macro oculta no se lee, no se envia, no se dibuja y no se copia al registro
+
+### Summary
+
+* Menus (`/app/nutrition/menus`): drafts, the active menu and the finished ones, each with an icon and a word. Opening a menu (`/app/nutrition/menus/[id]`) shows its lines by weekday and meal with the amount as it was written. There you activate (with a start date, today by default), finish and remove, with a short question in the same line
+* The rules are those of ADR 0015: one active menu, activating finishes the previous one in the same transaction, the date runs from 14 days back to 90 days ahead of today in the time zone of the profile, and a finished menu is never activated again. The three operations are database functions (migration 0040). The person can NO LONGER change `status`, `starts_on` or `ends_on` with a direct UPDATE
+* Decisions on the empty menu and the draft: a draft with no lines can NOT be activated (`plan_empty`, activating it would finish the menu in use and leave nothing to show). A draft can NOT be finished (`plan_not_active`, it is removed)
+* Menu of the day beside the log: what the ACTIVE menu lists for that weekday (a weekday line replaces only the every day lines of the SAME meal, ADR 0030). It is a read only region, apart from the entries. Each line has "Copy to the log", which adds a NEW entry (with `plan_item_id`) and leaves the menu as it was. It is not offered on a day older than the window, before the start date or after the end
+* Block on Today: only with nutrition on and an active menu. The menu of today as plain lines and a link to the log. No counts, no "left to eat", no progress, no calorie or macro values, and it never reads the log
+* All of it behind `NUTRITION_ENABLED`: off is a 404 on the new routes, no navigation entries, no block on Today, and every new action refuses with `feature_off` before touching the database. The consent check goes first. The preferences fail closed and a hidden calorie or macro is not read, not sent, not drawn and not copied to the log
+
+### Where the code is
+
+* `packages/db/drizzle/0040_meal_plan_status_functions.sql` (the functions, the revoked column grant, audits, rehearsal and rollback in its header)
+* `packages/shared/src/nutrition-menu.ts` (the weekday rule, the columns to select, the row of "Copy to the log")
+* `apps/web/src/app/actions/nutrition-menus.ts` (activate, finish, remove, copy), `apps/web/src/lib/nutrition-menus.ts` (the read of the menu of a day and the error codes), the components `menu-*.tsx`, `copy-to-log.tsx` and `today-menu.tsx`
+* `packages/db/src/meal-plan-status.test.ts` and `nutrition-menu-statements.test.ts` run every function path and the exact statements under the real roles and policies
 
 ## Copy review before the pilot
 

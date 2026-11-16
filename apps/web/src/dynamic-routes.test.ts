@@ -25,6 +25,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import EditFoodPage from "./app/[locale]/app/nutrition/foods/[id]/page";
+import MenuPage from "./app/[locale]/app/nutrition/menus/[id]/page";
 import LogPage from "./app/[locale]/app/log/[id]/page";
 import EditExercisePage from "./app/[locale]/app/programs/exercises/[id]/edit/page";
 import ExerciseDetailPage from "./app/[locale]/app/programs/exercises/[id]/page";
@@ -53,6 +54,8 @@ describe("private pages with a valid uuid", () => {
     expect(readData).toHaveBeenCalledTimes(6);
     await EditFoodPage({ params: Promise.resolve({ locale: "es", id: uuid }) });
     expect(readData).toHaveBeenCalledTimes(7);
+    await MenuPage({ params: Promise.resolve({ locale: "es", id: uuid }) });
+    expect(readData).toHaveBeenCalledTimes(8);
   });
 });
 
@@ -69,6 +72,13 @@ describe("private pages with a dotted or malformed id", () => {
     await expect(ExerciseDetailPage({ params: Promise.resolve({ locale: "es", id: value }), searchParams })).rejects.toThrow("NEXT_NOT_FOUND");
     await expect(EditExercisePage({ params: Promise.resolve({ locale: "es", id: value }) })).rejects.toThrow("NEXT_NOT_FOUND");
     expect(readData).not.toHaveBeenCalled();
+  });
+});
+
+describe("the menu page with a dotted or malformed id", () => {
+  it.each(dotted)("sends a signed out request to log in first and reads no table for %s", async (value) => {
+    readData.mockClear();
+    expect(await MenuPage({ params: Promise.resolve({ locale: "es", id: value }) })).toBeNull();
   });
 });
 
@@ -103,6 +113,7 @@ describe("dynamic route folders", () => {
       "[locale]",
       "[locale]/app/log/[id]",
       "[locale]/app/nutrition/foods/[id]",
+      "[locale]/app/nutrition/menus/[id]",
       "[locale]/app/programs/[id]",
       "[locale]/app/programs/[id]/sessions/[workoutId]",
       "[locale]/app/programs/exercises/[id]",

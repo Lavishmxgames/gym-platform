@@ -1,9 +1,10 @@
-import { bodyWeightRowSchema, currentMaxes, groupOf, dayInTimeZone, daysBetween, displayWeight, formatWeight, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
+import { bodyWeightRowSchema, visibleMenuItemColumns, currentMaxes, groupOf, dayInTimeZone, daysBetween, displayWeight, formatWeight, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { KeyData } from "@/components/dashboard/key-data";
 import { TodayGrid } from "@/components/dashboard/today-grid";
 import { TodayCard } from "@/components/dashboard/today-card";
+import { TodayMenuBlock } from "@/components/nutrition/today-menu";
 import { TodoList } from "@/components/dashboard/todo-list";
 import type { KeyDataModel, Loaded, OpenWorkout, TodayEntry, TodayLine, TodayModel, TodayWorkout, TodoModel, WeekModel } from "@/components/dashboard/types";
 import { WeekStrip } from "@/components/dashboard/week-strip";
@@ -37,6 +38,9 @@ import { prescriptionParts } from "@/lib/prescription";
 import { selectTodayEntries } from "@/lib/today-entries";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
 import { requireConsent } from "@/lib/consent-gate";
+import { loadMenuOfTheDay, type MenuOfTheDay } from "@/lib/nutrition-menus";
+import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
+import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
 import { createClient } from "@/lib/supabase/server";
 import { exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
 
@@ -321,11 +325,23 @@ export default async function PrivateHomePage({ params }: Props) {
     checkIns: checkInResult.error ? { ok: false } : { ok: true, value: { count: countCheckInDays(checkInDays, today), total: CHECK_IN_WINDOW_DAYS } },
   };
 
+  // The menu of today, only when the release switch is on AND the person has nutrition on (the preferences FAIL CLOSED: a row that cannot be read is not "on").
+  // It is its own block: a failure shows in words and the rest of the tab works. No value of food is selected (the Today block draws plain lines), and the
+  // log is never read here
+  let todayMenu: MenuOfTheDay = { state: "none" };
+  if (nutritionFeatureEnabled()) {
+    const prefs = await loadNutritionPreferences();
+    if (prefs.status === "on") {
+      todayMenu = await loadMenuOfTheDay(supabase, userId, today, visibleMenuItemColumns({ kcal: false, macros: false })).catch((): MenuOfTheDay => ({ state: "error" }));
+    }
+  }
+
   const day = formatDay(today, locale);
   return (
     <Page>
       <PageHeader title={t("title")} intro={t("intro", { day: day.charAt(0).toLocaleUpperCase(locale) + day.slice(1) })} />
       <TodayGrid today={<TodayCard model={todayModel} />} todo={<TodoList model={todoModel} />} week={<WeekStrip model={weekModel} />} keyData={<KeyData model={keyData} />} />
+      <TodayMenuBlock menu={todayMenu} day={today} />
     </Page>
   );
 }

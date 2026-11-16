@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { summaryLinkClass } from "@/components/ui/text-link";
 import { formatPlain } from "@/lib/nutrition-format";
+import { useEntryText } from "./entry-text";
 import { EntrySheet } from "./entry-sheet";
 import { InlineRemove } from "./inline-remove";
 import type { EntryItem, FoodOption, WaterItem } from "./log-types";
@@ -31,6 +32,8 @@ type Props = {
   notices: ReactNode;
   picker: ReactNode;
   totals: ReactNode;
+  /** Server rendered: the menu of the day, a separate read only region of what the active menu prescribes (prescribed data, never mixed with the entries). Null when there is none */
+  menu?: ReactNode;
 };
 
 type SheetState = { kind: "add"; meal: Meal } | { kind: "edit"; id: string } | { kind: "water" } | null;
@@ -47,41 +50,16 @@ const ArrowIcon = () => (
  * a target, a bar, a ring or a colour. Outside the window of 14 days it is read only, and removing is still allowed. It owns the state of the sheets (add,
  * edit, water), which are mounted only while open. The values come from the columns the person may see, so a hidden value is not drawn because it never arrived.
  */
-export function LogBoard({ day, dayLabel, readOnly, entries, water, waterTotal, foods, visible, notices, picker, totals }: Props) {
+export function LogBoard({ day, dayLabel, readOnly, entries, water, waterTotal, foods, visible, notices, picker, totals, menu = null }: Props) {
   const t = useTranslations("Nutrition");
   const l = useTranslations("Nutrition.log");
-  const e = useTranslations("Nutrition.entry");
   const w = useTranslations("Nutrition.water");
   const a = useTranslations("Nutrition.aria");
   const locale = useLocale();
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = useCallback(() => setSheet(null), []);
 
-  const typedAmount = (value: number | null, unit: EntryItem["enteredUnit"], label: string | null): string | null => {
-    if (value === null || unit === null) return null;
-    const plain = formatPlain(value, locale);
-    if (unit === "portion") return e("portionAmount", { value: plain, label: label ?? "" });
-    if (unit === "cup_liquid") return e("typedMeasure", { value: plain, unit: t("units.cup_liquid_short") });
-    return e("typedUnit", { value: plain, unit: t(`units.${unit}`) });
-  };
-  const canonical = (grams: number | null, ml: number | null, unit: EntryItem["enteredUnit"]): string | null => {
-    // The canonical value is repeated only when it says something the typed one does not: 6 oz is 170.1 g, 180 g is 180 g
-    if (unit === "g" || unit === "ml") return null;
-    if (grams !== null) return t("valueGrams", { value: formatPlain(grams, locale) });
-    if (ml !== null) return t("valueMl", { value: formatPlain(ml, locale) });
-    return null;
-  };
-
-  const facts = (entry: EntryItem): string => {
-    const parts: string[] = [];
-    const base = canonical(entry.grams, entry.ml, entry.enteredUnit);
-    if (base) parts.push(base);
-    if (typeof entry.kcal === "number") parts.push(t("valueKcal", { value: formatPlain(entry.kcal, locale) }));
-    if (typeof entry.protein_g === "number") parts.push(e("protein", { value: formatPlain(entry.protein_g, locale) }));
-    if (typeof entry.carbs_g === "number") parts.push(e("carbs", { value: formatPlain(entry.carbs_g, locale) }));
-    if (typeof entry.fat_g === "number") parts.push(e("fat", { value: formatPlain(entry.fat_g, locale) }));
-    return parts.join(" · ");
-  };
+  const { typedAmount, facts } = useEntryText();
 
   const editing = sheet?.kind === "edit" ? entries.find((entry) => entry.id === sheet.id) : undefined;
 
@@ -162,6 +140,7 @@ export function LogBoard({ day, dayLabel, readOnly, entries, water, waterTotal, 
         </div>
 
         <aside className="flex min-w-0 flex-col gap-8">
+          {menu}
           <section aria-labelledby="water-title" className="flex flex-col gap-3">
             <h2 id="water-title" className="text-xl font-bold tracking-tight text-ink">
               {w("title")}

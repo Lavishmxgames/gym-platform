@@ -1775,6 +1775,72 @@
     "eu8": "Changes: we publish every change on this page with a new version and date"
   },
   "Nutrition": {
+    "menus": {
+      "title": "Menus",
+      "intro": "The menus you saved or imported from a file. One menu is active at a time.",
+      "listLabel": "Your menus, newest first",
+      "empty": "You have no saved menus yet. You can bring one from a file.",
+      "importLink": "Import a menu from a file",
+      "removedNotice": "Menu removed.",
+      "loadError": "The menus could not be loaded.",
+      "status": {
+        "draft": "Draft",
+        "active": "Active",
+        "finished": "Finished"
+      },
+      "from": "From {date}",
+      "until": "Until {date}",
+      "range": "From {start} until {end}",
+      "startsLater": "Starts {date}",
+      "open": "Open",
+      "openAria": "Open {name}",
+      "back": "Back to menus",
+      "linesTitle": "Lines of the menu",
+      "noLines": "This menu has no lines.",
+      "everyDay": "Every day",
+      "weekdayRule": "A line for a day of the week replaces the every day lines of the same meal.",
+      "lineAria": "Lines of {day}, {meal}",
+      "activation": {
+        "title": "Activate this menu",
+        "intro": "Pick the day it starts. From then on the menu of the day shows beside the log and in Today.",
+        "dateLabel": "Start date",
+        "dateHelp": "From {min} to {max}.",
+        "replaces": "Activating this menu finishes {name}.",
+        "activate": "Activate menu",
+        "activateReplacing": "Activate and finish {name}",
+        "emptyHelp": "A menu with no lines cannot be activated.",
+        "startTitle": "Start date",
+        "startsOn": "Starts on {date}.",
+        "startedOn": "Started on {date}.",
+        "changeStart": "Change the start date",
+        "changeStartHelp": "Changing the date does not finish anything.",
+        "saveDate": "Save the date",
+        "activated": "The menu is active.",
+        "activatedPrevious": "The menu is active. The previous one was finished.",
+        "finish": "Finish this menu",
+        "finishQuestion": "Finish this menu?",
+        "finishYes": "Yes, finish",
+        "finishHelp": "A finished menu stays in the list and cannot be activated again.",
+        "finished": "The menu is finished.",
+        "remove": "Remove this menu",
+        "removeQuestion": "Remove this menu and its lines? What you logged stays."
+      }
+    },
+    "menuDay": {
+      "title": "Menu of the day",
+      "from": "From {name}",
+      "intro": "What your active menu lists for this day. Copying a line adds it to the log, the menu stays as it is.",
+      "empty": "Your menu lists nothing for this day.",
+      "startsLater": "Your menu starts on {date}.",
+      "copy": "Copy to the log",
+      "copyAria": "Copy {name} to the log",
+      "listAria": "Lines of {meal} in the menu",
+      "error": "The menu of the day could not be loaded."
+    },
+    "today": {
+      "title": "Menu for today",
+      "openLog": "Open the log"
+    },
     "import": {
       "title": "Import from a file",
       "intro": "Bring your targets and a menu from a JSON or markdown file you made. You see a preview before anything is saved. The menu is saved as a draft.",
@@ -1834,7 +1900,7 @@
       "itemCarbs": "carbs {value} g",
       "itemFat": "fat {value} g",
       "saveMenuTitle": "Save the menu",
-      "saveMenuHelp": "It is saved as a draft. Activating it is a step that comes later. Saving the menu does not change your targets. If you save it twice, two drafts are created.",
+      "saveMenuHelp": "It is saved as a draft. You can activate it from Menus. Saving the menu does not change your targets. If you save it twice, two drafts are created.",
       "saveMenu": "Save the menu as a draft",
       "menuSaved": "The menu was saved as a draft.",
       "targetsStepTitle": "Use the targets in the file",
@@ -1909,7 +1975,7 @@
         "md_item_empty": "This list line is empty.",
         "invalid_file": "The file has problems. Check the list.",
         "rejected": "The service did not accept the file. Check the values and try again.",
-        "limit_menus": "You reached the maximum of saved menus. There is no screen to remove menus yet: write to the person who gave you pilot access.",
+        "limit_menus": "You reached the maximum of saved menus. Remove one in Menus to save another.",
       "limit_foods": "You reached the maximum of own foods or portions. Remove some in My foods and try again.",
       "limit_targets": "You reached the maximum of target rows. Remove some in Targets and try again.",
       "limit_reached": "You reached a maximum of what can be saved. Check the file or write to the person who gave you pilot access.",
@@ -1964,6 +2030,7 @@
     "sectionsLabel": "Nutrition sections",
     "sections": {
       "log": "Log",
+      "menus": "Menus",
       "foods": "My foods",
       "targets": "Targets"
     },
@@ -2045,6 +2112,14 @@
       "portion_missing": "Choose a portion from the list.",
       "meal": "Choose a meal.",
       "day_window": "Choose today or one of the last 14 days.",
+      "out_of_window": "Pick a start date within the range shown.",
+      "not_found": "This menu is not there any more. Go back to the list.",
+      "plan_finished": "A finished menu cannot be activated again.",
+      "plan_empty": "A menu with no lines cannot be activated.",
+      "plan_not_active": "Only an active menu can be finished.",
+      "conflict": "The menu changed at the same time. Reload the page and try again.",
+      "session": "Your session ended. Sign in again.",
+      "invalid_line": "That line cannot be copied.",
       "duplicate_name": "You already have a food with that name.",
       "macro_sum": "Protein, carbs and fat can add up to 105 g at most per 100 g.",
       "portion_label": "Write a name for the portion, up to 60 characters.",
@@ -2112,7 +2187,8 @@
       "removedWater": "Water removed.",
       "removeQuestion": "Remove this entry?",
       "removeWaterQuestion": "Remove this amount of water?",
-      "entryWithFood": "From My foods"
+      "entryWithFood": "From My foods",
+      "copiedEntry": "Line copied to the log."
     },
     "entry": {
       "sheetTitle": "Add entry",

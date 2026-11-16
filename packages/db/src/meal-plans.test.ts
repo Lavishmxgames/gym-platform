@@ -130,14 +130,25 @@ describe("the migration in the journal", () => {
     expect(header).not.toContain("statement-breakpoint");
   });
 
-  // The exact files that may name the menu tables or the function: the import and the copy that talks about it. Nothing else, and no entry that is not needed
+  // The exact files that may name the menu tables or the functions: the import (issue 211, inserts drafts only) and the menus screens (issue 212, which
+  // change status ONLY through the functions of 0040, see the test below). Nothing else, and no entry that is not needed
   const ALLOWED_CALLERS = [
+    "apps/web/src/app/[locale]/app/home-page-nutrition.test.ts",
+    "apps/web/src/app/[locale]/app/nutrition/menus/[id]/page.tsx",
+    "apps/web/src/app/[locale]/app/nutrition/menus/page.tsx",
+    "apps/web/src/app/[locale]/app/nutrition/nutrition-menus-pages.test.ts",
     "apps/web/src/app/actions/nutrition-import.test.ts",
     "apps/web/src/app/actions/nutrition-import.ts",
+    "apps/web/src/app/actions/nutrition-menus.test.ts",
+    "apps/web/src/app/actions/nutrition-menus.ts",
+    "apps/web/src/components/nutrition/menu-actions.tsx",
+    "apps/web/src/lib/nutrition-menus.ts",
     "packages/shared/src/nutrition-import-plan.test.ts",
     "packages/shared/src/nutrition-import-plan.ts",
     "packages/shared/src/nutrition-import.test.ts",
     "packages/shared/src/nutrition-import.ts",
+    "packages/shared/src/nutrition-menu.test.ts",
+    "packages/shared/src/nutrition-menu.ts",
   ];
   it("is used only by the import of issue 211: nothing else in apps or in the other packages names the tables or the function", () => {
     // The compatibility claim of the header (apply the migration first, then deploy) holds only while this is true
@@ -267,21 +278,22 @@ describe("the food of another person is refused", () => {
 });
 
 describe("one active plan per person (ADR 0015)", () => {
-  it("allows one active plan, refuses a second, and lets the person finish one and activate another", async () => {
+  it("allows one active plan and refuses a second one, whoever sets the status", async () => {
     const a = (await planOf(alice, "One")).rows[0]!.id;
     const b = (await planOf(alice, "Two")).rows[0]!.id;
-    await q(alice, "UPDATE public.meal_plans SET status = 'active', starts_on = '2026-11-16' WHERE id = $1", [a]);
-    await expect(q(alice, "UPDATE public.meal_plans SET status = 'active' WHERE id = $1", [b])).rejects.toThrow(/meal_plans_one_active_per_user|duplicate key/i);
+    // The owner of the database sets the status (the person cannot since 0040): the index is the rule for every path
+    await db.query("UPDATE public.meal_plans SET status = 'active', starts_on = '2026-11-16' WHERE id = $1", [a]);
+    await expect(db.query("UPDATE public.meal_plans SET status = 'active' WHERE id = $1", [b])).rejects.toThrow(/meal_plans_one_active_per_user|duplicate key/i);
     // A draft next to the active one is fine, and so is a finished one
-    await q(alice, "UPDATE public.meal_plans SET status = 'finished', ends_on = '2026-11-20' WHERE id = $1", [a]);
-    await q(alice, "UPDATE public.meal_plans SET status = 'active' WHERE id = $1", [b]);
+    await db.query("UPDATE public.meal_plans SET status = 'finished', ends_on = '2026-11-20' WHERE id = $1", [a]);
+    await db.query("UPDATE public.meal_plans SET status = 'active' WHERE id = $1", [b]);
     expect(await count("SELECT 1 FROM public.meal_plans WHERE user_id = $1 AND status = 'active'", [alice])).toBe(1);
   });
 
   it("holds for every path: even the owner of the database cannot make two active, and another person has their own", async () => {
     await expect(db.exec(`UPDATE public.meal_plans SET status = 'active' WHERE user_id = '${alice}'`)).rejects.toThrow(/duplicate key|meal_plans_one_active_per_user/i);
     const bobPlan = (await planOf(bob, "Bob active")).rows[0]!.id;
-    await q(bob, "UPDATE public.meal_plans SET status = 'active' WHERE id = $1", [bobPlan]);
+    await db.query("UPDATE public.meal_plans SET status = 'active' WHERE id = $1", [bobPlan]);
     expect(await count("SELECT 1 FROM public.meal_plans WHERE status = 'active'")).toBe(2);
     await q(bob, "DELETE FROM public.meal_plans WHERE id = $1", [bobPlan]);
   });
@@ -469,7 +481,7 @@ describe("public.create_meal_plan: the happy path with the fictitious example", 
     const user = id(41);
     await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${user}', 'two@x.test')`);
     const first = (await create(user, { name: "First" })).rows[0]!.id;
-    await q(user, "UPDATE public.meal_plans SET status = 'active' WHERE id = $1", [first]);
+    await db.query("UPDATE public.meal_plans SET status = 'active' WHERE id = $1", [first]);
     await create(user, { name: "Second" });
     expect(await count("SELECT 1 FROM public.meal_plans WHERE user_id = $1 AND status = 'active'", [user])).toBe(1);
   });
@@ -711,14 +723,13 @@ describe("public.create_meal_plan: integers, and errors that carry no row", () =
   });
 });
 
-describe("known behaviour, documented in the header (issue 212 closes it)", () => {
-  it("lets the owner set a finished plan back to active by a direct update when none is active", async () => {
+describe("the gap of 0039 is closed by 0040 (issue 212)", () => {
+  it("refuses the direct update of status that 0039 allowed, see meal-plan-status.test.ts for the functions", async () => {
     const user = id(70);
     await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${user}', 'doc@x.test')`);
     const plan = (await create(user, { name: "Was finished" })).rows[0]!.id;
-    await q(user, "UPDATE public.meal_plans SET status = 'finished' WHERE id = $1", [plan]);
-    expect((await q(user, "UPDATE public.meal_plans SET status = 'active' WHERE id = $1 RETURNING id", [plan])).rows).toHaveLength(1);
-    expect(sql39()).toContain("a finished plan can be set back to active");
+    await expect(q(user, "UPDATE public.meal_plans SET status = 'finished' WHERE id = $1", [plan])).rejects.toThrow(noGrant);
+    expect(sql39()).toContain("Issue 212 closes it");
   });
 });
 
