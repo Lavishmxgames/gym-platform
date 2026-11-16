@@ -64,16 +64,23 @@ export default defineConfig<TestOptions>({
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts$/, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     {
-      name: "desktop",
-      testIgnore: /auth\.setup\.ts$/,
+      // Compiles every route of the specs once (next dev compiles on the first request), so no flow pays for a cold compile. Read only
+      name: "warmup",
+      testMatch: /warmup\.setup\.ts$/,
       dependencies: ["setup"],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: storage("desktop"), account: "desktop" },
+    },
+    {
+      name: "desktop",
+      testIgnore: /\.setup\.ts$/,
+      dependencies: ["setup", "warmup"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: storage("desktop"), account: "desktop" },
     },
     {
       // The same flows at 320 px, with their own account and their own data
       name: "mobile-320",
-      testIgnore: /auth\.setup\.ts$/,
-      dependencies: ["setup", "desktop"],
+      testIgnore: /\.setup\.ts$/,
+      dependencies: ["setup", "warmup", "desktop"],
       use: { ...devices["Pixel 5"], viewport: { width: 320, height: 640 }, storageState: storage("mobile"), account: "mobile" },
     },
   ],

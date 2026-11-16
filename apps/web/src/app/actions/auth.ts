@@ -60,11 +60,29 @@ export async function signInAction(_previous: AuthState, formData: FormData): Pr
   if (!captcha.ok) return { error: "captcha_required" };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ ...parsed.data, ...(captcha.options.captchaToken ? { options: captcha.options } : {}) });
+  const { data, error } = await supabase.auth.signInWithPassword({ ...parsed.data, ...(captcha.options.captchaToken ? { options: captcha.options } : {}) });
   if (error) return { error: isCaptchaRefusal(error) ? captchaRefusalAnswer() : classify(error, "invalid_credentials") };
 
-  redirect({ href: "/app", locale: await getLocale() });
+  // An account without a privacy consent goes straight to the consent screen, which avoids a chained redirect (action to /app, then the
+  // layout to /app/consent). In `next dev` that chain left the browser requesting the consent page nonstop (issue 56). The root cause of
+  // that loop is NOT isolated and it was NOT tested on a production build: this only removes the chain. Only the destination is chosen
+  // here, the gate in the layout and in every page still decides, and a read that fails falls back to /app
+  const locale = await getLocale();
+  redirect({ href: (await consentMissing(supabase, data?.user?.id)) ? "/app/consent" : "/app", locale });
   return {};
+}
+
+/** True only when the own profile row is readable and has no privacy_consent_at.
+ * Missing means exactly null, the same rule as lib/shell-person.ts (no row, an error or any other value is NOT missing).
+ * Any other answer is false, so the gate of the app decides */
+async function consentMissing(supabase: Awaited<ReturnType<typeof createClient>>, userId: string | undefined): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const { data, error } = await supabase.from("profiles").select("privacy_consent_at").eq("id", userId).maybeSingle();
+    return !error && data !== null && data.privacy_consent_at === null;
+  } catch {
+    return false;
+  }
 }
 
 /**

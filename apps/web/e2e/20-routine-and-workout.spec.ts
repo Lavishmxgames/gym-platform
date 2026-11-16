@@ -41,7 +41,12 @@ test("imports the example routine, saves it as a draft and activates it", async 
   await expect(page.getByRole("heading", { level: 1, name: EXAMPLE_NAME })).toBeVisible();
 
   await page.getByRole("button", { name: msg("Programs.activation.activate"), exact: true }).click();
-  await expect(page.getByText(msg("Programs.activation.activated"), { exact: true })).toBeVisible();
+  // The result that lasts is the active state. The "Routine activated" line (Programs.activation.activated) is not a toast but a status
+  // inside the form, and once the page refreshes as active that form sits in a closed "Change start date" section, so it is never
+  // seen. Asserting the line raced with that refresh (issue 56), the active state is what the person actually sees
+  await expect(page.getByRole("heading", { level: 2, name: msg("Programs.activation.startTitle") })).toBeVisible();
+  await expect(page.getByText(pattern(msg("Programs.activation.startedOn")))).toBeVisible();
+  await expect(page.getByRole("button", { name: msg("Programs.activation.activate"), exact: true })).toHaveCount(0);
 });
 
 test("views the program and one session", async ({ page }) => {

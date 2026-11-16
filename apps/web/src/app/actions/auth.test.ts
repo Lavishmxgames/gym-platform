@@ -5,6 +5,11 @@ const mocks = vi.hoisted(() => ({
   signUp: vi.fn(),
   signOut: vi.fn(),
   resetPasswordForEmail: vi.fn(),
+  profile: vi.fn(),
+  from: vi.fn(),
+  select: vi.fn(),
+  eq: vi.fn(),
+  locale: vi.fn(),
   redirect: vi.fn(),
   request: { headers: new Headers() },
 }));
@@ -17,10 +22,24 @@ vi.mock("@/lib/supabase/server", () => ({
       signOut: mocks.signOut,
       resetPasswordForEmail: mocks.resetPasswordForEmail,
     },
+    from: (...a: unknown[]) => {
+      mocks.from(...a);
+      return {
+        select: (...b: unknown[]) => {
+          mocks.select(...b);
+          return {
+            eq: (...c: unknown[]) => {
+              mocks.eq(...c);
+              return { maybeSingle: mocks.profile };
+            },
+          };
+        },
+      };
+    },
   }),
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => mocks.locale() }));
 vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
 // The waiting floor has its own tests with fake timers, here the answers are what counts
 vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T,>(_ms: number, work: () => Promise<T>) => work() }));
@@ -28,7 +47,8 @@ vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T,>(_ms: num
 import { PRIVACY_NOTICE_VERSION } from "@gym/shared";
 import { requestPasswordResetAction, signInAction, signOutAction, signUpAction } from "./auth";
 
-const { signInWithPassword, signUp, signOut, redirect, resetPasswordForEmail } = mocks;
+const { signInWithPassword, signUp, signOut, redirect, resetPasswordForEmail, profile } = mocks;
+const { from, select, eq, locale } = mocks;
 
 const form = (values: Record<string, string>) => {
   const data = new FormData();
@@ -39,7 +59,9 @@ const good = { email: "alice@example.com", password: "a-long-password" };
 const signupForm = { ...good, privacy_consent: "on" };
 
 beforeEach(() => {
-  for (const mock of [signInWithPassword, signUp, signOut, redirect, resetPasswordForEmail]) mock.mockReset();
+  for (const mock of [signInWithPassword, signUp, signOut, redirect, resetPasswordForEmail, profile, from, select, eq]) mock.mockReset();
+  locale.mockReset();
+  locale.mockReturnValue("en");
   mocks.request.headers = new Headers({ origin: "https://app.example", host: "app.example" });
 });
 
@@ -50,10 +72,80 @@ describe("sign in", () => {
     expect(signInWithPassword).not.toHaveBeenCalled();
   });
 
+  const signedIn = () => signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+
   it("goes to the private area in the current language on success", async () => {
-    signInWithPassword.mockResolvedValue({ error: null });
+    signedIn();
+    profile.mockResolvedValue({ data: { privacy_consent_at: "2026-11-01T00:00:00Z" }, error: null });
     await signInAction({}, form(good));
     expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
+  });
+
+  it("reads only the own profile row and only the consent column", async () => {
+    signedIn();
+    profile.mockResolvedValue({ data: { privacy_consent_at: null }, error: null });
+    await signInAction({}, form(good));
+    expect(from).toHaveBeenCalledWith("profiles");
+    expect(select).toHaveBeenCalledWith("privacy_consent_at");
+    expect(eq).toHaveBeenCalledWith("id", "u1");
+  });
+
+  it("goes straight to the consent screen when the account has no consent, with no chained redirect", async () => {
+    signedIn();
+    profile.mockResolvedValue({ data: { privacy_consent_at: null }, error: null });
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledTimes(1);
+    expect(redirect).toHaveBeenCalledWith({ href: "/app/consent", locale: "en" });
+  });
+
+  it("keeps the language of the person on the consent screen", async () => {
+    locale.mockReturnValue("es");
+    signedIn();
+    profile.mockResolvedValue({ data: { privacy_consent_at: null }, error: null });
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledWith({ href: "/app/consent", locale: "es" });
+  });
+
+  it("goes to the app when the profile row is not there", async () => {
+    signedIn();
+    profile.mockResolvedValue({ data: null, error: null });
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
+  });
+
+  it("goes to the app, without reading the profile, when the sign in answer has no user", async () => {
+    signInWithPassword.mockResolvedValue({ data: { user: null }, error: null });
+    await signInAction({}, form(good));
+    expect(from).not.toHaveBeenCalled();
+    expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
+  });
+
+  it("goes to the app when the consent is a value that is not null", async () => {
+    signedIn();
+    profile.mockResolvedValue({ data: { privacy_consent_at: 12345 }, error: null });
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
+  });
+
+  it("falls back to the app, whose gate decides, when the profile read answers an error", async () => {
+    signedIn();
+    profile.mockResolvedValue({ data: null, error: { message: "down" } });
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
+  });
+
+  it("falls back to the app, whose gate decides, when the profile read throws", async () => {
+    signedIn();
+    profile.mockRejectedValue(new Error("network"));
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
+  });
+
+  it("neither reads the profile nor redirects after a wrong password", async () => {
+    signInWithPassword.mockResolvedValue({ error: { status: 400, message: "Invalid login credentials" } });
+    expect(await signInAction({}, form(good))).toEqual({ error: "invalid_credentials" });
+    expect(from).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("gives the same answer for any rejected sign in", async () => {
