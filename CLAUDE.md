@@ -7,6 +7,8 @@ Read `CONTRIBUTING.md` before any change. It is binding for every agent.
 * Never add co-author lines, signatures or mentions of an AI tool to commits, PRs, issues, comments or reviews
 * Do not pass any flag or template that adds attribution
 * Commits in English, Conventional Commits
+* PR title: `type(scope): English / español` (a slash with spaces)
+* Documents: English in `NAME.md` with a Spanish counterpart `NAME.es.md`, see `CONTRIBUTING.md`
 * PR body and every review comment: Spanish first, then English
 * Polite, human, clear, short, with bullet points using `*`, no dashes as punctuation
 * Daily rule: review cybersecurity news and advisories for our stack, log them in the Notion page "Boletin de ciberseguridad", open issues for the actions
