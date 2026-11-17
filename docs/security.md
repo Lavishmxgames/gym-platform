@@ -117,7 +117,7 @@ Español: [security.es.md](security.es.md)
 * One active program per person is a partial unique index. `activate_program` and `finish_program` (migration 0026, ADR 0015) run as the caller
 * Tests cover owners, coaches with and without consent, revocation, demoted coaches, admins, anonymous visitors, references to rows of others, forged provenance and account deletion
 * `packages/db/src/review-findings.test.ts` pins the findings of the independent review of the first migration
-* See `packages/db/README.md` for how access works
+* See [data-model.md](data-model.md) for how access works
 
 ## Audit state
 

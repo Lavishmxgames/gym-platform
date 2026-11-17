@@ -30,7 +30,7 @@ English: [README.md](README.md)
 
 ## Funciones
 
-* [data-model.md](data-model.md): Modelo de datos v1. Versión en español: En curso
+* [data-model.md](data-model.md): Modelo de datos y seguridad por fila. Versión en español: Hecho
 * [account-export-erasure.md](account-export-erasure.md): Exportar y borrar la cuenta, y auditoría de roles. Versión en español: Hecho
 * [pilot-invitations.md](pilot-invitations.md): Invitaciones del piloto y CAPTCHA. Versión en español: Hecho
 * [check-in.md](check-in.md): Check-in diario. Versión en español: Hecho

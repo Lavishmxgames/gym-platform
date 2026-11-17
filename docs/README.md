@@ -30,7 +30,7 @@ Español: [README.es.md](README.es.md)
 
 ## Features
 
-* [data-model.md](data-model.md): Data model v1. Spanish counterpart: In progress
+* [data-model.md](data-model.md): Data model and row level security. Spanish counterpart: Done
 * [account-export-erasure.md](account-export-erasure.md): Account export, erasure and role audit. Spanish counterpart: Done
 * [pilot-invitations.md](pilot-invitations.md): Pilot invitations and CAPTCHA. Spanish counterpart: Done
 * [check-in.md](check-in.md): Daily check-in. Spanish counterpart: Done

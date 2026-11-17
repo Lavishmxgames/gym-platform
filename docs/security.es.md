@@ -120,7 +120,7 @@ English: [security.md](security.md)
   * Admins y visitantes anónimos
   * Referencias a filas ajenas, procedencia falsificada y borrado de cuenta
 * `packages/db/src/review-findings.test.ts` fija los hallazgos de la revisión independiente de la primera migración
-* Ver `packages/db/README.md` para saber cómo funciona el acceso
+* Ver [data-model.es.md](data-model.es.md) para saber cómo funciona el acceso
 
 ## Estado de la auditoría
 
