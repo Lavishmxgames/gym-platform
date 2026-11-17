@@ -19,7 +19,7 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md)
 * Cada documento se escribe en inglés claro, amable y corto, en `NAME.md`
 * Al lado va su versión en español, `NAME.es.md`, con la misma estructura y los mismos títulos
 * El texto en español es natural y neutro, con acentos y la letra ñ, no una traducción automática
-* Cada archivo empieza con una línea de enlace a su versión par
+* Cada archivo lleva una línea de enlace a su versión par dentro de sus primeras 5 líneas. Los ADR la ponen justo debajo del título
   * En el archivo en inglés: `Español: [NAME.es.md](NAME.es.md)`
   * En el archivo en español: `English: [NAME.md](NAME.md)`
 * Los ADR son la excepción. La versión en español lleva solo el estado, un resumen corto y la decisión, en 2 a 4 líneas. El texto largo queda solo en inglés
@@ -29,7 +29,7 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md)
 ### Revisar los pares
 
 * Ejecuta `node scripts/check-docs-pairs.mjs` desde la raíz del repositorio
-* Falla cuando un archivo no tiene versión par, o cuando la línea 1 no enlaza a ella
+* Falla cuando un archivo no tiene versión par, o cuando las primeras 5 líneas no la enlazan (`LINK_LINES = 5` en el script)
 * Los archivos exentos están en el encabezado del script
 * Todavía no forma parte del CI
 

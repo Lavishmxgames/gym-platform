@@ -1,6 +1,8 @@
 # ADR 0017: Preference to hide the weight, and free text in the finished workout copy
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0017-hide-weight-preference-and-finished-workout-text.es.md](0017-hide-weight-preference-and-finished-workout-text.es.md)
+
+* Status: accepted, merged on 2026-11-09 (PR #150)
 * Date: 2026-11-09
 
 ## Resumen

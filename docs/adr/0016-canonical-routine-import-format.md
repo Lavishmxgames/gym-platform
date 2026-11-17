@@ -1,6 +1,8 @@
 # ADR 0016: Canonical JSON format to import a routine, saved as a draft after a preview
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0016-canonical-routine-import-format.es.md](0016-canonical-routine-import-format.es.md)
+
+* Status: accepted, merged on 2026-11-08 (PR #141)
 * Date: 2026-11-08
 
 ## Resumen

@@ -1,6 +1,8 @@
 # ADR 0011: Account export and erasure without a service key
 
-* Status: proposed, becomes accepted when the PR merges and a human confirms the open questions below
+Español: [0011-account-export-and-erasure-without-a-service-key.es.md](0011-account-export-and-erasure-without-a-service-key.es.md)
+
+* Status: accepted, merged on 2026-11-07 (PR #103). The open questions for a human in the section below are not confirmed in the repo
 * Date: 2026-11-06
 
 ## Resumen

@@ -1,5 +1,7 @@
 # ADR 0014: Design direction Stone and royal blue
 
+Español: [0014-design-direction-stone-and-royal-blue.es.md](0014-design-direction-stone-and-royal-blue.es.md)
+
 * Status: accepted on 2026-11-15, the owner reviewed the screens on a real phone and approved them. Screen reader review and a check on more devices stay as ongoing work
 * Date: 2026-11-08
 

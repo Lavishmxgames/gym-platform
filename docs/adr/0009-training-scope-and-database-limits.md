@@ -1,6 +1,8 @@
 # ADR 0009: What the training scope covers and the limits kept in the database
 
-* Status: accepted
+Español: [0009-training-scope-and-database-limits.es.md](0009-training-scope-and-database-limits.es.md)
+
+* Status: accepted, merged on 2026-11-04 (PR #68)
 * Date: 2026-11-04
 
 ## Resumen

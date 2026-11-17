@@ -1,6 +1,8 @@
 # ADR 0023: Atomic delete and merge of an own exercise
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0023-atomic-delete-and-merge-of-own-exercises.es.md](0023-atomic-delete-and-merge-of-own-exercises.es.md)
+
+* Status: accepted, merged on 2026-11-14 (PR #187)
 * Date: 2026-11-14
 * Number: 0022 is the supersets ADR, so this one is 0023
 

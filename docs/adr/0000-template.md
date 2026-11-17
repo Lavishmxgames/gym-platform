@@ -1,11 +1,10 @@
 # ADR 0000: Title
 
-* Status: proposed, accepted, superseded by ADR NNNN
+Español: [0000-template.es.md](0000-template.es.md)
+
+* Status: proposed
 * Date: YYYY-MM-DD
-
-## Resumen
-
-* Decision en una o dos lineas
+* Supersedes, Superseded by, Amends, Amended by: add a line only when it applies
 
 ## Context
 
@@ -26,3 +25,10 @@
 * What gets easier
 * What gets harder
 * What would make us reverse this decision
+
+## Notes for the author
+
+* Write in plain, polite, short English, with `*` bullets and no dashes as punctuation
+* Create `NNNN-name.es.md` from `0000-template.es.md` with the status, a short summary and the decision
+* Add the ADR to the index in `README.md` and `README.es.md`
+* When the PR merges, set the status to `accepted` and add the merge date

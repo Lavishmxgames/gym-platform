@@ -1,6 +1,8 @@
 # ADR 0031: Local encrypted pg_dump backups instead of the Supabase Pro plan
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0031-local-encrypted-backups-instead-of-pro-plan.es.md](0031-local-encrypted-backups-instead-of-pro-plan.es.md)
+
+* Status: accepted, merged on 2026-11-16 (PR #228)
 * Date: 2026-11-16
 * Issue: 227. The procedure is in `docs/backups.md`
 

@@ -1,7 +1,10 @@
 # ADR 0025: Profile time zones are validated in the database, and the check-in window uses one function
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0025-profile-time-zones-and-check-in-window-in-the-database.es.md](0025-profile-time-zones-and-check-in-window-in-the-database.es.md)
+
+* Status: accepted, merged on 2026-11-14 (PR #197)
 * Date: 2026-11-14
+* Amends: ADR 0013 (window of the check-in)
 * Number: 0024 is the finished workouts ADR, so this one is 0025
 
 ## Resumen

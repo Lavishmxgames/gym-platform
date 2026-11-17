@@ -1,6 +1,8 @@
 # ADR 0024: Finished workouts are read only in the database, and the copy keeps the rest
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0024-finished-workouts-read-only-in-the-database.es.md](0024-finished-workouts-read-only-in-the-database.es.md)
+
+* Status: accepted, merged on 2026-11-14 (PR #192)
 * Date: 2026-11-14
 * Number: 0023 is the atomic delete and merge ADR, so this one is 0024
 

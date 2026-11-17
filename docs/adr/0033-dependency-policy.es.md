@@ -1,0 +1,13 @@
+# ADR 0033: Política de dependencias
+
+English: [0033-dependency-policy.md](0033-dependency-policy.md)
+
+* Estado: aceptado, registra la política vigente el 2026-11-17
+
+## Resumen
+
+* Las reglas de la cadena de suministro estaban repartidas en varios archivos y el ADR 0003 quedó atrás
+
+## Decisión
+
+* Scripts de instalación denegados, versiones nuevas con 24 horas de espera, algunas versiones exactas, piso de Node.js 24.22.3 verificado en CI, auditoría semanal y acciones de GitHub fijadas por SHA. Reemplaza al ADR 0003

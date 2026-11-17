@@ -1,6 +1,8 @@
 # ADR 0026: Bar selector, total on the bar or plates only
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0026-bar-selector-total-or-plates-only.es.md](0026-bar-selector-total-or-plates-only.es.md)
+
+* Status: accepted, merged on 2026-11-14 (PR #198)
 * Date: 2026-11-14
 * Issue: 195 (split from 133 and 134, part of 84)
 

@@ -1,7 +1,10 @@
 # ADR 0029: Nutrition safety and language rules
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0029-nutrition-safety-and-language-rules.es.md](0029-nutrition-safety-and-language-rules.es.md)
+
+* Status: accepted, merged on 2026-11-14 (PR #217). The sign off of the health reviewer is still open, see `docs/nutrition.md`
 * Date: 2026-11-15
+* Amended by: its own addendum "review of PR 220" (decision 2)
 * Issue: 206 (part of 61, phase 2). The data shape is ADR 0030. Numbering: 0021 and 0022 already exist, 0028 is the exercise defaults one
 * Owner decisions of 2026-11-15 are recorded in the issue and are binding
 

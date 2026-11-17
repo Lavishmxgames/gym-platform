@@ -19,7 +19,7 @@ Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 * Every document is written in plain, polite, clear and short English, in `NAME.md`
 * Next to it sits a Spanish counterpart, `NAME.es.md`, with the same structure and headings
 * The Spanish text is natural neutral Spanish with accents and the letter n with tilde, not a machine translation
-* Each file starts with one link line to its counterpart
+* Each file has one link line to its counterpart within its first 5 lines. ADRs put it right below the title
   * In the English file: `Español: [NAME.es.md](NAME.es.md)`
   * In the Spanish file: `English: [NAME.md](NAME.md)`
 * ADRs are the exception. The Spanish counterpart has only the status, a short summary and the decision, in 2 to 4 lines. The long text stays English only
@@ -29,7 +29,7 @@ Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 ### Check the pairs
 
 * Run `node scripts/check-docs-pairs.mjs` from the repository root
-* It fails when a file has no counterpart, or when line 1 does not link to it
+* It fails when a file has no counterpart, or when the first 5 lines have no link to it (`LINK_LINES = 5` in the script)
 * The exempt files are listed in the header of the script
 * It is not part of CI yet
 

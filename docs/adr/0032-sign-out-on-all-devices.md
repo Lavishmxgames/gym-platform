@@ -1,6 +1,8 @@
 # ADR 0032: Sign out on all devices, local sign out by default
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0032-sign-out-on-all-devices.es.md](0032-sign-out-on-all-devices.es.md)
+
+* Status: accepted, merged on 2026-11-16 (PR #233)
 * Date: 2026-11-17
 
 ## Resumen

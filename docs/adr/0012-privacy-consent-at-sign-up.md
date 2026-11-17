@@ -1,6 +1,8 @@
 # ADR 0012: Privacy consent stored with the profile at sign up
 
-* Status: proposed, becomes accepted when the PR merges and a human with legal or privacy knowledge reviews the notice
+Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-up.es.md)
+
+* Status: accepted, merged on 2026-11-07 (PR #108). The review of the notice by a person with legal knowledge is still open, see `docs/security.md`
 * Date: 2026-11-07
 
 ## Resumen

@@ -1,7 +1,10 @@
 # ADR 0008: Content Security Policy with a nonce per request
 
-* Status: accepted
+Español: [0008-content-security-policy-with-nonces.es.md](0008-content-security-policy-with-nonces.es.md)
+
+* Status: accepted, merged on 2026-11-04 (PR #63)
 * Date: 2026-11-04
+* Amended by: ADR 0020 (one exception when the CAPTCHA is on)
 
 ## Resumen
 

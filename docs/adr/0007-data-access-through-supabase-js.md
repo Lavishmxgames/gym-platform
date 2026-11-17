@@ -1,6 +1,8 @@
 # ADR 0007: Data access on behalf of a person goes through supabase-js
 
-* Status: accepted
+Español: [0007-data-access-through-supabase-js.es.md](0007-data-access-through-supabase-js.es.md)
+
+* Status: accepted, merged on 2026-11-04 (PR #42)
 * Date: 2026-11-04
 
 ## Resumen
@@ -31,7 +33,7 @@
 * Session cookies are httpOnly because the browser never talks to Supabase directly. A browser client would need a new decision
 * The proxy only refreshes the session cookie, it does not authorize anything. Authorization is the database
 * Validate every input with zod schemas from `packages/shared` before it reaches the client library
-* Types come from the Drizzle schema (`$inferSelect`) and responses are parsed with zod where the shape matters, revisit generated types if the Supabase CLI becomes usable on the main machine
+* Types come from zod schemas of the rows each page reads, with `z.infer`, for example `historyRowSchema` in `apps/web/src/lib/history-data.ts`. The web app does not import Drizzle and uses no `$inferSelect`. Revisit generated types if the Supabase CLI becomes usable on the main machine
 
 ## Consequences
 

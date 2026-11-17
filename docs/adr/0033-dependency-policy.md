@@ -1,0 +1,31 @@
+# ADR 0033: Dependency policy
+
+Español: [0033-dependency-policy.es.md](0033-dependency-policy.es.md)
+
+* Status: accepted, records the policy already in force on 2026-11-17
+* Date: 2026-11-17
+* Supersedes: ADR 0003
+
+## Context
+
+* ADR 0003 pinned `next-intl` to 4.4.0 because of the Windows Application Control policy on the main machine
+* PR #112 (merged on 2026-11-07) raised it to 4.14.9 to fix two advisories, and kept it exact
+* The rules that protect the supply chain were spread over several files and never written in one place
+* This ADR records only what the files say today, it adds no new rule
+
+## Decision
+
+* Install scripts are denied by default. `allowBuilds` in `pnpm-workspace.yaml` sets `esbuild`, `@parcel/watcher` and `@swc/core` to `false`, each with a reason. A script is allowed only with a written reason
+* New versions wait 24 hours. `minimumReleaseAge: 1440` (minutes) is set in `pnpm-workspace.yaml` and `CONTRIBUTING.md` states the same rule. The two week age rule is not enforced by pnpm and is checked by hand when a dependency is added or raised (`docs/e2e.md`)
+* Exact pins today: `next-intl` 4.14.9, `@playwright/test` 1.64.1 and `jsdom` 30.1.3 in `apps/web/package.json`, `jsdom` also in the `overrides` of `pnpm-workspace.yaml`, and `pnpm` 11.10.0 in `packageManager`. The other dependencies use caret ranges and `pnpm-lock.yaml` fixes what is installed
+* `overrides` in `pnpm-workspace.yaml` lift development tools that still pull a package with an advisory (`esbuild` under `drizzle-kit`, `minimatch` under `eslint`), with the advisory named in a comment
+* Node.js: `engines` asks for `24.x` in the root and in `apps/web`. `scripts/check-node-version.mjs` fails below `MIN_NODE` (24.22.3 today) and runs in `ci.yml` and `security.yml`. Raise `MIN_NODE` when Node.js publishes a security release for the 24 line
+* Audits: `pnpm audit --audit-level high` runs in `security.yml`, and `.github/dependabot.yml` checks npm and GitHub Actions every week
+* GitHub Actions are pinned to a full commit SHA with the version in a comment
+
+## Consequences
+
+* Easier: one place to read the policy, and a reason for each exception
+* Harder: an exact pin does not update by itself, so it needs a person to raise it
+* Harder: if a file changes and this ADR does not, they drift apart. Change both in the same PR
+* Reverse a rule only with a new ADR that names the rule and the reason

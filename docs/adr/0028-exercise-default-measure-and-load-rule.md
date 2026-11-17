@@ -1,6 +1,8 @@
 # ADR 0028: Default measure and load rule per exercise
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0028-exercise-default-measure-and-load-rule.es.md](0028-exercise-default-measure-and-load-rule.es.md)
+
+* Status: accepted, merged on 2026-11-14 (PR #216)
 * Date: 2026-11-14
 * Issue: 143 (the last database backed gap of "equipment and load type per exercise")
 

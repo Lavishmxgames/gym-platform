@@ -1,6 +1,8 @@
 # ADR 0019: Avatar menu in the top bar and one My account page
 
-* Status: proposed, becomes accepted when the PR merges and the owner reviews the look on a real browser
+Español: [0019-account-menu-and-one-account-page.es.md](0019-account-menu-and-one-account-page.es.md)
+
+* Status: accepted, merged on 2026-11-09 (PR #159). The repo does not show whether the owner reviewed the look on a real browser
 * Date: 2026-11-09
 
 ## Resumen

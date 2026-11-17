@@ -1,7 +1,10 @@
 # ADR 0003: Pin next-intl to 4.4.x
 
-* Status: accepted
+Español: [0003-pin-next-intl-4-4.es.md](0003-pin-next-intl-4-4.es.md)
+
+* Status: superseded by ADR 0033
 * Date: 2026-11-04
+* Superseded by: ADR 0033 (the pin was lifted in PR #112, merged on 2026-11-07)
 
 ## Resumen
 
@@ -38,3 +41,11 @@
 * GHSA-4c35-wcg5-mm9h, prototype pollution, only with `experimental.messages.precompile`. We do not use it
 * Rule: never switch `localePrefix` to `as-needed` or enable `messages.precompile` while pinned below 4.9.2
 * Revisit: when the main machine can load `@swc/core`, develop in WSL or a container, or upstream drops the dependency, then upgrade to a patched version
+
+## Update (ADR 0033)
+
+* PR #112 (issue 110) raised `next-intl` from 4.4.0 to 4.14.9 on 2026-11-07 to fix GHSA-8f24-v5vv-gm5j and GHSA-4c35-wcg5-mm9h
+* `apps/web/package.json` now pins `4.14.9`, still an exact version
+* Install scripts stay denied: `@swc/core` and `@parcel/watcher` are set to `false` in `pnpm-workspace.yaml`
+* The rule about `localePrefix` and `messages.precompile` above applied only below 4.9.2
+* The current policy is in ADR 0033

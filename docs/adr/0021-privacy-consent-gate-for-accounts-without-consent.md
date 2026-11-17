@@ -1,6 +1,8 @@
 # ADR 0021: Privacy consent gate for accounts without a consent
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0021-privacy-consent-gate-for-accounts-without-consent.es.md](0021-privacy-consent-gate-for-accounts-without-consent.es.md)
+
+* Status: accepted, merged on 2026-11-12 (PR #180)
 * Date: 2026-11-12
 
 ## Resumen

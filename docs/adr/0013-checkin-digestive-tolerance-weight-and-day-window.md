@@ -1,7 +1,11 @@
 # ADR 0013: Digestive tolerance in the check-in, weekly weight in body metrics and a day window in the database
 
-* Status: proposed, becomes accepted when the PR merges and a human reviews the health copy
+Español: [0013-checkin-digestive-tolerance-weight-and-day-window.es.md](0013-checkin-digestive-tolerance-weight-and-day-window.es.md)
+
+* Status: accepted, merged on 2026-11-08 (PR #122). The review of the health copy by a person with health knowledge is still open, see `docs/check-in.md`
 * Date: 2026-11-08
+* Amends: ADR 0010 (day rule)
+* Amended by: ADR 0025 (the window now uses one database function)
 
 ## Resumen
 

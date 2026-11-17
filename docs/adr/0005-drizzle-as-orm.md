@@ -1,6 +1,8 @@
 # ADR 0005: Drizzle as ORM
 
-* Status: accepted
+Español: [0005-drizzle-as-orm.es.md](0005-drizzle-as-orm.es.md)
+
+* Status: accepted, merged on 2026-11-03 (PR #21)
 * Date: 2026-11-04
 
 ## Resumen

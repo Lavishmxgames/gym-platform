@@ -1,6 +1,8 @@
 # ADR 0030: Nutrition data shape, units and import format
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0030-nutrition-data-shape.es.md](0030-nutrition-data-shape.es.md)
+
+* Status: accepted, merged on 2026-11-14 (PR #217)
 * Date: 2026-11-15
 * Issue: 206 (part of 61, phase 2). The safety and language rules are ADR 0029
 * Owner decisions of 2026-11-15 are recorded in the issue and are binding. The tech lead decided the points marked "decided" below for the owner after the first review of PR 217

@@ -1,7 +1,10 @@
 # ADR 0010: Daily check-ins are readable only by their owner
 
-* Status: proposed, becomes accepted when the PR merges and a human confirms the scope question below
+Español: [0010-daily-check-in-access.es.md](0010-daily-check-in-access.es.md)
+
+* Status: accepted, merged on 2026-11-05 (PR #80). The scope question for coaches is still open in issue 81
 * Date: 2026-11-05
+* Amended by: ADR 0013 (day rule)
 
 ## Resumen
 

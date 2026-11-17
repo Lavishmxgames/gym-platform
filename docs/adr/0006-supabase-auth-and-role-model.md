@@ -1,6 +1,8 @@
 # ADR 0006: Supabase Auth and role model
 
-* Status: accepted
+Español: [0006-supabase-auth-and-role-model.es.md](0006-supabase-auth-and-role-model.es.md)
+
+* Status: accepted, merged on 2026-11-03 (PR #22)
 * Date: 2026-11-04
 
 ## Resumen

@@ -1,7 +1,10 @@
 # ADR 0020: Invite only pilot and optional Cloudflare Turnstile CAPTCHA
 
-* Status: proposed, becomes accepted when the PR merges and the owner has done the manual steps of `docs/pilot-invitations.md`
+Español: [0020-invite-only-pilot-and-optional-turnstile-captcha.es.md](0020-invite-only-pilot-and-optional-turnstile-captcha.es.md)
+
+* Status: accepted, merged on 2026-11-12 (PR #174). The manual steps are listed in `docs/pilot-invitations.md` and the repo cannot show whether they are done
 * Date: 2026-11-11
+* Amends: ADR 0008 (one CSP exception)
 
 ## Resumen
 

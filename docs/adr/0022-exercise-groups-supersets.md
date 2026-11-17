@@ -1,6 +1,8 @@
 # ADR 0022: Groups of exercises done back to back (supersets)
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0022-exercise-groups-supersets.es.md](0022-exercise-groups-supersets.es.md)
+
+* Status: accepted, merged on 2026-11-13 (PR #175)
 * Date: 2026-11-11
 * Number: 0020 and 0021 were taken by the invite only pilot and the consent gate, so this one is 0022
 

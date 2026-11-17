@@ -1,6 +1,8 @@
 # ADR 0004: Supabase as database provider
 
-* Status: accepted
+Español: [0004-supabase-as-database-provider.es.md](0004-supabase-as-database-provider.es.md)
+
+* Status: accepted, merged on 2026-11-03 (PR #21)
 * Date: 2026-11-04
 
 ## Resumen

@@ -1,6 +1,8 @@
 # ADR 0027: End to end tests against the shared QAE project, local runs only
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0027-e2e-tests-against-shared-qae-local-only.es.md](0027-e2e-tests-against-shared-qae-local-only.es.md)
+
+* Status: accepted, merged on 2026-11-14 (PR #204)
 * Date: 2026-11-14
 * Issue: 56
 

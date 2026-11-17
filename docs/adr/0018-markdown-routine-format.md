@@ -1,6 +1,8 @@
 # ADR 0018: Markdown format to import a routine, read into the same canonical model
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0018-markdown-routine-format.es.md](0018-markdown-routine-format.es.md)
+
+* Status: accepted, merged on 2026-11-09 (PR #151)
 * Date: 2026-11-09
 * Number: 0017 is taken by the open PR 150, so this one is 0018
 

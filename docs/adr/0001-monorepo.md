@@ -1,6 +1,8 @@
 # ADR 0001: Monorepo instead of two repositories
 
-* Status: accepted
+Español: [0001-monorepo.es.md](0001-monorepo.es.md)
+
+* Status: accepted, merged on 2026-11-03 (PR #12)
 * Date: 2026-11-03
 
 ## Resumen

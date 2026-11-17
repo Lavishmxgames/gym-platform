@@ -1,6 +1,8 @@
 # ADR 0015: One active program per person, enforced by the database
 
-* Status: proposed, becomes accepted when the PR merges
+Español: [0015-one-active-program-per-person.es.md](0015-one-active-program-per-person.es.md)
+
+* Status: accepted, merged on 2026-11-08 (PR #138)
 * Date: 2026-11-08
 
 ## Resumen
