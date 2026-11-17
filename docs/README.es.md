@@ -15,7 +15,10 @@ English: [README.md](README.md)
 
 ## Guías
 
-* [setup.md](setup.md): Guía de arranque, español e inglés en un solo archivo. Versión en español: En curso
+* [setup.md](setup.md): Guía de arranque. Versión en español: Hecho
+* [environments.md](environments.md): Entornos y variables. Versión en español: Hecho
+* [migrations.md](migrations.md): Procedimiento de migraciones. Versión en español: Hecho
+* [runbooks.md](runbooks.md): Guías operativas. Versión en español: Hecho
 * [security.md](security.md): Base de seguridad. Versión en español: En curso
 * [auth.md](auth.md): Autenticación. Versión en español: En curso
 * [backups.md](backups.md): Respaldos locales cifrados. Versión en español: En curso

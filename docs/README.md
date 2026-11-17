@@ -15,7 +15,10 @@ Español: [README.es.md](README.es.md)
 
 ## Guides
 
-* [setup.md](setup.md): Setup guide, Spanish and English in one file. Spanish counterpart: In progress
+* [setup.md](setup.md): Setup guide. Spanish counterpart: Done
+* [environments.md](environments.md): Environments and variables. Spanish counterpart: Done
+* [migrations.md](migrations.md): Procedure for migrations. Spanish counterpart: Done
+* [runbooks.md](runbooks.md): Operational runbooks. Spanish counterpart: Done
 * [security.md](security.md): Security baseline. Spanish counterpart: In progress
 * [auth.md](auth.md): Authentication. Spanish counterpart: In progress
 * [backups.md](backups.md): Encrypted local backups. Spanish counterpart: In progress
