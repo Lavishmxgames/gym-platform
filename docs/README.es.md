@@ -15,6 +15,7 @@ English: [README.md](README.md)
 
 ## Guías
 
+* [architecture.md](architecture.md): Visión de la arquitectura. Versión en español: Hecho
 * [setup.md](setup.md): Guía de arranque. Versión en español: Hecho
 * [environments.md](environments.md): Entornos y variables. Versión en español: Hecho
 * [migrations.md](migrations.md): Procedimiento de migraciones. Versión en español: Hecho

@@ -15,6 +15,7 @@ Español: [README.es.md](README.es.md)
 
 ## Guides
 
+* [architecture.md](architecture.md): Architecture overview. Spanish counterpart: Done
 * [setup.md](setup.md): Setup guide. Spanish counterpart: Done
 * [environments.md](environments.md): Environments and variables. Spanish counterpart: Done
 * [migrations.md](migrations.md): Procedure for migrations. Spanish counterpart: Done
