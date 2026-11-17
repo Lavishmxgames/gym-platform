@@ -24,8 +24,9 @@ Español: [README.es.md](README.es.md)
 * [auth.md](auth.md): Authentication. Spanish counterpart: Done
 * [threat-notes.md](threat-notes.md): Threat notes. Spanish counterpart: Done
 * [SECURITY.md](../SECURITY.md): How to report a vulnerability. Spanish counterpart: Done
-* [backups.md](backups.md): Encrypted local backups. Spanish counterpart: In progress
-* [e2e.md](e2e.md): End to end tests. Spanish counterpart: In progress
+* [backups.md](backups.md): Encrypted local backups. Spanish counterpart: Done
+* [e2e.md](e2e.md): End to end tests. Spanish counterpart: Done
+* [agents-and-review.md](agents-and-review.md): Agents, roles and independent review. Spanish counterpart: Done
 * [accessibility.md](accessibility.md): Accessibility review. Spanish counterpart: In progress
 * [pwa.md](pwa.md): Installable app (PWA). Spanish counterpart: In progress
 

@@ -1,0 +1,179 @@
+English: [backups.md](backups.md)
+
+# Respaldos
+
+Issue: [#227](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/227). Decisión: ADR 0031.
+
+## Qué es
+
+* El plan Free de Supabase no tiene respaldos descargables ni recuperación a un punto en el tiempo (PITR). Por ahora no se paga Pro
+* El respaldo es una foto cifrada de la base, hecha en tu máquina con `pg_dump` y `gpg` (AES256). Se restaura con `pg_restore`
+* Nada legible toca el disco. `pg_dump` escribe a una tubería, `gpg` la cifra y escribe solo el archivo cifrado
+* El script se niega a guardar dentro del repositorio o dentro de cualquier carpeta que tenga un `.git`
+* Los scripts son `backup.mjs`, `verify.mjs` y `backup-pipeline.mjs` en `packages/db/scripts`
+
+## Qué contiene y qué no
+
+* Contiene estos esquemas:
+  * `app`: funciones de apoyo de las políticas
+  * `public`: todas nuestras tablas, funciones, políticas de seguridad por fila y permisos
+  * `auth`: usuarios, identidades y sesiones
+  * `drizzle`: el registro de migraciones aplicadas
+* Sin `auth`, el `user_id` de todas las filas no apuntaría a nadie
+* Sin `drizzle`, un proyecto restaurado no sabría qué migraciones ya tiene
+* No contiene `storage` (todavía no se guardan archivos), `realtime`, `vault`, `graphql`, `graphql_public`, extensiones ni roles
+* Son piezas internas de Supabase que un proyecto nuevo ya trae, y restaurarlas encima lo rompe
+* No contiene la configuración del proyecto: proveedores de Auth, plantillas de correo, SMTP, CAPTCHA, URLs de redirección ni llaves de API. Se vuelve a configurar a mano
+* El script usa `--no-owner`, porque los dueños de los objetos son roles de Supabase que cambian de un proyecto a otro
+* El script no usa `--no-privileges`, porque los permisos y las revocaciones de nuestras migraciones son parte del modelo de seguridad
+
+## Cómo hacerlo
+
+Requisitos:
+
+* `pg_dump` y `pg_restore` 17 o más nuevos (el servidor es PostgreSQL 17), y `gpg` (viene con Git para Windows)
+* Si no están en el PATH, el script busca las herramientas de PostgreSQL en `C:/Program Files/PostgreSQL/18/bin`, `C:/Program Files/PostgreSQL/17/bin` y `/usr/lib/postgresql/17/bin`
+* Para `gpg` busca en `C:/Program Files/Git/usr/bin`, `C:/Program Files (x86)/GnuPG/bin` y `/usr/bin`
+* Con un cliente más viejo que el servidor, `pg_dump` se niega. Actualiza el cliente, nunca al revés
+
+Respaldar gym-dev (datos reales). Lo escribes tú en una terminal. La frase de paso se pide dos veces y no se ve al escribirla:
+
+* `cd packages/db`
+* `pnpm db:backup:dev`
+
+Conexión:
+
+* El script lee `DATABASE_URL` de `packages/db/.env.dev.local` (`.env.qae.local` para QAE)
+* Usa el puerto 5432 (pooler de sesión o conexión directa)
+* El pooler de transacciones, puerto 6543, no sirve para `pg_dump`. El script se detiene antes de conectar
+* El script también rechaza una URL con parámetros de consulta, y una URL que no apunte al proyecto del destino
+* La contraseña de la base llega a `pg_dump` solo por las variables `PG*` de ese proceso hijo, nunca por argumentos ni por archivo
+* Los procesos hijos reciben una lista de variables de entorno permitidas, no todo el entorno
+
+Frase de paso:
+
+* Mínimo 12 caracteres, sin saltos de línea y sin espacios al inicio o al final. Usa una frase larga de varias palabras
+* Guárdala en un gestor de contraseñas o en papel, nunca junto al archivo. Si la pierdes, el respaldo no se puede abrir
+* Llega a `gpg` solo por su entrada estándar, nunca por argumentos, variables de entorno ni archivos
+* `gpg` corre con `--no-symkey-cache`
+
+Resultado:
+
+* El script imprime solo el nombre, el tamaño en bytes y el sha256 del archivo cifrado. Anota el sha256 para detectar copias dañadas
+* Escribe primero a un archivo `.partial` y lo renombra solo cuando `pg_dump` y `gpg` terminaron bien
+* Un fallo o Ctrl+C borra el archivo parcial
+* Después de un corte de luz puede quedar un archivo `.partial`. No es un respaldo. Nunca lo renombres ni lo uses, bórralo
+* La salida de error de los procesos hijos se oculta, así que no contiene datos de la conexión
+* Si el archivo de salida ya existe, el script se detiene. Espera un segundo y vuelve a correrlo
+
+Comprobar que se puede abrir:
+
+* Hazlo siempre después de respaldar. Un respaldo que nunca se probó no es un respaldo
+* `pnpm db:backup:verify -- "$HOME/Backups/gym/gym-dev-<fecha>.dump.gpg"`
+* Pide la frase de paso una vez, descifra a una tubería y corre `pg_restore --list`
+* Muestra el número de entradas y los nombres de las tablas de `public`
+* Falla con una frase equivocada, un archivo truncado o dañado, un archivo que `pg_restore` no puede leer, o un archivo sin tablas en `public`
+
+Otras opciones:
+
+* Otra carpeta: `pnpm db:backup:dev -- --out D:/Respaldos/gym`. Se rechaza una carpeta dentro del repositorio o dentro de otro repositorio git
+* Ensayo contra gym-QAE (datos desechables): `pnpm db:backup:qae`
+* La variable `BACKUP_TEST_PASSPHRASE_FILE` (ruta de un archivo con una frase aleatoria) existe solo para QAE y permite ensayar sin terminal
+* El script de respaldo la rechaza si el destino es dev. `verify` la rechaza para archivos `gym-dev-...`. Borra ese archivo al terminar y no la uses con datos reales
+* La guardia dev o qae de `verify` sale del nombre del archivo. Protege contra errores, no contra alguien que renombre un archivo
+
+## Dónde viven los archivos
+
+* Por defecto en `%USERPROFILE%/Backups/gym` en Windows, y en `$HOME/Backups/gym` en otros sistemas
+* Nunca en el repositorio, nunca en git, nunca en una carpeta sincronizada o compartida (OneDrive, Drive, Dropbox)
+* El script avisa cuando la ruta parece una carpeta sincronizada. El archivo va cifrado, pero igual evita esas carpetas
+* Activa BitLocker (o el cifrado de disco de tu sistema). Es una segunda capa, porque el archivo ya va cifrado
+* Guarda una copia en un segundo dispositivo. Compárala con el sha256 anotado
+* Los archivos viejos se borran a mano. Conserva al menos los últimos tres
+
+## Cada cuánto
+
+* Antes de cada migración a gym-dev
+* Al menos una vez por semana durante el piloto
+* Anota la fecha y el sha256 en el registro de Notion
+
+## Restaurar en un proyecto Supabase nuevo y vacío
+
+Preparación:
+
+* Ensaya en un proyecto vacío, nunca encima de gym-dev. Si algo sale mal, se borra el proyecto y se repite
+* Crea el proyecto nuevo en la misma región y guarda su contraseña de base
+* Arma una URL de conexión en tu terminal, con el puerto 5432: `export NEW_URL='postgresql://postgres.<ref>:<contraseña>@<host>:5432/postgres'`. No la escribas en archivos ni en el repositorio
+* Descifra siempre a una tubería, nunca a un archivo: `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore ...`
+* `gpg` pide la frase de paso en la terminal en cada paso. El archivo se lee dos veces, en los pasos 1 y 3
+* Un proyecto nuevo ya trae los roles `anon`, `authenticated`, `service_role`, `supabase_auth_admin` y las extensiones `pgcrypto` y `uuid-ossp`
+* Si una función nuestra usa otra extensión, actívala antes en el panel (Database, Extensions)
+
+Orden. Importa por las llaves foráneas, los triggers y los permisos. **El paso 4 siempre se hace**, aunque el paso 3 falle a la mitad.
+
+1. Usuarios de `auth` primero, solo los datos de dos tablas. La estructura de `auth` no se restaura, porque la trae el proyecto nuevo con su propia versión de GoTrue y sobrescribirla lo rompe
+   * `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore --no-owner --data-only --dbname "$NEW_URL" -n auth -t users -t identities`
+   * La forma `-t auth.users` sin `-n auth` sale con código 0 y no restaura nada. No la uses
+   * Comprueba después con `select count(*) from auth.users`
+   * Las sesiones y los tokens de refresco no se restauran, así que cada persona vuelve a iniciar sesión
+   * Aún no existe nuestro trigger `on_auth_user_created`, por eso los usuarios entran sin crear perfiles vacíos
+2. Crea los esquemas y quita los permisos por defecto antes de restaurar, en el editor SQL
+   * `pg_restore -n` no crea esquemas
+   * Un proyecto Supabase da por defecto todos los permisos de las tablas nuevas de `public` a `anon`, `authenticated` y `service_role`
+   * El volcado trae los permisos que existen, no las revocaciones. Sin este paso esos roles quedan con permisos de más
+   * `CREATE SCHEMA app; CREATE SCHEMA drizzle;`
+   * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role;`
+   * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;`
+   * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;`
+3. Nuestros esquemas, estructura y datos
+   * `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore --no-owner --dbname "$NEW_URL" -n app -n drizzle -n public`
+   * Errores esperados y sin importancia: tres `permission denied to change default privileges` (`ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin`, que el proyecto nuevo ya tiene)
+   * El comando sale con código 1 por esos errores. Lee cualquier otro error antes de seguir
+   * Las políticas de seguridad por fila y los permisos viven en el volcado de `public` y `app`, así que se restauran aquí
+4. Devuelve los permisos por defecto de un proyecto Supabase, para las migraciones futuras
+   * Los mismos tres comandos `ALTER DEFAULT PRIVILEGES` con `GRANT ALL ON ... TO anon, authenticated, service_role` en lugar de `REVOKE ALL ON ... FROM`
+5. Crea los dos triggers de `auth.users`, en el editor SQL. Pertenecen al esquema `auth`, así que no se restauraron. Vienen de la migración `0001_rls_policies.sql`
+   * `CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION app.handle_new_user();`
+   * `CREATE TRIGGER on_auth_user_deleted BEFORE DELETE ON auth.users FOR EACH ROW EXECUTE FUNCTION app.erase_user_data();`
+   * Si una migración futura agrega otro objeto sobre `auth`, agrégalo a esta lista
+
+Comprobar:
+
+* Compara con el origen:
+  * Filas por tabla de `public`, tablas con RLS y políticas
+  * Permisos de tabla, de columna y de función
+  * Funciones `SECURITY DEFINER` y triggers
+  * Filas de `drizzle.__drizzle_migrations`
+* En el ensayo local todo coincidió con el origen. Para las tablas y políticas esperadas ver [data-model.md](data-model.md)
+* Inicia sesión con una cuenta de prueba. Revisa que una persona no ve los datos de otra y que `anon` no lee tablas
+* `pnpm db:migrate` apuntado al proyecto nuevo no debe aplicar nada
+
+Después:
+
+* Cambia las variables de entorno de la app a la URL y las llaves del proyecto nuevo
+* Vuelve a configurar proveedores de Auth, SMTP, CAPTCHA y URLs de redirección
+
+## Estado de los ensayos
+
+Hecho en local:
+
+* El procedimiento completo se ensayó en un PostgreSQL 17 local y desechable, con un respaldo de gym-QAE hecho con estos scripts
+* El ensayo emuló los roles de Supabase `anon`, `authenticated`, `service_role` (con BYPASSRLS) y `supabase_auth_admin`
+* También emuló un rol `postgres` que no es superusuario, los permisos por defecto de `public` y la estructura de `auth`
+* Resultado: filas, RLS, políticas, permisos, funciones y triggers idénticos al origen. Una persona ve solo lo suyo y `anon` no lee tablas
+
+Falta ensayarlo en un proyecto Supabase vacío. Solo se puede probar ahí. Revisa esto una vez antes de confiar en el respaldo:
+
+* Que la restauración de los datos de `auth.users` y `auth.identities` funciona con el rol `postgres` real y la versión de GoTrue de ese proyecto (columnas nuevas o generadas)
+* Que las funciones `SECURITY DEFINER` quedan con dueño `postgres` al usar `--no-owner` y siguen funcionando para una persona normal
+* Que las políticas dan el mismo resultado con `BYPASSRLS` real. El rol `postgres` de Supabase lo tiene, y el dueño de las tablas también, así que prueba con un usuario normal y no con el panel
+* Que el paso 4 devuelve los permisos por defecto originales del proyecto (compara `pg_default_acl` antes y después)
+* Que `gpg` pide la frase de paso en la terminal de Git Bash con `--pinentry-mode loopback` cuando su salida va a una tubería
+* El ensayo local usó un archivo de frase desechable, no el aviso interactivo
+
+## Límites
+
+* El plan Free no tiene recuperación a un punto en el tiempo. El respaldo es una foto del momento en que se hizo, y todo lo posterior se pierde
+* Es manual. Si nadie lo corre, no existe
+* Sin la frase de paso no hay forma de abrirlo, y no existe recuperación
+* El respaldo contiene datos de salud (cifrados). Trátalo como tal y nunca lo envíes por correo ni por chat

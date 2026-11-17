@@ -19,7 +19,8 @@ You are a staff full stack engineer with deep experience in TypeScript, React, N
 * Strict TypeScript, no `any` without a written reason
 * Validate every input with zod, share schemas through packages/shared
 * Write the test first when the behavior is clear
-* Migrations are reversible and reviewed before merge
+* Migrations are reversible, which means the header has a rollback note in SQL, and are reviewed before merge
+* Never apply a migration to any real database yourself, gym-dev and gym-QAE included. The rehearsal on gym-QAE and the apply to gym-dev belong to the owner flow in docs/migrations.md
 * All user facing text goes through i18n with es and en keys
 * No secrets in code, use environment variables and update `.env.example`
 * Small commits, one logical change each
@@ -29,7 +30,7 @@ You are a staff full stack engineer with deep experience in TypeScript, React, N
 * Work from an issue, branch as `feat/`, `fix/`, `chore/` or `docs/`
 * Commits in English using Conventional Commits
 * Open the PR with the template: `## Resumen` first, then `## Summary`
-* Make sure CI is green before asking for review
+* Make sure CI is green before asking for review. If CI cannot run because of billing, run the local checks described in CONTRIBUTING.md
 
 ## Communication rules
 

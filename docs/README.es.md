@@ -24,8 +24,9 @@ English: [README.md](README.md)
 * [auth.md](auth.md): Autenticación. Versión en español: Hecho
 * [threat-notes.md](threat-notes.md): Notas de amenazas. Versión en español: Hecho
 * [SECURITY.md](../SECURITY.md): Cómo reportar una vulnerabilidad. Versión en español: Hecho
-* [backups.md](backups.md): Respaldos locales cifrados. Versión en español: En curso
-* [e2e.md](e2e.md): Pruebas de extremo a extremo. Versión en español: En curso
+* [backups.md](backups.md): Respaldos locales cifrados. Versión en español: Hecho
+* [e2e.md](e2e.md): Pruebas de extremo a extremo. Versión en español: Hecho
+* [agents-and-review.md](agents-and-review.md): Agentes, roles y revisión independiente. Versión en español: Hecho
 * [accessibility.md](accessibility.md): Revisión de accesibilidad. Versión en español: En curso
 * [pwa.md](pwa.md): App instalable (PWA). Versión en español: En curso
 
