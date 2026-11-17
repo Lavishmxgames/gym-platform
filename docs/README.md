@@ -19,8 +19,10 @@ Español: [README.es.md](README.es.md)
 * [environments.md](environments.md): Environments and variables. Spanish counterpart: Done
 * [migrations.md](migrations.md): Procedure for migrations. Spanish counterpart: Done
 * [runbooks.md](runbooks.md): Operational runbooks. Spanish counterpart: Done
-* [security.md](security.md): Security baseline. Spanish counterpart: In progress
-* [auth.md](auth.md): Authentication. Spanish counterpart: In progress
+* [security.md](security.md): Security baseline. Spanish counterpart: Done
+* [auth.md](auth.md): Authentication. Spanish counterpart: Done
+* [threat-notes.md](threat-notes.md): Threat notes. Spanish counterpart: Done
+* [SECURITY.md](../SECURITY.md): How to report a vulnerability. Spanish counterpart: Done
 * [backups.md](backups.md): Encrypted local backups. Spanish counterpart: In progress
 * [e2e.md](e2e.md): End to end tests. Spanish counterpart: In progress
 * [accessibility.md](accessibility.md): Accessibility review. Spanish counterpart: In progress
@@ -29,8 +31,8 @@ Español: [README.es.md](README.es.md)
 ## Features
 
 * [data-model.md](data-model.md): Data model v1. Spanish counterpart: In progress
-* [account-export-erasure.md](account-export-erasure.md): Account export, erasure and role audit. Spanish counterpart: In progress
-* [pilot-invitations.md](pilot-invitations.md): Pilot invitations and CAPTCHA. Spanish counterpart: In progress
+* [account-export-erasure.md](account-export-erasure.md): Account export, erasure and role audit. Spanish counterpart: Done
+* [pilot-invitations.md](pilot-invitations.md): Pilot invitations and CAPTCHA. Spanish counterpart: Done
 * [check-in.md](check-in.md): Daily check-in. Spanish counterpart: In progress
 * [exercise-catalog.md](exercise-catalog.md): Exercise catalog. Spanish counterpart: In progress
 * [exercise-library.md](exercise-library.md): Exercise library. Spanish counterpart: In progress

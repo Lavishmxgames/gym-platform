@@ -1,0 +1,169 @@
+English: [pilot-invitations.md](pilot-invitations.md)
+
+# Invitaciones del piloto y CAPTCHA
+
+* Issues: [#45](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/45) y [#83](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/83)
+* Decisión: ADR 0020
+
+## Resumen
+
+* El piloto es solo por invitación. El dueño apaga el registro abierto en el panel de Supabase y crea ahí las cinco cuentas
+* El código ya está listo
+  * Un registro cerrado muestra un mensaje tranquilo que es igual para cualquier correo
+  * El CAPTCHA Cloudflare Turnstile es opcional y solo se activa cuando existe `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+* El dueño hace todo a mano en los paneles de Supabase, Cloudflare y Vercel, en el orden de este documento. No hay migración ni cambios en la base de datos
+* Nunca escribas un correo real, una contraseña ni una llave en el repositorio, en un issue o en un PR
+
+## Estado actual
+
+* Comprobado el 2026-11-16 con el dueño
+* `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no está definida en ningún entorno de Vercel, así que el CAPTCHA está apagado
+* Supabase usa un SMTP propio con Brevo
+* Aquí no se registra si el registro abierto ya está apagado ni si las cinco cuentas existen. Usa la lista de control de la parte 1
+
+## Orden recomendado
+
+* 1. Despliega con `NEXT_PUBLIC_TURNSTILE_SITE_KEY` sin definir. Nada cambia
+* 2. Apaga el registro abierto y crea las cuentas (partes 1.1 a 1.4)
+* 3. Comprueba el registro cerrado con una dirección nueva real y con una dirección existente real (parte 1.5)
+* 4. Comprueba que el correo funciona (parte 2)
+* 5. Crea el widget de Turnstile solo para producción y pon la llave en Vercel solo en Production (parte 3, pasos 1 a 3)
+* 6. Vuelve a desplegar, revisa el widget a 320 px y revisa el reporte de la política de contenido (parte 3, pasos 4 y 5)
+* 7. Solo entonces pega la llave secreta en Supabase (parte 3, paso 6)
+
+## Parte 1. Cuentas del piloto
+
+### 1.1 Apagar el registro abierto
+
+* Supabase, proyecto del piloto, Authentication, Sign In / Providers
+* En User Signups, apaga "Allow new users to sign up" y guarda
+* Revisa que "Allow anonymous sign-ins" esté apagado y que ningún proveedor OAuth esté activado. Cualquiera de los dos permitiría crear usuarios aunque el registro esté cerrado
+* Efecto: cualquier registro nuevo recibe "Signups not allowed for this instance"
+  * La app lo muestra como "El registro es solo por invitación. Si tienes una, entra con tu cuenta"
+  * El mensaje es igual para cualquier correo, así que no revela quién tiene cuenta
+* Entrar con una cuenta que ya existe sigue funcionando
+
+### 1.2 Crear las cuentas
+
+* Supabase, Authentication, Users, Add user, Create new user
+* Escribe el correo de la persona y una contraseña temporal larga y al azar. Usa al menos 10 caracteres, la regla de la app, de preferencia generada por un gestor de contraseñas
+* Marca "Auto Confirm User", así la cuenta no necesita correo de confirmación
+* Crea el usuario y repite para cada persona
+* Estas cuentas no tienen consentimiento de privacidad guardado. La puerta de consentimiento se lo pide a cada persona en el primer inicio de sesión, ver el ADR 0021
+
+### 1.3 Entregar la contraseña temporal
+
+* Usa un canal aparte del correo y distinto del que usaste para avisar de la cuenta
+  * En persona, un mensaje cifrado de extremo a extremo, o el uso compartido de un gestor de contraseñas
+* Nunca por un grupo de chat, nunca junto con el correo en el mismo mensaje, nunca en un issue, un PR ni el repositorio
+* Pide que borren el mensaje después de leerlo
+
+### 1.4 Cambiar la contraseña en Mi cuenta
+
+* Cada persona entra, abre el menú de la cuenta, Mi cuenta, Seguridad, y cambia la contraseña temporal por una propia (al menos 10 caracteres)
+* Pídeles que la guarden en un gestor de contraseñas
+* Comprueba con cada persona que la contraseña temporal ya no entra
+
+### 1.5 Comprobar que el registro está cerrado
+
+* En una ventana privada abre `/es/signup`, escribe un correo real nuevo que no uses y una contraseña de 10 caracteres, marca el consentimiento y envía
+* Debe salir "El registro es solo por invitación. Si tienes una, entra con tu cuenta"
+  * No debe llegar ningún correo ni aparecer ningún usuario nuevo en Authentication, Users
+* Repite con el correo de una cuenta que sí existe. Debe salir exactamente el mismo mensaje
+
+### 1.6 Quitar las direcciones de localhost
+
+* Supabase, Authentication, URL Configuration, Redirect URLs
+* Cuando el piloto ya corra en producción, quita `http://localhost:3000/**`. Deja solo la dirección de producción con `/**`. La Site URL es la de producción
+* Consecuencias:
+  * El desarrollo local ya no podrá usar los enlaces de correo de ese proyecto. Usa otro proyecto para eso, ver [setup.md](setup.es.md)
+  * Los despliegues Preview no están en la lista, así que sus enlaces de correo caen en la Site URL, o sea en producción
+* Los despliegues Preview apuntan al proyecto gym-QAE y nunca a la base del piloto
+
+### 1.7 Lista de control de las cinco cuentas
+
+* [ ] "Allow new users to sign up" apagado y guardado
+* [ ] "Allow anonymous sign-ins" apagado y sin proveedores OAuth activos
+* [ ] Persona 1: cuenta creada con Auto Confirm, contraseña temporal entregada, contraseña cambiada en Mi cuenta, la temporal ya no entra
+* [ ] Persona 2: igual
+* [ ] Persona 3: igual
+* [ ] Persona 4: igual
+* [ ] Persona 5: igual
+* [ ] Un registro nuevo real desde `/es/signup` es rechazado con el mensaje de invitación
+* [ ] Un registro con el correo real de una cuenta existente da el mismo mensaje
+* [ ] Redirect URLs sin `localhost`, y Preview apunta a gym-QAE
+* [ ] Ningún correo real, contraseña ni llave quedó en el repositorio, en un issue ni en un PR
+
+## Parte 2. Correo de recuperación
+
+* Supabase usa un SMTP propio con Brevo para sus correos
+* El servicio de correo por defecto de Supabase solo envía a las direcciones de los miembros del equipo del proyecto y tiene un límite muy bajo por hora
+  * Sin un SMTP propio, las personas del piloto que no sean del equipo no recibirían ni el correo de "olvidé mi contraseña" ni el enlace de confirmación de un cambio de correo
+  * El cambio nunca se completaría y nadie lo notaría
+* No agregues a las personas del piloto como miembros del equipo de Supabase para que les llegue el correo. Les darías acceso al panel
+* Configuración del SMTP, en Supabase, Authentication, Emails, SMTP Settings
+  * Con un único remitente verificado en Brevo, los correos enviados a nombre de una dirección de un proveedor gratuito (Gmail, Outlook) pueden caer en spam o ser rechazados
+  * La causa es que no hay un dominio propio con SPF, DKIM y DMARC
+  * Eso es aceptable para cinco personas y no para abrir al público
+* Prueba con una persona del piloto que no sea del equipo: olvidé mi contraseña y un cambio de correo
+* Cuando exista un dominio propio, configura el SMTP con ese dominio y prueba de nuevo. Es la parte de remitente propio del issue 45
+* Si una persona olvida la contraseña y el correo no llega
+  * El dueño puede fijar una contraseña temporal nueva con la Admin API de Supabase desde un script local que nunca se sube al repositorio
+  * Nunca borres y vuelvas a crear una cuenta. Destruye todos sus datos
+
+## Parte 3. CAPTCHA
+
+### Orden obligatorio
+
+* No actives el CAPTCHA en Supabase antes de que la llave pública esté desplegada en Vercel
+* Si Supabase exige el CAPTCHA y la app aún no envía el token, fallan todas las llamadas de acceso
+  * Es decir, iniciar sesión, registro, olvidé mi contraseña y la comprobación de la contraseña actual en Mi cuenta
+  * En Mi cuenta son cambiar contraseña, cambiar correo, exportar y eliminar
+* Los pasos 1 a 5 van primero y el paso 6 al final
+
+### Pasos
+
+* Paso 1: Cloudflare, Turnstile, Add widget para producción
+  * Pon un nombre, agrega solo el dominio de producción de Vercel (sin `localhost`) y elige el modo Managed
+  * Copia la Site Key y la Secret Key. Las dos son valores reales: no las pegues en el repositorio, un issue ni un chat
+* Paso 1 bis: para desarrollo local crea un widget aparte con `localhost`, o usa las llaves de prueba de Cloudflare solo para desarrollo y gym-QAE
+  * Nunca pongas una llave secreta de prueba de Cloudflare (las que empiezan con `1x`, `2x` o `3x`) en el proyecto de Supabase del piloto. El CAPTCHA pasaría siempre y no protegería nada
+* Paso 2: Vercel, proyecto, Settings, Environment Variables
+  * Crea `NEXT_PUBLIC_TURNSTILE_SITE_KEY` con la Site Key, solo para Production. Preview no debe tenerla
+  * La Site Key es pública por diseño. La Secret Key no va en Vercel
+* Paso 3: Despliega de nuevo (Redeploy sin caché). Una variable `NEXT_PUBLIC_` se lee al construir, así que un despliegue anterior no la tiene
+* Paso 4: Comprueba el sitio de producción
+  * `/es/login` y `/es/forgot-password` muestran la verificación de seguridad, y el inicio de sesión sigue funcionando
+  * A 320 px de ancho el widget no se sale de la pantalla. La app elige el tamaño compacto cuando hay poco espacio
+  * Con Supabase aún sin CAPTCHA la app ya envía el token y Supabase lo ignora
+* Paso 5: Revisa el reporte de la política de contenido (`/api/csp-report`, en los registros de Vercel) después de usar el widget. No debe haber violaciones nuevas
+  * El widget puede poner estilos en línea, y la política de estilos solo permite los que llevan nonce
+  * Esto es un requisito antes de definir `CSP_ENFORCE=true` (ADR 0008). Con el bloqueo activo, una violación rompería el widget
+* Paso 6: Solo entonces, en Supabase, Authentication, Attack Protection, Enable CAPTCHA protection
+  * Elige Turnstile, pega la Secret Key del widget de producción y guarda
+* Paso 7: Prueba iniciar sesión, olvidé mi contraseña, y en Mi cuenta cambiar la contraseña, que usa la contraseña actual
+
+### Si algo falla
+
+* Apaga "Enable CAPTCHA protection" en Supabase. Todo vuelve a funcionar al instante, aunque el sitio muestre la verificación
+* Si la verificación no carga (bloqueador de contenido, red), la app lo dice y ofrece reintentar
+* Si Supabase exige el CAPTCHA y el sitio no tiene la llave, la app responde "el servicio no está disponible en este momento"
+* Para quitar la verificación de la app, borra la variable en Vercel y vuelve a desplegar, y solo después de haber apagado el CAPTCHA en Supabase
+
+### Lista de control del CAPTCHA
+
+* [ ] Widget de producción creado en Cloudflare solo con el dominio de producción, sin `localhost`
+* [ ] Ninguna llave secreta de prueba de Cloudflare en el proyecto de Supabase del piloto
+* [ ] `NEXT_PUBLIC_TURNSTILE_SITE_KEY` en Vercel solo en Production
+* [ ] Despliegue nuevo hecho y la verificación se ve en login, registro y olvidé mi contraseña
+* [ ] Revisado a 320 px de ancho
+* [ ] Reporte de la política de contenido revisado sin violaciones nuevas
+* [ ] Secret Key pegada en Supabase solo después de todo lo anterior
+* [ ] Iniciar sesión probado, recuperar contraseña probado, cambiar contraseña en Mi cuenta probado
+* [ ] La Secret Key no está en el repositorio ni en Vercel
+
+## Qué queda manual
+
+* Todo lo de las partes 1, 2 y 3: los paneles de Supabase, Cloudflare y Vercel
+* Un dominio propio para enviar el correo, si se quiere (issue 45, remitente propio)
+* Pasar la política de seguridad de contenido a modo bloqueo (`CSP_ENFORCE=true`) es una decisión aparte, ver el ADR 0008

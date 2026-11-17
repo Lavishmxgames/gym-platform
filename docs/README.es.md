@@ -19,8 +19,10 @@ English: [README.md](README.md)
 * [environments.md](environments.md): Entornos y variables. Versión en español: Hecho
 * [migrations.md](migrations.md): Procedimiento de migraciones. Versión en español: Hecho
 * [runbooks.md](runbooks.md): Guías operativas. Versión en español: Hecho
-* [security.md](security.md): Base de seguridad. Versión en español: En curso
-* [auth.md](auth.md): Autenticación. Versión en español: En curso
+* [security.md](security.md): Base de seguridad. Versión en español: Hecho
+* [auth.md](auth.md): Autenticación. Versión en español: Hecho
+* [threat-notes.md](threat-notes.md): Notas de amenazas. Versión en español: Hecho
+* [SECURITY.md](../SECURITY.md): Cómo reportar una vulnerabilidad. Versión en español: Hecho
 * [backups.md](backups.md): Respaldos locales cifrados. Versión en español: En curso
 * [e2e.md](e2e.md): Pruebas de extremo a extremo. Versión en español: En curso
 * [accessibility.md](accessibility.md): Revisión de accesibilidad. Versión en español: En curso
@@ -29,8 +31,8 @@ English: [README.md](README.md)
 ## Funciones
 
 * [data-model.md](data-model.md): Modelo de datos v1. Versión en español: En curso
-* [account-export-erasure.md](account-export-erasure.md): Exportar y borrar la cuenta, y auditoría de roles. Versión en español: En curso
-* [pilot-invitations.md](pilot-invitations.md): Invitaciones del piloto y CAPTCHA. Versión en español: En curso
+* [account-export-erasure.md](account-export-erasure.md): Exportar y borrar la cuenta, y auditoría de roles. Versión en español: Hecho
+* [pilot-invitations.md](pilot-invitations.md): Invitaciones del piloto y CAPTCHA. Versión en español: Hecho
 * [check-in.md](check-in.md): Check-in diario. Versión en español: En curso
 * [exercise-catalog.md](exercise-catalog.md): Catálogo de ejercicios. Versión en español: En curso
 * [exercise-library.md](exercise-library.md): Biblioteca de ejercicios. Versión en español: En curso

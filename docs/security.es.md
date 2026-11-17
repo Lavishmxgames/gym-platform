@@ -1,0 +1,152 @@
+English: [security.md](security.md)
+
+# Base de seguridad
+
+* Los datos de salud son sensibles. La privacidad y el control de acceso se aplican desde el piloto
+* El acceso lo decide la base de datos con seguridad por filas, nunca solo el proxy o la aplicación web
+* Notas de amenazas: [threat-notes.es.md](threat-notes.es.md). Cómo reportar una vulnerabilidad: [SECURITY.es.md](../SECURITY.es.md)
+
+## Estado actual
+
+* Comprobado el 2026-11-16 con el dueño
+* Vercel Production usa el proyecto gym-dev y Preview usa gym-QAE. Solo las dos variables `NEXT_PUBLIC_SUPABASE_*` están definidas en ambos
+* `NUTRITION_ENABLED`, `CSP_ENFORCE` y la llave de Turnstile no están definidas en ningún entorno de Vercel
+* Por eso la nutrición está apagada, la política de seguridad de contenido solo reporta y el CAPTCHA está apagado
+* Supabase usa un SMTP propio con Brevo para el correo
+* El plan de Supabase es Free, así que no hay respaldos automáticos. Ver [backups.md](backups.md) y el ADR 0031
+
+## Lo que ya existe
+
+### Web
+
+* Cabeceras de seguridad en cada ruta: nosniff, frame deny, política de referrer, política de permisos, HSTS (`apps/web/next.config.mjs`)
+* La cabecera `X-Powered-By` se quita
+* El área privada `/{es|en}/app/**` se envía con `Cache-Control: private, no-cache, no-store`
+* Política de seguridad de contenido con un nonce por petición, ver el ADR 0008
+  * Solo reporta violaciones hasta que se define `CSP_ENFORCE=true`
+  * Los reportes van a `/api/csp-report`, que limita el tamaño del cuerpo y el número de líneas de registro
+* El CAPTCHA Cloudflare Turnstile es opcional, ver el ADR 0020 y [pilot-invitations.md](pilot-invitations.es.md)
+  * El widget y el token existen solo cuando `NEXT_PUBLIC_TURNSTILE_SITE_KEY` está definida
+  * La política nombra `https://challenges.cloudflare.com` solo entonces, en `frame-src` y `connect-src`
+  * Activar el CAPTCHA en Supabase antes de desplegar la llave pública rompe todos los inicios de sesión
+* Piloto solo por invitación, ver el ADR 0020
+  * El código está listo: un registro cerrado recibe la misma respuesta tranquila para cualquier correo
+  * El ajuste del panel de Supabase que cierra el registro no queda registrado en el repositorio, así que el registro abierto puede seguir activo hasta que el dueño lo confirme
+* Las acciones del servidor revisan la cabecera Origin. Toda entrada se valida con los esquemas de `packages/shared`
+* App instalable con manifiesto y sin service worker. Nada con datos de salud se guarda en el dispositivo fuera de la sesión del navegador, ver [pwa.md](pwa.md)
+
+### Cuentas y datos
+
+* Aviso de privacidad y consentimiento explícito, ver el ADR 0012
+  * Una página pública en es y en, con una sección para México (LFPDPPP) y otra para la Unión Europea (RGPD)
+  * Una casilla obligatoria al registrarse. El disparador del registro guarda la fecha del consentimiento (reloj de la base de datos) y la versión del aviso en `profiles`
+  * Ningún permiso de columna deja que la API cambie esas columnas
+  * El aviso no es asesoría legal y espera una revisión humana. Los datos que faltan son marcadores en `packages/shared/src/privacy.ts`
+  * `PRIVACY_NOTICE_FINAL=1` hace fallar las pruebas mientras quede un marcador
+* Exportar y borrar la cuenta funcionan sin llave de servicio, ver el ADR 0011 y [account-export-erasure.md](account-export-erasure.es.md)
+  * Son funciones de la base de datos que actúan por `auth.uid()`
+  * Tres exportaciones por hora, contraseña actual y un inicio de sesión con contraseña de los últimos 60 segundos, verificados por la base de datos
+  * No se puede borrar al último admin
+  * Los cambios de rol van a un registro de auditoría que solo se agrega
+* Los check-ins diarios son solo del dueño en la base de datos, sin alcance de entrenador, ver el ADR 0010 y [check-in.md](check-in.md)
+  * El día de un check-in se limita en la base de datos a hoy y 14 días atrás, en la zona horaria del perfil, ver los ADR 0013 y 0025
+* La nutrición está apagada por defecto y es solo del dueño en la base de datos, sin acceso de entrenador ni admin, ver los ADR 0029 y 0030 y [nutrition.md](nutrition.md)
+  * El interruptor de lanzamiento es `NUTRITION_ENABLED`, que se lee solo en el servidor. Solo el texto exacto `true` la enciende
+  * Apagada significa sin entrada en la navegación, 404 en las páginas de nutrición, y cada acción de nutrición se niega antes de tocar la base de datos
+  * La migración 0038 quitó el acceso del entrenador al registro de comidas y a los objetivos, y quitó el alcance `nutrition` de los vínculos con entrenador
+  * Las preferencias viven en una tabla solo del dueño y no en `profiles`
+  * Crear un menú usa `create_meal_plan` (migración 0039) y cambiar su estado usa funciones (migración 0040)
+  * Editar un alimento con sus porciones es una sola función atómica (migración 0041)
+* El historial de ejercicios lee las series realizadas con selects simples a través de la seguridad por filas, ver [exercise-history.md](exercise-history.md)
+* Los límites de tamaño de cada columna de texto libre y json, y un tope de solicitudes pendientes a entrenadores, se aplican en la base de datos, ver el ADR 0009
+
+### Cadena de suministro y proceso
+
+* `.env.example` documenta las variables. Los valores reales nunca se suben y los archivos `.env*` se ignoran
+* Escaneo de secretos con gitleaks en cada pull request, en cada push a main y cada semana (`.github/workflows/security.yml`)
+* Auditoría de dependencias con severidad alta (`pnpm audit --audit-level high`) con los mismos disparadores
+* Dependabot para npm y GitHub Actions
+* La política de dependencias está en el ADR 0033
+* pnpm niega por defecto los scripts de instalación de las dependencias
+* pnpm ignora las versiones publicadas en las últimas 24 horas (`minimumReleaseAge`)
+* Las GitHub Actions están fijadas a un SHA de commit completo y los workflows usan tokens de mínimo privilegio
+* Los commits y los PR los revisa el workflow Policy
+* Una revisión diaria de seguridad se registra en la página privada de Notion "Boletin de ciberseguridad"
+* No existe a propósito una credencial de CI para gym-QAE, porque la cadena de conexión a la base de datos es una credencial de administrador
+  * La suite de extremo a extremo es solo local y sus cuentas llevan la marca `e2e_synthetic`, ver el ADR 0027 y [e2e.md](e2e.md)
+
+## Rutas con punto
+
+* El proxy se salta solo archivos públicos conocidos: `/manifest.webmanifest`, `/{es|en}/manifest.webmanifest`, `/icons/*.png`, `/favicon.ico` y `/robots.txt`
+* También se salta los segmentos completos `api`, `auth`, `trpc`, `_next` y `_vercel`
+* Cualquier otra ruta con punto, como `/es/app/log/x.y`, pasa por el proxy
+* `next.config.mjs` envía las cabeceras de seguridad y `no-store` aunque el proxy no corra
+* Los idiomas del matcher son literales. Una prueba revisa que coincidan con `routing.locales`
+* Un archivo estático nuevo en `public/` se agrega al matcher y a su prueba (`apps/web/src/proxy.test.ts`)
+* Cada ruta dinámica valida su id antes de leer nada. Una prueba revisa todas las carpetas `[param]` y falla si alguna no lo hace
+* Una ruta privada nueva nunca depende del proxy para autorizar, refrescar la sesión ni recibir el nonce
+* Una ruta que sirve una ruta con punto, como una descarga `export.json`, autentica y autoriza dentro del handler
+* Las formas `/_next/data/<id>/...json` y `.rsc` de las rutas privadas también pasan por el proxy, porque Next.js amplía el matcher para las peticiones de datos de las páginas incluidas
+* Haz la comprobación manual en el sitio publicado y no en los previews
+  * La protección de Vercel de los previews da una falsa alarma
+  * Issue: [#101](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/101)
+* Comprobación manual en el sitio publicado:
+  * Ejecuta `curl -I https://<sitio>/es/app/log/x.y` y compáralo con `/es/app/log/not-a-uuid`
+  * Ambas deben traer `content-security-policy-report-only` (o `content-security-policy` si se aplica) y `set-cookie: NEXT_LOCALE`
+  * Si difieren, abre un issue
+
+## Seguridad por filas
+
+* Se implementa desde `packages/db/drizzle/0001_rls_policies.sql` y se prueba contra un PostgreSQL real en memoria
+* Las tablas están cerradas por defecto. Cada permiso es explícito y por columna cuando hace falta
+* Borrar y fusionar un ejercicio propio son `public.delete_own_exercise` y `public.merge_own_exercise` (migración 0033, ADR 0023)
+  * Son SECURITY INVOKER con `search_path` vacío, así que se aplican las políticas de quien llama
+  * Dos ayudantes en `app` son SECURITY DEFINER a propósito: un conteo que debe ver filas que quien llama no puede leer, y la actualización de las copias de la prescripción
+  * Ambos actúan solo por `auth.uid()`. Los cuatro están cerrados a anon y PUBLIC. `function-grants.test.ts` fija las marcas definer
+* Otras funciones SECURITY DEFINER son `begin_password_attempt`, `begin_export_attempt`, `erase_my_account`, `record_privacy_consent`, `activate_meal_plan` y `finish_meal_plan`, entre otras
+  * Cada una fija un `search_path` vacío, usa nombres con esquema y no recibe un id de usuario que se pueda falsificar
+* Los permisos de funciones se revisaron en la migración 0020
+  * Ninguna función de `app` o `public` es ejecutable por `anon` ni por PUBLIC
+  * `authenticated` tiene un permiso explícito sobre cada una que necesita
+  * `packages/db/src/function-grants.test.ts` rompe el build cuando una función nueva queda abierta. Su lista de excepciones está vacía
+* Puerta de consentimiento de privacidad, ver el ADR 0021
+  * Una cuenta sin consentimiento va a `/app/consent` por el layout y por cada página privada. Si no se puede leer el estado, se cierra por defecto
+  * Es la experiencia y no la autoridad. La seguridad por filas decide el acceso
+  * Las acciones del servidor que escriben se niegan sin consentimiento (`assertConsent`), así que una pestaña vieja o un POST hecho a mano no guarda nada
+  * El consentimiento lo registra `public.record_privacy_consent`, que actúa solo por `auth.uid()`, donde el consentimiento es NULL, y está cerrada a anon
+* Un programa activo por persona es un índice único parcial. `activate_program` y `finish_program` (migración 0026, ADR 0015) corren como quien llama
+* Las pruebas cubren:
+  * Dueños, entrenadores con y sin consentimiento, revocación y entrenadores degradados
+  * Admins y visitantes anónimos
+  * Referencias a filas ajenas, procedencia falsificada y borrado de cuenta
+* `packages/db/src/review-findings.test.ts` fija los hallazgos de la revisión independiente de la primera migración
+* Ver `packages/db/README.md` para saber cómo funciona el acceso
+
+## Estado de la auditoría
+
+* El resultado de la auditoría cambia con el tiempo, así que no se anota aquí. Ver el workflow Security (`.github/workflows/security.yml`) y la política de dependencias en el ADR 0033
+* La compuerta de CI falla con severidad alta. Revisa los hallazgos moderados y anótalos en el pull request que los atienda
+* `pnpm-workspace.yaml` reemplaza `esbuild` y `minimatch` por dos avisos de herramientas de desarrollo, con la razón en comentarios
+
+## No disponible en el plan actual
+
+* El escaneo de secretos nativo de GitHub y la protección de push necesitan un plan de pago en repositorios privados. gitleaks cubre ese hueco
+* La protección de ramas de GitHub no está disponible para este repositorio privado. `main` se protege por convención: pull requests, squash merge y CI
+* Los respaldos automáticos necesitan un plan de pago de Supabase. Los respaldos locales cifrados los reemplazan, ver [backups.md](backups.md)
+
+## Pendiente
+
+* Límite de uso en autenticación y en escrituras, más allá de lo que aplica Supabase y del contador de comprobaciones de contraseña
+* Una pantalla de consentimiento antes de compartir datos con un entrenador
+* Pedir de nuevo el consentimiento cuando el aviso de privacidad cambie de forma relevante, y un historial de consentimientos (ADR 0012)
+* Ejecutar el Security Advisor de Supabase en el panel antes de cada despliegue y corregir lo que reporte
+* Un plan de respuesta a incidentes y de notificación de brechas. Las apps de salud pueden caer bajo la Health Breach Notification Rule de la FTC
+
+## Reglas para quien contribuye
+
+* Nunca registres datos de salud ni tokens
+* La llave secreta (la antigua service role key) es solo del servidor y nunca lleva el prefijo `NEXT_PUBLIC_`
+* Toda tabla nueva con datos personales llega con seguridad por filas y una prueba de políticas en el mismo PR
+* Valida toda entrada con zod. Los esquemas viven en `packages/shared`
+* Una página privada nueva llama a `requireConsent(locale)`. Una acción del servidor que escribe empieza con la revisión del consentimiento
+* Reporta una vulnerabilidad en privado, ver [SECURITY.es.md](../SECURITY.es.md). No abras un issue público
