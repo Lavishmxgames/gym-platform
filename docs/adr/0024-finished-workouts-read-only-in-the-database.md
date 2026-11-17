@@ -66,7 +66,7 @@ The rest in the copy
 * Not covered: the window between counting the sets and deleting in the discard of an open log (issue 158 note) still needs an atomic function
 * The trigger reads `workout_logs` with the rights of the caller. The owner always sees their own log, so a finished log cannot hide from it. Another person's set never reaches the trigger, because `set_logs_write` hides it first
 * The previous app keeps working on the new schema (a delete of a set of a finished workout now fails and shows its generic message). The new app needs the column, so the migration goes first
-* Audit queries, rehearsal and rollback are in the header of the migration and in `docs/workout-log.md`
+* Audit queries, rehearsal and rollback are in the headers of the migrations only: 0014, 0016, 0034 and 0036
 * Rollback: the app first, then drop the trigger and the function, restore `workout_logs_delete` as `user_id = auth.uid()`, drop the check and the column, and put back `app.fill_log_prescription()` with the body of 0033. The saved rests are lost with the column
 
 ## Addendum: new sets in a finished workout (issue 194, migration 0036)

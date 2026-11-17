@@ -33,13 +33,13 @@ English: [README.md](README.md)
 * [data-model.md](data-model.md): Modelo de datos v1. Versión en español: En curso
 * [account-export-erasure.md](account-export-erasure.md): Exportar y borrar la cuenta, y auditoría de roles. Versión en español: Hecho
 * [pilot-invitations.md](pilot-invitations.md): Invitaciones del piloto y CAPTCHA. Versión en español: Hecho
-* [check-in.md](check-in.md): Check-in diario. Versión en español: En curso
-* [exercise-catalog.md](exercise-catalog.md): Catálogo de ejercicios. Versión en español: En curso
-* [exercise-library.md](exercise-library.md): Biblioteca de ejercicios. Versión en español: En curso
-* [exercise-history.md](exercise-history.md): Historial por ejercicio y gráficos de progreso. Versión en español: En curso
-* [one-rep-max.md](one-rep-max.md): Una repetición máxima y cargas en porcentaje. Versión en español: En curso
-* [programs.md](programs.md): Programas de entrenamiento. Versión en español: En curso
-* [workout-log.md](workout-log.md): Registro de entrenamientos. Versión en español: En curso
+* [check-in.md](check-in.md): Check-in diario. Versión en español: Hecho
+* [exercise-catalog.md](exercise-catalog.md): Catálogo de ejercicios. Versión en español: Hecho
+* [exercise-library.md](exercise-library.md): Biblioteca de ejercicios. Versión en español: Hecho
+* [exercise-history.md](exercise-history.md): Historial por ejercicio y gráficos de progreso. Versión en español: Hecho
+* [one-rep-max.md](one-rep-max.md): Una repetición máxima y cargas en porcentaje. Versión en español: Hecho
+* [programs.md](programs.md): Programas de entrenamiento. Versión en español: Hecho
+* [workout-log.md](workout-log.md): Registro de entrenamientos. Versión en español: Hecho
 * [nutrition.md](nutrition.md): Nutrición. Versión en español: En curso
 * [nutrition-copy-review.md](nutrition-copy-review.md): Revisión de textos de nutrición para la persona con conocimiento de salud. Versión en español: En curso
 

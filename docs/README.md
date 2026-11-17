@@ -33,13 +33,13 @@ Español: [README.es.md](README.es.md)
 * [data-model.md](data-model.md): Data model v1. Spanish counterpart: In progress
 * [account-export-erasure.md](account-export-erasure.md): Account export, erasure and role audit. Spanish counterpart: Done
 * [pilot-invitations.md](pilot-invitations.md): Pilot invitations and CAPTCHA. Spanish counterpart: Done
-* [check-in.md](check-in.md): Daily check-in. Spanish counterpart: In progress
-* [exercise-catalog.md](exercise-catalog.md): Exercise catalog. Spanish counterpart: In progress
-* [exercise-library.md](exercise-library.md): Exercise library. Spanish counterpart: In progress
-* [exercise-history.md](exercise-history.md): Exercise history and progress charts. Spanish counterpart: In progress
-* [one-rep-max.md](one-rep-max.md): One rep max and percent loads. Spanish counterpart: In progress
-* [programs.md](programs.md): Training programs. Spanish counterpart: In progress
-* [workout-log.md](workout-log.md): Workout log. Spanish counterpart: In progress
+* [check-in.md](check-in.md): Daily check-in. Spanish counterpart: Done
+* [exercise-catalog.md](exercise-catalog.md): Exercise catalog. Spanish counterpart: Done
+* [exercise-library.md](exercise-library.md): Exercise library. Spanish counterpart: Done
+* [exercise-history.md](exercise-history.md): Exercise history and progress charts. Spanish counterpart: Done
+* [one-rep-max.md](one-rep-max.md): One rep max and percent loads. Spanish counterpart: Done
+* [programs.md](programs.md): Training programs. Spanish counterpart: Done
+* [workout-log.md](workout-log.md): Workout log. Spanish counterpart: Done
 * [nutrition.md](nutrition.md): Nutrition. Spanish counterpart: In progress
 * [nutrition-copy-review.md](nutrition-copy-review.md): Nutrition copy review for the health reviewer. Spanish counterpart: In progress
 

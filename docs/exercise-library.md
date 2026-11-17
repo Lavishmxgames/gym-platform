@@ -1,58 +1,96 @@
+Español: [exercise-library.es.md](exercise-library.es.md)
+
 # Exercise library
 
-## Resumen
+The library is the list of exercises that programs, maxes and workouts point to. It has public exercises and the own exercises of each person.
 
-* La biblioteca publica tiene 44 ejercicios en espanol e ingles y 5 barras del sistema, cargados por la migracion 0005
-* Es solo texto: nombres, categoria, musculos, equipo y una descripcion corta. Aun no hay imagenes ni animaciones
-* Las animaciones necesitan una decision de licencia, ver la seccion Animations
+## What a person can do
 
-## The screen (issue 143)
-
-* Resumen: Rutinas, opcion Ejercicios (`/app/programs/exercises`). Busca por nombre en es y en, filtra por origen, categoria y equipo, y muestra la ficha de cada ejercicio. Los propios (creados al importar o por la persona) se crean, editan y eliminan solo si ninguna linea de rutina, serie, maximo o entrenamiento los usa. Los publicos son de solo lectura. Detalle y decisiones en el ADR 0014 (seccion Exercise library screen)
-* Summary: Routines, Exercises option (`/app/programs/exercises`). It searches by name in es and en, filters by origin, category and equipment and shows the detail of each exercise. Own exercises (created by the import or by the person) are created, edited and deleted only when no routine line, set, max or workout uses them. Public ones are read only. Details and decisions in ADR 0014 (section Exercise library screen)
-* Rule that matters: the foreign keys of routine lines and maxes cascade and the prescriptions a workout kept (`workout_log_prescriptions`) have no foreign key, so the database alone would not stop the delete. Since migration 0033 the delete is the function `public.delete_own_exercise`: it locks the exercise row, counts the four uses (of any owner) and deletes in one transaction, so a line added in another tab cannot go with the exercise. `packages/db/src/exercise-delete-merge.test.ts` and `packages/db/scripts/exercise-concurrency.mjs` prove it
-
-## Delete and merge (issues 162 and 163, ADR 0023)
-
-* Resumen: en la ficha de un ejercicio propio hay dos acciones, ambas funciones de la base de datos en una sola transaccion y con las politicas de la persona (SECURITY INVOKER). Eliminar solo si nada lo usa. Unir con un ejercicio publico mueve a el tus lineas de rutina, maximos, series registradas y registros de entrenamientos, y quita el propio
-* Lo realizado no se reescribe: de cada serie solo cambia a que ejercicio apunta. Si un entrenamiento tiene series de los dos ejercicios con el mismo numero, no se une nada y se avisa. Los nombres y descripciones propios se pierden, los publicos se usan. No hay deshacer
-* Una linea de un programa de otra persona (por ejemplo un entrenador) que use tu ejercicio nunca se toca: bloquea el borrado y la union, y no se cambia nada
-* Summary: the detail of an own exercise has two actions, both database functions in one transaction and with the rights of the person (SECURITY INVOKER). Delete only when nothing uses it. Merge into a public exercise moves your routine lines, maxes, logged sets and workout records to it, and removes the own one
-* What was performed is not rewritten: a set only changes which exercise it points to. A workout that holds sets of both exercises with the same number refuses the merge and nothing changes. The own names and descriptions are lost, the public ones are used. There is no undo
-* A line in somebody else's program (a coach, for example) that uses your exercise is never touched: it blocks the delete and the merge, and nothing changes
-
-## Defaults per exercise (issue 143, ADR 0028)
-
-* Resumen: cada ejercicio puede tener una medida (repeticiones, segundos, metros) y una regla de carga por defecto, columnas `default_measure` y `default_load_rule` de la migracion 0037. Los 195 publicos las traen. En un ejercicio propio se eligen al crear o editar. Son solo el punto de partida: el importador las usa para lo que el archivo no dice y la serie libre empieza con la medida del ejercicio. Lo que escribes siempre manda
-* Summary: each exercise can hold a default measure (reps, seconds, meters) and a default load rule, columns `default_measure` and `default_load_rule` of migration 0037. The 195 public ones have them. On an own exercise they are set when you create or edit it. They are only a starting point: the importer uses them for what the file does not say and a free set starts with the measure of its exercise. What you type always wins
+* Browse and search the library at `/app/programs/exercises`
+* Filter by origin (all, public, own), category, equipment and primary muscle
+* Open the detail of an exercise, and go from there to its progress history
+* Create an own exercise, with names in Spanish and English, a description, category, equipment and defaults
+* Edit or delete an own exercise
+* Merge an own exercise into a public one
+* Public exercises are read only for everyone, except for the admin tools
 
 ## What is in it
 
-* Public exercises have no owner and only an admin can change them. Every person can read them
-* Each exercise has a slug, a category, primary muscles, equipment, an optional default bar and a translation in Spanish and in English with a short description
-* System bars: olympic 20 kg, women olympic 15 kg, technique 7 kg, EZ curl 10 kg and trap bar 25 kg. Real bars vary, so a person can create a bar of their own and use that weight instead
+* 195 public exercises: 44 from migration 0005 and 151 from migration 0030, see [exercise-catalog.md](exercise-catalog.md)
+* Each exercise has a slug, a category, primary muscles, equipment, an optional default bar, and a translation in Spanish and English with a short description
+* Categories: `strength`, `plyometric`, `sprint`, `core`, `mobility`, `neck`, `conditioning`
+* Muscles and equipment are stored as plain identifiers such as `lower_back` or `trap_bar`. The interface translates them in both languages. An own exercise can hold free equipment text up
+  to 80 characters, shown as written
+* Descriptions say what the movement is. They do not coach technique or make health claims
+* System bars, with no owner: Olympic bar 20 kg, Women olympic bar 15 kg, Technique bar 7 kg, EZ curl bar 10 kg, Trap bar 25 kg. Real bars vary
 * Bar names carry no number or unit, so they read the same for a person who works in pounds
-* The seed covers every exercise of the reference training block, a test checks it
+* Tables: see [Exercise library](data-model.md#exercise-library) in the data model
+* The app has no screen to create a bar of your own yet. The data model allows it
+
+## Screens and routes
+
+* `/app/programs/exercises`: the list. The query string is read with whitelists, and a bad value falls back to its default. Pages of 20
+* The search text is never part of a database query. Up to 1000 rows are read and compared in code, ignoring case and accents, against names in every language, the slug and the equipment
+  text. If the read reaches the limit, the list says it may be incomplete
+* `/app/programs/exercises/new`: create an own exercise
+* `/app/programs/exercises/[id]`: the detail of a public or own exercise. Own ones show edit, delete and merge
+* `/app/programs/exercises/[id]/edit`: edit an own exercise
+* `/app/progress/[exerciseId]`: the progress history, linked from the detail, see [exercise-history.md](exercise-history.md)
+* The list is one block. When it fails it shows an error with a retry link, never an empty list
+* Row level security shows only public exercises and the own ones, and rows are checked again in code
+
+## Own exercises
+
+* Created by the signed in person, private, and unique by slug per owner. A private slug can equal a public one
+* `createExerciseAction` never reads the owner, origin or slug from the form. The slug comes from the name and avoids every slug the person can see. If a race takes the slug first, the next
+  free one is tried
+* The names are saved right after the exercise. If that fails, the exercise is removed again so none is left without names
+* At least one name is needed, and the other language copies it. Names are up to 120 characters on one line. Descriptions are up to 2000 characters. Unsafe characters are refused
+* Actions: `createExerciseAction`, `updateExerciseAction`, `deleteExerciseAction`, `mergeExerciseAction` in `apps/web/src/app/actions/exercises.ts`
+* Rows created by the importer are own exercises too, see [programs.md](programs.md)
+
+### Delete
+
+* `public.delete_own_exercise(p_exercise)` locks the exercise row, counts four uses (routine lines, logged sets, saved maxes, and the prescriptions kept by workouts), and deletes, all in one
+  transaction
+* The count covers any owner. Any use refuses with 23503 `exercise_in_use`, and nothing is lost
+* Lines of routines and maxes cascade, and the copies in `workout_log_prescriptions` have no foreign key, so the database alone would not stop the delete. The function does
+* A public exercise is never deleted here. Somebody else's private exercise looks like a missing one
+
+### Merge
+
+* `public.merge_own_exercise(p_own, p_public)` moves the caller's routine lines, maxes, logged sets and workout prescription copies to the public exercise, then removes the own one
+* Only `exercise_id` changes in those rows. Reps, loads and dates are not touched
+* If a workout has sets of both exercises with the same number, the merge is refused with `merge_conflict` and nothing changes
+* A line in somebody else's program, for example a coach program, that uses the own exercise is never touched. It blocks the merge with `merge_blocked`
+* Own names and descriptions are lost. The public ones are used. There is no undo
+* Both functions are `SECURITY INVOKER` and run with the policies of the caller
+* Decision record: [ADR 0023](adr/0023-atomic-delete-and-merge-of-own-exercises.md)
+
+## Defaults per exercise
+
+* Columns `default_measure` (`reps`, `seconds`, `meters`) and `default_load_rule` (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`) on `exercises`
+* All 195 public exercises have them. On an own exercise they are optional and set when creating or editing
+* They are a starting point only. The importer uses them for what a file does not say, and a free set starts with the measure of its exercise. What the person types always wins
+* Decision record: [ADR 0028](adr/0028-exercise-default-measure-and-load-rule.md)
 
 ## Conventions
 
-* Slugs are lowercase words joined by hyphens and unique among public exercises. A private exercise can reuse a slug, they are unique per owner
-* Muscles and equipment are stored as plain identifiers such as `lower_back` or `trap_bar`, the interface translates them
-* Descriptions say what the movement is, they do not coach technique or make health claims. Technique needs a person, as the reference plan says
-* A new exercise goes in a new migration, never by editing an old one. Use the same pattern as 0005: insert if missing, so it can run again without duplicates
+* Slugs are lowercase words joined by hyphens, unique among public exercises. A private slug is unique per owner
+* A new public exercise goes in a new migration, never by editing an old one, with the pattern of 0005: insert if missing, so it can run again without duplicates. See
+  [exercise-catalog.md](exercise-catalog.md)
 
-## Animations
+## Tests
 
-* Open question, tracked in an issue. Nothing from a third party is included
-* `free-exercise-db` is published as public domain (Unlicense) with more than 800 exercises, but its README does not say where its images come from, so the origin has to be checked before using them
-* `wger` publishes exercise data under Creative Commons licenses chosen per entry, which brings attribution and share alike conditions that are a poor fit for a product
-* The safest option is our own illustrations, like the position diagrams of the reference plan, with an original license, stored in Supabase Storage and referenced by `exercises.animation_path`
-* Until then the interface shows the name and the description
+* `packages/shared/src/exercise-library.test.ts`
+* `packages/db/src/exercise-delete-merge.test.ts` and the script `packages/db/scripts/exercise-concurrency.mjs`
+* `packages/db/src/catalog/*.test.ts`
+* `apps/web/src/app/actions/exercises.test.ts`
+* End to end: `apps/web/e2e/30-history-progress-library.spec.ts` (search by name, filter by muscle)
 
 ## Not done yet
 
-* Images or animations
-* Undoing a merge (it removes the own exercise, so the audit queries in the header of migration 0033 are the only trace)
-* More exercises: 151 curated ones are prepared in `docs/exercise-catalog.md`, their migration is 0030. People can add private ones
-* Translations of muscles and equipment in the interface
+* Images and animations. The column `exercises.animation_path` exists and no screen reads it. The interface shows the name and the description. The license research is in issue #48
+* Undoing a merge
 * Variants and progressions of an exercise
+* A screen to create a bar of your own

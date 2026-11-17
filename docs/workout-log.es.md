@@ -1,0 +1,165 @@
+English: [workout-log.md](workout-log.md)
+
+# Registro de entrenamientos
+
+El registro de entrenamientos guarda lo que una persona hizo. Está separado del programa, que guarda lo prescrito.
+
+## Qué puede hacer una persona
+
+* Empezar un entrenamiento libre para hoy, o empezar uno desde una sesión de gimnasio de un programa
+* Agregar series con ejercicio, barra, cantidad, peso total y esfuerzo
+* Quitar una serie de un entrenamiento abierto
+* Terminar un entrenamiento, o descartar uno abierto
+* Leer los entrenamientos terminados en el historial, del más nuevo al más antiguo, agrupados por mes
+* Leer el historial de un ejercicio, ver [exercise-history.es.md](exercise-history.es.md)
+
+## Prescrito y realizado
+
+* La prescripción se lee del programa mientras el entrenamiento está abierto. Nunca se copia a `set_logs`
+* Una serie guarda solo el vínculo con su línea (`set_logs.workout_exercise_id`), la regla de carga y el lado, y lo que la persona confirmó
+* Al terminar el entrenamiento, la base de datos guarda una copia de lo prescrito en `workout_log_prescriptions`. Editar el programa después o registrar un 1RM nuevo no mueve la comparación
+* Tablas: ver [Performed](data-model.md#performed) y [Prescribed](data-model.md#prescribed) en el modelo de datos
+
+## Pantallas y rutas
+
+* `/app/log`: los últimos 20 entrenamientos, del más nuevo al más antiguo, y un botón para empezar uno libre para hoy en la zona horaria de la persona
+* `/app/log/[id]`: un entrenamiento abierto. Series agrupadas por ejercicio, el formulario de serie, un botón para quitar cada serie, terminar y descartar
+* `/app/log/[id]` de un entrenamiento terminado: la prescripción guardada junto a las series registradas. Solo lectura, sin formulario ni botón para quitar
+* `/app/programs/history`: entrenamientos terminados, del más nuevo al más antiguo, agrupados por mes. Filtros por mes y rutina, y páginas. Solo lectura
+* `/app/programs/[id]/sessions/[workoutId]`: el panel para empezar un entrenamiento planificado, ver [programs.es.md](programs.es.md)
+* El entrenamiento de otra persona responde 404. Las dos listas nombran a la persona dueña, porque un entrenador con consentimiento puede leer a un cliente por la seguridad por fila
+* Una consulta que falla muestra una página de error y nunca una lista vacía
+* Los pesos se muestran en la unidad del perfil. Una serie escrita en esa unidad muestra el valor exacto escrito. En la otra unidad se convierte y se redondea a pasos cómodos para los discos
+
+## Empezar un entrenamiento
+
+* `startWorkoutAction` crea un entrenamiento libre para hoy. `startPlannedWorkoutAction` crea uno vinculado a una sesión
+* Un inicio planificado comprueba que la sesión sea de gimnasio y de un programa de la persona con la sesión iniciada
+* Un entrenamiento abierto de la misma sesión se retoma. Otro entrenamiento abierto pide terminarlo primero y enlaza a él
+* Una persona tiene como máximo un entrenamiento abierto. El índice único `workout_logs_one_open` lo exige, así que dos toques a la vez dejan uno
+* El día es `performed_on`, en la zona horaria del perfil, y UTC cuando no tiene una que sirva
+
+## Guardar una serie
+
+* El formulario envía el ejercicio, la barra, la cantidad, el peso con su unidad y el esfuerzo. Los campos extra se ignoran
+* `setInputSchema` valida: cantidad desde 1, hasta el tope de la medida (200 repeticiones, 3600 segundos, 2000 metros), peso mayor que 0 y hasta 2000, esfuerzo de 1 a 10 en medios puntos,
+  ids como UUID
+* El servidor lee el peso de la barra desde la base de datos. Una barra que la persona no puede ver no existe para ella
+* `buildSetRecord` y `resolveBarLoad` construyen la fila: total en kilogramos con tres decimales, peso de la barra, valor escrito y unidad. Un total menor que la barra se rechaza
+* La fila no lleva persona dueña. La seguridad por fila la deduce del entrenamiento
+* El número de una serie es el mayor número de ese ejercicio en el entrenamiento más uno. Cuando dos series llegan a la vez, la que pierde vuelve a mirar e intenta una vez más
+* El entrenamiento debe ser de la propia persona y seguir abierto
+* La medida siempre se escribe. Una serie contada en segundos nunca se lee como repeticiones
+* Una línea de peso corporal, o una línea cuya regla de carga es añadido al peso corporal, se puede guardar con el peso vacío o en cero. La serie no guarda carga ni barra. Cualquier otra
+  serie necesita un peso mayor que cero
+* Un peso tan pequeño que se redondea a cero kilogramos se rechaza
+* Las restricciones de la base de datos se cumplen incluso con una llamada directa con un token: cantidad de 1 a 200 repeticiones (3600 segundos, 2000 metros), carga de 0 a 2000 kg y nunca
+  menor que la barra, barra de 0 a 100 kg, esfuerzo de 1 a 10, valor escrito mayor que cero
+* El selector de ejercicio del formulario de serie es una lista agrupada por categoría. Lee hasta 1000 ejercicios ordenados por slug, y la página los ordena por nombre en código. No tiene búsqueda. La búsqueda está en la biblioteca,
+  ver [exercise-library.es.md](exercise-library.es.md)
+* El formulario muestra un mensaje por tipo de error, por ejemplo "Check the details of the set". Marca como inválidos los campos de peso, cantidad y esfuerzo, pero no señala el que falla
+* El formulario parte de la línea: la cantidad desde `reps_min` (o `reps_max`), y el peso desde el 1RM actual en la unidad de la persona, redondeado a los discos. La persona lo confirma o lo cambia
+
+### Selector de barra
+
+* Registro de la decisión: [ADR 0026](adr/0026-bar-selector-total-or-plates-only.md)
+* El formulario de serie y el de máximo preguntan qué incluye el número: el total en la barra, o solo los discos
+* El formulario envía `weightMode` (`total` o `plates`). Si falta, significa total
+* En libras la barra olímpica es de 45 lb y la de mujer es de 35 lb, guardadas como los kilogramos exactos de esos valores
+* Solo discos suma la barra en la unidad escrita. Una barra sola sin discos se rechaza con `plates_required`
+
+## Comparar con la prescripción
+
+* En un entrenamiento abierto, cada línea muestra las series hechas de las series prescritas, y para cada serie si la cantidad y la carga están por debajo, cumplidas o por encima del
+  objetivo (`compareLine`). Las palabras llevan el significado, no solo un color
+* Las repeticiones cumplen dentro del rango de la línea. No se comparan cuando la serie y la línea cuentan medidas distintas
+* Una carga cumple dentro del menor entre medio paso de disco (1.25 kg, o 2.5 lb) y el 2.5 por ciento de la carga prescrita, con un mínimo de 50 g (`loadToleranceKg`)
+* Las series sin línea, o un ejercicio agregado a mano, se listan debajo de las líneas como en un entrenamiento libre
+* Si el programa se eliminó, o la sesión no es visible, el entrenamiento se muestra como libre y sus series conservan sus datos. Un plan que no tiene la forma esperada detiene la página con un error
+* Los grupos de líneas se registran por rondas, ver la sección de grupos de ejercicios de [programs.es.md](programs.es.md)
+
+## Terminar un entrenamiento
+
+* `finishWorkoutAction` llama a `public.finish_workout(p_log)`. El único argumento es el id. La base de datos lee las líneas, los porcentajes y el 1RM
+* En una transacción, la función comprueba que el entrenamiento es de quien llama y está abierto, reemplaza cualquier fila de copia, inserta una fila por línea de la sesión y pone `ended_at`
+  con la hora de la base de datos
+* Un segundo terminar se rechaza con el código 55000 y se conservan el primer fin y la copia. La acción lo trata como hecho. El código 55006 significa "no se pudo terminar" y es un error. El
+  entrenamiento de otra persona responde P0002, sin sesión responde 42501, y los visitantes anónimos no tienen permiso de ejecución
+* La copia guarda series, cantidad, medida, lado, regla de carga, tipo de carga, porcentaje o kg fijos, esfuerzo, `rest_seconds`, los campos de texto de la línea, los campos de grupo, el 1RM
+  del día y la carga prescrita en kg
+* El disparador `app.fill_log_prescription` llena todas las columnas menos el id de la línea. El navegador no puede escribirlas
+* La carga prescrita sale de `app.percent_load_kg`, redondeada a los discos de la unidad de la persona al momento de terminar (2.5 kg, o 5 lb). El 1RM es el más reciente en o antes de
+  `performed_on`. Sin 1RM, un porcentaje fuera de 0 a 120, o un resultado mayor que 2000 kg dejan la carga en nulo, y terminar sigue funcionando
+* `workout_exercise_id` y `exercise_id` de la copia no tienen llave foránea, así que la copia sobrevive a una edición o borrado del programa
+* Cada serie guarda `load_rule` y `per_side` de su línea al registrarse (disparador `set_logs_snapshot`). Una serie libre recibe `total` y ambos lados. Solo las series de antes de que
+  existiera la copia pueden tenerlos en nulo
+* `set_logs.planned_line_id` es una copia del id de la línea sin llave foránea, así que un entrenamiento terminado sigue emparejando sus series con la copia después de borrar la línea
+* Un entrenamiento terminado no se puede reabrir: el disparador `workout_logs_no_reopen` rechaza que `ended_at` vuelva a nulo (55000)
+* `ended_at` todavía se puede fijar con una actualización directa, que se salta la copia. Ese entrenamiento se lee como uno antiguo (comparación en vivo con una nota)
+
+### Qué comparación muestra un entrenamiento terminado
+
+* La elección la hace `comparisonSource` en `packages/shared/src/snapshot.ts`
+* Terminado con copia: solo se lee la copia. Un programa eliminado sigue mostrando lo que se prescribió
+* Terminado con una copia que ya no coincide con la sesión (se quitó una línea, o una serie responde a una línea que la copia no tiene): se muestra la copia con una nota parcial visible
+* Terminado sin copia: el programa actual con una nota de que puede no coincidir con lo prescrito ese día
+* Un entrenamiento libre, o una sesión sin líneas: sin comparación y sin nota
+* La vista terminada muestra `Rest 90 s` solo desde la copia, nunca desde la rutina de hoy
+
+## Los entrenamientos terminados son de solo lectura
+
+* El disparador `set_logs_no_delete_finished` rechaza borrar una serie de un entrenamiento terminado (55000, prefijo de mensaje `set_of_finished_workout`)
+* El disparador `set_logs_no_move_finished` rechaza mover una serie hacia o desde un entrenamiento terminado, con el mismo prefijo
+* El disparador `set_logs_no_insert_finished` rechaza agregar una serie a un entrenamiento terminado, con el mismo prefijo. `addSetAction` lo traduce al mensaje `workout_finished`
+* La política `workout_logs_delete` deja a la persona dueña borrar solo un entrenamiento abierto (`ended_at IS NULL`). Uno terminado cambia 0 filas
+* `deleteSetAction` traduce el prefijo a `?error=set_finished`. Nada del mensaje de la base de datos llega a la página
+* La interfaz no tiene botón de borrar en un entrenamiento terminado
+* Borrar la cuenta y descartar un entrenamiento abierto siguen quitando sus series en cascada
+* Editar la cantidad o la carga de una serie de un entrenamiento terminado es posible por la API y no está bloqueado
+* Registro de la decisión: [ADR 0024](adr/0024-finished-workouts-read-only-in-the-database.md)
+
+## Descartar un entrenamiento abierto
+
+* `discardWorkoutAction` borra un entrenamiento abierto de la persona con la sesión iniciada. Sus series se van por `ON DELETE CASCADE`
+* Un entrenamiento con series se borra solo cuando el formulario trae exactamente un `confirm=yes`
+* Un entrenamiento terminado, inexistente o ajeno no se toca, y la persona va a Hoy sin pista de cuál fue el caso
+* Las series se cuentan y luego el entrenamiento se borra en dos solicitudes. Una serie agregada entre las dos es una pequeña ventana conocida
+
+## Acciones del servidor
+
+* `apps/web/src/app/actions/workouts.ts`: `startWorkoutAction`, `startPlannedWorkoutAction`, `addSetAction`, `deleteSetAction`, `finishWorkoutAction`, `discardWorkoutAction`
+* Todo el acceso usa supabase-js con la sesión de la persona ([ADR 0007](adr/0007-data-access-through-supabase-js.md)). No hay clave secreta en la app web
+* Las escrituras confirman a la persona con `getUser()`. Las filas que vuelven se validan con zod
+* Los errores distinguen datos incorrectos, una escritura rechazada y un servicio no disponible
+
+## Objetos de la base de datos
+
+* Tablas: `workout_logs`, `set_logs`, `workout_log_prescriptions`, `bars`
+* Funciones: `public.finish_workout`, `app.fill_log_prescription`, `app.percent_load_kg`, `app.set_log_snapshot`, `app.line_fits_log`, `app.log_links_ok`, `app.refuse_finished_set_delete`,
+  `app.refuse_finished_set_insert`
+* Una serie vinculada a una línea debe pertenecer a un registro de la misma sesión, repetir el ejercicio de la línea y usar su medida (políticas restrictivas en `set_logs`). Una línea de
+  otra sesión o de otra persona se rechaza
+* Un entrenador con consentimiento puede leer el programa de un cliente, pero no puede iniciar un registro sobre él ni registrar por el cliente
+* Un entrenador con el alcance de entrenamiento puede leer un registro terminado, pero no su copia. Todavía no hay pantalla de entrenador
+
+## Pruebas
+
+* `packages/shared/src/workout.test.ts`, `planned.test.ts`, `snapshot.test.ts`, `bar-load.test.ts`: validación, comparación, forma de la copia, cuentas de la barra
+* `packages/db/src/workout-contract.test.ts`, `planned-log.test.ts`, `stable-comparison.test.ts`, `finished-sets-and-rest.test.ts`: políticas, disparadores y funciones en PostgreSQL
+* `apps/web/src/app/actions/workouts.test.ts`: las acciones
+* `apps/web/src/app/[locale]/app/log/log-pages.test.ts`, `finished-page.test.ts`, `log-groups.test.ts`: las pantallas
+* `apps/web/src/components/bar-selector.test.ts` (jsdom): dibuja el formulario de serie y los formularios de máximo
+* `apps/web/src/components/workout/discard-workout.test.ts`, `apps/web/src/lib/prescription.test.ts`, `finished-rest.test.ts`
+* De extremo a extremo: `apps/web/e2e/20-routine-and-workout.spec.ts` y `30-history-progress-library.spec.ts`, ver [e2e.md](e2e.md)
+
+## Pendiente
+
+* Un entrenamiento terminado no se puede reabrir, y una serie no se puede editar, solo quitar y volver a agregar en un entrenamiento abierto
+* Un entrenamiento terminado suelto no se puede borrar desde la app. Borrar la cuenta los elimina
+* Mientras un entrenamiento está abierto, la prescripción mostrada es la que está ahora en el programa. Si el programa cambia mientras tanto, la comparación se mueve
+* Terminar un entrenamiento con una actualización directa de `ended_at` todavía es posible y se salta la copia
+* La comparación es serie por serie en orden. Todavía no hay vista semanal ni tendencia
+* Una línea sin series que nunca se guardó en la copia parece una línea agregada después
+* El selector de ejercicio del formulario de serie no tiene búsqueda
+* El formulario no señala el campo que falla
+* Un entrenador no puede ver la copia del entrenamiento de un cliente
