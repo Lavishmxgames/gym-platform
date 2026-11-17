@@ -128,6 +128,7 @@ Migration 0038 (issue 207) reshaped these tables and added the others below, all
 * Units: g, ml and kcal are canonical. The typed value and unit are stored with the canonical value, like weights. A cup with no food is 240 ml, a cup of a food is a portion with grams
 * Access: single owner row level security on all of it. The policies of migrations 0001 and 0003 that let a coach with the `nutrition` scope read the log and write targets are closed by 0038, which also strips `nutrition` from every `coach_clients.scopes`
 * Dates: inserts and edits of `food_logs` and `water_logs` only inside the check-in window (`app.in_check_in_window`, today and 14 days back, in the time zone of the profile). A target can be inserted or edited only with `valid_from` today or later (`app.profile_today`), the owner may delete old rows. The columns `user_id`, `logged_on`, `valid_from`, `weekday`, `source` and `created_at` have no UPDATE grant
+* `public.update_food_with_portions(jsonb)` (0041): edits an own food and all its portions in one transaction, SECURITY INVOKER, no owner argument. No table, column, policy or grant changed. Portion ids are kept, `food_logs` and `meal_plan_items` keep a copy of the label and the grams and are not touched
 * Export keeps the key `custom_foods` and adds `food_portions`, `water_logs` and `nutrition_preferences` and `meal_plans` with their `items` (0039). Erasure covers every new table through the foreign keys, no change in `erase_my_account`
 
 ### Adaptation and health integration

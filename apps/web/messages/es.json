@@ -2176,8 +2176,6 @@
       "limit_foods": "Llegaste al máximo de alimentos o de porciones. Quita alguno para añadir otro.",
       "not_editable_entry": "Esta entrada ya no se puede editar. Puedes quitarla.",
       "not_editable_food": "Este alimento no se pudo cambiar. Recarga la página.",
-      "food_restored": "No se pudo guardar. El alimento quedó como estaba.",
-      "food_partial": "No se pudo guardar del todo y el alimento puede haber quedado a medias. Revisa su nombre, sus valores y sus porciones, y guarda de nuevo.",
       "food_created_without_portions": "El alimento se guardó, pero sus porciones no. Ábrelo en Mis alimentos para añadirlas."
     },
     "aria": {

@@ -409,6 +409,20 @@ describe("migration 0040 adds the three functions that change the status of a me
   });
 });
 
+describe("migration 0041 adds update_food_with_portions", () => {
+  it("opens it to authenticated only, with one jsonb argument and no owner argument, and nothing for anon or PUBLIC", () => {
+    // SECURITY INVOKER, empty search_path, REVOKE from PUBLIC and anon, GRANT to authenticated (modelled on create_meal_plan). Not in ALLOWED_OPEN. See the header of 0041
+    const row = afterRows.find((r) => r.fn === "public.update_food_with_portions(p_food jsonb)");
+    expect(row, "update_food_with_portions").toMatchObject({ returns: "uuid", anon_can: false, public_can: false, authenticated_can: true, authenticated_explicit: true, args: 1, arg_types: "jsonb" });
+    expect(afterRows.filter((r) => r.fn.startsWith("public.update_food_with_portions(")).map((r) => r.fn)).toEqual(["public.update_food_with_portions(p_food jsonb)"]);
+    expect(open(afterRows)).toEqual([]);
+  });
+
+  it("is refused to anon at run time", async () => {
+    await expect(asUser(after, null, () => after.query("SELECT public.update_food_with_portions(NULL)"), "anon")).rejects.toThrow(denied);
+  });
+});
+
 describe("the sweep on functions it must handle with care", () => {
   const setup = `
     CREATE ROLE migrator NOLOGIN;

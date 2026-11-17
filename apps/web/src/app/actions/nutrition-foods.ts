@@ -3,6 +3,7 @@
 import {
   buildFoodInsert,
   buildFoodUpdate,
+  buildFoodUpdatePayload,
   buildPortionInsert,
   cleanText,
   FOOD_LIMITS,
@@ -11,7 +12,6 @@ import {
   visibleFoodValueKeys,
   type FoodValues,
 } from "@gym/shared";
-import { randomUUID } from "node:crypto";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
@@ -26,8 +26,8 @@ import { createClient } from "@/lib/supabase/server";
 export type FoodFieldError = "name_required" | "name_invalid" | "duplicate_name" | "number" | "range" | "macro_sum" | "portion_label" | "portion_grams" | "duplicate_portion" | "portion_unknown";
 
 export type FoodState = {
-  /** `restored`: a step failed and the portions were put back, the food is as it was. `partial`: a step failed and putting it back failed too, the food may be half changed. `created_without_portions`: the food was saved and its portions were not */
-  error?: "consent_required" | "feature_off" | WriteError | "restored" | "partial" | "created_without_portions";
+  /** `created_without_portions`: the food was saved and its portions were not (creating is still two statements). An edit is atomic, so it never has a half state */
+  error?: "consent_required" | "feature_off" | WriteError | "created_without_portions";
   /** Keyed by the name of the field: `name`, `kcal`, `proteinG`, `carbsG`, `fatG`, `portion_0_label`, `portion_0_grams`, `macros` */
   fieldErrors?: Record<string, FoodFieldError>;
   saved?: boolean;
@@ -123,49 +123,8 @@ async function readFood(formData: FormData) {
   return { userId, name, values, portions: read.portions } as const;
 }
 
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-type PortionRow = { id: string; label: string; grams: number };
-
-/** A label that no person types and that cannot collide: it holds a row while labels are swapped. Up to 60 characters, unique per food */
-const tempLabel = (index: number) => `~${randomUUID().slice(0, 8)}-${index}`;
-
 /** Escapes the wildcards of a LIKE pattern, so a name with a percent sign or an underscore is compared as text */
 const likeText = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
-
-/**
- * Puts the portions of a food back the way they were in the snapshot, after a step failed. It removes what was added, moves the rows that still exist
- * to temporary labels and then to their original label and grams (so swapped labels do not collide), and inserts the rows that were removed again.
- * Returns true only when every statement worked: the caller says honestly which state the food is in
- */
-async function restorePortions(supabase: Supabase, foodId: string, snapshot: PortionRow[], added: string[]): Promise<boolean> {
-  try {
-    for (const label of added) {
-      const gone = await supabase.from("food_portions").delete().eq("food_id", foodId).eq("label", label);
-      if (gone.error) return false;
-    }
-    const current = await supabase.from("food_portions").select("id, label, grams").eq("food_id", foodId);
-    if (current.error) return false;
-    const present = new Map(((current.data ?? []) as { id: string; label: string; grams: number | string }[]).map((row) => [row.id, { label: row.label, grams: Number(row.grams) }]));
-    const kept = snapshot.filter((row) => present.has(row.id));
-    const needsFix = kept.filter((row) => present.get(row.id)?.label !== row.label || present.get(row.id)?.grams !== row.grams);
-    for (const [index, row] of needsFix.entries()) {
-      const moved = await supabase.from("food_portions").update({ label: tempLabel(index) }).eq("id", row.id).eq("food_id", foodId);
-      if (moved.error) return false;
-    }
-    for (const row of needsFix) {
-      const back = await supabase.from("food_portions").update({ label: row.label, grams: row.grams }).eq("id", row.id).eq("food_id", foodId);
-      if (back.error) return false;
-    }
-    const missing = snapshot.filter((row) => !present.has(row.id));
-    if (missing.length > 0) {
-      const again = await supabase.from("food_portions").insert(missing.map((row) => buildPortionInsert(foodId, row)));
-      if (again.error) return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Saves a NEW own food: its name, its values per 100 g (only the visible ones) and its portions. The creator is the session. The food is one insert,
@@ -219,17 +178,37 @@ export async function createFoodAction(_previous: FoodState, formData: FormData)
 }
 
 /**
- * Edits ONE own food by id. The whole form is validated first (by `readFood`), then the PORTION work runs BEFORE the one destructive update of the food,
- * and every step can be taken back from a snapshot of the original portion rows:
- *   1. the portions that are gone are removed (this frees their labels)
- *   2. a portion whose label changes is first moved to a temporary label, so two labels can be swapped or renamed in a chain without a false duplicate
- *   3. each changed portion gets its final label and grams
- *   4. the new portions are inserted
- *   5. the food (its name and visible values) is updated
- * If any step fails the portions are restored from the snapshot and the answer says honestly what state the food is in: `restored` when everything is back
- * as it was, `partial` when the restoring failed too. Updates are by id, never an upsert (an upsert fires the cap trigger of the insert). Entries of the
- * log that were made from this food keep the values they copied (ADR 0030), nothing here touches `food_logs`. An atomic version needs a database
- * function, which is a follow up (it would need a migration)
+ * Maps the answer of `public.update_food_with_portions` (migration 0041) to a state of the form. The database raises 23514 with a fixed prefix, and P0002
+ * for a food that is not the person's (also a missing one, the same answer). The message is only INSPECTED for the prefix and the name of a constraint,
+ * it is never returned. The function is atomic: whatever the answer is, the food is either fully saved or exactly as it was
+ */
+function updateFailure(error: { code?: string | undefined; message?: string | undefined }, portions: PortionRead[]): FoodState {
+  const message = typeof error.message === "string" ? error.message : "";
+  if (error.code === "P0002") return { error: "not_editable" };
+  if (error.code === "23514") {
+    if (message.startsWith("limit_reached:")) return { error: "limit_reached" };
+    if (message.startsWith("duplicate_food_name:")) return { error: "invalid_input", fieldErrors: { name: "duplicate_name" } };
+    // The form was checked for repeated labels before the call, so these two can only come from a change made at the same time elsewhere. The database does
+    // not say WHICH portion, so a field is highlighted only when it can be known (exactly one portion has an id) and never a guess
+    if (message.startsWith("duplicate_portion_label:")) return { error: "invalid_input" };
+    if (message.startsWith("portion_unknown:")) {
+      const known = portions.filter((portion) => portion.id !== null);
+      return known.length === 1 && known[0] ? { error: "invalid_input", fieldErrors: { [`portion_${known[0].key}_label`]: "portion_unknown" } } : { error: "invalid_input" };
+    }
+    if (message.includes("(foods_macro_sum)")) return { error: "invalid_input", fieldErrors: { macros: "macro_sum" } };
+    return { error: "invalid_input" };
+  }
+  return { error: failure(error) };
+}
+
+/**
+ * Edits ONE own food by id, with ALL its portions, in ONE database transaction: `public.update_food_with_portions` (migration 0041, issue 223, ADR 0030
+ * addendum). The whole form is validated first (by `readFood`), then one call sends the food id, the name, the visible values and the complete final list of
+ * portions. A portion with an id keeps its id and changes its label and grams, a portion without one is new, and a portion of the food that is not in the list
+ * is removed. The function checks the labels on their final text, so a swap or a chain of renames is not a duplicate, and any failure leaves the food and its
+ * portions exactly as they were: there is no half saved state, no temporary label and nothing to restore. A value hidden by preference is not in the payload,
+ * so the function leaves it as it was. The owner is the session (the function takes no owner), a food of somebody else answers the same as a missing one.
+ * Entries of the log that were made from this food keep the values they copied (ADR 0030), nothing here touches `food_logs`
  */
 export async function updateFoodAction(_previous: FoodState, formData: FormData): Promise<FoodState> {
   const refusal = await assertConsent();
@@ -241,58 +220,12 @@ export async function updateFoodAction(_previous: FoodState, formData: FormData)
   if (!id.success) return { error: "invalid_input" };
 
   const supabase = await createClient();
-  // The food must be the one of this person, and nothing is written until it is known to be
-  const found = await supabase.from("foods").select("id").eq("id", id.data).eq("created_by", food.userId).maybeSingle();
-  if (found.error) return { error: failure(found.error) };
-  if (!found.data) return { error: "not_editable" };
-
-  const current = await supabase.from("food_portions").select("id, label, grams").eq("food_id", id.data);
-  if (current.error) return { error: failure(current.error) };
-  const snapshot: PortionRow[] = ((current.data ?? []) as { id: string; label: string; grams: number | string }[]).map((row) => ({ id: row.id, label: row.label, grams: Number(row.grams) }));
-  const existing = new Map(snapshot.map((row) => [row.id, row]));
-
-  // A portion id that this food does not have is a hand made request: nothing is written
-  for (const portion of food.portions) {
-    if (portion.id !== null && !existing.has(portion.id)) return { error: "invalid_input", fieldErrors: { [`portion_${portion.key}_label`]: "portion_unknown" } };
-  }
-  const kept = new Set(food.portions.map((portion) => portion.id).filter((value): value is string => value !== null));
-  const removed = snapshot.filter((row) => !kept.has(row.id));
-  const changed = food.portions.filter((portion) => portion.id !== null && (existing.get(portion.id)?.label !== portion.label || existing.get(portion.id)?.grams !== portion.grams));
-  const relabelled = changed.filter((portion) => existing.get(portion.id as string)?.label !== portion.label);
-  const added = food.portions.filter((portion) => portion.id === null);
-
-  const addedLabels: string[] = [];
-  const fail = async (error: { code?: string | undefined; message?: string | undefined }, field?: string): Promise<FoodState> => {
-    const back = await restorePortions(supabase, id.data, snapshot, addedLabels);
-    if (!back) return { error: "partial" };
-    if (error.code === "23505") return { error: "invalid_input", fieldErrors: field === "name" ? { name: "duplicate_name" } : { [field ?? "portion_0_label"]: "duplicate_portion" } };
-    // Everything is back as it was: say so, unless the answer is the cap, which has its own sentence
-    return { error: failure(error) === "limit_reached" ? "limit_reached" : "restored" };
-  };
-
-  for (const row of removed) {
-    const result = await supabase.from("food_portions").delete().eq("id", row.id).eq("food_id", id.data);
-    if (result.error) return fail(result.error);
-  }
-  for (const [index, portion] of relabelled.entries()) {
-    const result = await supabase.from("food_portions").update({ label: tempLabel(index) }).eq("id", portion.id as string).eq("food_id", id.data);
-    if (result.error) return fail(result.error, `portion_${portion.key}_label`);
-  }
-  for (const portion of changed) {
-    const result = await supabase.from("food_portions").update({ label: portion.label, grams: portion.grams }).eq("id", portion.id as string).eq("food_id", id.data);
-    if (result.error) return fail(result.error, `portion_${portion.key}_label`);
-  }
-  if (added.length > 0) {
-    for (const portion of added) addedLabels.push(portion.label);
-    const result = await supabase.from("food_portions").insert(added.map((portion) => buildPortionInsert(id.data, portion)));
-    if (result.error) return fail(result.error, `portion_${added[0]?.key ?? 0}_label`);
-  }
-  const updated = await supabase.from("foods").update(buildFoodUpdate({ name: food.name, values: food.values })).eq("id", id.data).eq("created_by", food.userId).select("id");
-  if (updated.error) return fail(updated.error, "name");
-  // Row level security hides a food of somebody else instead of failing: no row back means no change, and the portions go back too
-  if (!updated.data || updated.data.length !== 1) {
-    const back = await restorePortions(supabase, id.data, snapshot, addedLabels);
-    return { error: back ? "not_editable" : "partial" };
+  try {
+    const { error } = await supabase.rpc("update_food_with_portions", { p_food: buildFoodUpdatePayload({ foodId: id.data, name: food.name, values: food.values, portions: food.portions }) });
+    if (error) return updateFailure(error, food.portions);
+  } catch {
+    // No answer: the call is atomic, so the food is saved or untouched. The person is told it could not be reached and can look again
+    return { error: "unavailable" };
   }
   redirect({ href: "/app/nutrition/foods?saved=1", locale: await getLocale() });
   return { saved: true };

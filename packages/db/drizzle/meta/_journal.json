@@ -288,6 +288,13 @@
       "when": 1794785815668,
       "tag": "0040_meal_plan_status_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794874063561,
+      "tag": "0041_update_food_with_portions",
+      "breakpoints": true
     }
   ]
 }

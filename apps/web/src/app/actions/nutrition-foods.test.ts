@@ -238,168 +238,130 @@ describe("createFoodAction when a save fails half way", () => {
 });
 
 describe("updateFoodAction", () => {
-  const current = [{ id: P1, label: "cup", grams: "80.00" }, { id: P2, label: "spoon", grams: "10.00" }];
+  // One call to public.update_food_with_portions (migration 0041): the database does the whole edit in ONE transaction. The behaviour of the function
+  // (swaps, chains, rollback, limits) is tested under real roles in packages/db/src/update-food-with-portions.test.ts
   const base = { ...oats, foodId: FOOD };
   const keep = { portion_0_id: P1, portion_0_label: "cup", portion_0_grams: "80", portion_1_id: P2, portion_1_label: "spoon", portion_1_grams: "10" };
-  const ok = { "foods.select": { data: { id: FOOD } }, "food_portions.select": { data: current }, "foods.update": { data: [{ id: FOOD }] } };
-  const boom = { error: { code: "XX000", message: "secret text of the database" } };
-  const writes = (supabase: ReturnType<typeof makeSupabase>) => supabase.calls.filter((call) => ["insert", "update", "delete"].includes(call.method)).map((call) => `${call.table}.${call.method}`);
-  const labels = (supabase: ReturnType<typeof makeSupabase>) => supabase.on("food_portions", "update").map((call) => (call.args[0] as { label: string }).label);
+  const rpc = (supabase: ReturnType<typeof makeSupabase>) => supabase.on("rpc", "update_food_with_portions");
+  const payload = (supabase: ReturnType<typeof makeSupabase>) => rpc(supabase)[0]?.args[0] as { p_food: Record<string, unknown> };
+  const writes = (supabase: ReturnType<typeof makeSupabase>) => supabase.calls.filter((call) => ["insert", "update", "delete", "upsert"].includes(call.method));
+  const ok = { "rpc.update_food_with_portions": { data: FOOD } };
+  const fails = (code: string, message: string) => ({ "rpc.update_food_with_portions": { error: { code, message } } });
 
-  it("updates the food by id and creator, with the name and the visible values only, never an upsert, and writes nothing to the portions when they did not change", async () => {
+  it("makes ONE call to the function and no other statement: no read, no insert, no update, no delete, no upsert, no food_logs", async () => {
     const supabase = setup(ok);
     expect(await updateFoodAction({}, form({ ...base, created_by: OTHER, ...keep }))).toEqual({ saved: true });
-    expect(sent(supabase, "foods", "update")).toEqual({ name: "Rolled oats", kcal_per_100g: 389, protein_g: 17, carbs_g: 66, fat_g: 7 });
-    expect(writes(supabase)).toEqual(["foods.update"]);
-    expect(supabase.calls.some((call) => call.method === "upsert" || call.table === "food_logs")).toBe(false);
+    expect(rpc(supabase)).toHaveLength(1);
+    expect(supabase.calls.filter((call) => call.table !== "rpc")).toEqual([]);
+    expect(writes(supabase)).toEqual([]);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/nutrition/foods?saved=1", locale: "en" });
   });
 
-  it("checks that the food is the person's and reads the snapshot BEFORE it writes anything", async () => {
+  it("sends the food id, the name, the visible values and the complete list of portions, with an id only for a portion that exists, and no owner", async () => {
     const supabase = setup(ok);
-    await updateFoodAction({}, form({ ...base, ...keep }));
-    const firstWrite = supabase.calls.findIndex((call) => ["insert", "update", "delete"].includes(call.method));
-    const snapshot = supabase.calls.findIndex((call) => call.table === "food_portions" && call.method === "select");
-    expect(snapshot).toBeGreaterThanOrEqual(0);
-    expect(snapshot).toBeLessThan(firstWrite);
-    expect(supabase.on("foods", "eq").slice(0, 2).map((call) => call.args)).toEqual([["id", FOOD], ["created_by", ME]]);
+    await updateFoodAction({}, form({ ...base, created_by: OTHER, user_id: OTHER, portion_0_id: P1, portion_0_label: "big cup", portion_0_grams: "95,5", portion_3_label: "piece", portion_3_grams: "50" }));
+    expect(payload(supabase)).toEqual({
+      p_food: { food_id: FOOD, name: "Rolled oats", kcal_per_100g: 389, protein_g: 17, carbs_g: 66, fat_g: 7, portions: [{ id: P1, label: "big cup", grams: 95.5 }, { label: "piece", grams: 50 }] },
+    });
+    expect(JSON.stringify(payload(supabase))).not.toContain(OTHER);
   });
 
-  it("does the portion work BEFORE the destructive update of the food", async () => {
+  it("sends a swap and a chain of renames as they are: the function orders the writes, the app has no temporary labels", async () => {
     const supabase = setup(ok);
-    await updateFoodAction({}, form({ ...base, name: "Renamed", portion_0_id: P1, portion_0_label: "big cup", portion_0_grams: "95,5", portion_3_label: "piece", portion_3_grams: "50" }));
-    expect(writes(supabase)).toEqual(["food_portions.delete", "food_portions.update", "food_portions.update", "food_portions.insert", "foods.update"]);
+    await updateFoodAction({}, form({ ...base, portion_0_id: P1, portion_0_label: "spoon", portion_0_grams: "80", portion_1_id: P2, portion_1_label: "cup", portion_1_grams: "10" }));
+    expect(payload(supabase).p_food.portions).toEqual([{ id: P1, label: "spoon", grams: 80 }, { id: P2, label: "cup", grams: 10 }]);
+    expect(JSON.stringify(supabase.calls)).not.toContain("~");
   });
 
-  it("swaps two labels through temporary labels, so there is no false duplicate", async () => {
+  it("sends an empty list when every portion row is empty (the function removes the portions that are not listed)", async () => {
     const supabase = setup(ok);
-    expect(await updateFoodAction({}, form({ ...base, portion_0_id: P1, portion_0_label: "spoon", portion_0_grams: "80", portion_1_id: P2, portion_1_label: "cup", portion_1_grams: "10" }))).toEqual({ saved: true });
-    const sentLabels = labels(supabase);
-    expect(sentLabels).toHaveLength(4);
-    // First both rows move to labels that nobody types and that are unique, then each gets its final label
-    expect(sentLabels[0]).toMatch(/^~/);
-    expect(sentLabels[1]).toMatch(/^~/);
-    expect(sentLabels[0]).not.toBe(sentLabels[1]);
-    expect(sentLabels.slice(2)).toEqual(["spoon", "cup"]);
-    expect(sent(supabase, "food_portions", "update", 2)).toEqual({ label: "spoon", grams: 80 });
+    await updateFoodAction({}, form(base));
+    expect(payload(supabase).p_food.portions).toEqual([]);
   });
 
-  it("renames in a chain (A to B while B becomes C) the same way", async () => {
-    const supabase = setup(ok);
-    await updateFoodAction({}, form({ ...base, portion_0_id: P1, portion_0_label: "spoon", portion_0_grams: "80", portion_1_id: P2, portion_1_label: "ladle", portion_1_grams: "10" }));
-    expect(labels(supabase).slice(0, 2).every((label) => label.startsWith("~"))).toBe(true);
-    expect(labels(supabase).slice(2)).toEqual(["spoon", "ladle"]);
-  });
-
-  it("does not move a portion to a temporary label when only its grams change, and frees the label of a removed portion first", async () => {
-    let supabase = setup(ok);
-    await updateFoodAction({}, form({ ...base, portion_0_id: P1, portion_0_label: "cup", portion_0_grams: "90", portion_1_id: P2, portion_1_label: "spoon", portion_1_grams: "10" }));
-    expect(supabase.on("food_portions", "update").map((call) => call.args[0])).toEqual([{ label: "cup", grams: 90 }]);
-    supabase = setup(ok);
-    await updateFoodAction({}, form({ ...base, portion_1_id: P2, portion_1_label: "cup", portion_1_grams: "10" }));
-    expect(writes(supabase)).toEqual(["food_portions.delete", "food_portions.update", "food_portions.update", "foods.update"]);
-  });
-
-  it("leaves a hidden per 100 g value out of the statement", async () => {
+  it("leaves a hidden per 100 g value out of the payload, so the function does not read or change it", async () => {
     mocks.prefs = { status: "on", hideCalories: true, hideMacros: true };
-    const supabase = setup({ ...ok, "food_portions.select": { data: [] } });
-    await updateFoodAction({}, form({ ...base, name: "Renamed" }));
-    expect(sent(supabase, "foods", "update")).toEqual({ name: "Renamed" });
-  });
-
-  it("says not editable and writes nothing when the food is not the person's or the id is not an id, and refuses a portion id the food does not have", async () => {
-    let supabase = setup({ "foods.select": { data: null } });
-    expect(await updateFoodAction({}, form(base))).toEqual({ error: "not_editable" });
-    expect(supabase.on("food_portions", "select")).toEqual([]);
-    expect(writes(supabase)).toEqual([]);
-    supabase = setup(ok);
-    const result = await updateFoodAction({}, form({ ...base, portion_0_id: "55555555-5555-4555-8555-555555555555", portion_0_label: "x", portion_0_grams: "5" }));
-    expect(result).toMatchObject({ error: "invalid_input", fieldErrors: { portion_0_label: "portion_unknown" } });
-    expect(writes(supabase)).toEqual([]);
-    expect(await updateFoodAction({}, form({ ...base, foodId: "nope" }))).toEqual({ error: "invalid_input" });
-  });
-
-  it("validates the whole form before it writes: a bad second portion stops everything", async () => {
     const supabase = setup(ok);
-    const result = await updateFoodAction({}, form({ ...base, ...keep, portion_1_grams: "0", name: "Renamed" }));
-    expect(result).toMatchObject({ error: "invalid_input", fieldErrors: { portion_1_grams: "portion_grams" } });
+    await updateFoodAction({}, form({ ...base, name: "Renamed" }));
+    expect(payload(supabase).p_food).toEqual({ food_id: FOOD, name: "Renamed", portions: [] });
+  });
+
+  it("sends a value that was cleared as null (not given), different from one that is hidden", async () => {
+    const supabase = setup(ok);
+    await updateFoodAction({}, form({ name: "Plain", foodId: FOOD, kcal: "", proteinG: "", carbsG: "", fatG: "" }));
+    expect(payload(supabase).p_food).toEqual({ food_id: FOOD, name: "Plain", kcal_per_100g: null, protein_g: null, carbs_g: null, fat_g: null, portions: [] });
+  });
+
+  it("validates the whole form before the call: a bad id, a bad second portion or a repeated label send nothing", async () => {
+    let supabase = setup(ok);
+    expect(await updateFoodAction({}, form({ ...base, foodId: "nope" }))).toEqual({ error: "invalid_input" });
+    expect(supabase.calls).toEqual([]);
+    supabase = setup(ok);
+    expect(await updateFoodAction({}, form({ ...base, ...keep, portion_1_grams: "0", name: "Renamed" }))).toMatchObject({ error: "invalid_input", fieldErrors: { portion_1_grams: "portion_grams" } });
+    expect(supabase.calls).toEqual([]);
+    supabase = setup(ok);
+    expect(await updateFoodAction({}, form({ ...base, ...keep, portion_1_label: "CUP" }))).toMatchObject({ error: "invalid_input", fieldErrors: { portion_1_label: "duplicate_portion" } });
+    expect(supabase.calls).toEqual([]);
+    supabase = setup(ok);
+    expect(await updateFoodAction({}, form({ ...base, portion_0_id: "not-an-id", portion_0_label: "x", portion_0_grams: "5" }))).toMatchObject({ error: "invalid_input", fieldErrors: { portion_0_label: "portion_unknown" } });
     expect(supabase.calls).toEqual([]);
   });
 
-  describe("a failure at each step is taken back and reported honestly", () => {
-    const form1 = { ...base, name: "Renamed", portion_0_id: P1, portion_0_label: "spoon", portion_0_grams: "80", portion_1_id: P2, portion_1_label: "cup", portion_1_grams: "10", portion_4_label: "piece", portion_4_grams: "50" };
-    const changedState = [{ id: P1, label: "spoon", grams: "80.00" }, { id: P2, label: "cup", grams: "10.00" }];
+  describe("the answers of the function", () => {
+    const run = (results: Record<string, Result | Result[]>, extra: Record<string, string> = {}) => {
+      const supabase = setup(results);
+      return updateFoodAction({}, form({ ...base, ...keep, ...extra })).then((result) => ({ result, supabase }));
+    };
 
-    it("a removal fails: the food is as it was", async () => {
-      const supabase = setup({ ...ok, "food_portions.delete": boom });
-      const result = await updateFoodAction({}, form({ ...base, portion_1_id: P2, portion_1_label: "spoon", portion_1_grams: "10" }));
-      expect(result).toEqual({ error: "restored" });
-      expect(supabase.on("foods", "update")).toEqual([]);
-      expect(JSON.stringify(result)).not.toContain("secret");
+    it("P0002 (the food of somebody else, a missing one or one that is not custom) is not editable", async () => {
+      const { result } = await run(fails("P0002", "food_not_found"));
+      expect(result).toEqual({ error: "not_editable" });
       expect(mocks.redirect).not.toHaveBeenCalled();
     });
 
-    it("a temporary label fails: the food is as it was", async () => {
-      const supabase = setup({ ...ok, "food_portions.update": [boom, {}] });
-      expect(await updateFoodAction({}, form(form1))).toEqual({ error: "restored" });
-      expect(supabase.on("foods", "update")).toEqual([]);
+    it("a repeated name is a problem of the name field, a repeated label (only possible after a change made elsewhere) highlights no field", async () => {
+      expect((await run(fails("23514", "duplicate_food_name: another food already has that name"))).result).toEqual({ error: "invalid_input", fieldErrors: { name: "duplicate_name" } });
+      expect((await run(fails("23514", "duplicate_portion_label: two portions have the same label"))).result).toEqual({ error: "invalid_input" });
     });
 
-    it("a final label hits a duplicate: the portion field says so and the food is put back", async () => {
-      const supabase = setup({ ...ok, "food_portions.update": [{}, {}, { error: { code: "23505", message: "dup" } }, {}, {}] });
-      const result = await updateFoodAction({}, form(form1));
-      expect(result).toMatchObject({ error: "invalid_input", fieldErrors: { portion_0_label: "duplicate_portion" } });
-      expect(supabase.on("foods", "update")).toEqual([]);
+    it("an unknown portion points at its field only when exactly one portion has an id, otherwise no field is highlighted", async () => {
+      const unknown = fails("23514", "portion_unknown: a portion does not belong to this food");
+      const one = await run(unknown, { portion_0_id: "", portion_0_label: "", portion_0_grams: "" });
+      expect(one.result).toEqual({ error: "invalid_input", fieldErrors: { portion_1_label: "portion_unknown" } });
+      expect((await run(unknown)).result).toEqual({ error: "invalid_input" });
     });
 
-    it("an insert fails: the portions that were added are removed again by their label, and the others are put back", async () => {
-      const supabase = setup({ ...ok, "food_portions.insert": [boom], "food_portions.select": [{ data: current }, { data: changedState }] });
-      expect(await updateFoodAction({}, form(form1))).toEqual({ error: "restored" });
-      expect(supabase.on("food_portions", "delete").length).toBe(1);
-      expect(supabase.on("food_portions", "eq").map((call) => call.args)).toContainEqual(["label", "piece"]);
-      // The two swapped rows go through temporary labels and back to cup and spoon
-      const back = supabase.on("food_portions", "update").map((call) => call.args[0] as { label: string; grams?: number }).slice(-4);
-      expect(back[0]?.label).toMatch(/^~/);
-      expect(back[1]?.label).toMatch(/^~/);
-      expect(back.slice(2)).toEqual([{ label: "cup", grams: 80 }, { label: "spoon", grams: 10 }]);
-      expect(supabase.on("foods", "update")).toEqual([]);
-    });
-
-    it("the cap on portions stops the insert and says so, with the food put back", async () => {
-      setup({ ...ok, "food_portions.insert": { error: { code: "23514", message: "limit_reached: at most 20 portions per food" } }, "food_portions.select": [{ data: current }, { data: current }] });
-      expect(await updateFoodAction({}, form(form1))).toEqual({ error: "limit_reached" });
-    });
-
-    it("the update of the food fails: the portions are restored from the snapshot, a removed one is inserted again", async () => {
-      const supabase = setup({ ...ok, "foods.update": boom, "food_portions.select": [{ data: current }, { data: [changedState[0]] }] });
-      const result = await updateFoodAction({}, form({ ...form1, portion_1_id: "", portion_1_label: "", portion_1_grams: "" }));
-      expect(result).toEqual({ error: "restored" });
-      expect(supabase.on("food_portions", "insert").some((call) => JSON.stringify(call.args[0]).includes('"spoon"'))).toBe(true);
-    });
-
-    it("the update of the food hits a duplicate name: the name field says so and the portions are put back", async () => {
-      const supabase = setup({ ...ok, "foods.update": { error: { code: "23505", message: "dup" } }, "food_portions.select": [{ data: current }, { data: changedState }] });
-      expect(await updateFoodAction({}, form(form1))).toEqual({ error: "invalid_input", fieldErrors: { name: "duplicate_name" } });
-      expect(supabase.on("food_portions", "update").length).toBeGreaterThan(4);
-    });
-
-    it("the food row is not changed by the database (no row back): the portions are put back and it says not editable", async () => {
-      setup({ ...ok, "foods.update": { data: [] }, "food_portions.select": [{ data: current }, { data: changedState }] });
-      expect(await updateFoodAction({}, form(form1))).toEqual({ error: "not_editable" });
-    });
-
-    it("when putting the portions back fails too, it says the food may be half changed, never that nothing changed", async () => {
-      for (const results of [
-        { "food_portions.insert": [boom], "food_portions.delete": boom },
-        { "foods.update": boom, "food_portions.select": [{ data: current }, { data: null, error: { code: "57014" } }] },
-        { "foods.update": boom, "food_portions.select": [{ data: current }, { data: changedState }], "food_portions.update": [{}, {}, {}, {}, boom] },
-        { "foods.update": { data: [] }, "food_portions.select": [{ data: current }, { data: changedState }], "food_portions.update": [{}, {}, {}, {}, boom] },
-      ] as Record<string, Result | Result[]>[]) {
-        setup({ ...ok, ...results });
-        const result = await updateFoodAction({}, form(form1));
-        expect(result).toEqual({ error: "partial" });
-        expect(JSON.stringify(result)).not.toContain("secret");
+    it("a NUL in the name or in a label is refused by the form check, so it is never sent to the jsonb parser", async () => {
+      for (const fields of [{ name: "Oats\u0000" }, { portion_0_label: "cu\u0000p" }, { name: "\u0000" }]) {
+        const supabase = setup(ok);
+        const result = await updateFoodAction({}, form({ ...base, ...keep, ...fields }));
+        expect(result).toMatchObject({ error: "invalid_input" });
+        expect(supabase.calls).toEqual([]);
       }
+    });
+
+    it("the caps say limit_reached, the sum of macros is the macros field, any other refusal is invalid input", async () => {
+      expect((await run(fails("23514", "limit_reached: at most 20 portions per food"))).result).toEqual({ error: "limit_reached" });
+      expect((await run(fails("23514", "invalid_food: a value is out of range or not allowed (foods_macro_sum)"))).result).toEqual({ error: "invalid_input", fieldErrors: { macros: "macro_sum" } });
+      expect((await run(fails("23514", "invalid_food: a value is out of range or not allowed (food_portions_grams_range)"))).result).toEqual({ error: "invalid_input" });
+    });
+
+    it("an outage, a lost session and a throw are fixed codes, and the text of the database is never returned", async () => {
+      const secret = "secret text of the database";
+      expect((await run(fails("57014", secret))).result).toEqual({ error: "unavailable" });
+      expect((await run(fails("XX000", secret))).result).toEqual({ error: "save_failed" });
+      expect((await run(fails("42501", secret))).result).toEqual({ error: "save_failed" });
+      expect((await run(fails("22P02", secret))).result).toEqual({ error: "save_failed" });
+      expect((await run({ "rpc.update_food_with_portions": { throws: true } })).result).toEqual({ error: "unavailable" });
+      for (const code of ["P0002", "23514", "XX000", "42501"]) expect(JSON.stringify((await run(fails(code, secret))).result)).not.toContain("secret");
       expect(mocks.redirect).not.toHaveBeenCalled();
+    });
+
+    it("never reports a half changed food: the old states restored and partial do not exist any more", async () => {
+      for (const results of [fails("XX000", "x"), fails("23514", "x"), fails("P0002", "x")]) {
+        const { result } = await run(results);
+        expect(result).not.toMatchObject({ error: expect.stringMatching(/^(restored|partial)$/) });
+      }
     });
   });
 });

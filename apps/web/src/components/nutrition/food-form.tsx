@@ -31,8 +31,6 @@ function fieldText(t: Translator, code: FoodFieldError, max?: number): string {
 function formText(t: Translator, error: NonNullable<FoodState["error"]>): string {
   if (error === "limit_reached") return t("limit_foods");
   if (error === "not_editable") return t("not_editable_food");
-  if (error === "restored") return t("food_restored");
-  if (error === "partial") return t("food_partial");
   if (error === "created_without_portions") return t("food_created_without_portions");
   return t(error);
 }

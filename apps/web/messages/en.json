@@ -2176,8 +2176,6 @@
       "limit_foods": "You reached the maximum of foods or portions. Remove one to add another.",
       "not_editable_entry": "This entry can no longer be edited. You can remove it.",
       "not_editable_food": "This food could not be changed. Reload the page.",
-      "food_restored": "It could not be saved. The food was left as it was.",
-      "food_partial": "It could not be fully saved and the food may be half changed. Check its name, values and portions, and save again.",
       "food_created_without_portions": "The food was saved, but its portions were not. Open it in My foods to add them."
     },
     "aria": {

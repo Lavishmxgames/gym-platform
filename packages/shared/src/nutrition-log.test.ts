@@ -5,6 +5,7 @@ import {
   buildFoodUpdate,
   buildLogInsert,
   buildLogUpdate,
+  buildFoodUpdatePayload,
   buildPortionInsert,
   buildWater,
   buildWaterInsert,
@@ -264,6 +265,14 @@ describe("the rows the actions send", () => {
     expect(buildFoodInsert({ userId: USER, name: "Oats", values: { kcal_per_100g: 389 } })).toEqual({ name: "Oats", kcal_per_100g: 389, created_by: USER });
     expect(buildFoodUpdate({ name: "Oats", values: {} })).toEqual({ name: "Oats" });
     expect(buildPortionInsert(FOOD, { label: "cup", grams: 80 })).toEqual({ food_id: FOOD, label: "cup", grams: 80 });
+  });
+
+  it("builds the payload of the atomic food update: visible values only, an id only for a portion that exists, the whole final list", () => {
+    const payload = buildFoodUpdatePayload({ foodId: FOOD, name: "Oats", values: { kcal_per_100g: 389, protein_g: null }, portions: [{ id: "p1", label: "cup", grams: 80 }, { id: null, label: "jar", grams: 150 }] });
+    expect(payload).toEqual({ food_id: FOOD, name: "Oats", kcal_per_100g: 389, protein_g: null, portions: [{ id: "p1", label: "cup", grams: 80 }, { label: "jar", grams: 150 }] });
+    // A hidden value is not a key, so the function leaves it alone. No owner, no source
+    expect(Object.keys(buildFoodUpdatePayload({ foodId: FOOD, name: "Oats", values: {}, portions: [] }))).toEqual(["food_id", "name", "portions"]);
+    expect(JSON.stringify(payload)).not.toMatch(/created_by|user_id|source/);
   });
 });
 

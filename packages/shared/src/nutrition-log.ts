@@ -399,6 +399,19 @@ export function buildFoodUpdate(input: { name: string; values: Partial<FoodValue
   return { name: input.name, ...input.values };
 }
 
+/**
+ * The payload of `public.update_food_with_portions` (migration 0041): the id of the food, its name, the visible per 100 g values (a hidden value is NOT a key,
+ * so the function leaves it as it was) and the COMPLETE final list of portions. A portion with an id keeps it, one without is new, one left out is removed
+ */
+export function buildFoodUpdatePayload(input: { foodId: string; name: string; values: Partial<FoodValues>; portions: { id: string | null; label: string; grams: number }[] }): Record<string, unknown> {
+  return {
+    food_id: input.foodId,
+    name: input.name,
+    ...input.values,
+    portions: input.portions.map((portion) => (portion.id === null ? { label: portion.label, grams: portion.grams } : { id: portion.id, label: portion.label, grams: portion.grams })),
+  };
+}
+
 export const buildPortionInsert = (foodId: string, portion: { label: string; grams: number }) => ({ food_id: foodId, label: portion.label, grams: portion.grams });
 
 /** The visible per 100 g keys of a food form */
