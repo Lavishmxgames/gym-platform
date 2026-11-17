@@ -1,39 +1,38 @@
-Espanol | [English](README.md)
+English: [README.md](README.md)
 
 # Gym Platform
 
-Plataforma web de entrenamiento y nutricion con rutinas adaptativas.
+Plataforma web de entrenamiento y nutrición con rutinas adaptativas.
 
-## Que es
+## Qué es
 
-* Rutinas y registro de entrenos, con los datos prescritos separados de los realizados
-* Biblioteca de ejercicios, historial y graficos de progreso
-* Registro diario de sueno, esfuerzo y molestias
-* Diario de comida y contador de calorias, planificado
-* Roles desde el primer dia: usuario, entrenador y administrador
-* Interfaz en espanol e ingles
-* App movil con Apple Health y Health Connect en una fase posterior
+* Rutinas y registro de entrenamientos, con los datos prescritos separados de los realizados
+* Biblioteca de ejercicios, historial y gráficos de progreso
+* Registro diario de sueño, esfuerzo y molestias
+* Diario de comida, opcional y apagado por defecto, ver [docs/nutrition.md](docs/nutrition.md)
+* Roles desde el primer día: usuario, entrenador y administrador
+* Interfaz en español e inglés
+* App móvil con Apple Health y Health Connect en una fase posterior, sin empezar
 
 ## Estado
 
-Foto del 2026-11-05, tomada de los hitos de GitHub. La fuente de verdad son los issues.
+Los hitos de GitHub son la fuente de verdad. Muestran los issues abiertos y cerrados de cada fase.
 
-* Fase 0, definicion y configuracion: terminada, 24 issues cerrados
-* Fase 1, nucleo de entrenamiento: en curso, 41 cerrados y 14 abiertos
-  * Hecho: cuentas y roles, modelo de datos con seguridad por fila, biblioteca de ejercicios, programas, registro de entrenos, historial por ejercicio, check-in diario, una repeticion maxima
-  * Abierto: exportar y borrar la cuenta, CAPTCHA y piloto solo por invitacion, animaciones de ejercicios, diseno movil y accesibilidad, pruebas de extremo a extremo, identidad y sistema de diseno propios
-* Fase 2, nutricion: planificada, 3 abiertos
-* Fase 3, IA adaptativa: planificada, 1 abierto
-* Fase 4, rol de entrenador: planificada, 1 abierto
-* Fase 5, movil: sin empezar
-* Fase 6, producto: sin empezar
+* [Todos los hitos](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/milestones)
+* Fase 0, Definición
+* Fase 1, Núcleo de entrenamiento
+* Fase 2, Nutrición
+* Fase 3, IA adaptativa
+* Fase 4, Rol de entrenador
+* Fase 5, Móvil
+* Fase 6, Producto
 
 ## Estructura del monorepo
 
-* `apps/web`: la aplicacion Next.js
-* `packages/db`: esquema, migraciones y politicas de acceso, ver su README
-* `packages/shared`: esquemas zod y logica pura compartida entre paquetes
-* `docs`: notas de funciones, de seguridad y decisiones en `docs/adr`
+* `apps/web`: la aplicación Next.js
+* `packages/db`: esquema, migraciones y políticas de acceso, ver su README
+* `packages/shared`: esquemas zod y lógica pura compartida entre paquetes
+* `docs`: notas de funciones, notas de seguridad y decisiones en `docs/adr`, ver [docs/README.es.md](docs/README.es.md)
 * Pruebas de extremo a extremo: ver [docs/e2e.md](docs/e2e.md)
 * Respaldos locales cifrados: ver [docs/backups.md](docs/backups.md)
 
@@ -42,16 +41,17 @@ Foto del 2026-11-05, tomada de los hitos de GitHub. La fuente de verdad son los 
 * Next.js, React y TypeScript
 * Tailwind CSS
 * PostgreSQL en Supabase, con Drizzle ORM
-* next-intl para espanol e ingles
+* next-intl para español e inglés
 * zod para validar
 * pnpm workspaces y Turborepo
 * Vitest para las pruebas
 
-## Como empezar
+## Cómo empezar
 
 * Requiere Node 24.x y pnpm 11.10.0
-* La guia completa esta en [docs/setup.md](docs/setup.md), en espanol e ingles
-* Version corta:
+* Node 24 es la línea soportada. La versión mínima del parche es `MIN_NODE` en [scripts/check-node-version.mjs](scripts/check-node-version.mjs), y el CI ejecuta ese script
+* La guía completa está en [docs/setup.md](docs/setup.md)
+* Versión corta:
 
 ```
 git config core.hooksPath .githooks
@@ -61,12 +61,13 @@ pnpm install
 ## Seguridad
 
 * La seguridad por fila en la base de datos es el control de acceso real, nunca solo el middleware o un proxy
-* Los datos de salud son sensibles, ningun dato personal real entra al repositorio
-* El piloto es de cinco personas cercanas
+* Los datos de salud son sensibles, no se sube ningún dato personal real al repositorio
+* El piloto tiene cinco personas cercanas
 * Detalles en [docs/security.md](docs/security.md)
 
-## Contribuir y documentacion
+## Contribuir y documentación
 
-* Flujo y reglas de escritura: [CONTRIBUTING.md](CONTRIBUTING.md), bilingue en un solo archivo
-* Documentacion: [docs](docs)
+* Flujo de trabajo y reglas de escritura: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
+* Índice de la documentación: [docs/README.es.md](docs/README.es.md)
 * Decisiones: [docs/adr](docs/adr)
+* Cada documento se escribe en inglés, con su versión en español al lado como `NAME.es.md`

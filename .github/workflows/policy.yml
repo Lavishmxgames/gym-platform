@@ -43,9 +43,9 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           types='feat|fix|docs|chore|refactor|test|ci|perf|build'
-          regex="^($types)(\([a-z0-9-]+\))?: .{3,} - .{3,}( \(#[0-9]+\))?$"
+          regex="^($types)(\([a-z0-9-]+\))?: .{3,} / .{3,}( \(#[0-9]+\))?$"
           if ! echo "$PR_TITLE" | grep -qE "$regex"; then
-            echo "Title format: type(scope): English title - titulo en espanol"
+            echo "Title format: type(scope): English title / título en español"
             exit 1
           fi
 

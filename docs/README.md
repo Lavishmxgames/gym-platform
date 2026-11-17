@@ -1,0 +1,50 @@
+Español: [README.es.md](README.es.md)
+
+# Documentation index
+
+* Every document is written in English, in `NAME.md`
+* Its Spanish counterpart is `NAME.es.md`, next to it. The rules are in [CONTRIBUTING.md](../CONTRIBUTING.md)
+* ADRs have a short Spanish counterpart with the status, a summary and the decision
+* Check the pairs with `node scripts/check-docs-pairs.mjs`
+
+## Pair status
+
+* Done: the Spanish counterpart exists
+* In progress: the Spanish counterpart is not written yet
+* Exempt: data or template, no counterpart needed
+
+## Guides
+
+* [setup.md](setup.md): Setup guide, Spanish and English in one file. Spanish counterpart: In progress
+* [security.md](security.md): Security baseline. Spanish counterpart: In progress
+* [auth.md](auth.md): Authentication. Spanish counterpart: In progress
+* [backups.md](backups.md): Encrypted local backups. Spanish counterpart: In progress
+* [e2e.md](e2e.md): End to end tests. Spanish counterpart: In progress
+* [accessibility.md](accessibility.md): Accessibility review. Spanish counterpart: In progress
+* [pwa.md](pwa.md): Installable app (PWA). Spanish counterpart: In progress
+
+## Features
+
+* [data-model.md](data-model.md): Data model v1. Spanish counterpart: In progress
+* [account-export-erasure.md](account-export-erasure.md): Account export, erasure and role audit. Spanish counterpart: In progress
+* [pilot-invitations.md](pilot-invitations.md): Pilot invitations and CAPTCHA. Spanish counterpart: In progress
+* [check-in.md](check-in.md): Daily check-in. Spanish counterpart: In progress
+* [exercise-catalog.md](exercise-catalog.md): Exercise catalog. Spanish counterpart: In progress
+* [exercise-library.md](exercise-library.md): Exercise library. Spanish counterpart: In progress
+* [exercise-history.md](exercise-history.md): Exercise history and progress charts. Spanish counterpart: In progress
+* [one-rep-max.md](one-rep-max.md): One rep max and percent loads. Spanish counterpart: In progress
+* [programs.md](programs.md): Training programs. Spanish counterpart: In progress
+* [workout-log.md](workout-log.md): Workout log. Spanish counterpart: In progress
+* [nutrition.md](nutrition.md): Nutrition. Spanish counterpart: In progress
+* [nutrition-copy-review.md](nutrition-copy-review.md): Nutrition copy review for the health reviewer. Spanish counterpart: In progress
+
+## Decisions
+
+* [adr/README.md](adr/README.md): Index of the ADRs 0001 to 0032. Spanish counterpart: In progress
+* adr/0001 to adr/0032: One decision per file, listed in the ADR index. Spanish counterpart: In progress
+* [adr/0000-template.md](adr/0000-template.md): Template for new ADRs. Spanish counterpart: Exempt
+
+## Examples
+
+* [examples/README.md](examples/README.md): Import examples for routines, programs and nutrition. Spanish counterpart: Exempt
+* `examples/*.json`, `examples/*.md`: The sample files themselves. Spanish counterpart: Exempt

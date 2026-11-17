@@ -1,11 +1,14 @@
+<!-- Título del PR / PR title: type(scope): English title / título en español -->
+<!-- Una barra con un espacio a cada lado separa los idiomas / A slash with a space on each side separates the languages -->
+
 ## Resumen
 
-* Que cambia y por que, en pocas palabras
+* Qué cambia y por qué, en pocas palabras
 * Impacto para las personas usuarias
 
 ## Pruebas
 
-* Como se verifico
+* Cómo se verificó
 
 ## Notas
 

@@ -1,4 +1,4 @@
-[Espanol](README.es.md) | English
+Español: [README.es.md](README.es.md)
 
 # Gym Platform
 
@@ -9,31 +9,30 @@ Web platform for training and nutrition with adaptive routines.
 * Routines and workout logging, with prescribed data kept apart from performed data
 * Exercise library, history and progress charts
 * Daily check-in with sleep, effort and discomfort
-* Food diary and calorie counter, planned
+* Food diary, optional and off by default, see [docs/nutrition.md](docs/nutrition.md)
 * Roles from day one: user, coach and admin
 * Spanish and English interface
-* Mobile app with Apple Health and Health Connect in a later phase
+* Mobile app with Apple Health and Health Connect in a later phase, not started
 
 ## Status
 
-Snapshot of 2026-11-05, taken from the GitHub milestones. The issues are the source of truth.
+The GitHub milestones are the source of truth. They list the open and closed issues of each phase.
 
-* Phase 0, definition and setup: done, 24 issues closed
-* Phase 1, training core: in progress, 41 closed and 14 open
-  * Done: accounts and roles, data model with row level security, exercise library, programs, workout log, exercise history, daily check-in, one rep max
-  * Open: account export and erasure, CAPTCHA and invite only pilot, exercise animations, mobile layout and accessibility, end to end tests, own identity and design system
-* Phase 2, nutrition: planned, 3 open
-* Phase 3, adaptive AI: planned, 1 open
-* Phase 4, coach role: planned, 1 open
-* Phase 5, mobile: not started
-* Phase 6, product: not started
+* [All milestones](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/milestones)
+* Phase 0, Definition
+* Phase 1, Training core
+* Phase 2, Nutrition
+* Phase 3, Adaptive AI
+* Phase 4, Coach role
+* Phase 5, Mobile
+* Phase 6, Product
 
 ## Monorepo layout
 
 * `apps/web`: the Next.js application
 * `packages/db`: schema, migrations and access policies, see its README
 * `packages/shared`: zod schemas and pure logic shared by the packages
-* `docs`: feature notes, security notes and decisions in `docs/adr`
+* `docs`: feature notes, security notes and decisions in `docs/adr`, see [docs/README.md](docs/README.md)
 * End to end tests: see [docs/e2e.md](docs/e2e.md)
 * Encrypted local backups: see [docs/backups.md](docs/backups.md)
 
@@ -50,7 +49,8 @@ Snapshot of 2026-11-05, taken from the GitHub milestones. The issues are the sou
 ## Getting started
 
 * Needs Node 24.x and pnpm 11.10.0
-* The full guide is in [docs/setup.md](docs/setup.md), in Spanish and English
+* Node 24 is the supported line. The minimum patch version is `MIN_NODE` in [scripts/check-node-version.mjs](scripts/check-node-version.mjs), and CI runs that script
+* The full guide is in [docs/setup.md](docs/setup.md)
 * Short version:
 
 ```
@@ -67,6 +67,7 @@ pnpm install
 
 ## Contributing and docs
 
-* Workflow and writing rules: [CONTRIBUTING.md](CONTRIBUTING.md), bilingual in one file
-* Documentation: [docs](docs)
+* Workflow and writing rules: [CONTRIBUTING.md](CONTRIBUTING.md)
+* Documentation index: [docs/README.md](docs/README.md)
 * Decisions: [docs/adr](docs/adr)
+* Every document is written in English, with a Spanish counterpart next to it as `NAME.es.md`

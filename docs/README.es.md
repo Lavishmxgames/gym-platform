@@ -1,0 +1,50 @@
+English: [README.md](README.md)
+
+# Índice de la documentación
+
+* Cada documento se escribe en inglés, en `NAME.md`
+* Su versión en español es `NAME.es.md`, al lado. Las reglas están en [CONTRIBUTING.es.md](../CONTRIBUTING.es.md)
+* Los ADR tienen una versión corta en español con el estado, un resumen y la decisión
+* Revisa los pares con `node scripts/check-docs-pairs.mjs`
+
+## Estado de los pares
+
+* Hecho: la versión en español existe
+* En curso: la versión en español todavía no está escrita
+* Exento: son datos o una plantilla, no necesitan versión par
+
+## Guías
+
+* [setup.md](setup.md): Guía de arranque, español e inglés en un solo archivo. Versión en español: En curso
+* [security.md](security.md): Base de seguridad. Versión en español: En curso
+* [auth.md](auth.md): Autenticación. Versión en español: En curso
+* [backups.md](backups.md): Respaldos locales cifrados. Versión en español: En curso
+* [e2e.md](e2e.md): Pruebas de extremo a extremo. Versión en español: En curso
+* [accessibility.md](accessibility.md): Revisión de accesibilidad. Versión en español: En curso
+* [pwa.md](pwa.md): App instalable (PWA). Versión en español: En curso
+
+## Funciones
+
+* [data-model.md](data-model.md): Modelo de datos v1. Versión en español: En curso
+* [account-export-erasure.md](account-export-erasure.md): Exportar y borrar la cuenta, y auditoría de roles. Versión en español: En curso
+* [pilot-invitations.md](pilot-invitations.md): Invitaciones del piloto y CAPTCHA. Versión en español: En curso
+* [check-in.md](check-in.md): Check-in diario. Versión en español: En curso
+* [exercise-catalog.md](exercise-catalog.md): Catálogo de ejercicios. Versión en español: En curso
+* [exercise-library.md](exercise-library.md): Biblioteca de ejercicios. Versión en español: En curso
+* [exercise-history.md](exercise-history.md): Historial por ejercicio y gráficos de progreso. Versión en español: En curso
+* [one-rep-max.md](one-rep-max.md): Una repetición máxima y cargas en porcentaje. Versión en español: En curso
+* [programs.md](programs.md): Programas de entrenamiento. Versión en español: En curso
+* [workout-log.md](workout-log.md): Registro de entrenamientos. Versión en español: En curso
+* [nutrition.md](nutrition.md): Nutrición. Versión en español: En curso
+* [nutrition-copy-review.md](nutrition-copy-review.md): Revisión de textos de nutrición para la persona con conocimiento de salud. Versión en español: En curso
+
+## Decisiones
+
+* [adr/README.md](adr/README.md): Índice de los ADR 0001 a 0032. Versión en español: En curso
+* adr/0001 a adr/0032: Una decisión por archivo, listadas en el índice de ADR. Versión en español: En curso
+* [adr/0000-template.md](adr/0000-template.md): Plantilla para ADR nuevos. Versión en español: Exento
+
+## Ejemplos
+
+* [examples/README.md](examples/README.md): Ejemplos de importación de rutinas, programas y nutrición. Versión en español: Exento
+* `examples/*.json`, `examples/*.md`: Los archivos de ejemplo. Versión en español: Exento

@@ -1,26 +1,47 @@
-# Contributing / Contribuir
+Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 
-* This file is bilingual on purpose, one source of truth for both languages
-* Este archivo es bilingue a proposito, una sola fuente de verdad para los dos idiomas
-* Setup guide / Guia de arranque: [docs/setup.md](docs/setup.md)
-* README: [English](README.md), [Espanol](README.es.md)
+# Contributing
 
-## Hard rules / Reglas obligatorias
+* Setup guide: [docs/setup.md](docs/setup.md)
+* README: [README.md](README.md)
+* Documentation index: [docs/README.md](docs/README.md)
+
+## Hard rules
 
 * Never add a co-author line, a signature or any mention of an AI tool to commits, PRs, issues, comments or reviews
-* Nunca agregar coautor, firma ni mencion a una herramienta de IA en commits, PRs, issues, comentarios o reviews
-* Enforced by the local hook in `.githooks/` and by the Policy workflow in CI
-* Se hace cumplir con el hook local en `.githooks/` y con el workflow Policy en CI
+* The local hook in `.githooks/commit-msg` and the Policy workflow in CI enforce this
+* Turn the hook on once per clone: `git config core.hooksPath .githooks`
+* Never commit the folder `Ejemplo referencia/` or any personal health data
+* Access control lives in the database with row level security, never only in middleware or a proxy
 
-## Writing style / Estilo de escritura
+## Language of the documents
+
+* Every document is written in plain, polite, clear and short English, in `NAME.md`
+* Next to it sits a Spanish counterpart, `NAME.es.md`, with the same structure and headings
+* The Spanish text is natural neutral Spanish with accents and the letter n with tilde, not a machine translation
+* Each file starts with one link line to its counterpart
+  * In the English file: `Español: [NAME.es.md](NAME.es.md)`
+  * In the Spanish file: `English: [NAME.md](NAME.md)`
+* ADRs are the exception. The Spanish counterpart has only the status, a short summary and the decision, in 2 to 4 lines. The long text stays English only
+* Files that are data or templates have no counterpart: `docs/examples` and `docs/adr/0000-template.md`
+* The Spanish counterpart is updated in the same PR as the English file
+
+### Check the pairs
+
+* Run `node scripts/check-docs-pairs.mjs` from the repository root
+* It fails when a file has no counterpart, or when line 1 does not link to it
+* The exempt files are listed in the header of the script
+* It is not part of CI yet
+
+## Writing style
 
 * Polite, human, clear, short and concise
-* Amable, humano, claro, corto y conciso
+* Short sentences and short paragraphs, lines under about 200 characters
 * Bullet points with `*`, never `-` and never long paragraphs
-* Vinetas con `*`, nunca `-` y nunca parrafos largos
-* No dashes as punctuation, no emojis, no exclamation marks, no decorative symbols
-* Sin guiones como puntuacion, sin emojis, sin signos de exclamacion, sin simbolos decorativos
-* Spanish first, then English
+* No dashes as punctuation. A hyphen is fine inside compound words, file names, command flags and code
+* No em dashes or en dashes, no emojis, no decorative symbols, no exclamation marks, no hype, no capital letters for shouting
+* No history stories in reference docs, say what is true now
+* PR bodies and review comments follow a different order: Spanish first, then English
 
 ## Commits
 
@@ -29,60 +50,70 @@
 * Types: feat, fix, docs, chore, refactor, test, ci, perf, build
 * One logical change per commit
 * Short subject, up to 72 characters, imperative mood
+* The hook checks the format and the attribution rule. The 72 characters limit is by convention
 
 ## Branches
 
 * `feat/short-name`, `fix/short-name`, `chore/short-name`, `docs/short-name`
-* `main` is protected: changes only through pull requests
+* Work from an issue
+* `main` is protected by convention only: changes go through pull requests and are squash merged
+* GitHub branch protection is not available for this private repository on a free plan
+* `.github/CODEOWNERS` lists the owner of every path
 
 ## Pull requests
 
-* Title format: `type(scope): English title - titulo en espanol`
+* Title format: `type(scope): English title / título en español`
+  * A slash with one space on each side separates the two languages
+  * Example: `docs(root): language convention / convención de idioma`
+  * The Policy workflow checks this format
 * No number needed in the title, GitHub adds `(#N)` at the end when squashing
-* Body is bilingual: `## Resumen` first, then `## Summary`
+* Body is bilingual: `## Resumen` first, then `## Summary`. Use the template in `.github/PULL_REQUEST_TEMPLATE.md`
 * Link the issue with `Closes #n`
-* Labels and milestone are copied from the issue the PR closes, the Policy workflow checks for a `type:`, an `area:` and a `phase:` label and a milestone
+* Labels and milestone are copied from the issue the PR closes
+  * The Policy workflow checks for a `type:`, an `area:` and a `phase:` label and a milestone
+  * Add `risk: health data` when the change touches sensitive health data and needs an independent security review
 * Use `status: needs review` while waiting for a review and `status: blocked` when it cannot move
 * Squash merge, CI must be green
 * With many commits, the squash body explains the change in bullet points, it comes from the PR body
 
-### When CI cannot run because of billing / Cuando el CI no puede correr por facturacion
+### When CI cannot run because of billing
 
-* If every GitHub Actions job fails to start with the message about failed payments or the spending limit, for example because the monthly free minutes ran out, it is a billing block and not a code failure
-* En ese caso el agente decide si mezcla o espera. Puede mezclar solo si todo lo siguiente se cumple, y si algo falla espera
-* The agent may merge only if all of this holds, and waits if anything fails:
+* If every GitHub Actions job fails to start with the message about failed payments or the spending limit, it is a billing block and not a code failure
+* The monthly free minutes can run out. They reset on the billing cycle date
+* The agent decides whether to merge or wait. It may merge only if all of this holds, and waits if anything fails:
   * lint, typecheck, all tests and build pass locally on the exact head commit of the PR, after merging the latest `main` into the branch
   * an independent review approved the PR and its blocking items are fixed
   * the added lines were scanned for secrets, personal health data and `Ejemplo referencia/`, and the commits and the PR body follow the commit and attribution rules
   * a migration was rehearsed on gym-QAE and audited, then applied to gym-dev before the merge
-* Se vuelve a pasar el CI cuando la facturacion se arregle, y cualquier fallo se corrige en un PR nuevo
-* The merge and the reason are logged in the Notion log, and the minutes quota resets monthly on the billing cycle date
+* When billing is fixed, CI runs again, and any failure is fixed in a new PR
+* The merge and the reason are logged in the Notion log
 
-## Reviews and comments / Reviews y comentarios
+## Reviews and comments
 
 * Every review comment is written in Spanish first, then in English
-* Cada comentario de review se escribe primero en espanol y luego en ingles
+* An independent review is done by a separate reviewer agent, and by a human when one is available
 * Example:
 
 ```
 ES
-* Gracias por el cambio. Podrias validar este campo antes de guardarlo?
+* Gracias por el cambio. ¿Podrías validar este campo antes de guardarlo?
 
 EN
 * Thanks for the change. Could you validate this field before saving it?
 ```
 
-## Security routine / Rutina de seguridad
+## Security routine
 
 * Every day, security news and advisories for our stack are reviewed: Next.js, npm, Supabase, GitHub Actions, authentication and health data
-* Cada dia se revisan noticias y avisos de seguridad de nuestro stack: Next.js, npm, Supabase, GitHub Actions, autenticacion y datos de salud
 * Each review is logged in the Notion page "Boletin de ciberseguridad" with sources and concrete actions
+* The Notion workspace is private
 * Actions that need code become issues labeled `type: security`
 * GitHub Actions are pinned to a full commit SHA with the version in a comment
-* New dependency versions wait 24 hours before being installed
+* New dependency versions wait 24 hours before being installed, see `minimumReleaseAge` in `pnpm-workspace.yaml`
 
 ## Issues and labels
 
 * Use the templates, one per type
-* Labels: `type:`, `area:`, `priority:`, `phase:`, and `status:` when it applies
+* Labels: `type:`, `area:`, `priority:`, `phase:`, and `status:` or `risk:` when it applies
+* The script `scripts/setup-github.sh` creates the project labels and the milestones. The GitHub default labels and the Dependabot labels exist separately
 * Every issue belongs to a milestone that matches a roadmap phase
