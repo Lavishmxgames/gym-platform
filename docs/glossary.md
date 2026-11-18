@@ -26,7 +26,7 @@ Terms the project uses, in alphabetical order. Each line points to where the ter
 * program: a plan of weeks, sessions and exercise lines. The interface calls it a routine. See [programs.md](programs.md)
 * QAE: the test Supabase project, gym-QAE. Migration rehearsals and end to end tests run there with disposable data. See [environments.md](environments.md)
 * rehearsal: a trial run of a migration on gym-QAE, with an audit before and after, before it is applied to gym-dev. See [migrations.md](migrations.md)
-* release switch: a server variable that keeps a feature off until it is reviewed. `NUTRITION_ENABLED` is off unless it is exactly `true`. See [nutrition.md](nutrition.md)
+* release switch: a server variable that keeps a feature off until it is reviewed. `NUTRITION_ENABLED` is off unless it is exactly `true`. See [release-switch.md](release-switch.md)
 * RLS: row level security. PostgreSQL policies that decide which rows a person can read or write. See [data-model.md](data-model.md)
 * RPE: the effort of a set, from 1 to 10. See [data-model.md](data-model.md)
 * scope: what a client lets a coach read. The values are `training`, `body_metrics` and `health_samples` for new links. See [data-model.md](data-model.md)

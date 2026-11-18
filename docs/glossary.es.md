@@ -26,7 +26,7 @@ Términos que usa el proyecto, en orden alfabético. Cada línea indica dónde s
 * program (programa): un plan de semanas, sesiones y líneas de ejercicio. La interfaz lo llama rutina. Ver [programs.es.md](programs.es.md)
 * QAE: el proyecto de Supabase de pruebas, gym-QAE. Allí corren los ensayos de migraciones y las pruebas de extremo a extremo con datos desechables. Ver [environments.es.md](environments.es.md)
 * rehearsal (ensayo): una prueba de una migración en gym-QAE, con una auditoría antes y otra después, antes de aplicarla en gym-dev. Ver [migrations.es.md](migrations.es.md)
-* release switch (interruptor de lanzamiento): una variable del servidor que apaga una función hasta su revisión. `NUTRITION_ENABLED` la enciende solo con `true`. Ver [nutrition.md](nutrition.md)
+* release switch (interruptor de lanzamiento): una variable del servidor que apaga una función hasta su revisión. `NUTRITION_ENABLED` la enciende solo con `true`. Ver [release-switch.es.md](release-switch.es.md)
 * RLS: seguridad por filas (row level security). Políticas de PostgreSQL que deciden qué filas puede leer o escribir una persona. Ver [data-model.es.md](data-model.es.md)
 * RPE: el esfuerzo de una serie, de 1 a 10. Ver [data-model.es.md](data-model.es.md)
 * scope (alcance): lo que un cliente deja leer a un coach. Los valores son `training`, `body_metrics` y `health_samples` para los vínculos nuevos. Ver [data-model.es.md](data-model.es.md)
