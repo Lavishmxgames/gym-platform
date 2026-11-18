@@ -135,8 +135,8 @@ flowchart LR
 
 * The nutrition feature is off unless the server variable `NUTRITION_ENABLED` is exactly `true`
 * It is read in `apps/web/src/lib/nutrition-switch.ts`, on the server only
-* When it is off, the navigation entry is hidden, `/app/nutrition` and `/app/nutrition/targets` return 404 and every nutrition action refuses before it touches the database
-* Details: [nutrition.md](nutrition.md#release-switch--interruptor-de-lanzamiento)
+* When it is off, the navigation entry is hidden, every nutrition page returns 404 for a signed in person with consent and every nutrition action refuses before it touches the database
+* Details: [release-switch.md](release-switch.md)
 
 ### Consent gate
 

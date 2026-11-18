@@ -135,8 +135,9 @@ flowchart LR
 
 * La función de nutrición está apagada, salvo que la variable de servidor `NUTRITION_ENABLED` sea exactamente `true`
 * Se lee en `apps/web/src/lib/nutrition-switch.ts`, solo en el servidor
-* Si está apagada, la entrada de navegación se oculta, `/app/nutrition` y `/app/nutrition/targets` responden 404 y cada acción de nutrición se niega antes de tocar la base de datos
-* Detalle: [nutrition.md](nutrition.md#release-switch--interruptor-de-lanzamiento)
+* Si está apagada, la entrada de navegación se oculta, toda página de nutrición responde 404 para una persona con sesión y consentimiento
+* Si está apagada, cada acción de nutrición se niega antes de tocar la base de datos
+* Detalle: [release-switch.es.md](release-switch.es.md)
 
 ### Puerta de consentimiento
 

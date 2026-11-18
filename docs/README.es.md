@@ -45,8 +45,9 @@ English: [README.md](README.md)
 * [one-rep-max.md](one-rep-max.md): Una repetición máxima y cargas en porcentaje. Versión en español: Hecho
 * [programs.md](programs.md): Programas de entrenamiento. Versión en español: Hecho
 * [workout-log.md](workout-log.md): Registro de entrenamientos. Versión en español: Hecho
-* [nutrition.md](nutrition.md): Nutrición. Versión en español: En curso
-* [nutrition-copy-review.md](nutrition-copy-review.md): Revisión de textos de nutrición para la persona con conocimiento de salud. Versión en español: En curso
+* [nutrition.md](nutrition.md): Nutrición. Versión en español: Hecho
+* [nutrition-copy-review.md](nutrition-copy-review.md): Revisión de textos de nutrición para la persona con conocimiento de salud. Versión en español: Hecho
+* [release-switch.md](release-switch.md): Interruptor de lanzamiento de la nutrición. Versión en español: Hecho
 
 ## Decisiones
 

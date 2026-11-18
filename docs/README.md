@@ -45,8 +45,9 @@ Español: [README.es.md](README.es.md)
 * [one-rep-max.md](one-rep-max.md): One rep max and percent loads. Spanish counterpart: Done
 * [programs.md](programs.md): Training programs. Spanish counterpart: Done
 * [workout-log.md](workout-log.md): Workout log. Spanish counterpart: Done
-* [nutrition.md](nutrition.md): Nutrition. Spanish counterpart: In progress
-* [nutrition-copy-review.md](nutrition-copy-review.md): Nutrition copy review for the health reviewer. Spanish counterpart: In progress
+* [nutrition.md](nutrition.md): Nutrition. Spanish counterpart: Done
+* [nutrition-copy-review.md](nutrition-copy-review.md): Nutrition copy review for the health reviewer. Spanish counterpart: Done
+* [release-switch.md](release-switch.md): Release switch for nutrition. Spanish counterpart: Done
 
 ## Decisions
 
