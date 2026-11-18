@@ -27,8 +27,11 @@ Español: [README.es.md](README.es.md)
 * [backups.md](backups.md): Encrypted local backups. Spanish counterpart: Done
 * [e2e.md](e2e.md): End to end tests. Spanish counterpart: Done
 * [agents-and-review.md](agents-and-review.md): Agents, roles and independent review. Spanish counterpart: Done
-* [accessibility.md](accessibility.md): Accessibility review. Spanish counterpart: In progress
-* [pwa.md](pwa.md): Installable app (PWA). Spanish counterpart: In progress
+* [accessibility.md](accessibility.md): Accessibility. Spanish counterpart: Done
+* [pwa.md](pwa.md): Installable app (PWA). Spanish counterpart: Done
+* [design-tokens.md](design-tokens.md): Design tokens. Spanish counterpart: Done
+* [i18n.md](i18n.md): Internationalization. Spanish counterpart: Done
+* [glossary.md](glossary.md): Glossary. Spanish counterpart: Done
 
 ## Features
 
