@@ -116,7 +116,7 @@ EN
 
 * Usa las plantillas, una por tipo
 * Etiquetas: `type:`, `area:`, `priority:`, `phase:`, y `status:` o `risk:` cuando aplique
-* El script `scripts/setup-github.sh` crea las etiquetas del proyecto y los hitos. Las etiquetas por defecto de GitHub y las de Dependabot existen aparte
+* El script `scripts/setup-github.sh` crea las etiquetas del proyecto y los hitos. Las etiquetas por defecto de GitHub no se usan. Los pull requests de Dependabot reciben `type: chore` y `area: infra`
 * Cada issue pertenece a un hito que corresponde a una fase de la hoja de ruta
 
 ### Uso de las etiquetas

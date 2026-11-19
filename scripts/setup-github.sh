@@ -1,6 +1,7 @@
 #!/bin/sh
 # Creates labels and milestones. Safe to rerun.
-# Creates the project labels. GitHub default labels and Dependabot labels exist separately and are not created here.
+# Creates the project labels. The GitHub default labels (bug, duplicate, question and so on) are not used. Delete them by hand, this script does not.
+# Dependabot pull requests get type: chore and area: infra, see .github/dependabot.yml
 # Names, colors and descriptions match: gh label list
 REPO="Lavishmxgames/gimnasio-rutina-alimentacion"
 
@@ -35,7 +36,6 @@ label "phase: 5" "2563eb" "Mobile"
 label "phase: 6" "1e40af" "Product"
 label "status: needs review" "fef08a" "Waiting for a review"
 label "status: blocked" "24292f" "Cannot move until something else is done"
-label "status: in progress" "0ea5e9" "Someone is working on it"
 label "risk: health data" "7a1f5c" "Touches sensitive health data, needs an independent security review"
 
 milestone() { gh api "repos/$REPO/milestones" -f title="$1" -f description="$2" >/dev/null 2>&1 || true; }

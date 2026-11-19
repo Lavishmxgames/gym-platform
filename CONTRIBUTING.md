@@ -116,7 +116,7 @@ EN
 
 * Use the templates, one per type
 * Labels: `type:`, `area:`, `priority:`, `phase:`, and `status:` or `risk:` when it applies
-* The script `scripts/setup-github.sh` creates the project labels and the milestones. The GitHub default labels and the Dependabot labels exist separately
+* The script `scripts/setup-github.sh` creates the project labels and the milestones. The GitHub default labels are not used. Dependabot pull requests get `type: chore` and `area: infra`
 * Every issue belongs to a milestone that matches a roadmap phase
 
 ### Label usage
