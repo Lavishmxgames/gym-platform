@@ -10,6 +10,12 @@ if grep -qiE 'co-authored-by|claude|anthropic|generated with|🤖' "$msg_file"; 
 fi
 
 first_line=$(head -n 1 "$msg_file")
+
+# Automatic merge messages, for example when merging main into a branch. The attribution check above still ran
+if echo "$first_line" | grep -qE "^Merge (branch|remote-tracking branch|pull request|tag) "; then
+  exit 0
+fi
+
 if ! echo "$first_line" | grep -qE '^(feat|fix|docs|chore|refactor|test|ci|perf|build)(\([a-z0-9-]+\))?: .{3,}'; then
   echo "Commit rejected: use Conventional Commits, for example: feat(web): add workout log"
   echo "Commit rechazado: usa Conventional Commits, por ejemplo: feat(web): add workout log"
