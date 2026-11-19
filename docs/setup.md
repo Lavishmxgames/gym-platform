@@ -76,6 +76,17 @@ From the root:
 
 All of them must pass before you open a PR. The first four also run in CI.
 
+To run everything CI covers in one go, use `scripts/check-local.sh`:
+
+* It runs lint, typecheck, test, build, the docs pairs check, `pnpm audit --audit-level high` and `gitleaks git`
+* Every step runs even if one fails, and it prints a short summary
+* The exit code is 1 when any step fails
+* Without gitleaks the step fails, because the secrets scan must not be skipped by mistake. Set `ALLOW_SKIP_GITLEAKS=1` to skip it on purpose, the step is then marked SKIPPED
+* Install gitleaks from the official releases at https://github.com/gitleaks/gitleaks/releases
+* `pnpm audit` needs network access, so an offline run reports FAILED
+* It checks the files in your working tree, so run it on the exact head of the PR after merging the latest `main`
+* Use it while GitHub Actions is blocked by billing, see the billing section of [../CONTRIBUTING.md](../CONTRIBUTING.md)
+
 The end to end suite runs only on your machine, against gym-QAE. See [e2e.md](e2e.md):
 
 * `pnpm --filter @gym/web e2e:browsers`

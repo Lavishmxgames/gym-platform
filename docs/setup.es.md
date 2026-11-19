@@ -76,6 +76,17 @@ Desde la raíz:
 
 Todos deben pasar antes de abrir un PR. Los primeros cuatro también corren en el CI.
 
+Para correr de una vez todo lo que cubre el CI, usa `scripts/check-local.sh`:
+
+* Ejecuta lint, typecheck, test, build, la revisión de pares de documentos, `pnpm audit --audit-level high` y `gitleaks git`
+* Cada paso corre aunque otro falle, y al final imprime un resumen corto
+* El código de salida es 1 si algún paso falla
+* Sin gitleaks el paso falla, porque el escaneo de secretos no debe omitirse por error. Define `ALLOW_SKIP_GITLEAKS=1` para omitirlo a propósito, y el paso queda como SKIPPED
+* Instala gitleaks desde los releases oficiales en https://github.com/gitleaks/gitleaks/releases
+* `pnpm audit` necesita red, así que sin conexión informa FAILED
+* Revisa los archivos de tu copia de trabajo, así que córrelo sobre el commit exacto del PR tras fusionar la última `main`
+* Úsalo mientras GitHub Actions esté bloqueado por facturación, ver la sección de facturación de [../CONTRIBUTING.es.md](../CONTRIBUTING.es.md)
+
 Las pruebas de extremo a extremo corren solo en tu máquina, contra gym-QAE. Ver [e2e.md](e2e.md):
 
 * `pnpm --filter @gym/web e2e:browsers`
