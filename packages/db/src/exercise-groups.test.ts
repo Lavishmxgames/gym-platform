@@ -743,27 +743,50 @@ describe("create_program with groups", () => {
     await reset();
   });
 
-  it("builds a plan of more than 1000 lines full of groups, in a time that fits a request (measured about 730 ms against 480 ms without groups for 1365 lines)", async () => {
-    await reset();
-    const workouts = Array.from({ length: 5 }, (_, w) => ({
-      weekday: w + 1,
-      title: `Day ${w}`,
-      kind: "gym",
-      sections: Array.from({ length: 7 }, (_, s) => ({
-        position: s + 1,
-        label: `Block ${s}`,
-        kind: "strength",
-        duration_minutes: null,
-        // 15 groups of two lines: 30 lines, the most a block holds
-        exercises: Array.from({ length: 30 }, (_, i) => ({ ...grouped(i % 10, String.fromCharCode(65 + Math.floor(i / 2)), (i % 2) + 1), position: i + 1 })),
-      })),
-    }));
-    const started = performance.now();
-    const result = await create(alice, "cp thousand", { phases: [], weeks: [{ week_number: 1, notes: null, workouts }] });
-    const elapsed = performance.now() - started;
-    expect(await linesOf(result.rows[0]!.id)).toHaveLength(1050);
-    expect(elapsed).toBeLessThan(30_000);
-  }, 60_000);
+  // The time is compared with the same plan without groups, measured in the same run. An absolute limit of 30 s failed once under the
+  // load of the whole suite (33 s) while the test alone takes about 9 s. Both measures slow down together, the ratio does not: in PGlite
+  // it is 5.6 to 6.2 times with the machine idle and 5.9 to 6.2 times with eight busy processes, while the times triple. On a real
+  // Postgres it is about 1.5 times (730 ms against 480 ms for 1365 lines). The limit is twice what PGlite measures, it catches a
+  // slowdown that grows with the lines, not the noise of the machine
+  it("builds a plan of more than 1000 lines full of groups in a time proportional to the same plan without groups", async () => {
+    // 5 days, 7 blocks of 30 lines: 1050 lines. With groups they are 15 groups of two lines per block, the most a block holds
+    const bigPlan = (withGroups: boolean) => ({
+      phases: [],
+      weeks: [
+        {
+          week_number: 1,
+          notes: null,
+          workouts: Array.from({ length: 5 }, (_, w) => ({
+            weekday: w + 1,
+            title: `Day ${w}`,
+            kind: "gym",
+            sections: Array.from({ length: 7 }, (_, s) => ({
+              position: s + 1,
+              label: `Block ${s}`,
+              kind: "strength",
+              duration_minutes: null,
+              exercises: Array.from({ length: 30 }, (_, i) => ({
+                ...(withGroups ? grouped(i % 10, String.fromCharCode(65 + Math.floor(i / 2)), (i % 2) + 1) : line(i % 10)),
+                position: i + 1,
+              })),
+            })),
+          })),
+        },
+      ],
+    });
+    const timed = async (name: string, withGroups: boolean) => {
+      await reset();
+      const started = performance.now();
+      const result = await create(alice, name, bigPlan(withGroups));
+      const elapsed = performance.now() - started;
+      expect(await linesOf(result.rows[0]!.id)).toHaveLength(1050);
+      return elapsed;
+    };
+    const plain = await timed("cp thousand plain", false);
+    const withGroups = await timed("cp thousand", true);
+    // Twelve times the plain plan, with a floor so a very fast plain run does not make the limit too small
+    expect(withGroups, `with groups ${Math.round(withGroups)} ms, plain ${Math.round(plain)} ms`).toBeLessThan(Math.max(plain * 12, 5_000));
+  }, 120_000);
 
   it("builds a big plan with many groups in the time of a plain one (the commit time check is cheap)", async () => {
     await reset();
