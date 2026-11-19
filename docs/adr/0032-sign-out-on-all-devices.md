@@ -5,15 +5,6 @@ Español: [0032-sign-out-on-all-devices.es.md](0032-sign-out-on-all-devices.es.m
 * Status: accepted, merged on 2026-11-16 (PR #233)
 * Date: 2026-11-17
 
-## Resumen
-
-* Mi cuenta tiene el boton "Cerrar sesion en todos los dispositivos" en la tarjeta de seguridad, con una confirmacion en la misma pagina que dice con palabras simples que todos los dispositivos, este incluido, tendran que iniciar sesion otra vez
-* La accion de servidor `signOutEverywhereAction` revisa primero el consentimiento (`assertConsent`), luego la sesion con `getUser()`, y llama a `auth.signOut({ scope: "global" })`. Si sale bien, redirige a `/login?signedout=all` con el idioma conservado y esa pagina muestra un aviso neutro
-* Un fallo nunca se presenta como exito: no hay redireccion, el formulario sigue abierto y el texto dice que los otros dispositivos pueden seguir abiertos
-* No pide contrasena ni inicio de sesion reciente. Exportar y borrar si lo piden porque sacan o destruyen datos. Esta accion solo cierra sesiones y no pierde nada
-* Hallazgo: el valor por defecto de `signOut()` en supabase-js 2.118.0 es `global`. El boton "Cerrar sesion" del menu ya cerraba todos los dispositivos sin decirlo. Ahora usa `scope: "local"` de forma explicita, para que cada boton haga lo que dice
-* Limite honesto: `global` revoca todos los refresh tokens, pero no los access tokens ya emitidos. Uno copiado sigue valiendo hasta que venza (una hora por defecto). El texto de la pantalla lo dice
-
 ## Context
 
 * Issue 196, leftover of issue 136 and ADR 0019, which left it out because the product did not have it
@@ -30,6 +21,9 @@ Español: [0032-sign-out-on-all-devices.es.md](0032-sign-out-on-all-devices.es.m
 * The action takes no input. The scope is fixed in the code and nothing is read from the form
 * On failure the copy says what is true: the other devices may still be signed in, and this one may ask to sign in again, because the library clears the local cookies anyway. We do not hide that, and we do not claim a state we could not confirm
 * Success is shown on the login page (`?signedout=all`, the exact value only, nothing else is believed)
+* The server action `signOutEverywhereAction` checks the consent first (`assertConsent`), then the session with `getUser()`, and calls `auth.signOut({ scope: "global" })`. On success it redirects to `/login?signedout=all`, keeping the language, and that page shows a neutral notice
+* The menu sign out button now uses `scope: "local"` explicitly, so each button does what it says
+* Honest limit: a copied access token stays valid until it expires (one hour by default), and the screen says so
 
 ## Consequences
 

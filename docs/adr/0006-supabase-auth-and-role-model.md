@@ -5,12 +5,6 @@ Español: [0006-supabase-auth-and-role-model.es.md](0006-supabase-auth-and-role-
 * Status: accepted, merged on 2026-11-03 (PR #22)
 * Date: 2026-11-04
 
-## Resumen
-
-* Autenticacion con Supabase Auth, roles user, coach y admin guardados en la base de datos y permisos aplicados con row level security
-* Un entrenador solo ve los datos que cada cliente le concede, por ambito y de forma revocable
-* El rol admin no puede leer datos de salud personales
-
 ## Context
 
 * Health data is sensitive and must be private by default

@@ -6,20 +6,9 @@ Español: [0023-atomic-delete-and-merge-of-own-exercises.es.md](0023-atomic-dele
 * Date: 2026-11-14
 * Number: 0022 is the supersets ADR, so this one is 0023
 
-## Resumen
-
-* Issues 162 y 163, seguimiento de #143. Borrar un ejercicio propio contaba el uso y luego borraba, en dos pasos: una linea agregada en otra pestana entre los dos se iba con el ejercicio porque las llaves foraneas de lineas y maximos son `ON DELETE CASCADE`. Y dos ejercicios que son el mismo movimiento (uno propio y uno publico) no se podian unir sin perder historial
-* Migracion 0033, aditiva: cuatro funciones y nada mas. `public.delete_own_exercise(id)` y `public.merge_own_exercise(propio, publico)` son SECURITY INVOKER con `search_path` vacio, asi que mandan las politicas de la persona. Dos ayudantes en `app` son SECURITY DEFINER con justificacion
-* Borrar: bloquea la fila del ejercicio (`SELECT ... FOR UPDATE`), cuenta el uso de CUALQUIER persona (lineas, series, maximos y copias de prescripcion) y borra, todo en una transaccion. Si algo lo usa responde 23503 `exercise_in_use` y no cambia nada
-* Unir: mueve a MIS filas las referencias del ejercicio propio al publico (solo cambia `exercise_id`), y al final llama al borrado atomico. Si algo que no es mio sigue usandolo, todo se revierte
-* Decision sobre las series: apuntan al ejercicio publico, el propio NO queda como alias. Lo realizado no se reescribe: reps, cargas, numero de serie y fechas quedan igual, solo cambia el nombre al que responden
-* Conflictos: dos series con el mismo numero en un entrenamiento (una de cada ejercicio) rechazan la union completa con 23505 `merge_conflict`, nunca se renumera una serie realizada. Los maximos no tienen llave unica por dia, no hay conflicto y se conserva todo el historial. Los nombres y descripciones propios se pierden, los publicos mandan. No hay deshacer
-* Terminar un entrenamiento a la vez que una union: la copia de prescripcion no tiene llave foranea y podia quedar con el id del ejercicio propio ya borrado. La migracion reemplaza `app.fill_log_prescription` para que tome `FOR KEY SHARE` sobre el ejercicio y vuelva a leer la linea. Hay una consulta de auditoria de copias huerfanas
-* La carrera se prueba con PostgreSQL real y dos conexiones (`packages/db/scripts/exercise-concurrency.mjs`, ocho escenarios incluidos terminar contra unir en los dos ordenes), con un control negativo que pierde datos y deja una copia huerfana sin los candados. PGlite prueba todos los demas casos
-* Orden de despliegue: primero la migracion, luego la app
-
 ## Context
 
+* Issues 162 and 163, follow up of #143: deleting an own exercise and merging two exercises that are the same movement
 * The foreign keys of `workout_exercises` and `one_rep_maxes` to `exercises` are `ON DELETE CASCADE` (a coach can erase their account), `set_logs` is `NO ACTION`, and `workout_log_prescriptions.exercise_id` has no foreign key at all (the copy of a workout must survive a program edit, 0016)
 * The old action counted four tables and then deleted, in two requests. The window between them is small, but the cost is a lost routine line or max, silently, and health data is sensitive
 * CLAUDE.md: access is enforced in the database, never only in the app. Prescribed data and performed data stay apart, and nothing performed may be lost or silently rewritten
@@ -62,6 +51,8 @@ Conflicts of B
 * All four: `REVOKE ALL FROM PUBLIC, anon`, `GRANT EXECUTE TO authenticated`, fully qualified names. `function-grants.test.ts` pins their definer flags, so a change of that decision fails the build. The `app` schema is not exposed through the API
 * The app: `deleteExerciseAction` makes one `rpc` call and maps the answer by the fixed prefix of the message (`exercise_in_use` is `in_use`, the rest `delete_failed`). `mergeExerciseAction` validates `{exerciseId, targetId, confirm}` with the shared zod schema, makes one `rpc` call and maps `merge_conflict`, `merge_blocked`, `target_invalid` and `merge_failed`. Both start with `requireConsentForAction()` (ADR 0021) and never read an owner from the form
 * The screen: on the detail of an own exercise, "Merge into a public exercise" next to Edit and Delete. A native `details` and a POST form with no client JavaScript, outlined controls only (one filled button per screen, ADR 0014). It says what moves, that nothing logged changes, that the own names are lost and that a conflict stops the merge. The public exercises are read with the session, a failed read only hides the merge
+* Migration 0033, additive: four functions and nothing else. `public.delete_own_exercise(id)` and `public.merge_own_exercise(own, public)` are SECURITY INVOKER with an empty `search_path`, so the policies of the person rule. Two helpers in `app` are SECURITY DEFINER with a justification
+* The race is tested on a real PostgreSQL with two connections (`packages/db/scripts/exercise-concurrency.mjs`, eight scenarios including finishing against merging in both orders), with a negative control that loses data and leaves an orphan copy without the locks. PGlite tests every other case
 
 ## Consequences
 

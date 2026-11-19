@@ -5,16 +5,6 @@ Español: [0021-privacy-consent-gate-for-accounts-without-consent.es.md](0021-pr
 * Status: accepted, merged on 2026-11-12 (PR #180)
 * Date: 2026-11-12
 
-## Resumen
-
-* Las cuentas del piloto se crean desde el panel de Supabase (Add user, Auto Confirm) y no pasan por el disparador del registro, asi que `privacy_consent_at` queda en NULL y nada pedia el consentimiento
-* Una persona con sesion y sin consentimiento va a `/app/consent`: lee el aviso, marca UNA casilla obligatoria (la misma redaccion del registro) y pulsa un boton relleno
-* El registro lo hace la funcion `public.record_privacy_consent(p_version)` (migracion 0031), SECURITY DEFINER con `search_path` vacio: solo actua sobre `auth.uid()`, solo donde el consentimiento es NULL, con el reloj de la base de datos y la version validada igual que el disparador. Nunca sobrescribe
-* La redireccion es experiencia de usuario, NO seguridad: los datos siguen protegidos por RLS con o sin consentimiento. Se aplica en el layout de `/app` y en cada pagina privada
-* Si no se puede leer el estado, falla cerrado: un estado de error con reintento, no la app
-* Quien rechaza puede irse: la pantalla ofrece cerrar sesion, descargar los datos y eliminar la cuenta, y esas rutas no pasan por la puerta
-* Nada fabrica un consentimiento: ni metadatos de usuario, ni claves de servicio, ni rutas de administrador
-
 ## Context
 
 * Issue 176: the five pilot accounts are made from the dashboard, so the sign up trigger of migration 0023 never runs and `privacy_consent_at` is NULL. The account page only says "no consent recorded"
@@ -40,6 +30,9 @@ Español: [0021-privacy-consent-gate-for-accounts-without-consent.es.md](0021-pr
 * Excluded from the gate: the consent screen itself, sign out (a server action), the public notice (outside `/app`), the account export (a route handler) and the erase action. None of them passes through the layout. The consent screen also offers them to the person who does not accept, in a closed block
 * The consent screen uses the page anatomy, the wording of the sign up checkbox (`Auth.consentLabel`), a post with the guarded submit and a server action that checks the box again, sends the `PRIVACY_NOTICE_VERSION` of the code (never a value from the form) and then opens `/app`. Nothing travels in the address
 * A person who calls the RPC directly records a consent for their own account without reading the notice. Like the sign up, it is evidence of the web flow only
+* The record is made by the function `public.record_privacy_consent(p_version)` (migration 0031), SECURITY DEFINER with an empty `search_path`: it acts only on `auth.uid()`, only where the consent is NULL, with the database clock and the version validated like the trigger. It never overwrites
+* The consent screen has ONE mandatory checkbox (the same wording as the sign up) and a filled button
+* Nothing fabricates a consent: not user metadata, not service keys, not admin routes
 
 ## Consequences
 

@@ -5,14 +5,6 @@ Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-u
 * Status: accepted, merged on 2026-11-07 (PR #108). The review of the notice by a person with legal knowledge is still open, see `docs/security.md`
 * Date: 2026-11-07
 
-## Resumen
-
-* El registro pide una casilla obligatoria, sin marcar, con enlace al aviso de privacidad. Sin ella la accion del servidor no llama a Supabase
-* El consentimiento se guarda en dos columnas nulas de `public.profiles`: `privacy_consent_at` (reloj de la base de datos) y `privacy_notice_version` (fecha de la version del aviso)
-* Nadie puede escribirlas por la API: no estan en la lista de columnas con UPDATE y no hay INSERT. Solo las llena el disparador `app.handle_new_user` al crear la cuenta, leyendo y validando los metadatos del registro
-* El aviso es una pagina publica con dos secciones, Mexico (LFPDPPP) y Union Europea (RGPD). Los datos que aun no tenemos son marcadores visibles que salen de una sola constante
-* Esto no es asesoria legal, una persona con conocimiento legal debe revisar el aviso antes del piloto
-
 ## Context
 
 * Issue 104: the pilot has five people and health data is a special category, so there must be a published notice and an explicit consent before the account exists
@@ -36,6 +28,10 @@ Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-u
 * The notice page is public, needs no session, and reads only the country header `x-vercel-ip-country` to choose which section comes first. Both sections are always shown. Mexico first is the default
 * Unknown facts are constants in `packages/shared/src/privacy.ts` (`PRIVACY_CONTROLLER`, `PRIVACY_CONTACT`, `PRIVACY_EMAIL_PROVIDER`) passed into the messages. A test fails in CI only when `PRIVACY_NOTICE_FINAL=1` and a marker is still there
 * The backup retention sentence is a message (`Privacy.backups`) that depends on the Supabase plan: today the Free plan has no automatic backups, Pro would keep 7 days. It must be reviewed on any plan change
+* The consent is stored in two nullable columns of `public.profiles`: `privacy_consent_at` (the database clock) and `privacy_notice_version` (the date of the notice version)
+* The sign up asks for a mandatory checkbox, unchecked, with a link to the privacy notice. Without it the server action does not call Supabase
+* Nobody can write the two consent columns through the API: they are not in the column list of UPDATE and there is no INSERT. Only the trigger `app.handle_new_user` fills them when the account is created, reading and validating the sign up metadata
+* This is not legal advice. A person with legal knowledge must review the notice before the pilot
 
 ## Consequences
 

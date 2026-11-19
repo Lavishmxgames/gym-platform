@@ -8,18 +8,6 @@ Español: [0029-nutrition-safety-and-language-rules.es.md](0029-nutrition-safety
 * Issue: 206 (part of 61, phase 2). The data shape is ADR 0030. Numbering: 0021 and 0022 already exist, 0028 is the exercise defaults one
 * Owner decisions of 2026-11-15 are recorded in the issue and are binding
 
-## Resumen
-
-* La nutricion es opcional y esta apagada por defecto. La persona la activa a proposito (`nutrition_preferences.nutrition_enabled`, falso, en una tabla solo del dueno, ADR 0030) y puede apagarla cuando quiera sin perder datos. Apagada, no hay enlaces, ni consultas, ni recordatorios
-* Las calorias se pueden ocultar (`hide_calories`) y los macronutrientes tambien, por separado (`hide_macros`), con el mismo patron de `hide_weight` (ADR 0017). Oculto no se consulta ni se dibuja. El agua no se juzga y no se oculta
-* En la fase 2 no hay calculadora de calorias ni sugerencias automaticas. Los objetivos los escribe la persona o vienen de un plan importado. La regla de revision por peso pasa a la issue 60 (fase 3)
-* Patrones prohibidos: rachas, puntos, "meta cumplida", colores de bueno o malo, "lo que falta por comer", porcentajes, recordatorios, lenguaje de culpa, palabras de dieta o de cuerpo, cualquier cruce entre entrenamiento y comida y reglas basadas en el peso. Los totales y los objetivos se muestran como dos datos separados, nunca como veredicto
-* Una nota neutra para un objetivo de kcal muy bajo es una DECISION DE PUERTA del piloto que toma la persona revisora de salud, no un valor por defecto. Tambien el agua sin bandera para ocultar
-* Aviso neutro que apunta a ayuda profesional, y revision de todos los textos por una persona con conocimiento de salud antes del piloto. La lista exacta esta en este ADR
-* Quien ve que: solo la persona. Sin pantalla ni acceso del entrenador en la fase 2. Mas adelante solo con consentimiento explicito, solo lectura de objetivos y registro, nunca notas ni texto libre. El entrenador nunca escribe objetivos de nutricion. La migracion 0038 cierra las politicas reales que hoy dejan a un entrenador con el ambito `nutrition` leer el registro y escribir objetivos, y quita ese ambito de todos los enlaces existentes
-* Analisis de riesgo de trastornos de la conducta alimentaria incluido, con lo que se hace y lo que queda abierto
-* La ventana de dias del registro es la del check-in: hoy y 14 dias atras, en la zona horaria del perfil (`app.in_check_in_window`, ADR 0025)
-
 ## Context
 
 * Issue 61 asks for targets, a menu and a food log from the reference plan of the owner. Nutrition is the most sensitive area of the product: food and weight data can harm a person who is vulnerable to disordered eating, and the pilot is five close people we know
@@ -197,22 +185,6 @@ Progress display
 
 ## Addendum 2026-11-15: owner decisions for the screens of issue 209
 
-### Resumen
-
-* El dueno aprobo el boceto de las pantallas de la issue 209 y estas decisiones. Obligan igual que el resto de este ADR
-* 1. Con nutricion apagada no hay ningun enlace en ninguna parte, salvo Mi cuenta, que es la unica puerta. La pantalla de bienvenida solo se llega desde ahi y no lee ninguna tabla de nutricion
-* 2. Al encender, la persona responde "Quieres ver calorias?" con "No" elegido de antemano. `hide_calories` queda en verdadero al activar, salvo que la persona elija que si. Cualquier valor que no sea exactamente "yes" cuenta como no. `hide_macros` no se pregunta y conserva su valor (falso en la primera activacion)
-* 3. Los totales usan palabras neutras como "Suma de las entradas con kcal", nunca un conteo como "6 de 8 tienen calorias"
-* 4. No se muestra ningun objetivo de referencia en el registro
-* 5. Los ajustes para ocultar viven en Mi cuenta Y como un enlace al pie de cada pantalla de nutricion
-* 6. El agua no tiene bandera para ocultar ni botones de cantidad rapida
-* 7. La nota para un objetivo de kcal muy bajo es una DECISION DE PUERTA del piloto. El hueco esta dibujado bajo el formulario de objetivos y oculto detras de una constante (`LOW_TARGET_NOTE_ENABLED`, falsa) y de un umbral que no existe (`LOW_TARGET_KCAL_THRESHOLD`, nulo) hasta que la persona revisora de salud decida el umbral y el texto. No se inventa ningun umbral clinico ni ningun texto
-* 8. Sin confirmacion de mayoria de edad en el piloto
-* 9. Los nombres de las tomas son Desayuno, Comida, Cena y Colacion (en: Breakfast, Lunch, Dinner, Snack). Nutricion es el quinto elemento de la navegacion SOLO cuando esta encendida, con las secciones Registro, Mis alimentos y Objetivos. La issue 209 construye el marco y Objetivos. Registro y Mis alimentos son de la issue 210: hasta entonces NO estan en la navegacion ni como enlaces, porque un enlace a una pagina que no existe es un enlace roto. El control de secciones aparece solo cuando hay mas de una, y la issue 210 agrega sus entradas a `apps/web/src/lib/nutrition-sections.ts`
-* 10. Quitar un objetivo usa una confirmacion corta en la misma linea, como descartar un entrenamiento, y se permite fuera de cualquier ventana (los datos son de la persona)
-* 11. Los valores copiados de un alimento llegan rellenados y editables (issue 210)
-* Textos: la lista completa para la persona revisora esta en `docs/nutrition-copy-review.md`, con la propuesta del aviso de ayuda profesional marcada
-
 ### Summary
 
 * The owner approved the sketch of the screens of issue 209 and these decisions. They bind like the rest of this ADR
@@ -230,15 +202,6 @@ Progress display
 * Copy: the full list for the reviewer is in `docs/nutrition-copy-review.md`, with the proposal of the professional help notice marked
 
 ### Addendum, review of PR 220: release switch and changes to decision 2
-
-#### Resumen
-
-* Los textos de salud, la nota de kcal muy bajo y la bandera del agua no estan firmados por la persona revisora, asi que TODA la funcion de nutricion queda detras de un interruptor del servidor: la variable de entorno `NUTRITION_ENABLED`, que se lee SOLO en el servidor (nunca `NEXT_PUBLIC`) y vale encendido unicamente si es exactamente el texto `true`. Faltante, vacia o cualquier otro valor es apagado
-* Apagado: el bloque de Mi cuenta no se dibuja, la quinta entrada de la navegacion no se dibuja, `/app/nutrition` y `/app/nutrition/targets` responden 404, y cada accion de nutricion se niega con un error fijo antes de tocar la base de datos (despues de la comprobacion del consentimiento, que va siempre primera)
-* El interruptor se quita cuando la persona revisora de salud firme. La lista de pendientes esta en la issue de la puerta del piloto
-* Cambio a la decision 2: los macros son un sustituto de las calorias. Responder "No" a ver calorias tambien pone `hide_macros` en verdadero al activar, y "Si" muestra ambos. Cada uno se puede cambiar por separado despues en Mi cuenta y al pie de cada pantalla. Una reactivacion reescribe ambos con la nueva respuesta
-* Solo `activateNutritionAction` enciende nutricion. El bloque de Mi cuenta nunca la enciende: una peticion armada a mano se rechaza si nutricion no esta ya encendida
-* Una confirmacion junto a un numero se muestra en tinta, sin marca de verificacion ni verde
 
 #### Summary
 

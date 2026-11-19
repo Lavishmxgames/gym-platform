@@ -5,15 +5,6 @@ Español: [0016-canonical-routine-import-format.es.md](0016-canonical-routine-im
 * Status: accepted, merged on 2026-11-08 (PR #141)
 * Date: 2026-11-08
 
-## Resumen
-
-* Una rutina se importa desde un archivo JSON con un formato canonico, validado con zod en `packages/shared`. Es la parte A del issue 140. El lector de markdown (parte B) y el PDF (parte C) llegaran despues y convertiran al mismo modelo
-* Se amplia el formato version 1 que ya existia (`program-import`) solo con campos opcionales: todo archivo que era valido sigue siendo valido
-* La pantalla Rutinas muestra una vista previa de lo que se va a crear, con errores por linea y avisos (por ejemplo falta el 1RM), y no guarda nada hasta que la persona confirma. Siempre entra como borrador
-* Los ejercicios se cruzan con el catalogo por nombre o slug. Los que no existen se listan para elegir uno o crearlo como ejercicio propio. Nunca se inventan en silencio
-* Una migracion aditiva (0027) agrega cinco columnas de texto y extiende `create_program` sin cambiar su firma. La app anterior sigue funcionando
-* El archivo se lee en el navegador, solo como datos. El servidor lo vuelve a leer y valida al confirmar, y escribe con la sesion de la persona y las politicas RLS que ya existen
-
 ## Context
 
 * Issue 140, decisions of the owner in the comments: JSON canonical first, markdown as a comfortable way to write it later, PDF in a second version, coach import out of the first version, and the real use case of the first user first: a long block with percentages of the 1RM by week, days with blocks of exercises, runs and notes by week
@@ -81,6 +72,10 @@ Español: [0016-canonical-routine-import-format.es.md](0016-canonical-routine-im
 
 * Name, goal, number of weeks, sessions and lines, the phases, and a week by week view with the sessions, blocks and lines exactly as the program page will show them (same functions), with the loads computed from the recorded 1RM of the person. Warnings: no recorded 1RM for the exercises that use a percent, lines that are text only, exercises that will be created, a load above 100 percent, weeks without sessions. Errors come with the line of the file and the place of the value, in Spanish or English
 * The example prompt on the screen gives Claude, or another assistant, the rules of the format and a small valid example, in the language of the person. A test keeps the example valid
+* A routine is imported from a JSON file with a canonical format, validated with zod in `packages/shared`. It is part A of issue 140. The markdown reader (part B) and the PDF (part C) come later and convert to the same model
+* The version 1 format that already existed (`program-import`) is extended only with optional fields: every file that was valid stays valid
+* An additive migration (0027) adds five text columns and extends `create_program` without changing its signature. The previous app keeps working
+* The file is read in the browser as data only. The server reads and validates it again on confirm, and writes with the session of the person and the RLS policies that already exist
 
 ## Consequences
 

@@ -6,12 +6,6 @@ Español: [0008-content-security-policy-with-nonces.es.md](0008-content-security
 * Date: 2026-11-04
 * Amended by: ADR 0020 (one exception when the CAPTCHA is on)
 
-## Resumen
-
-* Cada respuesta lleva una CSP con un nonce nuevo, generado en el proxy
-* Arranca en modo solo reporte y se activa el bloqueo con la variable `CSP_ENFORCE=true`
-* Todas las paginas se renderizan por peticion, una pagina prerenderizada no puede llevar el nonce
-
 ## Context
 
 * Session cookies are httpOnly, but an injected script could still act as the person inside the page

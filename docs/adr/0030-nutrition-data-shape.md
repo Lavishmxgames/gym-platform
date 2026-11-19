@@ -7,18 +7,6 @@ Español: [0030-nutrition-data-shape.es.md](0030-nutrition-data-shape.es.md)
 * Issue: 206 (part of 61, phase 2). The safety and language rules are ADR 0029
 * Owner decisions of 2026-11-15 are recorded in the issue and are binding. The tech lead decided the points marked "decided" below for the owner after the first review of PR 217
 
-## Resumen
-
-* Unidades canonicas: gramos (g), mililitros (ml) y kilocalorias (kcal). Sin kJ. La persona tambien puede escribir onzas (oz), onzas liquidas (fl oz) y tazas. Se guarda el valor escrito, su unidad y el valor canonico, como con el peso
-* Tazas sin ambiguedad: una taza SIN alimento es `cup_liquid`, 240 ml fijos (liquidos y agua). Una taza DE un alimento no es una unidad: es una porcion propia de ese alimento con sus gramos (`portion`). Las unidades guardadas son `g`, `ml`, `oz`, `fl_oz`, `cup_liquid` y `portion`
-* Alimentos: texto libre siempre permitido, y alimentos propios con valores por 100 g escritos por la persona, mas porciones propias. Sin base de datos externa
-* Al registrar, los valores del alimento se copian al registro, asi el historial no cambia si se edita o se borra el alimento
-* Lo prescrito (objetivos, menu) y lo realizado (registro, agua) viven en tablas separadas. `plan_item_id` es una copia sin llave foranea
-* Objetivos INDEPENDIENTES de cualquier menu, con historial por `valid_from` que no se reescribe, una regla de precedencia y un paso aparte, apagado por defecto, en la vista previa de la importacion: "usar estos objetivos desde [fecha]"
-* Las preferencias `nutrition_enabled`, `hide_calories` y `hide_macros` NO viven en `profiles` (un entrenador con enlace aceptado lee esa fila): viven en una tabla nueva solo del dueno, `nutrition_preferences`, que falla cerrado
-* Importacion de objetivos y menu: JSON canonico primero, markdown despues, archivo hecho por la persona. No hay indicacion para pegar datos de salud en un asistente de terceros. Limites duros, vista previa, siempre borrador. Errores solo con numero de linea y codigo, nunca el texto del archivo
-* Migracion 0038 (objetivos, alimentos, registro, agua, preferencias, enum nuevo `nutrition_target_source`, cierre real del acceso del entrenador y limpieza de ambitos) y 0039 (menu y `create_meal_plan`, con su propio enum `meal_plan_source`). Aditivas. Nada usa `ALTER TYPE ... ADD VALUE`. Orden: migracion primero, app despues
-
 ## Context
 
 * Issue 61 and children 207 to 212. The tables `foods`, `food_logs` and `nutrition_targets` exist since migration 0000 with a required `kcal`, required grams, macros that default to 0, no portions, no water and no menu. No screen has used them, so no data is expected, and the migration audits that
@@ -238,16 +226,6 @@ Migration 0039 (issue 208), after 0038:
 
 ## Addendum 2026-11-15: decisions of the screens of issue 210
 
-### Resumen
-
-* El filtro de Mis alimentos corre en el navegador y no pone nada en la direccion (la regla de no poner datos de nutricion en una direccion). La direccion del registro solo lleva una fecha
-* DECISION DE SEGURIDAD del jefe tecnico, aceptada para el dueno: NO hay total de gramos ni de mililitros de comida en el dia. La suma de la masa de todo lo comido es un numero nuevo de ingesta que el ADR 0029 no pide. Solo se muestran la suma de kcal y las sumas de macros cuando son visibles, y el agua como su propio dato. Con calorias y macros ocultos el registro muestra nombres, cantidades como se escribieron y agua
-* Al editar una entrada, si cambia la cantidad de una entrada que viene de un alimento, se reescriben TODAS las columnas de valores (kcal y macros, tambien las ocultas) desde el alimento por los gramos nuevos (los valores por 100 g se pueden leer al escribir, ADR 0029). Una columna visible que la persona edito en el mismo guardado conserva lo que escribio. Si el alimento ya no existe, los valores derivados quedan en null (desconocido), nunca un numero viejo. Una entrada de texto libre conserva los numeros escritos. Una copia fuera del rango del CHECK queda en null. Si la cantidad no cambia, solo se escriben las columnas visibles
-* Al editar una entrada con porcion, la porcion se vuelve a leer de food_portions por su etiqueta mientras el alimento exista, para que los gramos no se desvien por una division de numeros redondeados
-* Al registrar con un alimento propio, el servidor lee el alimento en el momento y copia los valores. Un valor visible sale del formulario (rellenado y editable), un valor oculto sale de la copia del alimento o queda vacio
-* Un alimento y sus porciones no se guardan de forma atomica (hace falta una funcion de base de datos, una migracion, y queda como issue de seguimiento). Al editar, se valida todo el formulario, el trabajo de porciones va ANTES de la unica actualizacion del alimento, las etiquetas que cambian pasan por etiquetas temporales (el indice unico no es diferible, asi que un intercambio o una cadena de renombres funciona) y ante cualquier fallo se restauran las porciones desde una copia y se dice con honestidad el estado: restaurado, a medias, o creado sin porciones. Al crear, si falla el borrado compensatorio, el reintento con el mismo nombre completa el alimento sin porciones en vez de dar un duplicado confuso
-* Quitar una entrada o una cantidad de agua se permite fuera de la ventana. La confirmacion es corta, en la misma linea
-
 ### Summary
 
 * The filter of My foods runs in the browser and puts nothing in the address (the rule of no nutrition data in an address). The address of the log holds only a date
@@ -259,23 +237,6 @@ Migration 0039 (issue 208), after 0038:
 * Removing an entry or an amount of water is allowed outside the window. The confirmation is short, in the same line
 
 ## Addendum 2026-11-15: decisions of the import of issue 211
-
-### Resumen
-
-* El importador de objetivos y menu (issue 211) se construyo como pide este ADR: JSON primero, markdown despues, un solo esquema zod estricto, vista previa, siempre borrador por `public.create_meal_plan(jsonb)` en una sola llamada, y los objetivos en un paso aparte. No hay migracion
-* `parseNutritionText(source)` no recibe el idioma: los errores son una LINEA y un CODIGO estable, nunca el texto del archivo ni el mensaje de zod. Las frases en es y en viven en `Nutrition.import.errors` de la app web, no en `packages/shared`. Sigue valiendo: una primera letra `{` es JSON, cualquier otra cosa es markdown
-* Limites duros, contados antes de analizar: 100 KB en bytes, 10000 lineas (un retorno de carro suelto cuenta), 8 niveles de anidacion, lineas de markdown de hasta 4000 caracteres, tablas de hasta 60 filas (los alimentos pueden seguir en otra tabla `## Foods`, hasta 200 en total), sin las claves `__proto__`, `constructor` ni `prototype`, sin claves repetidas en un objeto JSON, y los topes del esquema (14 filas de objetivos, 200 alimentos, 10 porciones por alimento, 8 dias, 8 tomas por dia, 30 lineas por toma, 600 lineas en total)
-* Higiene del texto igual que la funcion: un nombre rechaza todo control (tambien tabulador y salto de linea), separadores de linea y de parrafo, controles bidi y un nombre hecho solo de espacios invisibles. Una nota admite tabulador y saltos. La app es un poco mas estricta (tambien rechaza cero ancho, marcas de direccion, BOM interno y sustitutos sueltos). Una prueba lee las clases de caracteres del propio SQL de 0039 y comprueba cada punto de codigo del plano basico
-* Numeros: JSON exige numeros (un numero escrito como texto es error). Los valores admiten 2 decimales y una cantidad 3, porque la columna redondea y un redondeo callado cambia lo escrito. En markdown la coma y el punto son el decimal, y una cantidad como `1,500` se rechaza por ambigua (1,5 o 1500) en vez de adivinar
-* Alimentos del archivo contra alimentos propios, por nombre sin mayusculas, acentos ni espacios repetidos: `own` (se usa el propio, no se crea nada), `new` (el archivo lo define y no existe: se crea y se lista), `unknown` y `ambiguous` (la persona elige un alimento propio o dejar las lineas como texto, el guardado espera). Un alimento propio al que le falta la porcion que pide una linea tambien espera una respuesta. Dejar como texto una linea con porcion pasa la cantidad escrita a la nota (`1.5 cup`), nunca a un numero que signifique otra cosa
-* Valores ocultos (decision): la vista previa se arma en el servidor y los numeros ocultos NO salen en la respuesta. La persona lee en palabras neutras que algunos numeros del archivo no se muestran porque los oculto. Lo que se guarda sigue el ADR 0029 ("preferencias de visualizacion, el almacenamiento funciona igual"): el menu, los alimentos y los objetivos se guardan tal como los escribe el archivo, ocultos incluidos, y reaparecen si la persona deja de ocultarlos. El texto del archivo es de la propia persona y vive solo en la memoria de su navegador
-* Objetivos: paso aparte, casilla apagada, fecha por defecto hoy hasta hoy mas 366 dias en la zona horaria del perfil, un solo `INSERT` del grupo con `source = 'import'`, y se rechaza un grupo si ya hay uno que empieza ese dia. Guardar el menu nunca escribe objetivos y este paso nunca llama a `create_meal_plan`. La casilla debe llegar exactamente como `on`
-* Errores de la base: cuatro codigos fijos (`limit_reached`, `rejected`, `save_failed`, `unavailable`). Un JSON mal formado (NUL, escape malo, sustituto suelto) falla en el `$1::jsonb` ANTES de la funcion y PostgreSQL real puede adjuntar un CONTEXT con un trozo de la carga: la app no devuelve ni registra jamas el `message`, el `detail` ni el `where`, solo mira el `code` y el prefijo `limit_reached:`. Con pruebas
-* Review de la issue 211: lo oculto se guarda TAL COMO SE ESCRIBE en la importacion, y eso DIFIERE de la pantalla de objetivos manuales (que nunca guarda un valor oculto porque la persona no lo escribe). Motivo: la importacion no pierde nada del plan, coincide con la exportacion (que contiene todo) y con el precedente del registro (los valores copiados de un alimento se guardan aunque esten ocultos). Queda como pregunta para la persona revisora de salud (issue 221): con las dos banderas encendidas se puede marcar "usar estos objetivos" para filas cuyos numeros estan todos ocultos
-* Los topes se distinguen comparando el texto fijo de la migracion (nunca se devuelve): 20 menus, 500 alimentos propios o 20 porciones, 500 filas de objetivos, y un tope general. Cada frase dice lo que existe hoy para hacer: no se pide quitar un menu mientras no haya pantalla de menus (issue 212). 42501 y un token vencido (PGRST301) dicen que la sesion termino
-* Un segundo guardado del mismo archivo crearia otro borrador: antes de llamar a la funcion se leen solo ids de `meal_plans` con `source = 'import'`, el mismo nombre y menos de 10 minutos, y se responde con una frase fija. La vista previa envia la lista de alimentos propios UNA vez y dibuja las filas por paginas de 20
-* Entrada: un enlace en la pagina de objetivos hacia `/app/nutrition/import`. No es una seccion del control de secciones. Todo queda detras de `NUTRITION_ENABLED`
-* No hay indicacion para un asistente: el texto de la pantalla pide no pegar el archivo en un asistente de terceros
 
 ### Summary
 
@@ -297,18 +258,6 @@ Migration 0039 (issue 208), after 0038:
 
 ## Addendum 2026-11-16: decisions of the menus of issue 212
 
-### Resumen
-
-* La migracion 0040 agrega `public.activate_meal_plan(uuid, date)`, `public.finish_meal_plan(uuid)` y `public.remove_meal_plan(uuid)` y quita `status`, `starts_on` y `ends_on` del permiso UPDATE por columna de `meal_plans` (queda `name` y `notes`). Cierra el criterio de la revision de 0039: ya no se puede pasar un borrador a activo ni un terminado a activo con un UPDATE, ni activar sin fecha o con una en 2099, ni dejar activo al menu anterior
-* Reglas del ADR 0015 aplicadas al menu: ventana de 14 dias atras a 90 adelante con `app.profile_today`, un candado por persona, el menu activo anterior se termina en la misma transaccion y la funcion devuelve su id, un menu terminado nunca se activa de nuevo, activar el menu activo solo mueve su fecha, terminar dos veces no cambia nada, quitar se permite en cualquier estado y las lineas se van por cascada
-* DECISION, menu vacio: un borrador sin lineas NO se activa (`plan_empty:`). Activar termina el menu que la persona usa hoy: cambiarlo por uno vacio apagaria en silencio el menu del dia y no habria nada que copiar al registro. Un menu activo que se vacio despues si puede mover su fecha
-* DECISION, terminar un borrador: se rechaza (`plan_not_active:`). Un borrador que no se quiere se quita. `finish_program` lo deja pasar y la app nunca lo ofrece, aqui la base de datos lo niega
-* DECISION de seguridad: `activate_meal_plan` y `finish_meal_plan` son SECURITY DEFINER, a diferencia del resto de las funciones de este modelo (que son INVOKER). Con el permiso de `status` quitado, una funcion INVOKER no podria escribirlo y un disparador que "deja pasar si hay una bandera" es peor, porque cualquiera puede poner la bandera. Se endurecen como `erase_my_account`: `search_path = ''`, nombres calificados, sin SQL dinamico, sin argumento de dueno (la persona es `auth.uid()`), CADA sentencia filtra por `user_id`, un menu ajeno da `plan_not_found` igual que un id que no existe, `REVOKE` a PUBLIC y anon y `EXECUTE` solo a authenticated. `remove_meal_plan` sigue siendo INVOKER (el permiso DELETE no cambia)
-* La importacion (issue 211) solo INSERTA borradores y lee ids, asi que no cambia. `export_my_data` no cambia: no hay tabla ni columna nueva
-* Pantallas: Menus es una seccion nueva (`log`, `menus`, `foods`, `targets`). El menu del dia sale solo para el menu ACTIVO que ya empezo y no ha terminado, en un dia de la ventana del registro. Copiar al registro usa el mismo constructor de filas y la misma sentencia que el registro mas `plan_item_id`: el monto es el escrito en el menu, los valores se copian SOLO si son visibles (un valor oculto no se selecciona y la fila lleva null), y el menu no se toca
-* El bloque de Hoy no selecciona ningun valor de comida. Ninguna pantalla de menus tiene totales, conteos, restante, porcentaje, barra ni comparacion con el registro o con un objetivo. Los mensajes de error son frases neutras en tinta, sin rojo
-* Pregunta abierta para la persona revisora (docs/nutrition-copy-review.md): con calorias y macros ocultos el menu del dia se muestra con nombres y cantidades. Un menu con fecha futura termina al anterior de inmediato, como los programas
-
 ### Summary
 
 * Migration 0040 adds `public.activate_meal_plan(uuid, date)`, `public.finish_meal_plan(uuid)` and `public.remove_meal_plan(uuid)` and removes `status`, `starts_on` and `ends_on` from the column level UPDATE grant of `meal_plans` (`name` and `notes` stay). It closes the criterion of the review of 0039: a draft can no longer become active, nor a finished menu, with an UPDATE, nor can a menu be activated with no date or with one in 2099, nor leave the previous menu active
@@ -323,15 +272,6 @@ Migration 0039 (issue 208), after 0038:
 
 ## Addendum 2026-11-17: deleting nutrition data with nutrition off (issue 226)
 
-### Resumen
-
-* Problema: quitar un menu pasaba por `writeGate`, que devuelve `nutrition_off`. Quitar alimentos, anotaciones, agua y objetivos redirigia a la pantalla de bienvenida. Quien apago la nutricion no podia borrar sus datos desde la interfaz, y la regla del proyecto es que los datos se pueden borrar a peticion
-* DECISION: BORRAR se permite con la nutricion encendida o apagada. Crear y editar siguen exigiendo la nutricion encendida (`writeGate`). Orden en cada accion de borrar: consentimiento primero, luego el interruptor de lanzamiento (`NUTRITION_ENABLED` apagado sigue siendo 404 y rechazo, nada cambia), luego la sesion, luego la preferencia. Una preferencia que no se puede leer falla cerrado: no se borra nada
-* DECISION: la pagina `/app/nutrition/saved-data` es el lugar para borrar con la nutricion apagada. Se llega desde el bloque de Mi cuenta (solo apagada). NO aparece en la navegacion ni en el control de secciones. Con la nutricion encendida redirige a la primera seccion
-* DECISION, excepcion acotada a la regla "apagada no se lee nada": esta pagina lee solo `id` y nombre o fecha (`status`, `starts_on` y `ends_on` de un menu, `weekday` de un objetivo). Nunca kcal, macros, cantidades, notas ni agua en ml, sin importar las preferencias de ocultar. No muestra valores ni totales y no ofrece crear ni editar
-* Despues de borrar con la nutricion apagada se vuelve a esa pagina, no a una pantalla que mandaria a la bienvenida. No hay migracion: los permisos DELETE y las politicas son del dueno y no dependen de la preferencia
-* Opcional del issue, NO construido: idempotencia de copiar dos veces la misma linea del menu al registro. Ver las opciones en la PR
-
 ### Summary
 
 * Problem: removing a menu went through `writeGate`, which returns `nutrition_off`. Removing foods, entries, water and targets redirected to the welcome screen. A person who turned nutrition off could not delete their data from the UI, and the project rule is that data can be deleted on request
@@ -342,19 +282,6 @@ Migration 0039 (issue 208), after 0038:
 * Optional item of the issue, NOT built: idempotency of copying the same menu line to the log twice. The options are in the PR
 
 ## Addendum 2026-11-17: atomic update of a food with its portions (issue 223, migration 0041)
-
-### Resumen
-
-* Problema: editar un alimento con sus porciones eran varias sentencias desde la app, con etiquetas temporales y restauracion desde una copia. Era honesto pero no atomico: un corte entre dos sentencias dejaba el alimento a medias
-* DECISION: `public.update_food_with_portions(p_food jsonb) RETURNS uuid` (migracion 0041), `SECURITY INVOKER`, `search_path` vacio, sin argumento de dueno (la persona es `auth.uid()`), cerrada a PUBLIC y anon, abierta a authenticated. Actualiza el alimento y TODAS sus porciones en una sola transaccion. Cualquier fallo lo deja todo como estaba
-* DECISION, el contenido: `food_id`, `name`, los valores por 100 g que se envian y la lista COMPLETA y final de `portions` (cada una con `id` si ya existe, `label`, `grams`). Una clave de valor presente se escribe (null la borra), una ausente deja la columna como estaba: asi un valor oculto por preferencia ni se lee ni se cambia. Una porcion que no esta en la lista se borra
-* DECISION, las etiquetas: el indice unico `food_portions_food_label_unique` no es diferible. La funcion revisa los duplicados sobre las etiquetas FINALES (el mismo `lower(label)` del indice), borra lo que sobra, mueve las porciones que cambian de etiqueta a una etiqueta temporal propia (`~tmp-` mas su id) que solo existe dentro de la transaccion, les pone su etiqueta y gramos finales, e inserta las nuevas. Un intercambio o una cadena de renombres funciona en una llamada y los ids de las porciones se conservan
-* DECISION, el historial: `food_logs` y `meal_plan_items` guardan una COPIA de la etiqueta y los gramos de la porcion, nunca su id. La funcion no toca el historial ni los menus. Consecuencia conocida y sin cambio: si una porcion se renombra o se borra, una anotacion vieja conserva su etiqueta copiada y al editar su cantidad ya no se encuentra la porcion por etiqueta
-* DECISION, errores con texto fijo que nunca repite lo enviado: 42501 sin sesion, P0002 `food_not_found` (el alimento de otra persona y un id inexistente dan la MISMA respuesta), y 23514 con prefijo `invalid_food:`, `limit_reached:`, `duplicate_food_name:`, `duplicate_portion_label:` o `portion_unknown:`. Los mismos limites de este ADR: nombre 1 a 120, etiqueta 1 a 60, gramos mayor que 0 hasta 5000, hasta 20 porciones, suma de macros hasta 105 (el CHECK cuenta tambien los valores que no se enviaron), y la misma higiene de texto de `create_meal_plan`. Ademas una etiqueta de porcion que empieza con `~tmp-` se rechaza (`invalid_food:`), porque es el inicio de las etiquetas temporales
-* DECISION, concurrencia, tres candados siempre en este orden: el de la persona que usa el tope de alimentos (`foods:` y la persona), el de las porciones de ese alimento que usa el tope de porciones (`food_portions:` y el alimento, la misma clave de la migracion 0038) y luego el alimento y sus porciones `FOR UPDATE`. Es el mismo orden que un INSERT directo en `food_portions`, asi que no se cruzan. `create_meal_plan` no toma esos candados por su cuenta, solo inserta y los toman los disparadores de tope. Si algo se cruzara, PostgreSQL da 40P01 y revierte esa transaccion entera (`save_failed`, nada a medias). PGlite no puede probar dos conexiones reales: se ensaya en QAE, incluido un INSERT directo de una porcion
-* DECISION, los permisos de las tablas no cambian: el dueno puede seguir editando con sentencias directas. La app nueva usa la funcion y la app anterior sigue funcionando con el esquema nuevo. Orden: migracion primero, luego despliegue. Reversa: `DROP FUNCTION`
-* En la app desaparecen las etiquetas temporales, la copia y la restauracion, y con ellas los estados `restored` y `partial`. Un fallo es una respuesta clara y el alimento queda como estaba
-* Pendiente: crear un alimento con sus porciones sigue siendo dos sentencias (con `created_without_portions`). Una funcion de creacion con la misma tecnica queda como seguimiento
 
 ### Summary
 

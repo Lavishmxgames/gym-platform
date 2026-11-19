@@ -5,14 +5,6 @@ Español: [0017-hide-weight-preference-and-finished-workout-text.es.md](0017-hid
 * Status: accepted, merged on 2026-11-09 (PR #150)
 * Date: 2026-11-09
 
-## Resumen
-
-* Cada persona puede elegir no ver su peso. Es una preferencia del perfil (`profiles.hide_weight`, booleana, no nula, falso por defecto) que cambia solo lo que se muestra. Los pesos guardados no se tocan, se exportan y se borran con la cuenta como siempre
-* Con la preferencia activa el panel no muestra el valor del peso, ni la grafica de 90 dias, ni la tarjeta del aviso semanal, y ni siquiera lee los pesos. El check-in no recuerda el peso y el formulario del peso queda opcional y plegado
-* La regla del peso no cambia: solo valor y fecha, sin flechas, sin comparaciones y sin colores de juicio (ADR 0014, "Dashboard key data")
-* La copia de la prescripcion que se guarda al terminar un entrenamiento (`workout_log_prescriptions`) conserva tambien `prescription_text`, `unit_text`, `equipment` y `bar_kg` de la migracion 0027. Asi una linea de texto libre ("10 min de bici suave") sigue mostrando su prescripcion en un entrenamiento terminado
-* Dos migraciones aditivas: 0028 (preferencia) y 0029 (copia). La app anterior sigue funcionando con el esquema nuevo. Orden: migracion primero, app despues
-
 ## Context
 
 * Issues 132 and 136. ADR 0014 left "let each person hide the weight, and its chart, from the dashboard" as a pending decision, because it needs a stored setting
@@ -36,6 +28,8 @@ Español: [0017-hide-weight-preference-and-finished-workout-text.es.md](0017-hid
 * No backfill of old copies: they stay `NULL`, which is the truth (the text was not saved then). Filling them from the live line would write today's text as if it were the prescription of that day. The audit in the header of 0029 counts how many finished workouts are in that case
 * Prescribed and performed stay apart: the four columns belong to the copy of the prescription, no performed value is added, and the INSERT grant stays `(workout_log_id, workout_exercise_id)` so nobody writes them by hand
 * Compatibility: the previous app never names `hide_weight` or the four columns and calls the same function, so it works on the new schema. The new app against the old schema fails to open the dashboard, the settings or a finished workout. Order: apply 0028 and 0029, rehearsed on gym-QAE first, then deploy the app
+* With the preference on, the dashboard shows no weight value, no 90 day chart and no weekly reminder card, and it does not even read the weights
+* The weight rule does not change: only value and date, no arrows, no comparisons and no judgment colors (ADR 0014, "Dashboard key data")
 
 ## Consequences
 

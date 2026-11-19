@@ -6,12 +6,6 @@ Español: [0010-daily-check-in-access.es.md](0010-daily-check-in-access.es.md)
 * Date: 2026-11-05
 * Amended by: ADR 0013 (day rule)
 
-## Resumen
-
-* El registro diario (sueno, esfuerzo de la sesion, molestias) es dato de salud subjetivo y solo lo lee y escribe su dueno
-* Un entrenador no tiene ambito para este dato todavia. Ni siquiera con los cuatro ambitos actuales lo ve
-* Queda una decision abierta: crear un ambito propio (`check_ins`) antes de abrir el rol de entrenador
-
 ## Context
 
 * Issue 59 asks for a daily log of sleep, session effort and discomfort, and says a coach gets "its own scope"

@@ -6,16 +6,6 @@ Español: [0022-exercise-groups-supersets.es.md](0022-exercise-groups-supersets.
 * Date: 2026-11-11
 * Number: 0020 and 0021 were taken by the invite only pilot and the consent gate, so this one is 0022
 
-## Resumen
-
-* Issue 146: la capa de datos y el importador (fase 1) y las pantallas (fase 2). Una biserie, triserie o circuito es un grupo de lineas de un bloque que se hacen seguidas, ronda tras ronda, con un solo descanso al terminar cada ronda
-* Modelo mas pequeno posible y aditivo: cuatro columnas opcionales en `workout_exercises` (`group_label`, `group_position`, `group_rounds`, `group_rest_seconds`) y las mismas cuatro en `workout_log_prescriptions`. Sin tabla nueva
-* La etiqueta se deriva (2 lineas biserie, 3 triserie, mas circuito) y no se guarda. Las letras A, B, C nombran el grupo y cada ejercicio lleva su numero (A1, A2), como pidio la persona duena del producto
-* Las reglas de una sola linea son CHECK. Las reglas entre lineas (minimo dos, numeros 1..n en orden, rondas y descanso iguales, lineas seguidas) las revisa un trigger diferido al hacer commit. La base de datos es la autoridad, no la app
-* Lo prescrito sigue separado de lo realizado: el grupo se copia a `workout_log_prescriptions` al terminar el entrenamiento y `set_logs` no cambia
-* El importador (JSON y markdown) acepta grupos con campos solo opcionales: todo archivo que era valido sigue siendo valido. La clave `group:` del markdown, que el ADR 0018 dejo reservada, ahora funciona
-* Migracion 0032 solo aditiva. La app anterior sigue funcionando sobre el esquema nuevo
-
 ## Context
 
 * Issue 146, idea of the owner: his routine has supersets, two or three exercises done one after another inside the same set before resting. Today a line is one exercise, so a line such as "Easy bike + ankle mobility + hip circles" was imported as one text exercise that cannot be split or logged

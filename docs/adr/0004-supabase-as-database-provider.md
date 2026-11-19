@@ -5,11 +5,6 @@ Español: [0004-supabase-as-database-provider.es.md](0004-supabase-as-database-p
 * Status: accepted, merged on 2026-11-03 (PR #21)
 * Date: 2026-11-04
 
-## Resumen
-
-* Supabase como proveedor de PostgreSQL, autenticacion y almacenamiento de animaciones, empezando con el plan gratuito
-* Neon queda como alternativa si el modelo de datos se separa de la autenticacion
-
 ## Context
 
 * The product needs PostgreSQL, authentication with Apple and Google login for the mobile phase, row level security and file storage for exercise animations
@@ -27,6 +22,7 @@ Español: [0004-supabase-as-database-provider.es.md](0004-supabase-as-database-p
 * Use Supabase Free for development and the pilot
 * Keep one project for production data and one for development, the two the free plan allows
 * Mitigate the inactivity pause with a scheduled lightweight query and by moving to Pro (from 25 USD per month) before opening to the public
+* Neon stays as an alternative if the data model is separated from authentication
 
 ## Consequences
 

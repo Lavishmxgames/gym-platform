@@ -5,16 +5,9 @@ Español: [0015-one-active-program-per-person.es.md](0015-one-active-program-per
 * Status: accepted, merged on 2026-11-08 (PR #138)
 * Date: 2026-11-08
 
-## Resumen
-
-* Una persona tiene como maximo un programa activo. La regla la hace cumplir la base de datos con un indice unico parcial, no solo la app
-* Activar un programa fija su fecha de inicio y, si habia otro activo, lo termina en la misma transaccion. Cambiar de programa nunca da error
-* La fecha de inicio va de 14 dias atras a 90 dias adelante de hoy, en la zona horaria del perfil, y la base de datos lo exige
-* El panel ya seguia al programa activo y calculaba la semana desde `starts_on`: no cambia
-
 ## Context
 
-* Issue 128. ADR 0014 (step 2a) dejo dicho que la app no podia marcar un programa como activo ni fijar `starts_on`, y que el panel sigue al activo o, si no hay, al borrador mas nuevo
+* Issue 128. ADR 0014 (step 2a) left it stated that the app could not mark a program as active or set `starts_on`, and that the dashboard follows the active one or, if there is none, the newest draft
 * The `programs` table already had `status` (`draft`, `active`, `finished`), `starts_on` and `ends_on`, and the update grant already covers those three columns, so no column is needed
 * A person who follows two programs at once makes the dashboard guess which one is today's. The owner decided: only one active program per person
 * Health data is sensitive and a coach can write the programs of a client with consent, so the rule must hold for every path, not only for the app
@@ -53,5 +46,4 @@ Español: [0015-one-active-program-per-person.es.md](0015-one-active-program-per
 
 ## Addendum 2026-11-16: the menus follow the same rules (issue 212)
 
-* ES: los menus de nutricion (`meal_plans`) siguen estas reglas con `public.activate_meal_plan`, `finish_meal_plan` y `remove_meal_plan` (migracion 0040): un solo menu activo, activar termina al anterior en la misma transaccion, la misma ventana de fecha, un terminado no se reactiva. Diferencias a proposito: un borrador SIN lineas no se activa, un borrador no se termina, las dos funciones que escriben `status` son SECURITY DEFINER (el permiso de columna se quito para la persona) y se quito del permiso UPDATE `status`, `starts_on` y `ends_on`. Los programas no cambian. Detalle en el ADR 0030
-* EN: the nutrition menus (`meal_plans`) follow these rules with `public.activate_meal_plan`, `finish_meal_plan` and `remove_meal_plan` (migration 0040): one active menu, activating finishes the previous one in the same transaction, the same date window, a finished one is never reactivated. Differences on purpose: a draft with NO lines is not activated, a draft is not finished, the two functions that write `status` are SECURITY DEFINER (the column grant was removed for the person) and `status`, `starts_on` and `ends_on` were removed from the UPDATE grant. Programs do not change. Detail in ADR 0030
+* The nutrition menus (`meal_plans`) follow these rules with `public.activate_meal_plan`, `finish_meal_plan` and `remove_meal_plan` (migration 0040): one active menu, activating finishes the previous one in the same transaction, the same date window, a finished one is never reactivated. Differences on purpose: a draft with NO lines is not activated, a draft is not finished, the two functions that write `status` are SECURITY DEFINER (the column grant was removed for the person) and `status`, `starts_on` and `ends_on` were removed from the UPDATE grant. Programs do not change. Detail in ADR 0030

@@ -6,15 +6,6 @@ Español: [0026-bar-selector-total-or-plates-only.es.md](0026-bar-selector-total
 * Date: 2026-11-14
 * Issue: 195 (split from 133 and 134, part of 84)
 
-## Resumen
-
-* El menu de barras de series y maximos pasa a dos grupos de botones (radios nativos): "Total en la barra" o "Solo discos", y la barra (Sin barra y las barras de la persona)
-* Resumen en vivo: "Total 100 kg = 80 kg de discos + 20 kg de barra". Lo calcula el mismo ayudante que usa el servidor (`resolveBarLoad`, `packages/shared/src/bar-load.ts`), asi lo que se ve es lo que se guarda
-* Regla de libras aprobada: la barra de 20 kg se muestra como 45 lb y la de 15 kg como 35 lb (valor nominal). Se guarda en kg convirtiendo una vez el valor nominal y redondeando a 3 decimales (45 lb = 20.412 kg). Cualquier otra barra conserva sus kg y solo se redondea al mostrar. Nada guardado se reescribe, el historial no cambia
-* Solo discos: el numero es la suma de todos los discos (los dos lados) y se le suma la barra en la unidad escrita antes de convertir una sola vez. El valor escrito que se guarda es el total (90 lb de discos con la barra de 45 lb guarda 135 lb)
-* Sin migracion, sin cambio de RLS. El servidor sigue leyendo el peso de la barra de la base, el consentimiento se revisa primero y cualquier modo distinto de `total` o `plates` se rechaza
-* El formulario ya necesitaba JavaScript (envio protegido hasta hidratar). Los radios son nativos y publican `weightMode` y `barId` correctos; solo el resumen es de cliente
-
 ## Context
 
 * Today the bar is a dropdown and the weight is always the total on the bar. A max with 20 kg of error changes every load by percent, so the total must always be clear
@@ -27,6 +18,12 @@ Español: [0026-bar-selector-total-or-plates-only.es.md](0026-bar-selector-total
 * The unit is the one of the form, not the one of the profile
 * Fails closed: not a number, zero or less, above 2000 in the unit, a total above 2000 kg, a total lighter than the bar. Zero plates is refused, an empty bar is logged as a total equal to the bar
 * The number is not changed when the mode changes (same idea as the unit field): the summary shows the new total at once
+* Live summary: "Total 100 kg = 80 kg of plates + 20 kg of bar". The same helper that the server uses computes it (`resolveBarLoad`, `packages/shared/src/bar-load.ts`), so what is seen is what is saved
+* The form already needed JavaScript (the send is protected until hydration). The radios are native and post the right `weightMode` and `barId`, only the summary is client side
+* The menu of bars for sets and maxes becomes two groups of native radio buttons: "Total on the bar" or "Plates only", and the bar (No bar and the bars of the person)
+* Approved pound rule: the 20 kg bar is shown as 45 lb and the 15 kg bar as 35 lb (nominal value). It is stored in kg by converting the nominal value once and rounding to 3 decimals (45 lb = 20.412 kg). Any other bar keeps its kg and is rounded only when it is shown. Nothing stored is rewritten, the history does not change
+* Plates only: the number is the sum of all the plates (both sides), and the bar is added in the typed unit before converting once. The written value that is stored is the total (90 lb of plates with the 45 lb bar stores 135 lb)
+* No migration and no RLS change. The server still reads the bar weight from the database, the consent is checked first, and any mode other than `total` or `plates` is rejected
 
 ## Consequences
 

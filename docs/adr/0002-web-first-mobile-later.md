@@ -5,10 +5,6 @@ Español: [0002-web-first-mobile-later.es.md](0002-web-first-mobile-later.es.md)
 * Status: accepted, merged on 2026-11-03 (PR #12)
 * Date: 2026-11-03
 
-## Resumen
-
-* La web va primero. La app movil llega despues porque Apple Health y Health Connect solo se leen desde apps nativas
-
 ## Context
 
 * Pilot users are five people, any device

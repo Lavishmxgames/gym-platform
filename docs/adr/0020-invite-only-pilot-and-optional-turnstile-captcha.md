@@ -6,15 +6,6 @@ Español: [0020-invite-only-pilot-and-optional-turnstile-captcha.es.md](0020-inv
 * Date: 2026-11-11
 * Amends: ADR 0008 (one CSP exception)
 
-## Resumen
-
-* El piloto es solo por invitacion. El dueno apaga "Allow new users to sign up" en Supabase y crea las cinco cuentas desde el panel (Add user, Auto Confirm) con una contrasena temporal que cada persona cambia en Mi cuenta
-* Un registro rechazado por Supabase como `signup_disabled` recibe un mensaje tranquilo en es y en en ("El registro es solo por invitacion..."), igual para cualquier correo, asi que no revela quien tiene cuenta
-* Cloudflare Turnstile es opcional: solo aparece si existe `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Sin la variable no cambia nada. Con ella, el token viaja en un campo oculto y las acciones del servidor lo pasan a Supabase como `options.captchaToken`
-* La politica de contenido nombra `https://challenges.cloudflare.com` solo con la variable puesta, y solo en `frame-src` y `connect-src` (no en `script-src`: el script lleva nonce y `strict-dynamic` ignora listas de hosts)
-* ORDEN: primero la llave publica desplegada en Vercel, y solo despues el CAPTCHA en Supabase. Al reves, todo acceso falla
-* No hay migracion. Sin dominio propio no hay remitente de correo propio todavia, el correo de recuperacion no llega a quien no sea del equipo de Supabase
-
 ## Context
 
 * Issues 45 and 83: anyone can use up the hourly email quota through sign up, and the access screens say "Private pilot" while sign up is open

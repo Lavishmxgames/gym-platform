@@ -7,13 +7,6 @@ Español: [0013-checkin-digestive-tolerance-weight-and-day-window.es.md](0013-ch
 * Amends: ADR 0010 (day rule)
 * Amended by: ADR 0025 (the window now uses one database function)
 
-## Resumen
-
-* La tolerancia digestiva es una columna opcional del registro diario (1 a 5, como la calidad del sueno), no un campo de nutricion de la fase 2
-* El peso semanal va en `body_metrics`, siempre en kg, con rango de 20 a 500 kg en servidor y base de datos
-* Se puede completar un dia olvidado: hoy o hasta 14 dias atras en la zona horaria del perfil, nunca futuro. La base de datos lo exige con la politica de insercion, no solo la app
-* La seguridad por fila sigue igual: solo el dueno. El ambito de entrenador es el issue 81
-
 ## Context
 
 * Issue 82 is what issue 59 asked for and PR 80 left out: weekly weight, digestive tolerance and missed days

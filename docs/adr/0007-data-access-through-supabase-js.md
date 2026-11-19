@@ -5,11 +5,6 @@ Español: [0007-data-access-through-supabase-js.es.md](0007-data-access-through-
 * Status: accepted, merged on 2026-11-04 (PR #42)
 * Date: 2026-11-04
 
-## Resumen
-
-* Toda consulta hecha en nombre de una persona usa `supabase-js` con la sesion de esa persona, asi las politicas RLS se aplican siempre
-* Drizzle queda para migraciones, pruebas y tareas de servidor de confianza, nunca para atender a una persona
-
 ## Context
 
 * The policies we wrote and tested only apply to requests that run as the role `authenticated` with the token of the person

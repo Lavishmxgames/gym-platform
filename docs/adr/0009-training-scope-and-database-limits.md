@@ -5,12 +5,6 @@ Español: [0009-training-scope-and-database-limits.es.md](0009-training-scope-an
 * Status: accepted, merged on 2026-11-04 (PR #68)
 * Date: 2026-11-04
 
-## Resumen
-
-* El ambito `training` cubre metas, resultados de pruebas, carreras, entrenamientos, 1RM y revisiones del plan, nada de salud corporal ni nutricion
-* El texto libre y el json tienen limites de tamano en la base de datos, no solo en la app
-* Una persona puede tener como maximo 5 solicitudes de entrenador pendientes, y un entrenador 50
-
 ## Context
 
 * A coach with the `training` scope reads goals, test results, run logs, workout logs, one rep maxes and the plan revisions of the program

@@ -6,17 +6,6 @@ Español: [0018-markdown-routine-format.es.md](0018-markdown-routine-format.es.m
 * Date: 2026-11-09
 * Number: 0017 is taken by the open PR 150, so this one is 0018
 
-## Resumen
-
-* Una rutina tambien se puede escribir en markdown. Es la parte B del issue 140. Se convierte al mismo objeto que el JSON de la parte A (ADR 0016) y `programImportSchema` sigue siendo el unico juez de lo que es valido
-* `parseRoutineText` acepta JSON o markdown segun el contenido: si el texto empieza con `{` (o `[`) es JSON, cualquier otro texto se lee como markdown
-* El formato usa solo markdown corriente: titulos, lineas `clave: valor`, listas con `*` y tablas con `|`. Se lee bien como documento y es facil de escribir a mano o de pedir a un asistente
-* Una linea que no es un titulo, una clave, un ejercicio o una fila de tabla es un error con su numero de linea. La prosa nunca se interpreta ni se adivina
-* Los errores salen en es y en en, con la linea del markdown, el lugar legible ("Monday: Legs / Strength / Back squat") y el mismo limite de 30 problemas
-* Mismos limites que la parte A: 200 KB en bytes, conteos del esquema, sin caracteres de control, invisibles ni bidireccionales. Solo texto: no se evalua nada, no se muestra HTML y no se sigue ningun enlace
-* Las superseries (grupos de ejercicios seguidos, issue 146) quedaron reservadas aqui y ahora funcionan, ver el ADR 0022. Una linea `* group: A | rounds: 3 | rest: 90 s` declara el grupo y cada ejercicio lleva `group: A`
-* No hay migracion, ni cambios en la base de datos ni en `create_program`
-
 ## Context
 
 * Issue 140, decision of the owner: JSON is the canonical format and markdown is the comfortable way to write it, converted to the same model before the preview. Part A shipped the JSON path (ADR 0016), this is part B
@@ -135,6 +124,7 @@ kind: strength
 * The example prompt for an assistant now explains the markdown format with a small valid example (`ROUTINE_FORMAT_EXAMPLE_MARKDOWN`). A test parses it and checks it equals its JSON twin (`ROUTINE_FORMAT_EXAMPLE`). The prompt also says that a JSON file is accepted
 * The server action re-reads the text with the same `parseRoutineText`, so a markdown file takes the same single path to `create_program` as a JSON file. No migration, no new server code
 * `docs/examples/routine-import.example.md` is the fictional 13 week block, equal to `routine-import.example.json`. No data of a real person is in the repository
+* The format uses only plain markdown: titles, `key: value` lines, lists with `*` and tables with `|`. It reads well as a document and is easy to write by hand or to ask an assistant for
 
 ## Consequences
 

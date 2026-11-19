@@ -5,10 +5,6 @@ Español: [0005-drizzle-as-orm.es.md](0005-drizzle-as-orm.es.md)
 * Status: accepted, merged on 2026-11-03 (PR #21)
 * Date: 2026-11-04
 
-## Resumen
-
-* Drizzle ORM con migraciones SQL, porque permite definir las politicas de seguridad por fila junto al esquema y es TypeScript puro
-
 ## Context
 
 * Data is highly relational: users, programs, weeks, workouts, prescriptions, logs

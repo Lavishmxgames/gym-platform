@@ -5,10 +5,6 @@ Español: [0001-monorepo.es.md](0001-monorepo.es.md)
 * Status: accepted, merged on 2026-11-03 (PR #12)
 * Date: 2026-11-03
 
-## Resumen
-
-* Un solo repositorio con pnpm workspaces y Turborepo para web, movil y paquetes compartidos
-
 ## Context
 
 * One developer today, a small team later

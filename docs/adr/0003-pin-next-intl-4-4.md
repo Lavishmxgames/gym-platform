@@ -6,10 +6,6 @@ Español: [0003-pin-next-intl-4-4.es.md](0003-pin-next-intl-4-4.es.md)
 * Date: 2026-11-04
 * Superseded by: ADR 0033 (the pin was lifted in PR #112, merged on 2026-11-07)
 
-## Resumen
-
-* Se fija next-intl en 4.4.x porque las versiones 4.5 y posteriores cargan @swc/core al leer la configuracion de Next, y ese binario nativo queda bloqueado por la politica de control de aplicaciones de Windows
-
 ## Context
 
 * The main development machine runs Windows with an Application Control policy that blocks unsigned native addons

@@ -6,14 +6,6 @@ Español: [0027-e2e-tests-against-shared-qae-local-only.es.md](0027-e2e-tests-ag
 * Date: 2026-11-14
 * Issue: 56
 
-## Resumen
-
-* Las pruebas de extremo a extremo corren SOLO contra el proyecto compartido gym-QAE, nunca contra gym-dev ni produccion. Una base PostgreSQL local sola no sirve porque la app necesita la API de Supabase
-* Se corren SOLO en la maquina de quien las lanza. No hay credencial de CI para QAE a proposito: la cadena de conexion de la base (`DATABASE_URL`) es una credencial de administrador y no se entrega a GitHub
-* Por eso no hay flujo de GitHub Actions para las pruebas. La siembra, la corrida y la limpieza son locales
-* Las cuentas sinteticas llevan la marca `e2e_synthetic` en `raw_app_meta_data`. Solo se borran cuentas con la marca Y con una de las cuatro direcciones fijas, y si existe una cuenta con una de esas direcciones sin la marca, la siembra se detiene
-* Opcion futura, antes de cualquier trabajo de CI: un rol limitado `e2e_seed` o una funcion `SECURITY DEFINER` que solo cree y borre cuentas con la marca, y una llave publicable propia, sin ninguna cadena de administrador
-
 ## Context
 
 * The app signs in through Supabase Auth and reads through PostgREST, so a browser test needs a real Supabase project. gym-dev is the database of the published app and production holds health data: neither can be written by a test suite
