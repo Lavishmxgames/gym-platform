@@ -1,2 +1,5 @@
 # A dummy captcha token used by a unit test, in a commit that was fixed afterwards. Not a secret.
 90116992567b55555e1ac779af90a4e506e6afa2:apps/web/src/lib/captcha.test.ts:generic-api-key:41
+
+# A probe string in a db test that checks error messages do not repeat the sent text. Not a secret.
+6994c122ba4dffe1d09a98f061fbab07258cdbb4:packages/db/src/meal-plans.test.ts:generic-api-key:558
