@@ -4,8 +4,32 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Same wait as minimumReleaseAge in pnpm-workspace.yaml (1 day)
+    cooldown:
+      default-days: 1
+    groups:
+      # Majors stay in their own PR, so a new SHA pin is reviewed on its own
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 1
+    groups:
+      # One PR for minor and patch updates. Majors stay in their own PR
+      npm-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+        # Pinned exactly by ADR 0033, each one is reviewed by hand in its own PR
+        exclude-patterns:
+          - "next-intl"
+          - "@playwright/test"
+          - "jsdom"

@@ -65,7 +65,7 @@ English: [security.md](security.md)
 * `.env.example` documenta las variables. Los valores reales nunca se suben y los archivos `.env*` se ignoran
 * Escaneo de secretos con gitleaks en cada pull request, en cada push a main y cada semana (`.github/workflows/security.yml`)
 * Auditoría de dependencias con severidad alta (`pnpm audit --audit-level high`) con los mismos disparadores
-* Dependabot para npm y GitHub Actions
+* Dependabot para npm y GitHub Actions, con las actualizaciones menores y de parche agrupadas en un PR por ecosistema. Las versiones fijadas del ADR 0033 quedan fuera del grupo
 * La política de dependencias está en el ADR 0033
 * pnpm niega por defecto los scripts de instalación de las dependencias
 * pnpm ignora las versiones publicadas en las últimas 24 horas (`minimumReleaseAge`)

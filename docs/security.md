@@ -65,7 +65,7 @@ Español: [security.es.md](security.es.md)
 * `.env.example` documents the variables. Real values are never committed and `.env*` files are ignored
 * Secret scanning with gitleaks on every pull request, push to main and weekly (`.github/workflows/security.yml`)
 * Dependency audit at high severity (`pnpm audit --audit-level high`) on the same triggers
-* Dependabot for npm and GitHub Actions
+* Dependabot for npm and GitHub Actions, with minor and patch updates grouped in one PR per ecosystem. Exact pins of ADR 0033 stay out of the group
 * The dependency policy is in ADR 0033
 * pnpm denies dependency install scripts by default
 * pnpm ignores package versions published in the last 24 hours (`minimumReleaseAge`)
