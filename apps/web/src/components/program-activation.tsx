@@ -89,11 +89,6 @@ export function ProgramActivation({ programId, status, startsOn, today, min, max
             {t(`errors.${activateState.error}`)}
           </FormMessage>
         ) : null}
-        {activateState.saved && !activateState.error ? (
-          <FormMessage tone="success" size="base" role="status">
-            {t("activated")}
-          </FormMessage>
-        ) : null}
       </div>
       <Button type="submit" variant={isActive ? "secondary" : "primary"} disabled={activating || !activateGuard.ready} aria-describedby={activateStatusId} className="self-start max-sm:w-full">
         {isActive ? t("saveDate") : otherActiveName ? t("activateReplacing", { name: otherActiveName }) : t("activate")}
@@ -108,6 +103,17 @@ export function ProgramActivation({ programId, status, startsOn, today, min, max
       </h2>
       {isActive && startsOn ? <p className="text-base text-ink">{startsInFuture ? t("startsOn", { date: formatDay(startsOn, locale) }) : t("startedOn", { date: formatDay(startsOn, locale) })}</p> : null}
       {isActive ? null : <p className="max-w-prose text-base text-gray">{t("intro")}</p>}
+      {/* The confirmation lives here and not in the date form: once the routine is active that form sits inside a closed
+          details element, and nobody would get it. The region is in the page and in the accessibility tree from the first
+          render, so the text that appears in it is announced. It is not display none while empty, some screen readers do not
+          register a live region that appears already filled. sr-only takes no space while it is empty */}
+      <div role="status" aria-live="polite" className="empty:sr-only">
+        {activateState.saved && !activateState.error ? (
+          <FormMessage tone="success" size="base">
+            {t("activated")}
+          </FormMessage>
+        ) : null}
+      </div>
 
       {isActive ? (
         <details className="group border-t border-gray/25 pt-2">
