@@ -41,7 +41,7 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
 
 * An independent review is done by a separate reviewer agent, and by a human when one is available
 * The reviewer is not the agent that wrote the change
-* Add the label `risk: health data` when the change touches sensitive health data and needs an independent security review
+* Add the label `risk: health data` only for the cases listed in the label usage section of [CONTRIBUTING.md](../CONTRIBUTING.md)
 * Use `status: needs review` while waiting and `status: blocked` when the pull request cannot move
 
 What the reviewer checks:

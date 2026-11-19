@@ -50,7 +50,8 @@ Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 * Types: feat, fix, docs, chore, refactor, test, ci, perf, build
 * One logical change per commit
 * Short subject, up to 72 characters, imperative mood
-* The hook checks the format and the attribution rule. The 72 characters limit is by convention
+* The hook checks the format and the attribution rule. The automatic message of a merge, such as `Merge branch 'main' into ...`, is exempt from the format check
+* The 72 characters limit is by convention
 
 ## Branches
 
@@ -71,7 +72,7 @@ Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 * Link the issue with `Closes #n`
 * Labels and milestone are copied from the issue the PR closes
   * The Policy workflow checks for a `type:`, an `area:` and a `phase:` label and a milestone
-  * Add `risk: health data` when the change touches sensitive health data and needs an independent security review
+  * Add `risk: health data` only in the cases listed in the label usage section below
 * Use `status: needs review` while waiting for a review and `status: blocked` when it cannot move
 * Squash merge, CI must be green
 * With many commits, the squash body explains the change in bullet points, it comes from the PR body
@@ -117,3 +118,19 @@ EN
 * Labels: `type:`, `area:`, `priority:`, `phase:`, and `status:` or `risk:` when it applies
 * The script `scripts/setup-github.sh` creates the project labels and the milestones. The GitHub default labels and the Dependabot labels exist separately
 * Every issue belongs to a milestone that matches a roadmap phase
+
+### Label usage
+
+* The labels that start with `type:`, `area:`, `priority:` and `phase:` are the project scheme. The GitHub default labels such as `bug` and `enhancement` are not used
+* `status: needs review` is for pull requests only. Remove it when the review is approved or the pull request is merged
+* `status: blocked` is for issues and pull requests that cannot move
+* `risk: health data` means the change needs the independent security review. Put it on the issue first, then copy it to the pull request
+* Apply `risk: health data` only when the change does one of these:
+  * adds, changes or removes a table or column that holds health data: body metrics, nutrition logs, workouts performed, targets, pain or injury notes
+  * changes row level security policies, grants or roles on such a table
+  * changes how that data is read, exported, deleted, shared with a coach, or sent to a third party or to the AI
+  * adds or changes code that reads or writes that data, including paths that use the service role key or a security definer function
+  * changes coach access or consent, sign up consent, or role assignment
+  * changes logging, analytics or error reporting in a way that could capture that data
+* Do not apply it to interface copy, styling, translations, docs, dependency updates, or tests that touch no real data path
+* When in doubt, add it. The reviewer may also add it to a pull request that missed it

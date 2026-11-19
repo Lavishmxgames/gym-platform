@@ -50,7 +50,8 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md)
 * Tipos: feat, fix, docs, chore, refactor, test, ci, perf, build
 * Un cambio lógico por commit
 * Asunto corto, hasta 72 caracteres, en modo imperativo
-* El hook revisa el formato y la regla de atribución. El límite de 72 caracteres es por convención
+* El hook revisa el formato y la regla de atribución. El mensaje automático de un merge, como `Merge branch 'main' into ...`, queda exento de la revisión del formato
+* El límite de 72 caracteres es por convención
 
 ## Ramas
 
@@ -71,7 +72,7 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md)
 * Enlaza el issue con `Closes #n`
 * Las etiquetas y el hito se copian del issue que cierra el PR
   * El workflow Policy exige una etiqueta `type:`, una `area:`, una `phase:` y un hito
-  * Agrega `risk: health data` cuando el cambio toca datos de salud sensibles y necesita una revisión de seguridad independiente
+  * Agrega `risk: health data` solo en los casos de la sección de uso de las etiquetas, más abajo
 * Usa `status: needs review` mientras esperas una revisión y `status: blocked` cuando no puede avanzar
 * Fusión con squash, el CI debe estar en verde
 * Con muchos commits, el cuerpo del squash explica el cambio en viñetas y sale del cuerpo del PR
@@ -117,3 +118,19 @@ EN
 * Etiquetas: `type:`, `area:`, `priority:`, `phase:`, y `status:` o `risk:` cuando aplique
 * El script `scripts/setup-github.sh` crea las etiquetas del proyecto y los hitos. Las etiquetas por defecto de GitHub y las de Dependabot existen aparte
 * Cada issue pertenece a un hito que corresponde a una fase de la hoja de ruta
+
+### Uso de las etiquetas
+
+* Las etiquetas que empiezan con `type:`, `area:`, `priority:` y `phase:` son el esquema del proyecto. Las etiquetas por defecto de GitHub, como `bug` y `enhancement`, no se usan
+* `status: needs review` es solo para pull requests. Quítala cuando la revisión se apruebe o el pull request se fusione
+* `status: blocked` es para issues y pull requests que no pueden avanzar
+* `risk: health data` significa que el cambio necesita la revisión de seguridad independiente. Ponla primero en el issue y luego cópiala al pull request
+* Aplica `risk: health data` solo cuando el cambio haga alguna de estas cosas:
+  * agrega, cambia o elimina una tabla o columna con datos de salud: métricas corporales, registros de nutrición, entrenamientos realizados, objetivos, notas de dolor o lesión
+  * cambia políticas de seguridad por fila, permisos o roles de esa tabla
+  * cambia cómo se leen, exportan, borran o comparten esos datos con un entrenador, o cómo se envían a un tercero o a la IA
+  * agrega o cambia código que lee o escribe esos datos, incluidas las rutas que usan la clave de service role o una función security definer
+  * cambia el acceso o el consentimiento del entrenador, el consentimiento de registro o la asignación de roles
+  * cambia el registro, la analítica o el reporte de errores de forma que pueda capturar esos datos
+* No la apliques a textos de la interfaz, estilos, traducciones, documentos, actualizaciones de dependencias, ni a pruebas que no toquen una ruta de datos real
+* Ante la duda, agrégala. Quien revisa también puede agregarla a un pull request que la olvidó

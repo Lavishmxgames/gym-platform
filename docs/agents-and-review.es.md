@@ -41,7 +41,7 @@ Los roles viven en `.claude/agents/*.md`. Cada archivo tiene un nombre, una desc
 
 * Una revisión independiente la hace un agente revisor aparte, y una persona cuando hay una disponible
 * El revisor no es el agente que escribió el cambio
-* Agrega la etiqueta `risk: health data` cuando el cambio toca datos de salud sensibles y necesita una revisión de seguridad independiente
+* Agrega la etiqueta `risk: health data` solo en los casos de la sección de uso de las etiquetas de [CONTRIBUTING.es.md](../CONTRIBUTING.es.md)
 * Usa `status: needs review` mientras esperas y `status: blocked` cuando el pull request no puede avanzar
 
 Qué revisa el revisor:
