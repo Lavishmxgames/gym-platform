@@ -34,8 +34,12 @@ updates:
         update-types:
           - "minor"
           - "patch"
-        # Pinned exactly by ADR 0033, each one is reviewed by hand in its own PR
         exclude-patterns:
+          # Pinned exactly by ADR 0033, each one is reviewed by hand in its own PR
           - "next-intl"
           - "@playwright/test"
           - "jsdom"
+          # The auth and data clients wait 7 days and get their own PR (ADR 0033)
+          - "@supabase/*"
+          - "postgres"
+          - "drizzle-orm"
