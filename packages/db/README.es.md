@@ -33,7 +33,7 @@ English: [README.md](README.md)
 
 ## Pruebas
 
-* Las pruebas aplican todas las migraciones a un PostgreSQL en memoria (PGlite) con un reemplazo mínimo de Supabase
+* Las pruebas aplican todas las migraciones a un PostgreSQL en memoria (PGlite) con un reemplazo mínimo de Supabase. PGlite 0.5.16 incrusta PostgreSQL 18.6 y producción es PostgreSQL 17, así que una prueba en verde es una evidencia fuerte pero no es el mismo motor. Las subidas menores y mayores de PGlite se revisan a mano (ADR 0033)
 * Cubren políticas, permisos, límites, funciones, exportación y borrado, y las propias migraciones
 * Las pruebas de políticas deben intentar romper el acceso, no solo comprobar que el dueño puede leer
 * `src/function-grants.test.ts` falla cuando una función queda abierta a `anon` o `PUBLIC`

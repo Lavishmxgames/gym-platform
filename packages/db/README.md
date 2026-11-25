@@ -33,7 +33,7 @@ Español: [README.es.md](README.es.md)
 
 ## Tests
 
-* The tests apply every migration to an in memory PostgreSQL (PGlite) with a small stand in for Supabase
+* The tests apply every migration to an in memory PostgreSQL (PGlite) with a small stand in for Supabase. PGlite 0.5.16 embeds PostgreSQL 18.6 and production is PostgreSQL 17, so a green run is strong evidence but not the same engine. Minor and major raises of PGlite are reviewed by hand (ADR 0033)
 * They cover policies, grants, limits, functions, export and erase, and the migrations themselves
 * Policy tests must try to break access, not only check that the owner can read
 * `src/function-grants.test.ts` fails when a function is open to `anon` or `PUBLIC`

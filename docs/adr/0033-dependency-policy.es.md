@@ -2,7 +2,7 @@
 
 English: [0033-dependency-policy.md](0033-dependency-policy.md)
 
-* Estado: aceptado, registra la política vigente el 2026-11-17. Modificado el 2026-11-19 con la espera de 7 días para los clientes de autenticación y datos
+* Estado: aceptado, registra la política vigente el 2026-11-17. Modificado el 2026-11-19 con la espera de 7 días para los clientes de autenticación y datos, y el 2026-11-25 con la revisión manual de las subidas menores y mayores de PGlite
 
 ## Resumen
 
@@ -10,4 +10,4 @@ English: [0033-dependency-policy.md](0033-dependency-policy.md)
 
 ## Decisión
 
-* Scripts de instalación denegados, versiones nuevas con 24 horas de espera, algunas versiones exactas, piso de Node.js 24.22.3 verificado en CI, auditoría semanal y acciones de GitHub fijadas por SHA. Los clientes de autenticación y datos (`@supabase/*`, `postgres` y `drizzle-orm`) esperan 7 días. Reemplaza al ADR 0003
+* Scripts de instalación denegados, versiones nuevas con 24 horas de espera, algunas versiones exactas, piso de Node.js 24.22.3 verificado en CI, auditoría semanal y acciones de GitHub fijadas por SHA. Los clientes de autenticación y datos (`@supabase/*`, `postgres` y `drizzle-orm`) esperan 7 días. Las subidas menores y mayores de PGlite se revisan a mano. Reemplaza al ADR 0003

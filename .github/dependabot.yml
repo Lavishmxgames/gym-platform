@@ -28,6 +28,13 @@ updates:
       - "area: infra"
     cooldown:
       default-days: 1
+    ignore:
+      # PGlite embeds a PostgreSQL major and a minor raise can move it (0.5.16 has 18.6, 0.6.0 has 19.0, production is 17)
+      # Its minor and major raises are reviewed by hand (ADR 0033). Patches still arrive
+      - dependency-name: "@electric-sql/pglite"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     groups:
       # One PR for minor and patch updates. Majors stay in their own PR
       npm-minor-patch:
