@@ -5,14 +5,14 @@ Español: [0019-account-menu-and-one-account-page.es.md](0019-account-menu-and-o
 * Status: accepted, merged on 2026-11-09 (PR #159). The repo does not show whether the owner reviewed the look on a real browser
 * Date: 2026-11-09
 
-## Resumen
+## Summary
 
-* Mi cuenta sale de la barra lateral y de la barra inferior. Pasa a un menu de avatar en una barra superior nueva: Mi cuenta, Ajustes, Idioma y Cerrar sesion. La navegacion queda con cuatro entradas: Hoy, Rutinas, Progreso y Check-in
-* El menu es un patron de divulgacion (`details` y `summary`), no un `role="menu"`. Funciona sin JavaScript. Un componente de cliente pequeno agrega Escape (cierra y devuelve el foco), cerrar al tocar fuera, cerrar al salir el foco y cerrar al cambiar de pagina. Cerrar sesion es un formulario con la accion existente, nunca un enlace
-* `/app/settings` y `/app/account` son ahora una sola pantalla: `/app/account`. Ajustes vive en la tarjeta Preferencias (ancla `#settings`). La ruta vieja redirige y conserva solo la marca `saved=1`
-* La pagina es blanca solo en esa ruta: la columna del contenido y la barra superior usan un token nuevo, `paper` (`#FFFFFF`). La barra lateral y la barra inferior siguen azul marino. El token tiene sus pares de contraste en `design-tokens.test.ts`
-* Un solo boton relleno: Guardar cambios, para Perfil y Preferencias juntos. Contrasena, correo, exportar y borrar usan botones con borde. Borrar vive en una zona aparte con borde punteado
-* No hay migracion ni cambios de base de datos. Las acciones, validaciones y reglas de seguridad de contrasena, correo, exportar (ADR 0011), borrar, consentimiento (ADR 0012) y ocultar el peso (ADR 0017) no cambian
+* My account leaves the sidebar and the bottom bar. It moves to an avatar menu in a new top bar: My account, Settings, Language and Sign out. The navigation keeps four entries: Today, Routines, Progress and Check-in
+* The menu is a disclosure pattern (`details` and `summary`), not a `role="menu"`. It works without JavaScript. A small client component adds Escape (closes and returns the focus), closing on a tap outside, closing when the focus leaves and closing when the page changes. Sign out is a form with the existing action, never a link
+* `/app/settings` and `/app/account` are now a single screen: `/app/account`. Settings lives in the Preferences card (anchor `#settings`). The old route redirects and keeps only the `saved=1` mark
+* The page is white only on that route: the content column and the top bar use a new token, `paper` (`#FFFFFF`). The sidebar and the bottom bar stay navy. The token has its contrast pairs in `design-tokens.test.ts`
+* A single filled button: Save changes, for Profile and Preferences together. Password, email, export and erase use outlined buttons. Erase lives in a separate zone with a dotted border
+* There is no migration and no database change. The actions, validations and security rules for password, email, export (ADR 0011), erase, consent (ADR 0012) and hiding the weight (ADR 0017) do not change
 
 ## Context
 
@@ -35,10 +35,3 @@ Español: [0019-account-menu-and-one-account-page.es.md](0019-account-menu-and-o
 * Harder: the layout of `/app` now makes one read of the profile for the name of the avatar
 * Open: the old `LocaleSwitcher` stays for the public pages that use another layout
 * Open: coach status waits for its feature. Sign out on every device was built in issue 196, see ADR 0032
-
-## Summary
-
-* My account leaves the sidebar and the bottom bar and becomes an avatar menu in a new top bar. Navigation has four entries
-* The menu is a `details` disclosure that works without JavaScript, with a small client part for Escape, outside tap, focus leaving and navigation. Sign out is a form with the existing action
-* `/app/settings` merges into `/app/account` and redirects. The page is white on that route only, through the new token `paper`, with contrast pairs in the test
-* One filled button, Save changes. No migration, no change in the security rules of the existing actions

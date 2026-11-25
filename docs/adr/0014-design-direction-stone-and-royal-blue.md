@@ -5,14 +5,14 @@ Español: [0014-design-direction-stone-and-royal-blue.es.md](0014-design-directi
 * Status: accepted on 2026-11-15, the owner reviewed the screens on a real phone and approved them. Screen reader review and a check on more devices stay as ongoing work
 * Date: 2026-11-08
 
-## Resumen
+## Summary
 
-* Direccion visual elegida por el dueno: C, "Piedra y azul rey". Neutros calidos como piedra, un azul rey para acciones y enlaces, y un azul marino para la portada y las bandas oscuras
-* Los colores viven una sola vez, en el bloque `@theme` de `apps/web/src/app/globals.css`, con nombres semanticos. Un test calcula el contraste de cada par de texto desde esos valores y falla si baja de 4,5 (3 para texto grande)
-* Tipografia: Playfair Display (serifa) solo en los titulares h1, h2 y h3 de la pagina de inicio publica. Space Grotesk en los titulares del resto de la web y de toda la app, e Inter para el texto. Todas con `next/font` (alojadas en nuestro servidor al construir, sin llamar a Google). La serifa se declara en la pagina de inicio, asi la app no la descarga
-* El movimiento existe solo en la pagina de inicio publica, con CSS, y siempre dentro de `prefers-reduced-motion: no-preference`. Las pantallas de la app se quedan quietas
-* Salvia (verdes tranquilos) fue una propuesta y se descarto. Todavia no hay fotografia: la portada deja el espacio previsto sin imagenes de relleno inventadas
-* Primer paso del issue 84: base de diseno y pagina de inicio. Las pantallas de la app se redisenan una por una en los pasos siguientes
+* Visual direction chosen by the owner: C, "Stone and royal blue". Warm neutrals such as stone, a royal blue for actions and links, and a navy blue for the cover and the dark bands
+* The colors live only once, in the `@theme` block of `apps/web/src/app/globals.css`, with semantic names. A test computes the contrast of each text pair from those values and fails if it drops below 4.5 (3 for large text)
+* Typography: Playfair Display (serif) only in the h1, h2 and h3 headings of the public home page. Space Grotesk in the headings of the rest of the site and of the whole app, and Inter for the text. All with `next/font` (hosted on our server at build time, with no call to Google). The serif is declared on the home page, so the app does not download it
+* Motion exists only on the public home page, with CSS, and always inside `prefers-reduced-motion: no-preference`. The screens of the app stay still
+* Sage (calm greens) was a proposal and was dropped. There is no photography yet: the cover leaves the space ready, with no invented filler images
+* First step of issue 84: design base and home page. The app screens are redesigned one by one in the next steps
 
 ## Context
 
@@ -151,12 +151,12 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 
 ## Step 2a: app shell and dashboard (issue 84)
 
-### Resumen
+### Details
 
-* Todas las rutas bajo `/[locale]/app/**` comparten un marco: barra lateral azul marino desde 1024 px y barra inferior por debajo. Vive en `app/[locale]/app/layout.tsx` y solo dibuja navegacion, no lee datos ni autoriza. Cada pagina sigue pidiendo la sesion y la base de datos sigue aplicando RLS
-* Items: Hoy, Rutinas, Progreso, Check-in, Mi cuenta. Rutinas incluye `/app/programs` y `/app/log`, Progreso incluye `/app/progress` y `/app/maxes`, Mi cuenta incluye `/app/account` y `/app/settings`. Ajustes, idioma y cerrar sesion van en el pie de la barra lateral y en la cabecera en pantallas estrechas
-* `/app` es ahora el panel: entrenamiento de hoy (prescrito y realizado en regiones separadas), check-in y recordatorio de peso, maximos, progreso y semana. Todo se lee en el servidor con la sesion de la persona, sin clave de servicio ni funciones nuevas
-* Decisiones para el dueno: la app no puede marcar un programa como activo ni fijar `starts_on`. El panel sigue el programa activo y, si no hay, el borrador mas nuevo. Sin fecha de inicio muestra la primera semana y lo dice en pantalla
+* All the routes under `/[locale]/app/**` share a frame: a navy sidebar from 1024 px and a bottom bar below. It lives in `app/[locale]/app/layout.tsx` and only draws navigation, it does not read data or authorize. Each page still asks for the session and the database still applies RLS
+* Items: Today, Routines, Progress, Check-in, My account. Routines includes `/app/programs` and `/app/log`, Progress includes `/app/progress` and `/app/maxes`, My account includes `/app/account` and `/app/settings`. Settings, language and sign out go in the foot of the sidebar and in the header on narrow screens
+* `/app` is now the dashboard: today's workout (prescribed and performed in separate regions), check-in and weight reminder, maxes, progress and week. Everything is read on the server with the session of the person, with no service key and no new functions
+* Decisions for the owner: the app cannot mark a program as active or set `starts_on`. The dashboard follows the active program and, if there is none, the newest draft. Without a start date it shows the first week and says so on the screen
 
 ### Summary
 
@@ -169,11 +169,6 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 * Not checked by eye with a real session: the data driven pages need Supabase. The components were looked at on a temporary preview page (deleted) at 1440, 1024 and 390 px
 
 ### Corrections after review
-
-* Un programa con `starts_on` futuro es "por empezar": el panel dice "Empieza el {fecha}" y no muestra el entrenamiento de hoy. El programa empieza el mismo dia de `starts_on`
-* Un dia cuenta como hecho si cualquier log con `ended_at` apunta a ese entrenamiento durante la semana, aunque se hiciera otro dia. Si no: Parcial (hay series sin terminar), Sin hacer (dia anterior a hoy), Hoy o Pendiente (dias que vienen). Cada estado lleva palabra e icono distinto
-* Las sesiones del mismo dia se ordenan por la posicion de sus secciones en el plan (la tabla `workouts` no tiene posicion propia), nunca por titulo
-* Las paginas del area usan `max-w-3xl` (`max-w-4xl` el programa) sin `min-h-screen`, para usar el ancho del panel y no forzar scroll con la cabecera movil. `error.tsx` no cambia: esta fuera del marco
 
 * A program whose `starts_on` is in the future is "upcoming": the dashboard says "Starts on {date}" and shows no workout of today. A program begins on its `starts_on` day
 * A day counts as done if any log with `ended_at` points at that workout during the week, even if it was done on another day. Otherwise: Partial (sets without a finished workout), Missed (a day before today), Today or Pending (days to come). Each state has a word and its own icon
@@ -193,14 +188,14 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 
 ## Step 2b part 2: check-in and maxes
 
-### Resumen
+### Details
 
-* `/app/check-in` y `/app/maxes` usan el nuevo `PageHeader` (eyebrow, un solo h1, intro en gris de 16 px), tarjetas `Panel` y el `Button` compartido. Solo cambia lo visual: acciones, validacion, ids, `aria-describedby`, regiones en vivo y el envio protegido (ADR 0010) quedan igual
-* Piezas nuevas en `components/ui`: `Field` (etiqueta con `htmlFor`, ayuda debajo, error con icono y texto), clases `inputClass`, `selectClass` y `textareaClass` (52 px, borde gris de 1,5 px, 16 px), `FormMessage`, `Panel`, `PageHeader` e iconos decorativos
-* Dos colores nuevos en los tokens: `danger` (`#991b1b`) y `success` (`#166534`), los mismos rojo 800 y verde 800 que ya se usaban, ahora con nombre y con sus pares en el test de contraste. Un error o un guardado siempre lleva icono y palabras
-* Los campos del check-in van en una columna en pantallas estrechas y en dos desde 768 px. Las zonas de molestia van en una columna por debajo de 360 px, en dos hasta 1024 px y en tres desde ahi. Las etiquetas se parten en lineas, nunca se cortan
-* "Sin barra (mancuernas o maquina)" no cabia en un select de movil. En los maximos la opcion ahora dice "Sin barra" y la explicacion va como ayuda debajo (`Maxes.noBar`, `Maxes.barHelp`). La pagina de registro sigue con su texto
-* Regla: las demas paginas privadas adoptan estas piezas de una en una en los pasos siguientes. No se crean estilos de campo nuevos
+* `/app/check-in` and `/app/maxes` use the new `PageHeader` (eyebrow, a single h1, a 16 px gray intro), `Panel` cards and the shared `Button`. Only the look changes: actions, validation, ids, `aria-describedby`, live regions and the protected send (ADR 0010) stay the same
+* New pieces in `components/ui`: `Field` (label with `htmlFor`, help below, error with icon and text), classes `inputClass`, `selectClass` and `textareaClass` (52 px, 1.5 px gray border, 16 px), `FormMessage`, `Panel`, `PageHeader` and decorative icons
+* Two new colors in the tokens: `danger` (`#991b1b`) and `success` (`#166534`), the same red 800 and green 800 that were already used, now with a name and with their pairs in the contrast test. An error or a save always carries an icon and words
+* The check-in fields go in one column on narrow screens and in two from 768 px. The discomfort zones go in one column below 360 px, in two up to 1024 px and in three from there. Labels wrap onto lines, they are never cut
+* "No bar (dumbbells or machine)" did not fit in a phone select. In the maxes the option now says "No bar" and the explanation goes as help below (`Maxes.noBar`, `Maxes.barHelp`). The log page keeps its text
+* Rule: the other private pages adopt these pieces one at a time in the next steps. No new field styles are created
 
 ### Summary
 
@@ -212,16 +207,6 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 * Measured in Chrome headless on a temporary preview with fictitious data (deleted) at 375, 768, 1024, 1280 and 1440 px, in es and en: no horizontal scroll, one h1, every field at least 52 px, no text under 14 px, no cut select text, primary buttons royal
 
 ## Dashboard key data (issue 132)
-
-### Resumen
-
-* El panel abre con una region "Datos clave" (un h2) y tres teselas: peso mas reciente, ultimo entrenamiento terminado y check-ins de los ultimos 7 dias. Todo se lee en el servidor con la sesion de la persona y con el id propio en cada consulta, sin clave de servicio, funciones ni migraciones
-* Regla del peso: se muestra como un dato, no como una nota. Solo el valor y su fecha, en la unidad del perfil y con el mismo redondeo que la pagina de check-in. Sin flechas, sin cambio respecto al peso anterior, sin colores de bueno o malo, sin meta, sin porcentaje y sin comparacion. Si no hay peso: "Anota tu peso" con el enlace, sin numero
-* Grafica del peso: una sola linea azul rey (`royal`) con puntos pequenos, dibujada en el servidor como SVG, con los pesos de los ultimos 90 dias en la zona horaria de la persona. Con un solo peso o ninguno no se dibuja. Sin linea de meta, sin area de color, sin ejes con cifras, sin flechas ni diferencia, sin colores de juicio. La unica excepcion es la grafica grande de Progreso, ver "Progress dashboard (issue 134)"
-* La escala vertical se centra en el rango de los datos y nunca es mas estrecha que 2 kg o 4 lb, con un margen de una decima arriba y abajo, para que una variacion pequena no parezca grande
-* La grafica es accesible: `role="img"` con un `aria-label` (registros, minimo y maximo), el rango escrito como texto visible de 14 px y una tabla de fecha y peso dentro de un `details`. Con mas de 40 registros se dibuja solo la linea. Si un dia tiene mas de un peso se usa uno solo con una regla fija pero arbitraria (el id mas alto, los ids son uuid al azar), la misma en Hoy y en Progreso. `body_metrics` no guarda la hora, asi que no hay un "ultimo recibido"
-* Pendiente de decidir (issues 132 y 136): dejar que cada persona oculte el peso, y su grafica, del panel desde sus preferencias. Necesita un ajuste guardado en el perfil y no se implementa aqui. Hasta entonces el peso se muestra siempre en el panel de su propia persona. Decidido en el ADR 0017 (migracion 0028)
-* Check-ins: dias distintos con check-in entre hoy y los 6 dias anteriores, en la zona horaria de la persona, como texto "N de 7 dias". Ultimo entrenamiento: fecha y titulo del ultimo registro con `ended_at`, o "Entrenamiento libre" si no seguia un entrenamiento del programa, y un aviso con icono y palabra si hay uno en curso
 
 ### Summary
 
@@ -236,14 +221,14 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 
 ## Page anatomy and the Today tab (issue 132, tabs redesign, proposal D)
 
-### Resumen
+### Details
 
-* Todas las pestañas hablan el mismo idioma de página: cabecera, secciones con el título sobre el fondo, una tarjeta principal como máximo y un solo botón relleno por pantalla. Esta entrega crea las piezas compartidas y las estrena en Hoy y en Progreso (solo las secciones nuevas, el resto de Progreso sigue en el issue 134)
-* Piezas en `apps/web/src/components/ui`: `Page` (el `main`, ancho de 1040 px y ritmo vertical), `PageHeader` (título, una línea de contexto y una acción opcional), `Section` (título h2 sobre el fondo, ayuda en gris y un enlace), `Card` con tres niveles (`primary` marino, `secondary` superficie con borde fino, `quiet` solo líneas), `StatusChip` (icono, palabra y forma), `TextLink` (enlace subrayado de 44 px) y `BlockError` (estado de error de un bloque)
-* Hoy: tarjeta principal con el entrenamiento, que lleva el único botón relleno. Empezar, Continuar cuando hay un registro abierto de esa sesión, o Continuar el entrenamiento abierto cuando el abierto es otro (lo dice con palabras, nunca dos botones de empezar). Después Falta por hacer, la tira de la semana y tres datos clave
-* Los máximos y la gráfica del peso salen de Hoy y pasan a Progreso, por decisión del dueño. El peso sigue la preferencia de ocultarlo (ADR 0017): oculto no se consulta ni se dibuja, en ninguna de las dos pestañas
-* Cada bloque tiene estado vacío y estado de error propio. Un bloque que falla lo dice con icono y palabras y un enlace para reintentar, el resto de la pantalla sigue funcionando. Solo el perfil detiene la página, porque sin él no se sabe si la persona oculta el peso
-* Sin migración, sin dependencias nuevas, sin estilos en línea, sin fuentes externas y sin movimiento
+* All the tabs speak the same page language: header, sections with the title over the background, one main card at most and a single filled button per screen. This delivery creates the shared pieces and uses them first in Today and Progress (only the new sections, the rest of Progress stays in issue 134)
+* Pieces in `apps/web/src/components/ui`: `Page` (the `main`, 1040 px wide and vertical rhythm), `PageHeader` (title, a line of context and an optional action), `Section` (h2 title over the background, gray help and a link), `Card` with three levels (`primary` navy, `secondary` surface with a thin border, `quiet` lines only), `StatusChip` (icon, word and shape), `TextLink` (44 px underlined link) and `BlockError` (error state of a block)
+* Today: main card with the workout, which carries the only filled button. Start, Continue when there is an open log of that session, or Continue the open workout when the open one is another (it says so in words, never two start buttons). Then What is left to do, the week strip and three key data
+* The maxes and the weight chart leave Today and move to Progress, by decision of the owner. The weight follows the preference of hiding it (ADR 0017): hidden, it is neither queried nor drawn, in either of the two tabs
+* Each block has its own empty state and error state. A block that fails says so with an icon and words and a link to retry, the rest of the screen keeps working. Only the profile stops the page, because without it we do not know whether the person hides the weight
+* No migration, no new dependencies, no inline styles, no external fonts and no motion
 
 ### Summary
 
@@ -269,7 +254,6 @@ None of them has a hover lift or a transition. The old `tone` of `Card` stays fo
 
 * Royal on light surfaces, sky with ink text on navy (`Button` variants `primary` and `accent`). Everything else is an outline button or an underlined `TextLink`
 * It lives in the header (create), in a task panel (start or continue) or at the end of a form (save). Progress reads and has none
-* Entrenamiento abierto (issue 202): la pagina puede mostrar el boton de guardar de cada formulario de serie abierto, plegados por defecto. Terminar y Descartar son de contorno. `SetForm` tiene la propiedad `nested`: los formularios dentro de una linea o de un grupo usan el boton de contorno, y solo el de la primera linea actual de un grupo, o el del ejercicio libre cuando no hay ninguna, queda relleno (issue 215)
 * Open workout (issue 202): the page may show the save button of each open set form, collapsed by default. Finish and Discard are outlined. `SetForm` has a `nested` prop: forms inside a line or a group use the outlined button, and only the first current line of a group, or the free exercise form when there is none, stays filled (issue 215)
 * Today: Start workout, Continue workout, Continue the open workout, or none (finished session, a session that is not a gym session, a failed block). With no program the empty state offers Create a program as the filled one, and with an open workout and nothing to start it is Continue. `todayAction` in `lib/dashboard-data.ts` decides it and is tested without a database
 
@@ -327,16 +311,16 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ## Routines tab: programs, program and session (issue 133, tabs redesign, proposal D)
 
-### Resumen
+### Details
 
-* Segunda entrega del rediseño de pestañas, sobre la base de página compartida. Cambian la lista de programas, la página del programa y una vista nueva de la sesión. Sin migración, sin dependencias nuevas, sin estilos en línea, sin fuentes externas y sin movimiento
-* Lista: el programa activo es la tarjeta principal (nombre, semana N de M, entrenamientos hechos y siguiente entrenamiento), los borradores son filas tranquilas y los terminados van plegados con una línea "Terminados (N)" dentro de un `details` nativo, cerrado por defecto y sin script. El único botón relleno es Nuevo programa, en la cabecera. Importar desde archivo es un enlace de texto. Crear un programa tiene su propia página (`/app/programs/new`) con el mismo formulario y la misma acción, así la lista no crece
-* Control segmentado: se dibujan solo las opciones que existen hoy (Programas). Historial (issue 152) y Ejercicios (issue 143) se agregan a la lista de `routines-nav.tsx` en el PR que construya cada una, para no dejar enlaces muertos
-* Programa: cabecera con nombre, estado y datos, panel de activación solo en borradores (las reglas del ADR 0015 no cambian), selector de semana, tira de 7 días y UN día a la vez. La semana y el día van en la dirección (`?week=3&day=2`), todo se dibuja en el servidor. Contexto de la semana: fase, etiqueta, nota, kilómetros de carrera y nivel de core. Quitar sigue detrás de su confirmación y Terminar sigue en el programa activo
-* Sesión (`/app/programs/[id]/sessions/[workoutId]`): bloques numerados, cada uno en su tarjeta. Un levantamiento muestra la prescripción como número grande con `prescriptionParts` (el mismo número que Hoy). Las líneas de texto libre (carrera, movilidad, solo texto) llevan relleno celeste, icono y ninguna cifra. Equipo, barra y indicación van como texto de apoyo
-* Panel de inicio con tres estados según `todayAction`, las mismas reglas de Hoy: nada abierto (Empezar), este abierto (Continuar) y otro abierto (lo dice con palabras y ofrece Continuar ese). Nunca dos botones de empezar y un solo botón relleno por pantalla
-* Descartar un registro abierto NO se construyó: no existe ninguna acción para eliminar un registro abierto (solo `deleteSetAction` borra series y `finishWorkoutAction` lo cierra). La base ya deja que la persona dueña lo borre (política de borrado de `workout_logs`, las series caen en cascada), pero es una acción destructiva nueva y se decide aparte. La confirmación ligera del tablero queda pendiente hasta entonces
-* Cada bloque tiene su estado vacío y su estado de error con rastro en el servidor (`lib/block-trace.ts`, solo bloque y código). El peso corporal no aparece en estas pantallas, así que la preferencia de ocultarlo no tiene nada que ocultar. Las cargas siguen la regla de fallar cerrado: si el perfil no se puede leer no se muestra carga ni peso de barra, nunca un valor en kilogramos
+* Second delivery of the tabs redesign, on the shared page base. The program list, the program page and a new session view change. No migration, no new dependencies, no inline styles, no external fonts and no motion
+* List: the active program is the main card (name, week N of M, workouts done and next workout), drafts are quiet rows and finished ones are folded with a "Finished (N)" line inside a native `details`, closed by default and with no script. The only filled button is New program, in the header. Import from file is a text link. Creating a program has its own page (`/app/programs/new`) with the same form and the same action, so the list does not grow
+* Segmented control: only the options that exist today are drawn (Programs). History (issue 152) and Exercises (issue 143) are added to the list of `routines-nav.tsx` in the PR that builds each one, so no dead links are left
+* Program: header with name, status and data, an activation panel only on drafts (the rules of ADR 0015 do not change), week selector, a 7 day strip and ONE day at a time. The week and the day go in the address (`?week=3&day=2`), everything is drawn on the server. Context of the week: phase, label, note, running kilometers and core level. Remove still sits behind its confirmation and Finish stays on the active program
+* Session (`/app/programs/[id]/sessions/[workoutId]`): numbered blocks, each in its card. A lift shows the prescription as a big number with `prescriptionParts` (the same number as Today). Free text lines (running, mobility, text only) carry a light blue fill, an icon and no figure. Equipment, bar and cue go as support text
+* Start panel with three states according to `todayAction`, the same rules as Today: nothing open (Start), this one open (Continue) and another open (it says so in words and offers to Continue that one). Never two start buttons and a single filled button per screen
+* Discarding an open log was NOT built in this delivery: there is no action to delete an open log (only `deleteSetAction` deletes sets and `finishWorkoutAction` closes it). The database already lets the owner delete it (the delete policy of `workout_logs`, the sets cascade), but it is a new destructive action and is decided apart. The light confirmation of the board stays pending until then. It was later done in issue 155 as `discardWorkoutAction`
+* Each block has its empty state and its error state with a trace on the server (`lib/block-trace.ts`, only block and code). The body weight does not appear on these screens, so the preference of hiding it has nothing to hide. The loads follow the fail closed rule: if the profile cannot be read no load and no bar weight is shown, never a value in kilograms
 
 ### Summary
 
@@ -373,19 +357,18 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ### Copy rule: the word is rutina
 
-* Regla: la palabra para la persona es "rutina" (en inglés "routine"), "program" es la palabra del código, la base de datos y las rutas (`/programs`). Ningún mensaje de `messages/es.json`, `messages/en.json` ni de `packages/shared` dice "programa" ni "program" para esa cosa
 * Rule: the user facing word is "routine" (in Spanish "rutina"), "program" is the word of the code, the database and the routes (`/programs`). No message in `messages/es.json`, `messages/en.json` or `packages/shared` says "programa" or "program" for that thing
 
 ## Progress dashboard (issue 134, tabs redesign, proposal E)
 
-### Resumen
+### Details
 
-* Progreso pasa de una lista a un panel: cuatro tarjetas de resumen, el peso con periodo, entrenamientos por semana, maximos y una grafica pequena por ejercicio. Sin migracion, sin dependencias, sin estilos en linea, sin movimiento
-* Excepcion aprobada por el dueno, solo para la grafica grande del peso de Progreso: relleno `tint` bajo la linea y cifras en el eje vertical. La regla de "Dashboard key data" (sin area de color, sin ejes con cifras) sigue para cualquier otra grafica del peso. Sigue sin haber linea de meta, flechas, diferencias, porcentajes ni colores de juicio, y la linea une los registros con segmentos rectos, sin suavizar
-* Periodos 1 mes (30 dias), 3 meses (90, por defecto), 6 meses (180) y 1 ano (365), como enlaces con `?period=` validado contra una lista fija, sin JavaScript. Se leen hasta 800 filas del periodo, de la mas reciente a la mas antigua, y se avisa si se corto. Los periodos largos se aceptan
-* Tarjetas de resumen coloreadas por posicion (azul rey, marino, azul cielo, celeste), nunca por valor. Con el peso oculto o el perfil ilegible no se dibuja la tarjeta del peso y no se consulta
-* Cada bloque tiene estado vacio, pocos puntos y error propios, con `lib/block-trace.ts`. Un perfil ilegible oculta peso, cargas y maximos (sin kilos por defecto). Los maximos se muestran sin la palabra "record" y sin puntos
-* Queda abierto en el issue 134: la grafica por ejercicio con meses para los maximos, y el sueno y esfuerzo del check-in
+* Progress goes from a list to a dashboard: four summary cards, the weight with a period, workouts per week, maxes and a small chart per exercise. No migration, no dependencies, no inline styles, no motion
+* Exception approved by the owner, only for the big weight chart of Progress: a `tint` fill under the line and figures on the vertical axis. The rule of "Dashboard key data" (no color area, no axes with figures) stays for any other weight chart. There is still no goal line, arrows, differences, percentages or judgment colors, and the line joins the records with straight segments, with no smoothing
+* Periods 1 month (30 days), 3 months (90, the default), 6 months (180) and 1 year (365), as links with `?period=` validated against a fixed list, with no JavaScript. Up to 800 rows of the period are read, from the most recent to the oldest, and a notice appears if it was cut. The long periods are accepted
+* Summary cards colored by position (royal blue, navy, sky blue, light blue), never by value. With the weight hidden or the profile unreadable the weight card is not drawn and not queried
+* Each block has its own empty, few points and error states, with `lib/block-trace.ts`. An unreadable profile hides weight, loads and maxes (no kilos by default). The maxes are shown without the word "record" and without points
+* Left open in issue 134: the chart per exercise with months for the maxes, and the sleep and effort of the check-in
 
 ### Summary
 
@@ -430,13 +413,6 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ## Today grid (issue 132, proposal E, layout only)
 
-### Resumen
-
-* Hoy pasa a una cuadrícula: una columna en móvil, dos columnas desde 768 px (entrenamiento arriba, falta por hacer y semana en fila, datos clave) y doce columnas desde 1180 px (entrenamiento 7, falta por hacer y semana 5, datos clave abajo)
-* Mismos bloques, mismo texto, mismos datos y mismos estados. "Falta por hacer" pasa a tarjeta de nivel secundario para alinear la columna
-* El orden del DOM no cambia y es también el orden visual: entrenamiento, falta por hacer, semana, datos clave. Diferencia con el tablero: allí la semana va antes que falta por hacer; aquí falta por hacer va arriba o a la izquierda para que el teclado y el lector de pantalla sigan lo que se ve. Las tarjetas no se estiran, solo se alinean por arriba
-* Un punto de corte nuevo como token, `--breakpoint-wide: 1180px`, para que su variante se ordene después de `md:`
-
 ### Summary
 
 * Today becomes a grid: one column on a phone, two from 768 px (workout on top, to do and week side by side, key data) and twelve from 1180 px (workout 7, to do and week 5, key data below)
@@ -445,14 +421,6 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * One new breakpoint as a token, `--breakpoint-wide: 1180px`, so its variant sorts after `md:`
 
 ## Today shows exercise groups (issue 132)
-
-### Resumen
-
-* La tarjeta del entrenamiento de hoy muestra los grupos de ejercicios seguidos (biserie, triserie, circuito, ADR 0022): el mismo `GroupCard` con la letra, el nombre, las rondas y el descanso, y cada ejercicio con su número (A1, A2). Un grupo con descanso nulo no dice descanso
-* Un grupo nunca se parte: la tarjeta lista hasta 3 líneas, pero un grupo que cabe en lo que queda entra entero, uno que no cabe corta la lista (el primero siempre entra) y "Y N líneas más" cuenta el resto. Excepción documentada: un primer grupo mayor que el límite (un circuito de hasta 10 líneas) se lista entero, así que la tarjeta puede listar más de 3 líneas. El resumen de la tarjeta añade "N grupos de ejercicios seguidos" cuando hay
-* Los bloques se ordenan de uno en uno, porque la letra nombra el grupo solo dentro de su bloque. La función pura está en `lib/today-entries.ts` y usa `arrangeGroups` y `groupOf` de `packages/shared`
-* Falta por hacer ya tenía el check-in de hoy y el aviso semanal del peso (ocultable, falla cerrado), así que esta entrega no los cambia. Sin migración: solo se leen las cuatro columnas de grupo de la semana planificada, con las mismas reglas de RLS
-* Solo se muestra lo prescrito. Lo realizado sigue en el registro
 
 ### Summary
 
@@ -466,16 +434,6 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ## Exercise library screen (issue 143)
 
-### Resumen
-
-* Ejercicios es la segunda opcion de Rutinas (`/app/programs/exercises`, ficha en `/[id]`, `/new` y `/[id]/edit`). Cuelga de `/app/programs`, asi Rutinas sigue activa sin tocar la navegacion. El control segmentado ya muestra "Mis rutinas" y "Ejercicios"
-* La lista busca por nombre en es y en, sin importar mayusculas ni acentos, en el servidor con `q` (maximo 80 caracteres, sin caracteres de control). El texto nunca entra en una consulta: se lee un lote acotado (1000) con los filtros de origen, categoria y equipo (listas blancas) y se compara en codigo. Si la lectura llega al limite la pantalla lo dice. Paginas de 20, `page` validado
-* Una sola etiqueta tranquila, "Propio". Un solo boton relleno por pantalla: "Nuevo ejercicio" en la lista y el guardado en los formularios. Editar y eliminar son contornos, eliminar con `details` y sin JavaScript de cliente
-* Ejercicios propios: crear, editar nombres es y en, descripcion, categoria y equipo, y eliminar. Todo por server actions con zod, POST, `created_by` y `is_public = false` en cada consulta ademas de RLS (`exercises_*` y `exercise_translations_write` de la migracion 0001). El slug sale del nombre con la regla del importador, evita todo slug visible y reintenta si otro lo tomo antes. El slug no cambia al renombrar
-* Eliminar: las llaves foraneas de lineas de rutina (`workout_exercises`) y maximos (`one_rep_maxes`) son `ON DELETE CASCADE`, asi que la base de datos borraria esas filas en silencio. La app es mas estricta: una linea, una serie registrada, un maximo o una prescripcion guardada por un entrenamiento (`workout_log_prescriptions`, su `exercise_id` no tiene llave foranea) bloquea el borrado, con el mismo conteo en la ficha y en la accion. Las series ya las protege la base (`NO ACTION`). Limite aceptado: una linea agregada en otra pestana entre el conteo y el borrado se iria con el ejercicio. Cerrarlo pide una funcion de Postgres atomica, seguimiento en #162. Unir con un ejercicio publico: #163
-* Filtro por musculo (`muscle`, lista blanca de `exerciseMuscleIds`, aplicado en codigo como la busqueda) y, en la ficha, el enlace "Ver mi historial" cuando hay series registradas. Los musculos de la fila se ven desde 640 px y para lectores de pantalla siempre (`sr-only`)
-* Sin migracion. Fuera de esta entrega: unir un ejercicio propio con uno publico (mover lineas sin perder historial), figuras animadas (issue 48), alias, editar musculos de un ejercicio propio, el panel de detalle al lado de la lista y "como hacerlo" del tablero
-
 ### Summary
 
 * Exercises is the second option of Routines (`/app/programs/exercises`, detail at `/[id]`, `/new` and `/[id]/edit`). It lives under `/app/programs`, so Routines stays active with no navigation change. The segmented control now shows "My routines" and "Exercises"
@@ -488,14 +446,6 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ## Check-in tab (issue 135)
 
-### Resumen
-
-* La pestaña Check-in usa la anatomía de página: cabecera con el estado del día junto al título, cinco bloques (Sueño, Cómo te sientes, Molestias, Notas y el Peso en su propio formulario), tira de 7 días de solo lectura con icono y palabra, y un único botón relleno, Guardar check-in
-* Refinado respecto al tablero por la prominencia del aviso: en móvil y tableta el aviso "Cuándo parar" va justo bajo la cabecera, como en la página anterior, y desde 1280 px vive en una columna derecha fija junto con el selector de día y la tira. El tablero lo ponía al final. El peso queda después de Notas porque es un formulario aparte con su propia acción
-* El selector de día pasa a un `details` compacto cerca del inicio, antes del formulario largo, sin cambiar el formulario GET ni la validación
-* Barra de guardar: pegajosa sobre el menú inferior en pantallas de menos de 1024 px y de al menos 32 rem de alto, estática en escritorio y en alturas cortas (también con zoom del 200 por ciento). Una sola variable CSS fija el espacio de la barra para el relleno de desplazamiento y el margen del aviso de molestia fuerte, que se muestra en una región viva y se desplaza a la vista al aparecer. El foco por teclado nunca queda bajo la barra
-* Pendiente: revisión en un teléfono real (iOS Safari y Android Chrome, con el teclado abierto y al 200 por ciento), por el dueño
-
 ### Summary
 
 * The Check-in tab uses the page anatomy: a header with the status of the day beside the title, five blocks (Sleep, How you feel, Discomfort, Notes and the Weight in its own form), a read only 7 day strip with icon and word, and one filled button, Save check-in
@@ -506,14 +456,14 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ## History and the finished workout (issue 152, proposal F)
 
-### Resumen
+### Details
 
-* Historial es la tercera opcion de Rutinas (`/app/programs/history`, el orden es Mis rutinas, Ejercicios, Historial) y cuelga de `/app/programs`, asi Rutinas sigue activa. El control segmentado pasa a tres opciones y usa el espaciado compacto para caber en 375 px
-* Lista de entrenamientos terminados (`ended_at` no nulo, `user_id` de la persona y RLS debajo), del mas reciente al mas antiguo, agrupada por mes. Cada fila es un enlace entero con fecha, titulo, rutina y semana, "N de M series" como texto y la duracion. Sin porcentaje, sin marca de completo, sin puntos ni comparaciones
-* Filtros Mes y Rutina como `details` nativos con enlaces y los parametros `mes` (YYYY-MM), `rutina` (uuid de una rutina propia) y `pagina` (entero). Listas blancas y formatos estrictos, el primer valor de un arreglo o parametro repetido, lo desconocido vuelve al valor por defecto. Paginas de 20 con Anterior y Siguiente de contorno, y el mes continua entre paginas
-* Sin boton relleno en la lista. Cada bloque falla solo (fila del abierto, filtros, lista, series de la pagina) con icono, palabras y enlace, y rastro en el servidor con `traceBlock` (bloque y codigo)
-* Detalle del entrenamiento terminado rediseñado: Prescrito (la copia guardada, `workout_log_prescriptions`) junto a Realizado (las series como se registraron), bloques numerados, lineas de texto libre sin series, nota del dia y variantes. Un entrenamiento abierto conserva la pagina de registro sin cambios
-* Sin migracion y sin dependencias nuevas
+* History is the third option of Routines (`/app/programs/history`, the order is My routines, Exercises, History) and hangs from `/app/programs`, so Routines stays active. The segmented control goes to three options and uses compact spacing to fit in 375 px
+* List of finished workouts (`ended_at` not null, the `user_id` of the person and RLS underneath), from the most recent to the oldest, grouped by month. Each row is a whole link with date, title, routine and week, "N of M sets" as text and the duration. No percentage, no completed mark, no points and no comparisons
+* Month and Routine filters as native `details` with links and the parameters `mes` (YYYY-MM), `rutina` (uuid of an own routine) and `pagina` (integer). Allow lists and strict formats, the first value of an array or repeated parameter, and anything unknown goes back to the default. Pages of 20 with outlined Previous and Next, and the month continues across pages
+* No filled button in the list. Each block fails alone (row of the open one, filters, list, sets of the page) with icon, words and a link, and a trace on the server with `traceBlock` (block and code)
+* Detail of the finished workout redesigned: Prescribed (the saved copy, `workout_log_prescriptions`) next to Performed (the sets as they were recorded), numbered blocks, free text lines with no sets, note of the day and variants. An open workout keeps the log page unchanged
+* No migration and no new dependencies
 
 ### Summary
 
@@ -559,14 +509,14 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ## Progress, maxes by month and sleep and effort (issue 134, second delivery)
 
-### Resumen
+### Details
 
-* Progreso suma dos bloques de solo lectura, sin migracion y sin tocar ninguna base: Maximos por mes y Sueno y esfuerzo. Leen tablas que ya existen bajo RLS (`one_rep_maxes`, `daily_check_ins`), siempre con el filtro `user_id` de la propia persona
-* Maximos por mes: una tarjeta por ejercicio (los 6 con el maximo mas reciente) con el maximo actual, su fecha y su tipo (probado, estimado o escrito a mano) en texto, una linea pequena de los ultimos 12 meses y los mismos valores escritos debajo. Las correcciones se respetan: una fila reemplazada no sale ni en los meses ni como maximo actual. Cada mes muestra el ultimo maximo medido en ese mes, los meses sin maximo no se inventan. Con menos de dos meses no hay linea, solo el texto. Sin maximos la seccion no se dibuja, el bloque de Maximos de arriba ya explica como registrar el primero
-* Sueno y esfuerzo del check-in, solo para la propia persona: horas de sueno y esfuerzo de la sesion, cada una con su linea y su escala, el ultimo valor con su fecha, el rango en texto y una tabla con todos los valores (tambien la calidad del sueno, como "4 de 5"). Con menos de dos dias con dato no se dibuja nada, solo una linea que dice que falta. Sin palabras de juicio, sin metas, sin lenguaje medico, sin puntos ni records
-* Selector de periodo propio para el sueno (`?sleep=1m|3m|6m|1y`, por defecto 3 meses), como enlaces que funcionan sin JavaScript y que conservan el periodo del peso (`?period=`) y viceversa. El peso sigue con sus enlaces de siempre cuando el periodo del sueno es el predeterminado
-* Donde viven las cargas por ejercicio (la pregunta abierta de los comentarios del issue): en Progreso. La seccion "Cargas por ejercicio" con una tarjeta pequena por ejercicio (entregada en el PR 160) es el lugar definitivo, y cada tarjeta enlaza a la pagina del ejercicio (`/app/progress/[exerciseId]`) con el detalle completo. No vuelven a Hoy, el tablero aprobado de Hoy no las incluye. El panel de Hoy se queda como esta
-* Fallo cerrado: sin perfil legible no hay unidad ni dia de la persona, asi que no se leen ni se dibujan maximos, sueno ni esfuerzo. Con el peso oculto (ADR 0017) el peso no se consulta, y el sueno no depende de esa preferencia
+* Progress adds two read only blocks, with no migration and without touching any database: Maxes by month and Sleep and effort. They read tables that already exist under RLS (`one_rep_maxes`, `daily_check_ins`), always with the `user_id` filter of the own person
+* Maxes by month: one card per exercise (the 6 with the most recent max) with the current max, its date and its type (tested, estimated or typed by hand) as text, a small line of the last 12 months and the same values written below. Corrections are respected: a replaced row appears neither in the months nor as the current max. Each month shows the last max measured in that month, months without a max are not invented. With fewer than two months there is no line, only the text. Without maxes the section is not drawn, the Maxes block above already explains how to record the first one
+* Sleep and effort of the check-in, only for the own person: hours of sleep and effort of the session, each with its line and its scale, the latest value with its date, the range as text and a table with all the values (also the sleep quality, as "4 of 5"). With fewer than two days with data nothing is drawn, only a line that says it is missing. No words of judgment, no goals, no medical language, no points and no records
+* Own period selector for sleep (`?sleep=1m|3m|6m|1y`, default 3 months), as links that work without JavaScript and that keep the weight period (`?period=`) and the other way around. The weight keeps its usual links when the sleep period is the default
+* Where the loads per exercise live (the open question in the comments of the issue): in Progress. The section "Loads per exercise" with a small card per exercise (delivered in PR 160) is the final place, and each card links to the exercise page (`/app/progress/[exerciseId]`) with the full detail. They do not come back to Today, the approved board of Today does not include them. The Today panel stays as it is
+* Fail closed: without a readable profile there is no unit and no day of the person, so no maxes, sleep or effort are read or drawn. With the weight hidden (ADR 0017) the weight is not queried, and the sleep does not depend on that preference
 
 ### Summary
 

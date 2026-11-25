@@ -7,17 +7,17 @@ Español: [0025-profile-time-zones-and-check-in-window-in-the-database.es.md](00
 * Amends: ADR 0013 (window of the check-in)
 * Number: 0024 is the finished workouts ADR, so this one is 0025
 
-## Resumen
+## Summary
 
-* Issues 123 y 124, seguimiento del check-in (issue 82, ADR 0013). Migracion 0035, un solo archivo
-* 123: se elimina `public.save_check_in` de seis argumentos. La migracion 0025 la dejo para la app anterior. Se busco en la app, las pruebas, los documentos y el SQL: nada la llama, la app envia `p_digestive_tolerance`. Queda la de siete argumentos, con el mismo `REVOKE` y `GRANT`
-* 124: `profiles.timezone` era texto libre. Un disparador `BEFORE INSERT OR UPDATE OF timezone` exige un nombre de la base de datos IANA y lo guarda con su capitalizacion canonica (`europe/madrid` pasa a `Europe/Madrid`). Una zona desconocida da 23514 con el prefijo fijo `invalid_time_zone`
-* La politica `daily_check_ins_insert` leia `pg_timezone_names` dos veces por fila y `save_check_in` una mas, y comparaba con distincion de mayusculas mientras `timezone()` no la hace. Ahora hay tres funciones `STABLE`, `SECURITY INVOKER`, con `search_path` vacio, en el esquema `app`: `canonical_time_zone`, `profile_today` e `in_check_in_window`. La politica hace una sola evaluacion por fila. `UTC` responde sin consultar la vista
-* Las reglas no cambian: hoy y hasta 14 dias atras, en la zona de la persona, UTC si no tiene una valida. El error de ventana de la funcion ahora lleva el prefijo fijo `day_out_of_window`
-* Una persona con una zona invalida que ya existe: no se reescribe ni falla. La base y la app usan UTC para ella, la base no bloquea sus demas ajustes, la pantalla de ajustes no ofrece la zona invalida guardada (se ve la zona por defecto) y se arregla eligiendo una zona real. La migracion solo corrige la capitalizacion de las que coinciden con un nombre
-* La app tambien se ajusta: `isValidTimeZone` ya no acepta desfases como `+01:00`, que `Intl` acepta y la base no
-* No se hizo el indice unico parcial de `body_metrics` (el issue decia valorarlo): ver abajo
-* Orden: la migracion y la app pueden ir en cualquier orden. La migracion no se aplica a ninguna base real en este PR, se ensaya en QAE
+* Issues 123 and 124, follow up of the check-in (issue 82, ADR 0013). Migration 0035, a single file
+* 123: the six argument `public.save_check_in` is removed. Migration 0025 left it for the previous app. The app, the tests, the documents and the SQL were searched: nothing calls it, the app sends `p_digestive_tolerance`. The seven argument one stays, with the same `REVOKE` and `GRANT`
+* 124: `profiles.timezone` was free text. A `BEFORE INSERT OR UPDATE OF timezone` trigger requires a name from the IANA database and stores it with its canonical capitalization (`europe/madrid` becomes `Europe/Madrid`). An unknown zone gives 23514 with the fixed prefix `invalid_time_zone`
+* The policy `daily_check_ins_insert` read `pg_timezone_names` twice per row and `save_check_in` once more, and compared with case sensitivity while `timezone()` does not. Now there are three `STABLE`, `SECURITY INVOKER` functions, with an empty `search_path`, in the `app` schema: `canonical_time_zone`, `profile_today` and `in_check_in_window`. The policy makes a single evaluation per row. `UTC` answers without querying the view
+* The rules do not change: today and up to 14 days back, in the zone of the person, UTC if they have no valid one. The window error of the function now carries the fixed prefix `day_out_of_window`
+* A person with an invalid zone that already exists: it is not rewritten and it does not fail. The database and the app use UTC for them, the database does not block their other settings, the settings screen does not offer the saved invalid zone (the default zone is shown) and it is fixed by choosing a real zone. The migration only fixes the capitalization of those that match a name
+* The app also adjusts: `isValidTimeZone` no longer accepts offsets such as `+01:00`, which `Intl` accepts and the database does not
+* The partial unique index of `body_metrics` was not made (the issue said to consider it): see below
+* Order: the migration and the app can go in any order. The migration is not applied to any real database in this PR, it is rehearsed in QAE
 
 ## Context
 

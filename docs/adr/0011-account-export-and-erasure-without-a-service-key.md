@@ -5,13 +5,13 @@ Español: [0011-account-export-and-erasure-without-a-service-key.es.md](0011-acc
 * Status: accepted, merged on 2026-11-07 (PR #103). The open questions for a human in the section below are not confirmed in the repo
 * Date: 2026-11-06
 
-## Resumen
+## Summary
 
-* La exportacion y el borrado de la cuenta son funciones de la base de datos que actuan solo para `auth.uid()`, la web no usa la llave de servicio (ADR 0007)
-* Exportar: `public.export_my_data()` corre como la persona (SECURITY INVOKER), asi las politicas de seguridad por fila filtran, y ademas cada consulta filtra por el propio id. Tres exportaciones por hora, el tamano se mide antes de construir (50000 filas, 8 MiB, y un exceso cuenta como exportacion), contrasena actual y un inicio de sesion con contrasena de los ultimos 60 segundos
-* Borrar: `public.erase_my_account()` (SECURITY DEFINER, sin parametros) borra la fila de `auth.users` y todo lo demas cae en cascada. Pide contrasena actual, una frase escrita y un inicio de sesion reciente que comprueba la base de datos. Nunca deja cero admins
-* El registro de cambios de rol (`role_audit`) solo se agrega, solo lo leen admins, y al borrar una cuenta sus filas se anonimizan, no se borran
-* Las copias de seguridad del proveedor de alojamiento quedan fuera de nuestro control y lo decimos de forma explicita
+* The export and the erasure of the account are database functions that act only for `auth.uid()`, the web does not use the service key (ADR 0007)
+* Export: `public.export_my_data()` runs as the person (SECURITY INVOKER), so the row level security policies filter, and each query also filters by the own id. Three exports per hour, the size is measured before building (50000 rows, 8 MiB, and an excess counts as an export), the current password and a password sign in of the last 60 seconds
+* Erase: `public.erase_my_account()` (SECURITY DEFINER, no parameters) deletes the row of `auth.users` and everything else cascades. It asks for the current password, a typed phrase and a recent sign in that the database checks. It never leaves zero admins
+* The role change log (`role_audit`) is append only, only admins read it, and when an account is deleted its rows are anonymized, not deleted
+* The backups of the hosting provider are outside our control and we say so explicitly
 
 ## Context
 
@@ -61,20 +61,14 @@ Español: [0011-account-export-and-erasure-without-a-service-key.es.md](0011-acc
 * The database never ends with zero admins. `erase_my_account` refuses the only admin (`55000`, "cannot erase the last admin"), and the person must make someone else an admin first
 * `app.set_role` is replaced with the same signature and rules plus the same advisory lock, the admin check again after the lock, and a final check that one admin remains. Without the lock, two admins demoting each other at the same time passed the old check and left zero. PGlite runs one connection, so the unit tests check the lock is taken in both functions and the sequential outcomes. The concurrency itself was verified on a real PostgreSQL 17 on 2026-11-08, see below
 
-#### Concurrency verified on real PostgreSQL / Concurrencia verificada en PostgreSQL real
+#### Concurrency verified on real PostgreSQL
 
-* Resumen: el 2026-11-08 se probo en un PostgreSQL 17 local y desechable (no un proyecto de Supabase) con `packages/db/scripts/admin-concurrency.mjs`: dos conexiones reales, la primera mantiene el candado con `pg_sleep` dentro de la transaccion y la segunda empieza 300 ms despues y espera. Cinco escenarios, cinco repeticiones cada uno, todos PASS y nunca cero admins
-* Dos admins que se degradan entre si: uno lo logra, el otro falla. El error observado fue `42501` "only an admin can change roles", no `55000`: tras el candado la segunda sesion ya no es admin y la segunda comprobacion la frena. El `55000` final queda como red de seguridad
-* Dos admins que se borran a la vez: uno lo logra, el otro falla con `55000` "cannot erase the last admin"
-* A degrada a B mientras B se borra: en ambos ordenes queda A como admin, el que llega segundo recibe `P0002` o termina bien
-* Control con tres admins: las dos acciones funcionan y queda un admin. Doble clic de la misma persona: una funciona, la otra recibe `P0002` y no queda ningun estado a medias
 * Summary: on 2026-11-08 this was tested on a local throwaway PostgreSQL 17 (not a Supabase project) with `packages/db/scripts/admin-concurrency.mjs`: two real connections, the first holds the lock with `pg_sleep` inside its transaction, the second starts 300 ms later and waits. Five scenarios, five runs each, all PASS and never zero admins
 * Two admins demoting each other: one succeeds, the other fails. The observed error was `42501` "only an admin can change roles", not `55000`: after the lock the second session is no longer an admin and the second check stops it. The final `55000` stays as a safety net
 * Two admins erasing at once: one succeeds, the other fails with `55000` "cannot erase the last admin"
 * A demotes B while B erases: in both orders A stays admin, the one that arrives second gets `P0002` or ends fine
 * Control with three admins: both actions succeed and one admin remains. Double click of the same person: one succeeds, the other gets `P0002` and no half state is left
 * Negative control (`--without-lock`): with the lock line removed from local copies of both functions, the same overlap left ZERO admins in 10 of 10 runs of scenarios a and b (the second call no longer waits and both succeed), so those scenarios do prove the lock matters. Scenario c cannot reach zero by design (A is never demoted or erased)
-* Control negativo (`--without-lock`): sin la linea del candado en copias locales de ambas funciones, el mismo cruce dejo CERO admins en 10 de 10 repeticiones de los escenarios a y b (la segunda llamada ya no espera y ambas funcionan), asi que esos escenarios si demuestran que el candado importa. El escenario c no puede llegar a cero por diseno (A nunca se degrada ni se borra)
 * Not covered: the script uses a stand in for Supabase (not gym-dev), and it forces the overlap on the advisory lock only, it does not fuzz other interleavings
 
 ### What is and is not erased
@@ -120,15 +114,15 @@ Español: [0011-account-export-and-erasure-without-a-service-key.es.md](0011-acc
 
 ## Export timing measured (issue 106)
 
-### Resumen
+### Summary
 
-* Fecha: 2026-11-08. Script: `packages/db/scripts/export-timing.mjs` (como correrlo en `packages/db/README.md`)
-* Aviso de la maquina: PostgreSQL 17.11 local en una laptop (Intel Core Ultra 9 285K, 24 hilos, 31 GiB, `shared_buffers` 128MB), datos en cache. No es el hardware de Supabase, los numeros son orientativos. El limite de 8 s para `authenticated` es una suposicion, hay que confirmarlo en el panel de Supabase (no se leyo de ningun proyecto)
-* Cada fila es una persona sintetica con 3 llamadas (el contador se reinicia antes de cada una). Mucha salud (70% `health_samples`) salvo donde se indica
-* Resultado: lo mas lento fue 332 ms para un documento de 7.70 MiB (25k filas). Es unas 24 veces menos que 8 s. Las respuestas "demasiado grande" tardan entre 12 y 145 ms
-* El limite de 8 MiB manda antes que el de 50000 filas: con muestras de salud, una cuenta de unas 26k filas ya no cabe. El tope de filas solo se alcanza con filas pequenas
-* Un corte a mitad (57014, forzado con 50 ms) revierte la transaccion: el contador queda en 0 de 3 en las 5 llamadas seguidas, es decir, mediciones gratis repetidas. Al medirlo la ruta respondia 500 `failed`; ahora responde 503 `timeout` (issue 121)
-* Con los datos de hoy no hay un problema real: ninguna cuenta que cabe, ni una que se rechaza, se acerca a 8 s. Pero no hay margen medido para un hardware mucho mas lento ni para una cache fria
+* Date: 2026-11-08. Script: `packages/db/scripts/export-timing.mjs` (how to run it is in `packages/db/README.md`)
+* Machine: a local PostgreSQL 17.11 on a laptop (Intel Core Ultra 9 285K, 24 threads, 31 GiB, `shared_buffers` 128MB), data in cache. It is not the Supabase hardware, so the numbers are indicative. The 8 s limit for `authenticated` is an assumption that has to be confirmed in the Supabase dashboard, it was not read from any project
+* Each row is a synthetic person with 3 calls (the counter is reset before each one). Mostly health data (70% `health_samples`) except where noted
+* Result: the slowest was 332 ms for a document of 7.70 MiB (25k rows). It is about 24 times less than 8 s. The "too large" answers take between 12 and 145 ms
+* The 8 MiB limit binds before the 50000 row limit: with health samples, an account of about 26k rows no longer fits. The row cap is only reached with small rows
+* A cut in the middle (57014, forced at 50 ms) rolls the transaction back: the counter stays at 0 of 3 in the 5 calls in a row, that is, repeated free measurements. When measured the route answered 500 `failed`, now it answers 503 `timeout` (issue 121)
+* With today's data there is no real problem: no account that fits, nor one that is refused, gets close to 8 s. But there is no measured margin for much slower hardware or for a cold cache
 
 ### Results
 
