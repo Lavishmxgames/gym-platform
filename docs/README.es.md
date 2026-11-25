@@ -27,6 +27,7 @@ English: [README.md](README.md)
 * [backups.md](backups.md): Respaldos locales cifrados. Versión en español: Hecho
 * [e2e.md](e2e.md): Pruebas de extremo a extremo. Versión en español: Hecho
 * [agents-and-review.md](agents-and-review.md): Agentes, roles y revisión independiente. Versión en español: Hecho
+* [work-batches.md](work-batches.md): Trabajo por tandas y la regla para los issues nuevos. Versión en español: Hecho
 * [accessibility.md](accessibility.md): Accesibilidad. Versión en español: Hecho
 * [pwa.md](pwa.md): App instalable (PWA). Versión en español: Hecho
 * [design-tokens.md](design-tokens.md): Tokens de diseño. Versión en español: Hecho

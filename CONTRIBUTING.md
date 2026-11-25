@@ -124,6 +124,8 @@ EN
 * The labels that start with `type:`, `area:`, `priority:` and `phase:` are the project scheme. The GitHub default labels such as `bug` and `enhancement` are not used
 * `status: needs review` is for pull requests only. Remove it when the review is approved or the pull request is merged
 * `status: blocked` is for issues and pull requests that cannot move
+* `status: needs owner` is for issues that wait for the owner: credentials, the Supabase panel, a decision or a design approval
+* `tanda: NAME` puts an issue in a work batch. One per issue. See [docs/work-batches.md](docs/work-batches.md)
 * `risk: health data` means the change needs the independent security review. Put it on the issue first, then copy it to the pull request
 * Apply `risk: health data` only when the change does one of these:
   * adds, changes or removes a table or column that holds health data: body metrics, nutrition logs, workouts performed, targets, pain or injury notes

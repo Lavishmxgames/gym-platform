@@ -124,6 +124,8 @@ EN
 * Las etiquetas que empiezan con `type:`, `area:`, `priority:` y `phase:` son el esquema del proyecto. Las etiquetas por defecto de GitHub, como `bug` y `enhancement`, no se usan
 * `status: needs review` es solo para pull requests. Quítala cuando la revisión se apruebe o el pull request se fusione
 * `status: blocked` es para issues y pull requests que no pueden avanzar
+* `status: needs owner` es para issues que esperan a la persona dueña: credenciales, el panel de Supabase, una decisión o una aprobación de diseño
+* `tanda: NOMBRE` pone un issue en una tanda de trabajo. Una por issue. Ver [docs/work-batches.es.md](docs/work-batches.es.md)
 * `risk: health data` significa que el cambio necesita la revisión de seguridad independiente. Ponla primero en el issue y luego cópiala al pull request
 * Aplica `risk: health data` solo cuando el cambio haga alguna de estas cosas:
   * agrega, cambia o elimina una tabla o columna con datos de salud: métricas corporales, registros de nutrición, entrenamientos realizados, objetivos, notas de dolor o lesión

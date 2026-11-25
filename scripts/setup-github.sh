@@ -36,6 +36,12 @@ label "phase: 5" "2563eb" "Mobile"
 label "phase: 6" "1e40af" "Product"
 label "status: needs review" "fef08a" "Waiting for a review"
 label "status: blocked" "24292f" "Cannot move until something else is done"
+label "status: needs owner" "c2e0c6" "Waits for the owner: credentials, panel, decision or design approval"
+label "tanda: piloto-seguro" "7057ff" "Batch: be safe to invite the five pilot people"
+label "tanda: dependencias" "7057ff" "Batch: dependency bumps and small clean ups"
+label "tanda: nutricion" "7057ff" "Batch: turn nutrition on for the pilot"
+label "tanda: entrenamiento" "7057ff" "Batch: close the training leftovers"
+label "tanda: backlog" "7057ff" "Batch: ideas and designs that wait for approval"
 label "risk: health data" "7a1f5c" "Touches sensitive health data, needs an independent security review"
 
 milestone() { gh api "repos/$REPO/milestones" -f title="$1" -f description="$2" >/dev/null 2>&1 || true; }
