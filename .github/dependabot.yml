@@ -35,6 +35,10 @@ updates:
         update-types:
           - "version-update:semver-minor"
           - "version-update:semver-major"
+      # The Node types must match the Node runtime in package.json engines (24.x), so a major raise is a manual change made with the runtime
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
     groups:
       # One PR for minor and patch updates. Majors stay in their own PR
       npm-minor-patch:

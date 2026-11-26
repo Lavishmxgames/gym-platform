@@ -2,7 +2,7 @@
 
 Español: [0033-dependency-policy.es.md](0033-dependency-policy.es.md)
 
-* Status: accepted, records the policy already in force on 2026-11-17. Amended on 2026-11-19 with the 7 day wait for the auth and data clients, and on 2026-11-25 with the manual review of PGlite minor and major raises
+* Status: accepted, records the policy already in force on 2026-11-17. Amended on 2026-11-19 with the 7 day wait for the auth and data clients, on 2026-11-25 with the manual review of PGlite minor and major raises, and on 2026-11-27 with the `@types/node` major ignore
 * Date: 2026-11-17
 * Supersedes: ADR 0003
 
@@ -19,6 +19,7 @@ Español: [0033-dependency-policy.es.md](0033-dependency-policy.es.md)
 * New versions wait 24 hours. `minimumReleaseAge: 1440` (minutes) is set in `pnpm-workspace.yaml` and `CONTRIBUTING.md` states the same rule. The two week age rule is not enforced by pnpm and is checked by hand when a dependency is added or raised (`docs/e2e.md`)
 * The auth and data clients, `@supabase/*`, `postgres` and `drizzle-orm`, wait 7 days from their publication before a raise is merged, unless the raise fixes a security advisory. They are excluded from the Dependabot group in `.github/dependabot.yml` and reviewed in their own PR. The 24 hour wait and the group stay for the other dependencies with a caret range
 * PGlite runs the RLS and migration tests and embeds a PostgreSQL major: 0.5.16 has 18.6 and 0.6.0 has 19.0, while production is PostgreSQL 17. Its minor and major raises are reviewed by hand, and `.github/dependabot.yml` ignores them. Patches still arrive
+* `@types/node` must match the Node runtime in `engines` (24.x). Its major raises are ignored in `.github/dependabot.yml` and made by hand together with a runtime change. Minor and patch raises still arrive
 * Exact pins today: `next-intl` 4.14.9, `@playwright/test` 1.64.1 and `jsdom` 30.1.3 in `apps/web/package.json`, `jsdom` also in the `overrides` of `pnpm-workspace.yaml`, and `pnpm` 11.10.0 in `packageManager`. The other dependencies use caret ranges and `pnpm-lock.yaml` fixes what is installed
 * `overrides` in `pnpm-workspace.yaml` lift development tools that still pull a package with an advisory (`esbuild` under `drizzle-kit`, `minimatch` under `eslint`), with the advisory named in a comment. `tldts-core` under `jsdom` is lifted from a partial release that npm marks as deprecated, with a selector that stops matching once `tldts` asks for a newer version
 * Node.js: `engines` asks for `24.x` in the root and in `apps/web`. `scripts/check-node-version.mjs` fails below `MIN_NODE` (24.22.3 today) and runs in `ci.yml` and `security.yml`. Raise `MIN_NODE` when Node.js publishes a security release for the 24 line
