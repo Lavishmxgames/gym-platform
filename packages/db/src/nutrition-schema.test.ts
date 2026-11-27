@@ -240,7 +240,7 @@ describe("the old policies are gone and nothing is open to a coach, an admin or 
     );
     const updatable = (table: string) => columns.rows.filter((r) => r.table_name === table).map((r) => r.column_name);
     expect(updatable("nutrition_targets")).toEqual(["carbs_g", "fat_g", "kcal", "protein_g", "water_ml"]);
-    expect(updatable("nutrition_preferences")).toEqual(["hide_calories", "hide_macros", "nutrition_enabled", "updated_at"]);
+    expect(updatable("nutrition_preferences")).toEqual(["hide_calories", "hide_macros", "hide_water", "nutrition_enabled", "updated_at"]);
     expect(updatable("foods")).toEqual(["brand", "carbs_g", "fat_g", "kcal_per_100g", "name", "protein_g"]);
     for (const forbidden of ["user_id", "logged_on", "created_at", "id"]) expect(updatable("food_logs"), forbidden).not.toContain(forbidden);
     for (const forbidden of ["user_id", "logged_on", "created_at", "id"]) expect(updatable("water_logs"), forbidden).not.toContain(forbidden);

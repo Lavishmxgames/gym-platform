@@ -5,16 +5,17 @@ Español: [nutrition.es.md](nutrition.es.md)
 * Nutrition is a food diary with targets and menus. It is optional and off by default
 * The whole feature sits behind the release switch `NUTRITION_ENABLED`, see [release-switch.md](release-switch.md)
 * The switch is not set in any Vercel environment, so nutrition is off in Production and Preview (checked on 2026-11-16)
-* The sign off of the health reviewer is pending, issue 221
-* Decisions: ADR 0029 (safety and language) and ADR 0030 (data shape). Migrations 0038 to 0041. Umbrella issue 61
+* The health reviewer approved the proposed options of the 8 open questions, as reported by the owner on 2026-11-27. They are DECIDED, see [nutrition-design-note.md](nutrition-design-note.md)
+* That report is not a signature on paper. The sign off of the full list of strings stays pending, issue 221
+* Decisions: ADR 0029 (safety and language) and ADR 0030 (data shape). Migrations 0038 to 0042. Umbrella issue 61
 * The strings for the reviewer are in [nutrition-copy-review.md](nutrition-copy-review.md)
 
 ## Purpose and safety rules
 
 * A person can note what they eat with only a name, for example "rice with beans". Numbers are optional
 * Nutrition is off until the person turns it on on purpose. Turning it off keeps all the saved data
-* Calories can be hidden, and macros can be hidden, each on its own. A hidden value is not queried, not sent and not drawn
-* Water has no hide flag. This is an open question for the reviewer
+* Calories, macros and water can each be hidden on their own. A hidden value is not queried, not sent and not drawn
+* The water flag is `hide_water`. Water is visible by default
 * There is no calculator and no automatic suggestion. There is no external food database
 * The screens use no streaks, points, "goal met", good or bad colours, "what is left", percentages or reminders
 * A total and a target, when both are visible, are two separate facts. They are never compared
@@ -28,7 +29,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 | Topic | Rule | Where |
 | --- | --- | --- |
 | Default | Off. No row in `nutrition_preferences` means off | ADR 0029, 0030 |
-| Hide | `hide_calories` and `hide_macros`, separate. Water has no flag | ADR 0029 |
+| Hide | `hide_calories`, `hide_macros` and `hide_water`, separate. Macros start hidden at activation | ADR 0029 |
 | Language | No streaks, points, goal met, good or bad colours, left to eat, percentages, reminders | ADR 0029 |
 | Who sees | Only the person. No coach, no admin | ADR 0029 |
 | Units | g, ml, kcal. The typed value, the unit and the canonical value are stored | ADR 0030 |
@@ -43,7 +44,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 * Everything is owner only under row level security. There is no coach policy, no admin policy and nothing for anon
 * Migration 0038 removes the `nutrition` scope from every coach link and adds a CHECK that forbids it
 * Tables of migration 0038
-  * `nutrition_preferences`: the three flags `nutrition_enabled`, `hide_calories` and `hide_macros`
+  * `nutrition_preferences`: the four flags `nutrition_enabled`, `hide_calories`, `hide_macros` and `hide_water`
   * `nutrition_targets`: prescribed values per `valid_from`, with an optional `weekday` from 1 to 7. Source is `manual` or `import`. At most 500 rows per person
   * `foods`: own foods only, values per 100 g, all optional. At most 500 per person. The name is unique per person ignoring case
   * `food_portions`: the portions of a food, a label and grams. At most 20 per food
@@ -85,7 +86,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 * The navigation has a fifth entry only when the switch is on and nutrition is on
 * The section control of nutrition has four sections: log, menus, foods and targets
 * The home page (Today) has an optional block with the menu of today, see "Menus"
-* An unreadable preference is treated as off, with calories and macros hidden
+* An unreadable preference is treated as off, with calories, macros and water hidden. For a hide flag, not knowing must hide
 
 ## Server actions and the order of checks
 
@@ -106,15 +107,20 @@ Español: [nutrition.es.md](nutrition.es.md)
   * `removeMenuAction` answers `feature_off`
 * Failures are fixed codes. The screen turns them into translated sentences. The text of the database is never shown
 
-## Hidden calories and macros
+## Hidden calories, macros and water
 
 * The preferences are read first and fail closed
 * A hidden value has no form field, is not named in the query and is not drawn
 * A form never reads a hidden field, even when someone sends it
-* When the person turns nutrition on, the question "do you want to see calories?" has No as the default. A No hides calories and macros. Each can be changed alone later
+* When the person turns nutrition on, the question "do you want to see calories?" has No as the default
+  * Calories follow the answer. Macros are always hidden at activation, also after a Yes, until the person turns them on in My account
+  * Water is not written at activation. It stays visible unless the person hides it
+  * Each of the three can be changed alone in My account
 * Editing a food does not send a hidden value, and the function leaves it as it was
 * On an entry that came from a food, a change of the amount recomputes all the copied values from the food, the hidden ones too
 * The import keeps hidden numbers as written in the file and does not show them
+* Water: with `hide_water` on, the log does not query `water_logs`, does not send it and does not draw the water block or its form. The targets form and list have no water field
+* The menu of the day is hidden entirely when calories and macros are both hidden. It is not queried, not drawn on the log or on Today, and "Copy to the log" is refused
 
 ## Targets
 
@@ -125,7 +131,8 @@ Español: [nutrition.es.md](nutrition.es.md)
 * A row that starts today or later can be edited. A past row cannot. A new group replaces it from a new day
 * A row can be removed at any time
 * Maximums: kcal 10000, protein 500, carbs 1500, fat 500, water 10000 ml
-* A neutral note for a very low kcal target has a slot. It is switched off and has no threshold and no text, until the reviewer decides (`packages/shared/src/nutrition.ts`)
+* There is no note for a very low kcal target. The reviewer decided to keep it off: the professional notice is the only message. The import preview follows the same decision
+  * The slot stays in the code, switched off (`LOW_TARGET_NOTE_ENABLED` is false and `LOW_TARGET_KCAL_THRESHOLD` is null in `packages/shared/src/nutrition.ts`)
 
 ## Foods and portions
 
@@ -149,6 +156,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 * There is no total of grams or milliliters of food. This is a safety decision of ADR 0030
 * There is no target, remaining, percentage or bar on the log
 * Water is a separate total. The amount is free, in ml, fl oz or cups of liquid, with no quick amount buttons
+* With `hide_water` on, the whole water block is gone from the log and adding water is refused on the server
 
 ## Menus
 
@@ -156,6 +164,7 @@ Español: [nutrition.es.md](nutrition.es.md)
   * One menu is active at a time. Activating a menu finishes the previous one in the same transaction
   * The start date goes from 14 days back to 90 days ahead, in the time zone of the profile
   * A finished menu is never activated again
+  * With a start date later than today, the previous menu still ends at once. The activation form says so in one sentence
   * A draft with no lines cannot be activated (`plan_empty`). A draft cannot be finished (`plan_not_active`)
 * Opening a menu shows its lines by weekday and meal, with the amount as it was written. No screen edits the lines of a menu
 * The menu of the day sits beside the log, as a read only region apart from the entries
@@ -163,6 +172,7 @@ Español: [nutrition.es.md](nutrition.es.md)
   * "Copy to the log" adds a new entry with `plan_item_id` and leaves the menu as it was
   * It is not offered on a day outside the window of the log, before the start date or after the end date
 * The block on Today shows the menu of today as plain lines with a link to the log. It shows no counts, no values and never reads the log
+* With calories and macros both hidden, neither the log nor Today shows the menu of the day, not even names and amounts
 
 ## Import from a file
 
@@ -173,7 +183,8 @@ Español: [nutrition.es.md](nutrition.es.md)
 * The menu is always saved as a draft through `public.create_meal_plan`, in one call
 * The targets are a separate step. The box "Use these targets from [date]" is off. The date is chosen in the preview, from today up to today plus 366 days
 * The preview shows what the file says. It has no totals, no comparison with the targets and no percentages
-* If calories or macros are hidden, those numbers are not shown in the preview. A notice says that some numbers are not shown
+* If calories, macros or water are hidden, those numbers are not shown in the preview. A notice says that some numbers are not shown
+* A row of targets whose numbers are all hidden cannot be used. The box "Use these targets" is disabled with a neutral sentence, and the server refuses the step with `targets_hidden`. The row is shown again by turning off the matching flags in My account
 * An error names the line of the file and a fixed sentence. It never repeats the text of the file
 
 ### How to write the file
@@ -211,7 +222,9 @@ Español: [nutrition.es.md](nutrition.es.md)
 
 * A person who turned nutrition off can delete what they saved
 * In My account, while nutrition is off, the link "Review and delete saved data" opens `/app/nutrition/saved-data`
+  * Exception to "a hidden water is not queried": this page lists the dates of saved water entries, with no amounts, because it is the route to delete them. Decision 8 of the reviewer keeps this list
 * The page lists menus, own foods, entries, water and targets by name and date. Each has "Remove" with a question on the same line
+* The reviewer decided to keep the list of names and dates as it is. The note that turning nutrition off keeps what was saved (`Nutrition.account.savedHelp`) was approved as written
 * It shows no values and no totals. It cannot create or edit. It is not in the navigation
 * It reads `id`, names and dates, with the columns named one by one
 * Creating and editing still need nutrition on
@@ -226,17 +239,10 @@ Español: [nutrition.es.md](nutrition.es.md)
 ## Not done yet
 
 * The sign off of the health reviewer (issue 221). Until then the switch stays off
-* The note for a very low kcal target: no threshold and no text
-* A hide flag for water. Water is always visible
-* Whether macros are hidden by default. Today a No to calories also hides macros
 * Coach access. It needs its own ADR with narrower scopes and a column limited read
 * Editing past targets. Only replacing from a new day is possible
 * Editing the lines of a menu in the app. A menu enters through the import
 * An atomic creation of a food with its portions. Editing is atomic, creating is not
-* Open questions for the reviewer
-  * Activating a menu with a future date
-  * Hiding the menu of the day when calories and macros are hidden
-  * Listing entry names on the saved data page
 
 ## Tests
 

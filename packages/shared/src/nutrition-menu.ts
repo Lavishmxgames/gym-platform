@@ -53,6 +53,15 @@ export function visibleMenuItemColumns(visible: Pick<TargetVisibility, "kcal" | 
   return ["id", "weekday", "meal", "position", "name", "entered_value", "entered_unit", "portion_label", "grams", "ml", "food_id", "notes", ...visibleEntryValueColumns(visible)].join(", ");
 }
 
+/**
+ * Whether the menu of the day may be read and drawn at all (health reviewer decision 6). With calories AND macros hidden the lines would show names and
+ * amounts only, which is the whole menu, so the block is hidden entirely: it is not queried, not sent and not drawn, also on Today. It is the one rule
+ * that the pages and the copy action share.
+ */
+export function menuOfTheDayVisible(visible: Pick<TargetVisibility, "kcal" | "macros">): boolean {
+  return visible.kcal || visible.macros;
+}
+
 export const menuItemReadSchema = z.object({
   id: z.uuid(),
   weekday: z.number().int().min(1).max(7).nullable(),

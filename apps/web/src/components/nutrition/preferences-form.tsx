@@ -8,12 +8,12 @@ import { FormMessage, helpClass } from "@/components/ui/field";
 import { ToggleField } from "./toggle-field";
 
 /**
- * The nutrition preferences in My account: use nutrition, do not show calories, do not show macros. It is its own form with its own save, so
+ * The nutrition preferences in My account: use nutrition, do not show calories, do not show macros, do not show water. It is its own form with its own save, so
  * it never touches the profile and never reloads the page, so unsaved edits of the profile stay, and its result shows as a plain line here. The
  * button is an outline one because the page already has its one filled button, the save of the profile.
  * The values come from the row that the page read, which says `on` here, so the form is drawn only when nutrition is on.
  */
-export function NutritionPreferencesForm({ hideCalories, hideMacros }: { hideCalories: boolean; hideMacros: boolean }) {
+export function NutritionPreferencesForm({ hideCalories, hideMacros, hideWater }: { hideCalories: boolean; hideMacros: boolean; hideWater: boolean }) {
   const t = useTranslations("Nutrition.account");
   const errors = useTranslations("Nutrition.errors");
   const [state, formAction, pending] = useActionState<NutritionState, FormData>(saveNutritionPreferencesAction, {});
@@ -26,6 +26,9 @@ export function NutritionPreferencesForm({ hideCalories, hideMacros }: { hideCal
       </div>
       <div className="border-t border-gray/25 pt-5">
         <ToggleField name="hideMacros" label={t("hideMacros")} help={t("hideMacrosHelp")} defaultChecked={hideMacros} />
+      </div>
+      <div className="border-t border-gray/25 pt-5">
+        <ToggleField name="hideWater" label={t("hideWater")} help={t("hideWaterHelp")} defaultChecked={hideWater} />
       </div>
       <p className={`${helpClass} border-t border-gray/25 pt-5`}>{t("dataHelp")}</p>
       <p className={helpClass}>{t("saveHelp")}</p>

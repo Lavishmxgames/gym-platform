@@ -9,12 +9,12 @@ import { makeSupabase, type Result } from "@/test-supabase";
 // The pages of nutrition (issue 209): the entrance (welcome, safe state, or on to the first section) and the targets. Preferences are read first
 // and fail closed, a hidden value is neither queried nor drawn, and with nutrition off nothing is read from a nutrition table.
 
-type Prefs = { status: string; hideCalories: boolean; hideMacros: boolean };
+type Prefs = { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean };
 const mocks = vi.hoisted(() => ({
   client: null as unknown,
   redirect: vi.fn(),
   requireConsent: vi.fn(),
-  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
   locale: "es",
   order: [] as string[],
 }));
@@ -149,6 +149,19 @@ describe("/app/nutrition, the entrance", () => {
     expect(html.match(/<form\b/g)).toHaveLength(1);
   });
 
+  it("says in both languages that macros start hidden whatever the answer, and that each flag changes alone in My account (reviewer decision 3)", async () => {
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    for (const [locale, help, body] of [
+      ["en", "Macronutrients start hidden whatever you answer", "hide calories, macros and water"],
+      ["es", "Los macronutrientes empiezan ocultos, respondas lo que respondas", "ocultar calorías, macros y agua"],
+    ] as const) {
+      const html = (await entrance(locale)) ?? "";
+      expect(html, locale).toContain(help);
+      expect(html, locale).toContain(body);
+      expect(html, locale).not.toMatch(/If you say no|Si dices que no/);
+    }
+  });
+
   it("has no link to the targets, the log or any nutrition page: the only way in is My account", async () => {
     mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
     const html = (await entrance("en")) ?? "";
@@ -266,13 +279,31 @@ describe("/app/nutrition/targets", () => {
         for (const word of words) expect(html.includes(word), word).toBe(shown);
         for (const number of numbers) expect(html.includes(number), number).toBe(shown);
       }
-      // Water has no flag
+      // Water is visible unless hidden with its own flag
       expect(html).toContain("2000 ml");
       expect(html).toContain('name="all_waterMl"');
       expect(html.includes('name="all_kcal"')).toBe(kcalShown);
       expect(html.includes('name="all_proteinG"')).toBe(macrosShown);
       expect(html.includes('name="all_carbsG"')).toBe(macrosShown);
       expect(html.includes('name="all_fatG"')).toBe(macrosShown);
+    });
+  });
+
+  describe("with the water hidden (reviewer decision 2)", () => {
+    it.each([
+      [{ hideCalories: false, hideMacros: false }, "id, valid_from, weekday, kcal, protein_g, carbs_g, fat_g"],
+      [{ hideCalories: true, hideMacros: true }, "id, valid_from, weekday"],
+    ] as const)("names no water column, has no water field and draws no water for %j", async (flags, columns) => {
+      mocks.prefs = { status: "on", ...flags, hideWater: true } as Prefs;
+      const supabase = setup();
+      for (const locale of ["en", "es"] as const) {
+        const html = (await targets(locale)) ?? "";
+        expect(html, locale).not.toContain("2000 ml");
+        expect(html, locale).not.toContain("1800 ml");
+        expect(html, locale).not.toContain('name="all_waterMl"');
+        expect(html, locale).not.toMatch(/name="day_\d+_waterMl"/);
+      }
+      expect(supabase.on("nutrition_targets", "select")[0]?.args).toEqual([columns]);
     });
   });
 

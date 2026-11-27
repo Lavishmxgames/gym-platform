@@ -4,7 +4,8 @@ Español: [nutrition-design-note.es.md](nutrition-design-note.es.md)
 
 * This note records the design of nutrition as it is built, for issues 209 and 210
 * The owner approved the design in writing on 2026-11-27. The approval covers the design only
-* It does not cover the health review. The switch `NUTRITION_ENABLED` stays off, see [release-switch.md](release-switch.md)
+* It does not cover the sign off of the full list of strings by the health reviewer. The switch `NUTRITION_ENABLED` stays off, see [release-switch.md](release-switch.md)
+* The 8 open questions are DECIDED, on the basis of the approval of the health reviewer reported by the owner on 2026-11-27. It is not a sign off on paper
 * Details live in [nutrition.md](nutrition.md), ADR 0029 (safety and language) and ADR 0030 (data shape)
 
 ## The design as built
@@ -12,8 +13,8 @@ Español: [nutrition-design-note.es.md](nutrition-design-note.es.md)
 ### Screens
 
 * Welcome: a short neutral screen with the professional help notice and one button to turn nutrition on
-  * The question "do you want to see calories?" starts on No. A No hides calories and macros
-* My account: the nutrition block is the only door while nutrition is off. When it is on, it holds three switches: nutrition, hide calories, hide macros
+  * The question "do you want to see calories?" starts on No. Calories follow the answer. Macros are always hidden at activation, also after a Yes
+* My account: the nutrition block is the only door while nutrition is off. When it is on, it holds four switches: nutrition, hide calories, hide macros, hide water
 * Log: one day, by meal, with the menu of the day and the water. Today and 14 days back can be changed
 * My foods: own foods with values per 100 g and portions
 * Targets: manual reference numbers, with a group per start day
@@ -22,7 +23,7 @@ Español: [nutrition-design-note.es.md](nutrition-design-note.es.md)
 
 ### Data
 
-* Preferences: `nutrition_preferences`, owner only, with `nutrition_enabled`, `hide_calories` and `hide_macros`
+* Preferences: `nutrition_preferences`, owner only, with `nutrition_enabled`, `hide_calories`, `hide_macros` and `hide_water` (migration 0042)
 * Prescribed data: `nutrition_targets`, with `valid_from` and an optional weekday. Targets are history, never edited in the past
 * Performed data: `food_logs` and `water_logs`. They are separate tables from the prescribed data
 * Own foods: `foods` and `food_portions`
@@ -33,8 +34,8 @@ Español: [nutrition-design-note.es.md](nutrition-design-note.es.md)
 * Every nutrition table is owner only. There is no coach policy, no admin policy and nothing for anon
 * Migration 0038 removes the `nutrition` scope from every coach link
 * The owner comes from the session, never from a form field
-* With no row, or a read error, nutrition is off and everything is hidden
-* A hidden value is not named in the query, has no form field and is not drawn
+* With no row, or a read error, nutrition is off and everything is hidden, water included. For a hide flag, not knowing must hide
+* A hidden value is not named in the query, has no form field and is not drawn. This holds for the water too: with `hide_water` the log does not query `water_logs`
 * A form never reads a hidden field, even when someone sends it
 
 ### Language rules, in short (ADR 0029)
@@ -78,27 +79,35 @@ Español: [nutrition-design-note.es.md](nutrition-design-note.es.md)
 * A manual pass with a screen reader, a keyboard and a contrast tool on each nutrition screen has not been done
 * The copy has the scan of the code. The review by a person with health knowledge is still pending
 
-## Open decisions (issue 221)
+## Decisions (issue 221)
 
-* These are OPEN. This note does not decide them
-* They belong to the owner and the health reviewer
+* These 8 questions are DECIDED. The basis is the approval of the health reviewer, reported by the owner on 2026-11-27, of the first option of each row of the brief
+* It is not a sign off on paper. The review of the full list of strings in [nutrition-copy-review.md](nutrition-copy-review.md) is still pending
 
-| Decision | Status | Today in code |
+| Decision | Status | In code |
 | --- | --- | --- |
-| Note for a very low kcal target: threshold and text | OPEN | Switched off, no threshold, no text (`LOW_TARGET_NOTE_ENABLED`, `LOW_TARGET_KCAL_THRESHOLD`) |
-| A hide flag for water | OPEN | No flag. Water is always visible |
-| Hide macros by default | OPEN | A No to calories at activation also hides macros |
-| Hidden rows in the import | OPEN | The import keeps hidden numbers as written and does not show them |
-| Health review of [nutrition-copy-review.md](nutrition-copy-review.md) | OPEN | Pending |
+| 1. Note for a very low kcal target, also for the import preview | DECIDED: keep it off. The professional notice is the only message | `LOW_TARGET_NOTE_ENABLED` false and `LOW_TARGET_KCAL_THRESHOLD` null. No change |
+| 2. A hide flag for water | DECIDED: add it, visible by default | `hide_water` (migration 0042), a switch in My account, a hidden water is not queried, not sent and not drawn, adding water is refused |
+| 3. Hide macros by default | DECIDED: calories and macros both hidden until the person chooses to see each one | `activationFlags` in `packages/shared/src/nutrition.ts`: macros always hidden at activation |
+| 4. Hidden rows in the import | DECIDED: the row must be shown before it can be used | `targetRowsHidden`: the box is disabled and the server refuses with `targets_hidden` |
+| 5. Menu with a future date | DECIDED: one sentence that the previous menu ends at once | `Nutrition.menus.activation.replacesFuture` |
+| 6. Menu of the day with calories and macros hidden | DECIDED: hide it entirely | `menuOfTheDayVisible`: not queried and not drawn on the log or on Today, copying a line is refused |
+| 7. `Nutrition.account.savedHelp` | DECIDED: approved as it is | No change |
+| 8. Saved data page with nutrition off | DECIDED: keep the list of names and dates | No change |
+
+## Still open
+
+| Item | Status | Today in code |
+| --- | --- | --- |
+| Review of the full list of strings in [nutrition-copy-review.md](nutrition-copy-review.md) | OPEN | Pending |
 | Remove the `NUTRITION_ENABLED` switch | OPEN | Not before the review above |
+| Rehearse and apply migration 0042 | OPEN | The owner flow of [migrations.md](migrations.md): gym-QAE, then gym-dev, before the merge |
 
 ## Out of scope
 
 * Turning on, changing the default of or removing `NUTRITION_ENABLED`
-* Any change to a merged migration, and any new migration
-* A hide flag for water. It needs a column, so a migration
+* Any change to a merged migration
 * Atomic creation of a food with its portions. Editing is atomic, creating sends two statements. It needs a new database function
 * Editing past targets. Only a new group from a new day is possible
 * Editing the lines of a menu in the app
 * Coach access to nutrition. It needs its own ADR
-* Open questions for the reviewer: activating a menu with a future date, hiding the menu of the day when calories and macros are hidden, listing entry names on the saved data page

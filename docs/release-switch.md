@@ -61,7 +61,7 @@ Español: [release-switch.es.md](release-switch.es.md)
 
 * The gate is the sign off of the health reviewer on the strings, issue 221
 * The strings are in [nutrition-copy-review.md](nutrition-copy-review.md)
-* Other pilot gates are listed in that file: the note for a very low kcal target, the water hide flag and the default for macros
+* The 8 open questions are decided (the owner reported the approval of the reviewer on 2026-11-27): no low kcal note, a water hide flag, macros hidden by default, hidden import rows must be shown first, one sentence for a future menu date, the menu of the day hidden with calories and macros hidden. The review of the full list of strings stays pending
 * Until the sign off, the variable stays unset in every Vercel environment
 
 ## Removal plan

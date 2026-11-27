@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   groupInForce,
   groupTargets,
+  activationFlags,
   hideCaloriesFromAnswer,
   isoWeekday,
   LOW_TARGET_KCAL_THRESHOLD,
@@ -30,37 +31,44 @@ describe("resolveNutritionPreferences fails closed", () => {
   it("treats a missing row as nutrition off with everything hidden", () => {
     expect(resolveNutritionPreferences({ data: null, error: null })).toEqual(NUTRITION_OFF);
     expect(resolveNutritionPreferences({ data: undefined, error: null })).toEqual(NUTRITION_OFF);
-    expect(NUTRITION_OFF).toMatchObject({ hideCalories: true, hideMacros: true });
+    expect(NUTRITION_OFF).toMatchObject({ hideCalories: true, hideMacros: true, hideWater: true });
+    expect(NUTRITION_UNREADABLE).toMatchObject({ hideCalories: true, hideMacros: true, hideWater: true });
   });
 
   it("treats a read error as unreadable with everything hidden, even when a row came with it", () => {
     expect(resolveNutritionPreferences({ data: null, error: { code: "57014" } })).toEqual(NUTRITION_UNREADABLE);
-    expect(resolveNutritionPreferences({ data: { nutrition_enabled: true, hide_calories: false, hide_macros: false }, error: new Error("x") })).toEqual(NUTRITION_UNREADABLE);
+    expect(resolveNutritionPreferences({ data: { nutrition_enabled: true, hide_calories: false, hide_macros: false, hide_water: false }, error: new Error("x") })).toEqual(NUTRITION_UNREADABLE);
   });
 
   it("treats a row that is not what the table promises as unreadable, never as on", () => {
-    for (const data of [{}, { nutrition_enabled: "true", hide_calories: false, hide_macros: false }, { nutrition_enabled: true }, "yes", 1, []]) {
+    // A row without hide_water (the column is missing) or with an odd value is unreadable: for a hide flag, not knowing must hide
+    const flags = { nutrition_enabled: true, hide_calories: false, hide_macros: false, hide_water: false };
+    for (const data of [{}, { ...flags, nutrition_enabled: "true" }, { nutrition_enabled: true }, { nutrition_enabled: true, hide_calories: false, hide_macros: false }, { ...flags, hide_water: null }, { ...flags, hide_water: "false" }, "yes", 1, []]) {
       expect(resolveNutritionPreferences({ data, error: null }).status).toBe("error");
     }
   });
 
   it("is off with a row that has nutrition off, and keeps nothing visible", () => {
-    expect(resolveNutritionPreferences({ data: { nutrition_enabled: false, hide_calories: false, hide_macros: false }, error: null })).toEqual(NUTRITION_OFF);
+    expect(resolveNutritionPreferences({ data: { nutrition_enabled: false, hide_calories: false, hide_macros: false, hide_water: false }, error: null })).toEqual(NUTRITION_OFF);
   });
 
-  it("is on only with an explicit true, and carries the two flags as they are", () => {
-    expect(resolveNutritionPreferences({ data: { nutrition_enabled: true, hide_calories: true, hide_macros: false }, error: null })).toEqual({ status: "on", hideCalories: true, hideMacros: false });
-    expect(resolveNutritionPreferences({ data: { nutrition_enabled: true, hide_calories: false, hide_macros: true }, error: null })).toEqual({ status: "on", hideCalories: false, hideMacros: true });
+  it("is on only with an explicit true, and carries the three flags as they are", () => {
+    expect(resolveNutritionPreferences({ data: { nutrition_enabled: true, hide_calories: true, hide_macros: false, hide_water: false }, error: null })).toEqual({ status: "on", hideCalories: true, hideMacros: false, hideWater: false });
+    expect(resolveNutritionPreferences({ data: { nutrition_enabled: true, hide_calories: false, hide_macros: true, hide_water: false }, error: null })).toEqual({ status: "on", hideCalories: false, hideMacros: true, hideWater: false });
+    expect(resolveNutritionPreferences({ data: { nutrition_enabled: true, hide_calories: false, hide_macros: false, hide_water: true }, error: null })).toEqual({ status: "on", hideCalories: false, hideMacros: false, hideWater: true });
   });
 });
 
 describe("what a screen may read", () => {
   it("names a hidden column in no query", () => {
-    const on = (hideCalories: boolean, hideMacros: boolean) => ({ status: "on", hideCalories, hideMacros }) as const;
+    const on = (hideCalories: boolean, hideMacros: boolean, hideWater = false) => ({ status: "on", hideCalories, hideMacros, hideWater }) as const;
     expect(visibleTargetColumns(targetVisibility(on(false, false)))).toBe("id, valid_from, weekday, kcal, protein_g, carbs_g, fat_g, water_ml");
     expect(visibleTargetColumns(targetVisibility(on(true, false)))).toBe("id, valid_from, weekday, protein_g, carbs_g, fat_g, water_ml");
     expect(visibleTargetColumns(targetVisibility(on(false, true)))).toBe("id, valid_from, weekday, kcal, water_ml");
     expect(visibleTargetColumns(targetVisibility(on(true, true)))).toBe("id, valid_from, weekday, water_ml");
+    // A hidden water is not named either
+    expect(visibleTargetColumns(targetVisibility(on(false, false, true)))).toBe("id, valid_from, weekday, kcal, protein_g, carbs_g, fat_g");
+    expect(visibleTargetColumns(targetVisibility(on(true, true, true)))).toBe("id, valid_from, weekday");
   });
 
   it("lists only the visible values", () => {
@@ -68,11 +76,15 @@ describe("what a screen may read", () => {
     expect(visibleValueKeys({ kcal: false, macros: true, water: true })).toEqual(["proteinG", "carbsG", "fatG", "waterMl"]);
     expect(visibleValueKeys({ kcal: true, macros: false, water: true })).toEqual(["kcal", "waterMl"]);
     expect(visibleValueKeys({ kcal: false, macros: false, water: true })).toEqual(["waterMl"]);
+    expect(visibleValueKeys({ kcal: true, macros: true, water: false })).toEqual(["kcal", "proteinG", "carbsG", "fatG"]);
+    expect(visibleValueKeys({ kcal: false, macros: false, water: false })).toEqual([]);
   });
 
-  it("keeps water visible, it has no flag", () => {
-    expect(targetVisibility(NUTRITION_OFF).water).toBe(true);
-    expect(targetVisibility(NUTRITION_UNREADABLE)).toEqual({ kcal: false, macros: false, water: true });
+  it("shows the water unless the person hides it, and hides everything when the state is off or unreadable", () => {
+    expect(targetVisibility({ status: "on", hideCalories: false, hideMacros: false, hideWater: false }).water).toBe(true);
+    expect(targetVisibility({ status: "on", hideCalories: false, hideMacros: false, hideWater: true }).water).toBe(false);
+    expect(targetVisibility(NUTRITION_OFF)).toEqual({ kcal: false, macros: false, water: false });
+    expect(targetVisibility(NUTRITION_UNREADABLE)).toEqual({ kcal: false, macros: false, water: false });
   });
 });
 
@@ -80,6 +92,17 @@ describe("the welcome question about calories", () => {
   it("hides calories unless the answer is exactly yes", () => {
     expect(hideCaloriesFromAnswer("yes")).toBe(false);
     for (const answer of ["no", "", null, undefined, "YES", "true", "on", 1, "yes "]) expect(hideCaloriesFromAnswer(answer)).toBe(true);
+  });
+});
+
+describe("what the welcome screen writes (reviewer decision 3)", () => {
+  it("hides the macros whatever the answer, and calories unless the answer is exactly yes", () => {
+    expect(activationFlags("yes")).toEqual({ hide_calories: false, hide_macros: true });
+    for (const answer of ["no", "", null, undefined, "YES", "on", 1]) expect(activationFlags(answer)).toEqual({ hide_calories: true, hide_macros: true });
+  });
+
+  it("does not write the water flag", () => {
+    expect(Object.keys(activationFlags("yes"))).not.toContain("hide_water");
   });
 });
 

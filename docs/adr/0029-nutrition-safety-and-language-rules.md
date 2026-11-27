@@ -211,3 +211,21 @@ Progress display
 * Change to decision 2: macros are a proxy for calories. Answering "No" to seeing calories also sets `hide_macros` to true at activation, and "Yes" shows both. Each can be changed on its own afterwards in My account and at the foot of each screen. A re-activation rewrites both from the new answer
 * Only `activateNutritionAction` turns nutrition on. The My account block never turns it on: a hand made request is refused unless nutrition is already on
 * A confirmation next to a number is shown in ink, with no check mark and no green
+
+### Addendum, 2026-11-27: decisions of the health reviewer on the 8 open questions
+
+#### Summary
+
+* The owner reported on 2026-11-27 that the health reviewer approved the first option of each row of the brief. It is the report of the owner, not a signature on paper. The review of the full list of strings stays pending, issue 221
+* The decisions below change decision 6 (water) and decision 2 (macros) of the first addendum. `NUTRITION_ENABLED` is not touched
+
+#### Decisions
+
+* 1. No note for a very low kcal target, also not in the import preview. The professional notice is the only message. The slot stays off in the code
+* 2. Water has its own hide flag, `hide_water` in `nutrition_preferences` (migration 0042), visible by default. It follows the rules of the other flags: no row or a read that fails hides it, and a hidden water is not queried, not sent and not drawn. Adding water is refused while it is hidden
+* 3. Calories and macros are both hidden at activation until the person chooses to see each one. A Yes to calories no longer shows the macros. Each flag changes alone in My account
+* 4. A row of targets in an import whose numbers are all hidden must be shown before it can be used. The box is disabled with one neutral sentence and the server refuses the step
+* 5. Activating a menu with a future date shows one neutral sentence: the previous menu ends at once
+* 6. With calories and macros both hidden, the menu of the day is hidden entirely, names and amounts included, on the log and on Today
+* 7. `Nutrition.account.savedHelp` is approved as written
+* 8. The saved data page with nutrition off keeps the list of names and dates

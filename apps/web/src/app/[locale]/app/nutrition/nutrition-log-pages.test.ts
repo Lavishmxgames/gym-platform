@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   client: null as unknown,
   redirect: vi.fn(),
   requireConsent: vi.fn(),
-  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  prefs: { status: "on", hideCalories: false, hideMacros: false, hideWater: false } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
   locale: "en",
   order: [] as string[],
 }));
@@ -100,7 +100,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
   mocks.redirect.mockReset();
   mocks.requireConsent.mockReset().mockResolvedValue(undefined);
-  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false };
+  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: false };
   mocks.order = [];
   setup();
 });
@@ -200,6 +200,80 @@ describe("/app/nutrition/log", () => {
         if (prefs.hideCalories) expect(columns, table).not.toMatch(/kcal/);
         if (prefs.hideMacros) expect(columns, table).not.toMatch(/protein_g|carbs_g|fat_g/);
       }
+    });
+
+    describe("water (reviewer decision 2)", () => {
+      it("is queried and drawn by default, with the add button and the total", async () => {
+        const supabase = setup();
+        const html = (await log("en")) ?? "";
+        expect(supabase.on("water_logs", "select")).toHaveLength(1);
+        expect(html).toContain("Water logged");
+        expect(html).toContain("Add water");
+      });
+
+      it.each([
+        ["only the water", { status: "on", hideCalories: false, hideMacros: false, hideWater: true }],
+        ["everything", { status: "on", hideCalories: true, hideMacros: true, hideWater: true }],
+      ])("with %s hidden, water_logs is not queried and the page draws no water at all, even if the database would send it", async (_label, prefs) => {
+        mocks.prefs = prefs;
+        const supabase = setup();
+        for (const locale of ["en", "es"] as const) {
+          const html = ((await log(locale)) ?? "").replace(/<svg[\s\S]*?<\/svg>/g, "");
+          expect(supabase.on("water_logs", "select"), locale).toEqual([]);
+          expect(html, locale).not.toMatch(/Water logged|Add water|Agua anotada|Añadir agua|id="water-title"|Amounts of water/);
+          expect(html, locale).not.toContain("250 ml");
+          expect(html, locale).toContain("Rolled oats");
+        }
+      });
+
+      it("keeps the entries and the other values when only the water is hidden", async () => {
+        mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: true };
+        setup();
+        const html = (await log("en")) ?? "";
+        expect(html).toContain("155.6 kcal");
+        expect(html).toContain("Sum of the entries with kcal");
+      });
+
+      it("does not say that water was saved or removed when it is hidden, and has no empty day line made by water", async () => {
+        mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: true };
+        setup();
+        for (const search of [{ water: "1" }, { removedWater: "1" }]) {
+          const html = (await log("en", search)) ?? "";
+          expect(html).not.toContain("Water saved.");
+          expect(html).not.toContain("Water removed.");
+        }
+      });
+    });
+
+    describe("the menu of the day (reviewer decision 6)", () => {
+      it.each([
+        ["calories", { status: "on", hideCalories: false, hideMacros: true, hideWater: false }, 1],
+        ["macros", { status: "on", hideCalories: true, hideMacros: false, hideWater: false }, 1],
+        ["nothing", { status: "on", hideCalories: false, hideMacros: false, hideWater: false }, 1],
+        ["calories and macros", { status: "on", hideCalories: true, hideMacros: true, hideWater: false }, 0],
+        ["everything", { status: "on", hideCalories: true, hideMacros: true, hideWater: true }, 0],
+      ])("with %s hidden, the active menu is read %i times", async (_label, prefs, reads) => {
+        mocks.prefs = prefs;
+        const supabase = setup();
+        const html = (await log("en")) ?? "";
+        expect(supabase.on("meal_plans", "select")).toHaveLength(reads);
+        expect(supabase.on("meal_plan_items", "select")).toEqual([]);
+        if (reads === 0) expect(html).not.toContain("Menu of the day");
+      });
+
+      it("draws the menu with a plan when one number is visible, and no part of it when both are hidden", async () => {
+        const plan = [{ id: id(40), name: "Example week", status: "active", starts_on: null, ends_on: null }];
+        const items = [{ id: id(41), weekday: null, meal: "breakfast", position: 1, name: "Plain porridge", entered_value: 1, entered_unit: "portion", portion_label: null, grams: null, ml: null, food_id: null, notes: null }];
+        mocks.prefs = { status: "on", hideCalories: false, hideMacros: true, hideWater: false };
+        setup({ "meal_plans.select": { data: plan }, "meal_plan_items.select": { data: items } });
+        expect((await log("en")) ?? "").toContain("Plain porridge");
+        mocks.prefs = { status: "on", hideCalories: true, hideMacros: true, hideWater: false };
+        const supabase = setup({ "meal_plans.select": { data: plan }, "meal_plan_items.select": { data: items } });
+        const html = (await log("en")) ?? "";
+        expect(html).not.toContain("Plain porridge");
+        expect(html).not.toContain("Example week");
+        expect(supabase.on("meal_plans", "select")).toEqual([]);
+      });
     });
 
     it("selects the visible columns when everything is visible", async () => {

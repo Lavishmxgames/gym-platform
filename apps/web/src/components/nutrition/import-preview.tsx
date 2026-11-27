@@ -80,6 +80,9 @@ export function ImportPreview({ preview, text, today, lastDay, headingRef }: Pro
   const orderedFoods = [...preview.foods].sort((a, b) => Number(b.needsAnswer) - Number(a.needsAnswer));
   const hasItems = preview.counts.items > 0;
   const hasTargets = preview.targets.length > 0;
+  // A row whose numbers are all hidden cannot be used: the box is off and cannot be ticked until the matching flags are turned off (health reviewer decision 4)
+  const blocked = preview.targetsBlocked;
+  const blockedId = `${targetsStatus}-blocked`;
   const value = (food: PreviewFood) => choices[food.key] ?? (food.status === "new" && !food.portionProblem ? "create" : "");
   const unresolved = preview.foods.filter((food) => needsAnswer(food) && value(food) === "").length;
 
@@ -105,7 +108,7 @@ export function ImportPreview({ preview, text, today, lastDay, headingRef }: Pro
         <p className={helpClass}>{t("previewIntro")}</p>
         <p className="break-words text-lg font-semibold text-ink">{preview.name}</p>
         {preview.notes ? <p className="break-words whitespace-pre-line text-base text-gray">{preview.notes}</p> : null}
-        {preview.hidden.kcal || preview.hidden.macros ? (
+        {preview.hidden.kcal || preview.hidden.macros || preview.hidden.water ? (
           <p className={`${panelTintClass} flex-row items-start gap-3 text-base`} role="note">
             <InfoIcon className="mt-1 shrink-0" />
             <span>{t("hiddenValues")}</span>
@@ -225,12 +228,20 @@ export function ImportPreview({ preview, text, today, lastDay, headingRef }: Pro
             {(control) => <input {...control} name="validFrom" type="date" autoComplete="off" value={validFrom} min={today} max={lastDay} onChange={(event) => setValidFrom(event.target.value)} className={inputClass} />}
           </Field>
           <label className="flex items-start gap-3 text-base">
-            <input type="checkbox" name="useTargets" value="on" checked={useTargets} onChange={(event) => setUseTargets(event.target.checked)} autoComplete="off" aria-describedby={`${targetsStatus}-help`} className="h-11 w-11 shrink-0 text-base accent-royal" />
+            <input type="checkbox" name="useTargets" value="on" checked={useTargets && !blocked} disabled={blocked} onChange={(event) => setUseTargets(event.target.checked)} autoComplete="off" aria-describedby={blocked ? `${targetsStatus}-help ${blockedId}` : `${targetsStatus}-help`} className="h-11 w-11 shrink-0 text-base accent-royal disabled:opacity-60" />
             <span className="pt-2.5 font-semibold">{t("useTargets", { date: formatDay(validFrom, locale) })}</span>
           </label>
           <p id={`${targetsStatus}-help`} className={helpClass}>
             {t("useTargetsHelp")}
           </p>
+          {blocked ? (
+            <p id={blockedId} className={`${panelTintClass} flex-row items-start gap-3 text-base`} role="note">
+              <InfoIcon className="mt-1 shrink-0" />
+              <span>
+                {t("targetsBlocked")} <TextLink href="/app/account#nutrition">{tn("settingsLink")}</TextLink>
+              </span>
+            </p>
+          ) : null}
           {/* The slot of the pilot gate (ADR 0029, owner decision 7) covers the import too: it draws nothing until the reviewer decides, and it never reads a hidden kcal */}
           <LowTargetNote kcal={preview.targets.reduce<number | null>((lowest, target) => (target.values.kcal !== undefined && (lowest === null || target.values.kcal < lowest) ? target.values.kcal : lowest), null)} />
           <p className={`${panelTintClass} flex-row items-start gap-3 text-base`}>
@@ -244,7 +255,7 @@ export function ImportPreview({ preview, text, today, lastDay, headingRef }: Pro
           {targetsSaved ? (
             <TextLink href="/app/nutrition/targets">{t("seeTargets")}</TextLink>
           ) : (
-            <Button type="submit" variant={hasItems ? "secondary" : "primary"} disabled={!useTargets || targetsPending || !targetsGuard.ready} aria-describedby={targetsStatus} className="disabled:opacity-60 max-sm:w-full sm:self-start">
+            <Button type="submit" variant={hasItems ? "secondary" : "primary"} disabled={!useTargets || blocked || targetsPending || !targetsGuard.ready} aria-describedby={targetsStatus} className="disabled:opacity-60 max-sm:w-full sm:self-start">
               {tn("saveTargets")}
             </Button>
           )}

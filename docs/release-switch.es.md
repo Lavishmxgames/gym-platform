@@ -61,7 +61,7 @@ English: [release-switch.md](release-switch.md)
 
 * La puerta es la firma de la persona revisora de salud sobre los textos, issue 221
 * Los textos están en [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
-* Otras puertas del piloto están en ese archivo: la nota para un objetivo de kcal muy bajo, la bandera para ocultar el agua y el valor por defecto de los macronutrientes
+* Las 8 preguntas abiertas están decididas (la persona dueña informó la aprobación de la persona revisora el 2026-11-27): sin nota de kcal bajo, una bandera para ocultar el agua, macronutrientes ocultos por defecto, las filas ocultas de la importación deben verse primero, una frase para la fecha futura de un menú, y el menú del día oculto con calorías y macronutrientes ocultos. La revisión de la lista completa de textos sigue pendiente
 * Hasta la firma, la variable sigue sin definir en todos los entornos de Vercel
 
 ## Plan para quitarlo

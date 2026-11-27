@@ -13,6 +13,7 @@ import {
   parseFoodDecisions,
   parseNutritionText,
   resolveMealPlan,
+  targetRowsHidden,
   unresolvedFoods,
   type FoodDecisions,
   type NutritionImport,
@@ -219,6 +220,34 @@ describe("foods of the file and own foods", () => {
   });
 });
 
+describe("rows of targets whose numbers are all hidden (reviewer decision 4)", () => {
+  const kcalOnly = { weekday: 6, kcal: 1800 };
+  const waterOnly = { weekday: 7, waterMl: 2000 };
+  const mixed = { kcal: 2000, proteinG: 100, waterMl: 2500 };
+  const all = { kcal: true, macros: true, water: true };
+
+  it("is false when nothing is hidden or when every row keeps one visible number", () => {
+    expect(targetRowsHidden([kcalOnly, waterOnly, mixed], all)).toBe(false);
+    expect(targetRowsHidden([mixed], { kcal: false, macros: false, water: true })).toBe(false);
+    expect(targetRowsHidden([], { kcal: false, macros: false, water: false })).toBe(false);
+  });
+
+  it("is true when one row has only hidden numbers, and the matching flag brings it back", () => {
+    expect(targetRowsHidden([mixed, kcalOnly], { kcal: false, macros: true, water: true })).toBe(true);
+    expect(targetRowsHidden([mixed, kcalOnly], { kcal: true, macros: false, water: true })).toBe(false);
+    expect(targetRowsHidden([waterOnly], { kcal: true, macros: true, water: false })).toBe(true);
+    expect(targetRowsHidden([waterOnly], { kcal: false, macros: false, water: true })).toBe(false);
+    expect(targetRowsHidden([mixed], { kcal: false, macros: false, water: false })).toBe(true);
+  });
+
+  it("is reported by the preview as targetsBlocked", () => {
+    const file = doc({ targets: [mixed, kcalOnly] });
+    expect(buildNutritionImportPreview(file, [], all).targetsBlocked).toBe(false);
+    expect(buildNutritionImportPreview(file, [], { kcal: false, macros: true, water: true }).targetsBlocked).toBe(true);
+    expect(buildNutritionImportPreview(doc({ menu: [{ meals: [{ meal: "lunch", items: [{ text: "Tea" }] }] }] }), [], { kcal: false, macros: false, water: false }).targetsBlocked).toBe(false);
+  });
+});
+
 describe("the preview and the preferences", () => {
   const SENTINELS = { target: 4321.87, food: 876.54, item: 7777.77, macro: 654.32 };
   const file = doc({
@@ -226,51 +255,63 @@ describe("the preview and the preferences", () => {
     foods: [{ name: "Spare", kcalPer100g: SENTINELS.food, proteinPer100g: 12.34, carbsPer100g: 23.45, fatPer100g: 3.45 }],
     menu: [{ meals: [{ meal: "lunch", items: [{ text: "Rice", amount: 100, unit: "g", kcal: SENTINELS.item, proteinG: SENTINELS.macro, carbsG: 88.88, fatG: 9.99 }, { text: "Tea" }] }] }],
   });
-  const json = (visible: { kcal: boolean; macros: boolean }) => JSON.stringify(buildNutritionImportPreview(file, [], visible));
+  const json = (visible: { kcal: boolean; macros: boolean; water: boolean }) => JSON.stringify(buildNutritionImportPreview(file, [], visible));
 
   it("shows every number when nothing is hidden", () => {
-    const text = json({ kcal: true, macros: true });
+    const text = json({ kcal: true, macros: true, water: true });
     for (const value of ["4321.87", "876.54", "7777.77", "654.32", "91.11", "321.22", "12.34", "88.88", "2345"]) expect(text, value).toContain(value);
-    expect(buildNutritionImportPreview(file, [], { kcal: true, macros: true }).hidden).toEqual({ kcal: false, macros: false });
+    expect(buildNutritionImportPreview(file, [], { kcal: true, macros: true, water: true }).hidden).toEqual({ kcal: false, macros: false, water: false });
   });
 
   it("leaves hidden calories out of the object before it leaves the server, and says so with a flag", () => {
-    const preview = buildNutritionImportPreview(file, [], { kcal: false, macros: true });
+    const preview = buildNutritionImportPreview(file, [], { kcal: false, macros: true, water: true });
     const text = JSON.stringify(preview);
     for (const value of ["4321.87", "4322.87", "876.54", "7777.77"]) expect(text, value).not.toContain(value);
     expect(text).toContain("654.32");
-    expect(preview.hidden).toEqual({ kcal: true, macros: false });
+    expect(preview.hidden).toEqual({ kcal: true, macros: false, water: false });
     // A row whose only number is hidden is told apart from an empty row
     expect(preview.targets[1]).toEqual({ weekday: 6, values: {}, allHidden: true });
   });
 
   it("leaves hidden macros out, and both flags leave only the water", () => {
-    const macros = json({ kcal: true, macros: false });
+    const macros = json({ kcal: true, macros: false, water: true });
     for (const value of ["654.32", "91.11", "321.22", "41.33", "12.34", "23.45", "88.88", "9.99"]) expect(macros, value).not.toContain(value);
     expect(macros).toContain("7777.77");
-    const none = buildNutritionImportPreview(file, [], { kcal: false, macros: false });
+    const none = buildNutritionImportPreview(file, [], { kcal: false, macros: false, water: true });
     const text = JSON.stringify(none);
     for (const value of ["4321.87", "876.54", "7777.77", "654.32", "91.11", "321.22", "41.33", "12.34", "88.88"]) expect(text, value).not.toContain(value);
     expect(none.targets[0]?.values).toEqual({ waterMl: 2345 });
-    expect(none.hidden).toEqual({ kcal: true, macros: true });
+    expect(none.hidden).toEqual({ kcal: true, macros: true, water: false });
     // Names, amounts as typed and water stay
     expect(text).toContain('"amount":{"value":100,"unit":"g","portion":null}');
   });
 
+  it("leaves a hidden water out of the object and says so with a flag, the rest stays", () => {
+    const preview = buildNutritionImportPreview(file, [], { kcal: true, macros: true, water: false });
+    expect(JSON.stringify(preview)).not.toContain("2345");
+    expect(preview.targets[0]?.values).not.toHaveProperty("waterMl");
+    expect(preview.targets[0]?.values.kcal).toBe(4321.87);
+    expect(preview.hidden).toEqual({ kcal: false, macros: false, water: true });
+    // Everything hidden: the first row has only hidden numbers
+    const none = buildNutritionImportPreview(file, [], { kcal: false, macros: false, water: false });
+    expect(none.targets.map((target) => [target.values, target.allHidden])).toEqual([[{}, true], [{}, true]]);
+    expect(none.hidden).toEqual({ kcal: true, macros: true, water: true });
+  });
+
   it("says nothing is hidden when the file has no hidden number", () => {
     const plain = doc({ menu: [{ meals: [{ meal: "lunch", items: [{ text: "Rice", amount: 100, unit: "g" }] }] }] });
-    expect(buildNutritionImportPreview(plain, [], { kcal: false, macros: false }).hidden).toEqual({ kcal: false, macros: false });
+    expect(buildNutritionImportPreview(plain, [], { kcal: false, macros: false, water: true }).hidden).toEqual({ kcal: false, macros: false, water: false });
   });
 
   it("holds no total, no comparison and no percentage: only what the file says", () => {
-    const keys = JSON.stringify(Object.keys(buildNutritionImportPreview(file, [], { kcal: true, macros: true })));
-    expect(keys).toBe('["name","notes","hidden","targets","foods","ownChoices","days","counts"]');
-    const text = json({ kcal: true, macros: true }).toLowerCase();
+    const keys = JSON.stringify(Object.keys(buildNutritionImportPreview(file, [], { kcal: true, macros: true, water: true })));
+    expect(keys).toBe('["name","notes","hidden","targetsBlocked","targets","foods","ownChoices","days","counts"]');
+    const text = json({ kcal: true, macros: true, water: true }).toLowerCase();
     expect(text).not.toMatch(/total|percent|remaining|left|over|under/);
   });
 
   it("counts the lines with no amount, lists foods with their status and offers own foods only where an answer is needed", () => {
-    const preview = buildNutritionImportPreview(doc({ foods: [{ name: "New one" }], menu: [{ meals: [{ meal: "lunch", items: [{ food: "New one" }, { food: "Unknown thing", amount: 1, unit: "g" }, { text: "Tea" }] }] }] }), [own(1, "Pantry item")], { kcal: true, macros: true });
+    const preview = buildNutritionImportPreview(doc({ foods: [{ name: "New one" }], menu: [{ meals: [{ meal: "lunch", items: [{ food: "New one" }, { food: "Unknown thing", amount: 1, unit: "g" }, { text: "Tea" }] }] }] }), [own(1, "Pantry item")], { kcal: true, macros: true, water: true });
     expect(preview.counts).toEqual({ items: 3, itemsWithoutAmount: 2, foodsToCreate: 1 });
     expect(preview.foods.map((food) => [food.key, food.status, food.needsAnswer])).toEqual([["new one", "new", false], ["unknown thing", "unknown", true]]);
     expect(preview.ownChoices).toEqual([{ id: id(1), name: "Pantry item" }]);
@@ -283,14 +324,14 @@ describe("the worst case preview stays small", () => {
     const source = JSON.stringify({ version: 1, name: "Worst", menu: Array.from({ length: 8 }, (_, d) => ({ weekday: d === 7 ? undefined : d + 1, meals: Array.from({ length: 8 }, (_m, m) => ({ meal: "lunch", items: items.slice((d * 8 + m) * 9, (d * 8 + m) * 9 + 9) })) })) });
     expect(new TextEncoder().encode(source).length).toBeLessThan(100_000);
     const own = Array.from({ length: 500 }, (_, index) => ({ id: id(index + 1), name: `Own food number ${index}`, portions: [] }));
-    const preview = buildNutritionImportPreview(parse(source), own, { kcal: true, macros: true });
+    const preview = buildNutritionImportPreview(parse(source), own, { kcal: true, macros: true, water: true });
     expect(preview.foods.length).toBeGreaterThan(500);
     expect(preview.ownChoices).toHaveLength(500);
     expect(JSON.stringify(preview).length).toBeLessThan(200_000);
   });
 
   it("flags a food that the file defines and an own food already has", () => {
-    const preview = buildNutritionImportPreview(doc({ foods: [{ name: "Rice", kcalPer100g: 130 }] }), [own(1, "rice")], { kcal: true, macros: true });
+    const preview = buildNutritionImportPreview(doc({ foods: [{ name: "Rice", kcalPer100g: 130 }] }), [own(1, "rice")], { kcal: true, macros: true, water: true });
     expect(preview.foods[0]).toMatchObject({ status: "own", usesOwnValues: true });
   });
 });

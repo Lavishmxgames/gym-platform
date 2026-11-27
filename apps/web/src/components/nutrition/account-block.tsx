@@ -15,7 +15,7 @@ export function NutritionAccountBlock({ prefs }: { prefs: NutritionPreferences }
   return (
     <AccountCard id="nutrition" title={t("title")}>
       {prefs.status === "on" ? (
-        <NutritionPreferencesForm hideCalories={prefs.hideCalories} hideMacros={prefs.hideMacros} />
+        <NutritionPreferencesForm hideCalories={prefs.hideCalories} hideMacros={prefs.hideMacros} hideWater={prefs.hideWater} />
       ) : prefs.status === "off" ? (
         <div className="flex flex-col gap-5">
           <p className="text-base text-ink">{t("offBody")}</p>

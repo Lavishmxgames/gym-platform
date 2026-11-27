@@ -136,6 +136,7 @@ describe("the migration in the journal", () => {
     "apps/web/src/app/[locale]/app/home-page-nutrition.test.ts",
     "apps/web/src/app/[locale]/app/nutrition/menus/[id]/page.tsx",
     "apps/web/src/app/[locale]/app/nutrition/menus/page.tsx",
+    "apps/web/src/app/[locale]/app/nutrition/nutrition-log-pages.test.ts",
     "apps/web/src/app/[locale]/app/nutrition/nutrition-menus-pages.test.ts",
     "apps/web/src/app/[locale]/app/nutrition/nutrition-saved-data-page.test.ts",
     "apps/web/src/app/[locale]/app/nutrition/saved-data/page.tsx",

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   assertConsent: vi.fn(),
   requireConsentForAction: vi.fn(),
-  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => mocks.client }));
@@ -97,6 +97,18 @@ describe("every action starts with the consent check, then the release switch, a
       expect(await addWaterAction({}, form({ day: TODAY, amount: "250", unit: "ml" }))).toEqual({ error: status === "off" ? "nutrition_off" : "unavailable" });
       expect(supabase.calls).toEqual([]);
     }
+  });
+
+  it("refuses to add water while the water is hidden and writes nothing, also with calories and macros visible (reviewer decision 2)", async () => {
+    mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: true };
+    const supabase = setup();
+    expect(await addWaterAction({}, form({ day: TODAY, amount: "250", unit: "ml" }))).toEqual({ error: "invalid_input" });
+    expect(supabase.on("water_logs", "insert")).toEqual([]);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    mocks.prefs = { status: "on", hideCalories: true, hideMacros: true, hideWater: false };
+    const open = setup();
+    await addWaterAction({}, form({ day: TODAY, amount: "250", unit: "ml" }));
+    expect(open.on("water_logs", "insert")).toHaveLength(1);
   });
 
   it("sends a request without a session to log in and touches nothing", async () => {

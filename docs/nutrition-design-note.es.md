@@ -4,7 +4,8 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 
 * Esta nota deja por escrito el diseño de la nutrición tal como está construido, para las issues 209 y 210
 * La persona dueña aprobó el diseño por escrito el 2026-11-27. La aprobación cubre solo el diseño
-* No cubre la revisión de salud. El interruptor `NUTRITION_ENABLED` sigue apagado, ver [release-switch.es.md](release-switch.es.md)
+* No cubre la firma de la lista completa de textos por la persona revisora de salud. El interruptor `NUTRITION_ENABLED` sigue apagado, ver [release-switch.es.md](release-switch.es.md)
+* Las 8 preguntas abiertas están DECIDIDAS, con base en la aprobación de la persona revisora de salud que informó la persona dueña el 2026-11-27. No es una firma en papel
 * Los detalles están en [nutrition.es.md](nutrition.es.md), el ADR 0029 (seguridad y lenguaje) y el ADR 0030 (forma de los datos)
 
 ## El diseño tal como está construido
@@ -12,8 +13,8 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 ### Pantallas
 
 * Bienvenida: una pantalla corta y neutra con el aviso de ayuda profesional y un botón para activar la nutrición
-  * La pregunta "¿quieres ver las calorías?" empieza en No. Un No oculta calorías y macros
-* Mi cuenta: el bloque de nutrición es la única puerta mientras la nutrición está apagada. Al activarla tiene tres interruptores: nutrición, ocultar calorías y ocultar macros
+  * La pregunta "¿quieres ver las calorías?" empieza en No. Las calorías siguen la respuesta. Los macros siempre quedan ocultos al activar, también tras un Sí
+* Mi cuenta: el bloque de nutrición es la única puerta mientras la nutrición está apagada. Al activarla tiene cuatro interruptores: nutrición, ocultar calorías, ocultar macros y ocultar agua
 * Registro: un día, por toma, con el menú del día y el agua. Se puede cambiar hoy y hasta 14 días atrás
 * Mis alimentos: alimentos propios con valores por 100 g y porciones
 * Objetivos: números manuales de referencia, con un grupo por día de inicio
@@ -22,7 +23,7 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 
 ### Datos
 
-* Preferencias: `nutrition_preferences`, solo de la persona dueña, con `nutrition_enabled`, `hide_calories` y `hide_macros`
+* Preferencias: `nutrition_preferences`, solo de la persona dueña, con `nutrition_enabled`, `hide_calories`, `hide_macros` y `hide_water` (migración 0042)
 * Datos prescritos: `nutrition_targets`, con `valid_from` y un día de la semana opcional. Los objetivos son historia y no se editan en el pasado
 * Datos realizados: `food_logs` y `water_logs`. Son tablas separadas de los datos prescritos
 * Alimentos propios: `foods` y `food_portions`
@@ -33,8 +34,8 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 * Toda tabla de nutrición es solo de la persona dueña. No hay política para coach, ni para admin, ni para anon
 * La migración 0038 quita el alcance `nutrition` de todo vínculo con un coach
 * La persona dueña sale de la sesión, nunca de un campo del formulario
-* Sin fila, o con un error de lectura, la nutrición está apagada y todo está oculto
-* Un valor oculto no se nombra en la consulta, no tiene campo en el formulario y no se dibuja
+* Sin fila, o con un error de lectura, la nutrición está apagada y todo está oculto, el agua incluida. En una bandera para ocultar, no saber debe ocultar
+* Un valor oculto no se nombra en la consulta, no tiene campo en el formulario y no se dibuja. Vale también para el agua: con `hide_water` el registro no consulta `water_logs`
 * Un formulario nunca lee un campo oculto, aunque alguien lo envíe
 
 ### Reglas de lenguaje, en breve (ADR 0029)
@@ -78,27 +79,35 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 * No se hizo una revisión manual con lector de pantalla, teclado y una herramienta de contraste en cada pantalla de nutrición
 * Los textos tienen el escaneo del código. La revisión de una persona con conocimiento de salud sigue pendiente
 
-## Decisiones abiertas (issue 221)
+## Decisiones (issue 221)
 
-* Estas decisiones están OPEN. Esta nota no las decide
-* Corresponden a la persona dueña y a la persona revisora de salud
+* Estas 8 preguntas están DECIDIDAS. La base es la aprobación de la persona revisora de salud, que informó la persona dueña el 2026-11-27, de la primera opción de cada fila del resumen
+* No es una firma en papel. La revisión de la lista completa de textos en [nutrition-copy-review.es.md](nutrition-copy-review.es.md) sigue pendiente
 
-| Decisión | Estado | Hoy en el código |
+| Decisión | Estado | En el código |
 | --- | --- | --- |
-| Nota para un objetivo de kcal muy bajo: umbral y texto | OPEN | Apagada, sin umbral y sin texto (`LOW_TARGET_NOTE_ENABLED`, `LOW_TARGET_KCAL_THRESHOLD`) |
-| Una bandera para ocultar el agua | OPEN | Sin bandera. El agua siempre se ve |
-| Ocultar los macros por defecto | OPEN | Un No a calorías al activar también oculta los macros |
-| Filas ocultas en la importación | OPEN | La importación guarda los números ocultos como están escritos y no los muestra |
-| Revisión de salud de [nutrition-copy-review.es.md](nutrition-copy-review.es.md) | OPEN | Pendiente |
+| 1. Nota para un objetivo de kcal muy bajo, también para la vista previa de la importación | DECIDIDA: dejarla apagada. El aviso de ayuda profesional es el único mensaje | `LOW_TARGET_NOTE_ENABLED` en false y `LOW_TARGET_KCAL_THRESHOLD` en null. Sin cambio |
+| 2. Una bandera para ocultar el agua | DECIDIDA: agregarla, visible por defecto | `hide_water` (migración 0042), un interruptor en Mi cuenta, un agua oculta no se consulta, no se envía y no se dibuja, y agregar agua se rechaza |
+| 3. Ocultar los macros por defecto | DECIDIDA: calorías y macros ocultos hasta que la persona elija ver cada uno | `activationFlags` en `packages/shared/src/nutrition.ts`: los macros siempre ocultos al activar |
+| 4. Filas ocultas en la importación | DECIDIDA: la fila debe verse antes de poder usarse | `targetRowsHidden`: la casilla queda desactivada y el servidor rechaza con `targets_hidden` |
+| 5. Menú con fecha futura | DECIDIDA: una frase de que el menú anterior termina de inmediato | `Nutrition.menus.activation.replacesFuture` |
+| 6. Menú del día con calorías y macros ocultos | DECIDIDA: ocultarlo por completo | `menuOfTheDayVisible`: no se consulta ni se dibuja en el registro ni en Hoy, y copiar una línea se rechaza |
+| 7. `Nutrition.account.savedHelp` | DECIDIDA: aprobada tal como está | Sin cambio |
+| 8. Página de datos guardados con la nutrición apagada | DECIDIDA: dejar la lista de nombres y fechas | Sin cambio |
+
+## Sigue abierto
+
+| Punto | Estado | Hoy en el código |
+| --- | --- | --- |
+| Revisión de la lista completa de textos en [nutrition-copy-review.es.md](nutrition-copy-review.es.md) | OPEN | Pendiente |
 | Quitar el interruptor `NUTRITION_ENABLED` | OPEN | No antes de la revisión anterior |
+| Ensayar y aplicar la migración 0042 | OPEN | El flujo de la persona dueña de [migrations.es.md](migrations.es.md): gym-QAE, luego gym-dev, antes de integrar |
 
 ## Fuera de alcance
 
 * Encender, cambiar el valor por defecto o quitar `NUTRITION_ENABLED`
-* Cualquier cambio a una migración ya integrada, y cualquier migración nueva
-* Una bandera para ocultar el agua. Necesita una columna, es decir, una migración
+* Cualquier cambio a una migración ya integrada
 * Crear un alimento con sus porciones en un solo paso atómico. Editar es atómico, crear envía dos sentencias. Necesita una función nueva en la base de datos
 * Editar objetivos pasados. Solo se puede agregar un grupo nuevo desde un día nuevo
 * Editar las líneas de un menú en la app
 * Acceso del coach a la nutrición. Necesita su propio ADR
-* Preguntas abiertas para la persona revisora: activar un menú con fecha futura, ocultar el menú del día cuando calorías y macros están ocultos, listar nombres de entradas en la página de datos guardados

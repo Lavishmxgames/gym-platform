@@ -876,7 +876,7 @@ export const nutritionTargets = pgTable(
 );
 
 // Owner only and NOT in profiles: a coach with an accepted link reads the profile row, and even the fact that nutrition is on is sensitive.
-// No row means nutrition off and calories and macros hidden (the app fails closed)
+// No row means nutrition off and calories, macros and water hidden (the app fails closed)
 export const nutritionPreferences = pgTable("nutrition_preferences", {
   userId: uuid("user_id")
     .primaryKey()
@@ -884,6 +884,8 @@ export const nutritionPreferences = pgTable("nutrition_preferences", {
   nutritionEnabled: boolean("nutrition_enabled").notNull().default(false),
   hideCalories: boolean("hide_calories").notNull().default(false),
   hideMacros: boolean("hide_macros").notNull().default(false),
+  // Migration 0042. Hides the water everywhere. Visible by default, and a read that fails hides it (the app fails closed)
+  hideWater: boolean("hide_water").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   assertConsent: vi.fn(),
   revalidatePath: vi.fn(),
-  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  prefs: { status: "on", hideCalories: false, hideMacros: false, hideWater: false } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => mocks.client }));
@@ -48,7 +48,7 @@ beforeEach(() => {
   mocks.redirect.mockReset();
   mocks.revalidatePath.mockReset();
   mocks.assertConsent.mockReset().mockResolvedValue(null);
-  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false };
+  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: false };
   setup();
 });
 afterEach(() => {
@@ -92,7 +92,7 @@ describe("every action starts with the consent check, then the release switch, a
   it.each(all.filter(([name]) => name !== "removeMenuAction"))("%s writes nothing when nutrition is off or the preferences cannot be read (fail closed)", async (_name, run) => {
     for (const status of ["off", "error"]) {
       const supabase = setup();
-      mocks.prefs = { status, hideCalories: true, hideMacros: true };
+      mocks.prefs = { status, hideCalories: true, hideMacros: true, hideWater: true };
       expect(await run(full)).toEqual({ error: status === "off" ? "nutrition_off" : "unavailable" });
       expect(supabase.calls).toEqual([]);
     }
@@ -215,7 +215,7 @@ describe("removeMenuAction", () => {
   });
 
   it("still removes the menu when nutrition is OFF (issue 226) and lands on the neutral page, never on the menus", async () => {
-    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true, hideWater: true };
     const supabase = setup();
     await removeMenuAction({}, form({ planId: PLAN }));
     expect(rpcCalls(supabase, "remove_meal_plan")[0]!.args[0]).toEqual({ p_plan: PLAN });
@@ -223,11 +223,11 @@ describe("removeMenuAction", () => {
   });
 
   it("keeps the order consent, release switch, session, and fails closed on an unreadable preference", async () => {
-    mocks.prefs = { status: "error", hideCalories: true, hideMacros: true };
+    mocks.prefs = { status: "error", hideCalories: true, hideMacros: true, hideWater: true };
     const closed = setup();
     expect(await removeMenuAction({}, form({ planId: PLAN }))).toEqual({ error: "unavailable" });
     expect(closed.calls).toEqual([]);
-    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true, hideWater: true };
     const noSession = setup({}, null);
     expect(await removeMenuAction({}, form({ planId: PLAN }))).toEqual({ error: "unavailable" });
     expect(rpcCalls(noSession, "remove_meal_plan")).toEqual([]);
@@ -240,7 +240,7 @@ describe("removeMenuAction", () => {
   });
 
   it("the form of the neutral page sends a failure back to that page with a fixed notice, and a success only redirects", async () => {
-    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true, hideWater: true };
     setup({ "rpc.remove_meal_plan": { error: { code: "P0002", message: "plan_not_found" } } });
     await removeSavedMenuAction(form({ planId: PLAN }));
     expect(mocks.redirect).toHaveBeenLastCalledWith({ href: "/app/nutrition/saved-data?error=remove", locale: "en" });
@@ -286,7 +286,6 @@ describe("copyMenuLineToLogAction", () => {
       [{ hideCalories: false, hideMacros: false }, ["kcal", "protein_g", "carbs_g", "fat_g"]],
       [{ hideCalories: true, hideMacros: false }, ["protein_g", "carbs_g", "fat_g"]],
       [{ hideCalories: false, hideMacros: true }, ["kcal"]],
-      [{ hideCalories: true, hideMacros: true }, []],
     ] as const) {
       mocks.prefs = { status: "on", ...prefs };
       const supabase = setup({ "meal_plan_items.select": withPlan() });
@@ -299,6 +298,16 @@ describe("copyMenuLineToLogAction", () => {
         if (!shown.includes(column as never)) expect(row[column], column).toBeNull();
       }
       expect(row.plan_item_id).toBe(LINE);
+    }
+  });
+
+  it("refuses to copy a line when calories and macros are both hidden: the menu of the day is hidden entirely, and nothing is read or written", async () => {
+    for (const hideWater of [false, true]) {
+      mocks.prefs = { status: "on", hideCalories: true, hideMacros: true, hideWater };
+      const supabase = setup({ "meal_plan_items.select": withPlan() });
+      expect(await copyMenuLineToLogAction({}, form({ lineId: LINE, day: TODAY }))).toEqual({ error: "invalid_line" });
+      expect(supabase.on("meal_plan_items", "select")).toEqual([]);
+      expect(supabase.on("food_logs", "insert")).toEqual([]);
     }
   });
 

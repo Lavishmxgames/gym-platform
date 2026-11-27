@@ -3,7 +3,7 @@ English: [data-model.md](data-model.md)
 # Modelo de datos y seguridad por fila
 
 * Referencia de la base de datos en `packages/db`: tablas, reglas de acceso, funciones, límites y cómo ampliarlas
-* Fuentes de verdad: `packages/db/src/schema.ts`, los archivos SQL de `packages/db/drizzle` (migraciones 0000 a 0041) y las pruebas en `packages/db/src`
+* Fuentes de verdad: `packages/db/src/schema.ts`, los archivos SQL de `packages/db/drizzle` (migraciones 0000 a 0042) y las pruebas en `packages/db/src`
 * La base de datos es PostgreSQL en Supabase, con Drizzle para el esquema. Ver ADR 0004, ADR 0005 y ADR 0006
 * Guía del paquete: [packages/db/README.es.md](../packages/db/README.es.md)
 

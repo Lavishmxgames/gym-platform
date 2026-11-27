@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   profile: { data: null as unknown },
   locale: "es",
   filters: [] as { method: string; args: unknown[] }[],
-  nutrition: { status: "off", hideCalories: true, hideMacros: true } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  nutrition: { status: "off", hideCalories: true, hideMacros: true, hideWater: true } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
 }));
 
 // The preferences of nutrition have their own loader (lib/nutrition-preferences.test.ts), here it only says what state the block draws
@@ -83,7 +83,7 @@ beforeEach(() => {
   mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: "u1", email: "alex@example.com" } }, error: null });
   mocks.getClaims.mockReset().mockResolvedValue({ data: null, error: new Error("no claims") });
   mocks.profile = { data: row };
-  mocks.nutrition = { status: "off", hideCalories: true, hideMacros: true };
+  mocks.nutrition = { status: "off", hideCalories: true, hideMacros: true, hideWater: true };
 });
 
 describe("the My account page", () => {
@@ -236,27 +236,39 @@ describe("the nutrition block of My account (issue 209)", () => {
     expect(off).toContain('href="/app/nutrition/saved-data"');
     expect(block(await render("es"))).toContain("Revisar y borrar lo guardado");
     for (const status of ["on", "error"]) {
-      mocks.nutrition = { status, hideCalories: true, hideMacros: true };
+      mocks.nutrition = { status, hideCalories: true, hideMacros: true, hideWater: true };
       expect(block(await render("en")), status).not.toContain("saved-data");
     }
   });
 
-  it("draws the three switches and its own outline save when nutrition is on, with the stored choices", async () => {
-    mocks.nutrition = { status: "on", hideCalories: true, hideMacros: false };
+  it("draws the four switches and its own outline save when nutrition is on, with the stored choices", async () => {
+    mocks.nutrition = { status: "on", hideCalories: true, hideMacros: false, hideWater: true };
     const html = block(await render("en"));
     expect(html.match(/<form\b/g)).toHaveLength(1);
-    for (const name of ["nutritionEnabled", "hideCalories", "hideMacros"]) expect(html, name).toContain(`name="${name}"`);
+    for (const name of ["nutritionEnabled", "hideCalories", "hideMacros", "hideWater"]) expect(html, name).toContain(`name="${name}"`);
     expect(html).toMatch(/name="nutritionEnabled"[^>]*checked/);
     expect(html).toMatch(/name="hideCalories"[^>]*checked/);
     expect(html).not.toMatch(/name="hideMacros"[^>]*checked/);
+    expect(html).toMatch(/name="hideWater"[^>]*checked/);
+    expect(html).toContain("Do not show water");
     expect(html).toContain("Save nutrition");
     // One filled button on the page: the save of the profile. The nutrition save is an outline button
     expect(html).not.toContain("bg-primary");
     expect(html).toContain("Nothing is deleted");
   });
 
+  it("shows the water switch off by default, in both languages, next to calories and macros", async () => {
+    mocks.nutrition = { status: "on", hideCalories: false, hideMacros: true, hideWater: false };
+    for (const [locale, label] of [["en", "Do not show water"], ["es", "No mostrar agua"]] as const) {
+      const html = block(await render(locale));
+      expect(html, locale).toContain(label);
+      expect(html, locale).not.toMatch(/name="hideWater"[^>]*checked/);
+      expect(html.indexOf('name="hideMacros"'), locale).toBeLessThan(html.indexOf('name="hideWater"'));
+    }
+  });
+
   it("fails closed when the preferences cannot be read: a plain line and no switch to turn something on by mistake", async () => {
-    mocks.nutrition = { status: "error", hideCalories: true, hideMacros: true };
+    mocks.nutrition = { status: "error", hideCalories: true, hideMacros: true, hideWater: true };
     const html = block(await render("es"));
     expect(html).toContain("No pudimos leer tus preferencias de nutrición");
     expect(html).not.toContain("<form");
@@ -264,7 +276,7 @@ describe("the nutrition block of My account (issue 209)", () => {
   });
 
   it("keeps the page working when only the nutrition read failed", async () => {
-    mocks.nutrition = { status: "error", hideCalories: true, hideMacros: true };
+    mocks.nutrition = { status: "error", hideCalories: true, hideMacros: true, hideWater: true };
     const html = await render("en");
     expect(html).toContain('name="displayName"');
     expect(html).toContain('id="delete"');
@@ -274,7 +286,7 @@ describe("the nutrition block of My account (issue 209)", () => {
 describe("the release switch of nutrition (ADR 0029 addendum)", () => {
   it.each([undefined, "", "false", "TRUE", "1"])("does not draw the block, and does not read the preferences, when NUTRITION_ENABLED is %j", async (value) => {
     vi.stubEnv("NUTRITION_ENABLED", value as string);
-    mocks.nutrition = { status: "on", hideCalories: false, hideMacros: false };
+    mocks.nutrition = { status: "on", hideCalories: false, hideMacros: false, hideWater: false };
     const html = await render("en");
     expect(html).not.toContain('id="nutrition"');
     expect(html).not.toContain("Use nutrition");

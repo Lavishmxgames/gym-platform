@@ -8,7 +8,7 @@ import { makeSupabase, type Result } from "@/test-supabase";
 const mocks = vi.hoisted(() => ({
   client: null as unknown,
   assertConsent: vi.fn(),
-  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  prefs: { status: "on", hideCalories: false, hideMacros: false, hideWater: false } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
 }));
 
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
   mocks.assertConsent.mockReset().mockResolvedValue(null);
-  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false };
+  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: false };
   setup();
 });
 afterEach(() => {
@@ -87,7 +87,7 @@ describe.each(actions)("%s: the gates", (_name, run) => {
   it("writes and reads nothing for a person with nutrition off or preferences that cannot be read", async () => {
     for (const status of ["off", "error"]) {
       const supabase = setup();
-      mocks.prefs = { status, hideCalories: true, hideMacros: true };
+      mocks.prefs = { status, hideCalories: true, hideMacros: true, hideWater: true };
       expect(await run(valid)).toEqual({ error: status === "off" ? "nutrition_off" : "unavailable" });
       expect(supabase.calls).toEqual([]);
     }
@@ -151,23 +151,23 @@ describe("previewNutritionImportAction", () => {
   describe("the numbers the person hides never leave the server", () => {
     const sentinels = ["4321.87", "4322.87", "876.54", "7777.77"];
     it("sends no calories with hide_calories on, and says so with a flag", async () => {
-      mocks.prefs = { status: "on", hideCalories: true, hideMacros: false };
+      mocks.prefs = { status: "on", hideCalories: true, hideMacros: false, hideWater: false };
       const result = await previewNutritionImportAction({}, form({ file }));
       for (const value of sentinels) expect(JSON.stringify(result), value).not.toContain(value);
       expect(JSON.stringify(result)).toContain("91.11");
-      expect(result.preview?.hidden).toEqual({ kcal: true, macros: false });
+      expect(result.preview?.hidden).toEqual({ kcal: true, macros: false, water: false });
     });
 
     it("sends no macros with hide_macros on", async () => {
-      mocks.prefs = { status: "on", hideCalories: false, hideMacros: true };
+      mocks.prefs = { status: "on", hideCalories: false, hideMacros: true, hideWater: false };
       const result = await previewNutritionImportAction({}, form({ file }));
       expect(JSON.stringify(result)).not.toContain("91.11");
       expect(JSON.stringify(result)).toContain("4321.87");
-      expect(result.preview?.hidden).toEqual({ kcal: false, macros: true });
+      expect(result.preview?.hidden).toEqual({ kcal: false, macros: true, water: false });
     });
 
     it("sends only the water with both on", async () => {
-      mocks.prefs = { status: "on", hideCalories: true, hideMacros: true };
+      mocks.prefs = { status: "on", hideCalories: true, hideMacros: true, hideWater: false };
       const result = await previewNutritionImportAction({}, form({ file }));
       for (const value of [...sentinels, "91.11"]) expect(JSON.stringify(result), value).not.toContain(value);
       expect(result.preview?.targets[0]?.values).toEqual({ waterMl: 2345 });
@@ -202,7 +202,7 @@ describe("saveImportedMenuAction", () => {
   });
 
   it("stores the numbers as the file wrote them even when the person hides them (storage works as before)", async () => {
-    mocks.prefs = { status: "on", hideCalories: true, hideMacros: true };
+    mocks.prefs = { status: "on", hideCalories: true, hideMacros: true, hideWater: false };
     const supabase = setup({ "rpc.create_meal_plan": { data: id(9) } });
     expect(await saveImportedMenuAction({}, form({ file, decisions: TEXT_DECISION }))).toEqual({ saved: true });
     const sent = JSON.stringify(supabase.on("rpc", "create_meal_plan")[0]?.args[0]);
@@ -309,7 +309,8 @@ describe("saveImportedTargetsAction", () => {
   };
 
   it("inserts the group in ONE statement with source import and the values of the file, hidden ones included, and never calls the menu function", async () => {
-    mocks.prefs = { status: "on", hideCalories: true, hideMacros: true };
+    // Macros are hidden, and every row still has a visible number (calories), so the step is allowed and the hidden macros are stored as written
+    mocks.prefs = { status: "on", hideCalories: false, hideMacros: true, hideWater: false };
     const supabase = setup();
     expect(await saveImportedTargetsAction({}, form(valid))).toEqual({ saved: true });
     const inserts = supabase.on("nutrition_targets", "insert");
@@ -317,8 +318,51 @@ describe("saveImportedTargetsAction", () => {
     expect(inserts[0]?.args[0]).toEqual(rows("2026-11-15"));
     expect((inserts[0]?.args[0] as { source: string }[]).every((row) => row.source === "import")).toBe(true);
     expect(JSON.stringify(inserts[0]?.args[0])).toContain("4321.87");
+    expect(JSON.stringify(inserts[0]?.args[0])).toContain("91.11");
     expect(supabase.on("rpc", "create_meal_plan")).toEqual([]);
     expect(supabase.on("meal_plans", "insert")).toEqual([]);
+  });
+
+  describe("a row whose numbers are all hidden cannot be used (reviewer decision 4)", () => {
+    // The file has a row with calories only (Saturday): hiding calories hides it completely
+    it.each([
+      ["calories hidden", { hideCalories: true, hideMacros: false, hideWater: false }],
+      ["calories and macros hidden", { hideCalories: true, hideMacros: true, hideWater: false }],
+      ["everything hidden", { hideCalories: true, hideMacros: true, hideWater: true }],
+    ])("refuses the whole step on the server with %s, and writes and reads nothing", async (_label, flags) => {
+      mocks.prefs = { status: "on", ...flags };
+      const supabase = setup();
+      expect(await saveImportedTargetsAction({}, form(valid))).toEqual({ error: "targets_hidden" });
+      expect(supabase.on("nutrition_targets", "insert")).toEqual([]);
+      expect(supabase.on("nutrition_targets", "select")).toEqual([]);
+      expect(supabase.on("profiles", "select")).toEqual([]);
+    });
+
+    it("refuses a row of water only while the water is hidden, and allows it when the water shows again", async () => {
+      const waterFile = JSON.stringify({ version: 1, name: "Water", targets: [{ waterMl: 2000 }, { weekday: 2, kcal: 1900 }] });
+      mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: true };
+      const refused = setup();
+      expect(await saveImportedTargetsAction({}, form({ ...valid, file: waterFile }))).toEqual({ error: "targets_hidden" });
+      expect(refused.on("nutrition_targets", "insert")).toEqual([]);
+      // Hidden water with a row that has a visible number as well is allowed
+      const mixedFile = JSON.stringify({ version: 1, name: "Mixed", targets: [{ kcal: 2000, waterMl: 2000 }] });
+      setup();
+      expect(await saveImportedTargetsAction({}, form({ ...valid, file: mixedFile }))).toEqual({ saved: true });
+      mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: false };
+      const allowed = setup();
+      expect(await saveImportedTargetsAction({}, form({ ...valid, file: waterFile }))).toEqual({ saved: true });
+      expect(allowed.on("nutrition_targets", "insert")).toHaveLength(1);
+    });
+
+    it("lets the row through when the matching flag is turned off, and keeps asking for the box first", async () => {
+      mocks.prefs = { status: "on", hideCalories: false, hideMacros: true, hideWater: false };
+      const supabase = setup();
+      expect(await saveImportedTargetsAction({}, form(valid))).toEqual({ saved: true });
+      expect(supabase.on("nutrition_targets", "insert")).toHaveLength(1);
+      // Without the tick the answer is still not_confirmed, also for a hidden row
+      mocks.prefs = { status: "on", hideCalories: true, hideMacros: true, hideWater: true };
+      expect(await saveImportedTargetsAction({}, form({ file, validFrom: "2026-11-15" }))).toEqual({ error: "not_confirmed" });
+    });
   });
 
   it("is off by default: nothing is written unless the box posts exactly `on`", async () => {

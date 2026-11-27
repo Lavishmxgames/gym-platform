@@ -11,3 +11,5 @@ English: [0029-nutrition-safety-and-language-rules.md](0029-nutrition-safety-and
 ## Decisión
 
 * Es opcional y está apagada por defecto. Toda la función está detrás de `NUTRITION_ENABLED`, apagada hasta que la persona revisora de salud firme. Calorías y macros se pueden ocultar. No hay calculadora ni sugerencias, y hay una lista de patrones prohibidos. Solo la persona ve sus datos. Una persona con conocimiento de salud debe revisar los textos antes del piloto
+
+* Adenda 2026-11-27: la persona dueña informó que la persona revisora aprobó la primera opción de las 8 preguntas abiertas (no es una firma en papel). La revisión de la lista completa de textos sigue pendiente, issue 221. Sin nota de kcal bajo. El agua tiene su bandera `hide_water`, visible por defecto. Los macros quedan ocultos al activar. Una fila de importación con todo oculto debe verse antes de usarse. Un menú con fecha futura muestra que el anterior termina de inmediato. El menú del día se oculta por completo con calorías y macros ocultos. `savedHelp` y la página de datos guardados quedan igual. `NUTRITION_ENABLED` no se toca

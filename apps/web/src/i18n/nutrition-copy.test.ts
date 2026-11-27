@@ -214,11 +214,15 @@ describe("the copy of the daily log, own foods and water (issue 210)", () => {
     }
   });
 
-  it("has no quick amount for water, no hide flag for water and no search of foods in an outside database", () => {
+  it("has no quick amount for water, the hide flag for water only in My account and no search of foods in an outside database", () => {
     for (const [key] of [...flattenMessages(es.Nutrition.water as never, "Nutrition.water"), ...flattenMessages(en.Nutrition.water as never, "Nutrition.water")]) {
       expect(key, key).not.toMatch(/quick|chip|hide|ocultar/i);
     }
-    expect(JSON.stringify(es.Nutrition.account)).not.toMatch(/agua/i);
+    // The water flag is the reviewer decision 2: its switch is in My account, next to the other two, with a neutral sentence
+    expect(Object.keys(es.Nutrition.account)).toContain("hideWater");
+    expect(Object.keys(en.Nutrition.account)).toContain("hideWaterHelp");
+    expect(es.Nutrition.account.hideWater).toBe("No mostrar agua");
+    expect(en.Nutrition.account.hideWater).toBe("Do not show water");
     for (const [key, text] of [...flattenMessages(es.Nutrition.foods as never, "Nutrition.foods"), ...flattenMessages(en.Nutrition.foods as never, "Nutrition.foods")]) {
       expect(normalize(text), key).not.toMatch(/buscar|search|usda|open food/);
     }
@@ -249,6 +253,27 @@ describe("the copy of the daily log, own foods and water (issue 210)", () => {
   it("never puts a nutrition value in an address: the log builds links with a day only", () => {
     for (const entry of sources) {
       expect(entry.source, entry.file).not.toMatch(/\?(?:q|kcal|name|food|amount|search)=/);
+    }
+  });
+});
+
+describe("the copy of the reviewer decisions (2026-11-27)", () => {
+  it("says the macros start hidden whatever the answer, and no longer that a No hides them", () => {
+    expect(en.Nutrition.caloriesQuestionHelp).toMatch(/start hidden/);
+    expect(es.Nutrition.caloriesQuestionHelp).toMatch(/empiezan ocultos/);
+    expect(normalize(en.Nutrition.caloriesQuestionHelp)).not.toMatch(/if you say no/);
+    expect(normalize(es.Nutrition.caloriesQuestionHelp)).not.toMatch(/si dices que no/);
+  });
+
+  it("has one neutral sentence for a menu with a future date, in both languages, with no number and no verdict", () => {
+    expect(en.Nutrition.menus.activation.replacesFuture).toBe("If the start date is later than today, the previous menu ends at once and this one starts on that day.");
+    expect(es.Nutrition.menus.activation.replacesFuture).toBe("Si la fecha de inicio es posterior a hoy, el menú anterior termina de inmediato y este empieza ese día.");
+  });
+
+  it("has a neutral sentence for a row of targets whose numbers are all hidden, in the preview and as an error", () => {
+    for (const messages of [es, en]) {
+      expect(messages.Nutrition.import.targetsBlocked.length).toBeGreaterThan(20);
+      expect(messages.Nutrition.import.errors.targets_hidden.length).toBeGreaterThan(20);
     }
   });
 });

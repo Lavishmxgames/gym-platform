@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
   assertConsent: vi.fn(),
-  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  prefs: { status: "on", hideCalories: false, hideMacros: false, hideWater: false } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => mocks.client }));
@@ -35,7 +35,7 @@ beforeEach(() => {
   mocks.redirect.mockReset();
   mocks.revalidatePath.mockReset();
   mocks.assertConsent.mockReset().mockResolvedValue(null);
-  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false };
+  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: false };
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -69,17 +69,19 @@ describe("activateNutritionAction", () => {
     }
   });
 
-  it("shows both calories and macros when the person chose yes", async () => {
+  it("shows calories but keeps the macros hidden when the person chose yes (reviewer decision 3)", async () => {
     const supabase = setup();
     await activateNutritionAction({}, form({ showCalories: "yes" }));
-    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: true, hide_calories: false, hide_macros: false });
+    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: true, hide_calories: false, hide_macros: true });
   });
 
-  it("rewrites both from the new answer on a re-activation", async () => {
-    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+  it("rewrites calories from the new answer and hides the macros again on a re-activation, and never writes the water flag", async () => {
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true, hideWater: true };
     const supabase = setup();
-    await activateNutritionAction({}, form({ showCalories: "yes" }));
-    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toMatchObject({ hide_calories: false, hide_macros: false });
+    await activateNutritionAction({}, form({ showCalories: "yes", hideMacros: "", hideWater: "on", hide_macros: "false" }));
+    const written = supabase.on("nutrition_preferences", "update")[0]?.args[0] as Record<string, unknown>;
+    expect(written).toEqual({ nutrition_enabled: true, hide_calories: false, hide_macros: true });
+    expect(written).not.toHaveProperty("hide_water");
   });
 
   it("updates by user_id taken from the session, never from the form, and goes to the targets", async () => {
@@ -129,10 +131,10 @@ describe("saveNutritionPreferencesAction", () => {
     expect(supabase.calls).toEqual([]);
   });
 
-  it("writes the three switches, a missing checkbox is a no, and answers with a status instead of reloading the page", async () => {
+  it("writes the four switches, a missing checkbox is a no, and answers with a status instead of reloading the page", async () => {
     const supabase = setup();
     expect(await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "on", hideCalories: "on" }))).toEqual({ saved: true });
-    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: true, hide_calories: true, hide_macros: false });
+    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: true, hide_calories: true, hide_macros: false, hide_water: false });
     // No redirect: a reload would throw away the unsaved edits of the profile form. The layout is refreshed for the navigation instead
     expect(mocks.redirect).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/", "layout");
@@ -141,14 +143,14 @@ describe("saveNutritionPreferencesAction", () => {
   it("turns nutrition off by writing only the flags, never deleting anything", async () => {
     const supabase = setup();
     expect(await saveNutritionPreferencesAction({}, form({ hideMacros: "on" }))).toEqual({ saved: true });
-    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: false, hide_calories: false, hide_macros: true });
+    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: false, hide_calories: false, hide_macros: true, hide_water: false });
     expect(supabase.calls.filter((call) => call.method === "delete")).toEqual([]);
     expect(supabase.calls.every((call) => call.table === "nutrition_preferences")).toBe(true);
   });
 
   it("NEVER turns nutrition on: a crafted POST is refused when it is off, and writes nothing", async () => {
     for (const status of ["off", "error"]) {
-      mocks.prefs = { status, hideCalories: true, hideMacros: true };
+      mocks.prefs = { status, hideCalories: true, hideMacros: true, hideWater: true };
       const supabase = setup();
       const result = await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "on", hideCalories: "on", hideMacros: "on" }));
       expect(result).toEqual({ error: status === "off" ? "nutrition_off" : "unavailable" });
@@ -158,7 +160,7 @@ describe("saveNutritionPreferencesAction", () => {
   });
 
   it("also refuses any flag change while it is off, so the welcome screen is the only way in", async () => {
-    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true };
+    mocks.prefs = { status: "off", hideCalories: true, hideMacros: true, hideWater: true };
     const supabase = setup();
     expect(await saveNutritionPreferencesAction({}, form({ hideMacros: "on" }))).toEqual({ error: "nutrition_off" });
     expect(supabase.calls).toEqual([]);
@@ -166,8 +168,26 @@ describe("saveNutritionPreferencesAction", () => {
 
   it("only counts the exact value on of a checkbox", async () => {
     const supabase = setup();
-    await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "true", hideCalories: "1", hideMacros: "yes" }));
-    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: false, hide_calories: false, hide_macros: false });
+    await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "true", hideCalories: "1", hideMacros: "yes", hideWater: "true" }));
+    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: false, hide_calories: false, hide_macros: false, hide_water: false });
+  });
+
+  it("hides the water with its own flag, alone or with the others, and shows it again when the box is off", async () => {
+    const supabase = setup();
+    await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "on", hideWater: "on" }));
+    expect(supabase.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: true, hide_calories: false, hide_macros: false, hide_water: true });
+    const again = setup();
+    await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "on", hideCalories: "on", hideMacros: "on" }));
+    expect(again.on("nutrition_preferences", "update")[0]?.args[0]).toEqual({ nutrition_enabled: true, hide_calories: true, hide_macros: true, hide_water: false });
+  });
+
+  it("lets the person show the macros alone after the welcome screen hid them, and calories alone", async () => {
+    const macros = setup();
+    await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "on", hideCalories: "on" }));
+    expect(macros.on("nutrition_preferences", "update")[0]?.args[0]).toMatchObject({ hide_calories: true, hide_macros: false });
+    const calories = setup();
+    await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "on", hideMacros: "on" }));
+    expect(calories.on("nutrition_preferences", "update")[0]?.args[0]).toMatchObject({ hide_calories: false, hide_macros: true });
   });
 
   it("uses the owner of the session and ignores one in the form", async () => {

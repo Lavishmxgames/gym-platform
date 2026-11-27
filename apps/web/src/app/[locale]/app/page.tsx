@@ -1,4 +1,4 @@
-import { bodyWeightRowSchema, visibleMenuItemColumns, currentMaxes, groupOf, dayInTimeZone, daysBetween, displayWeight, formatWeight, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
+import { bodyWeightRowSchema, menuOfTheDayVisible, targetVisibility, visibleMenuItemColumns, currentMaxes, groupOf, dayInTimeZone, daysBetween, displayWeight, formatWeight, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { KeyData } from "@/components/dashboard/key-data";
@@ -331,7 +331,8 @@ export default async function PrivateHomePage({ params }: Props) {
   let todayMenu: MenuOfTheDay = { state: "none" };
   if (nutritionFeatureEnabled()) {
     const prefs = await loadNutritionPreferences();
-    if (prefs.status === "on") {
+    // With calories and macros both hidden the menu of the day is hidden entirely: it is not even read (health reviewer decision 6)
+    if (prefs.status === "on" && menuOfTheDayVisible(targetVisibility(prefs))) {
       todayMenu = await loadMenuOfTheDay(supabase, userId, today, visibleMenuItemColumns({ kcal: false, macros: false })).catch((): MenuOfTheDay => ({ state: "error" }));
     }
   }

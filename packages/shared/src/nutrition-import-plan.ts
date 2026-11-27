@@ -345,7 +345,9 @@ export type NutritionImportPreview = {
   name: string;
   notes: string | null;
   /** The file holds numbers that the person hides. They are not in this object: the screen says so in words */
-  hidden: { kcal: boolean; macros: boolean };
+  hidden: { kcal: boolean; macros: boolean; water: boolean };
+  /** At least one row of targets has numbers and every one of them is hidden. The targets cannot be used until the matching flags are turned off (health reviewer decision 4) */
+  targetsBlocked: boolean;
   targets: PreviewTarget[];
   foods: PreviewFood[];
   /** The own foods a person can pick, sent ONCE for the whole preview (never once per row), and empty when no row needs an answer */
@@ -357,16 +359,30 @@ export type NutritionImportPreview = {
 const VALUE_FIELDS = ["kcal", "proteinG", "carbsG", "fatG"] as const;
 const FOOD_FIELDS: Record<(typeof VALUE_FIELDS)[number], keyof NutritionImportFood> = { kcal: "kcalPer100g", proteinG: "proteinPer100g", carbsG: "carbsPer100g", fatG: "fatPer100g" };
 
-/** Whether a value key is drawn, from the preferences: kcal by `hide_calories`, the three macros by `hide_macros`, water never hidden */
-const shown = (key: TargetValueKey | (typeof VALUE_FIELDS)[number], visible: Pick<TargetVisibility, "kcal" | "macros">) => (key === "waterMl" ? true : key === "kcal" ? visible.kcal : visible.macros);
+/** Whether a value key is drawn, from the preferences: kcal by `hide_calories`, the three macros by `hide_macros`, water by `hide_water` */
+const shown = (key: TargetValueKey | (typeof VALUE_FIELDS)[number], visible: Pick<TargetVisibility, "kcal" | "macros" | "water">) => (key === "waterMl" ? visible.water : key === "kcal" ? visible.kcal : visible.macros);
 
-export function buildNutritionImportPreview(doc: NutritionImport, ownFoods: readonly OwnFood[], visible: Pick<TargetVisibility, "kcal" | "macros">): NutritionImportPreview {
+/**
+ * Whether a file of targets has a row that the person could not see at all: the row has numbers and every one of them is hidden (health reviewer
+ * decision 4). Such a row cannot be turned into targets, the screen says so and the server action checks it again. Rows with no number at all do not exist
+ * (the format refuses them), so they never count.
+ */
+export function targetRowsHidden(targets: readonly NutritionImportTarget[], visible: Pick<TargetVisibility, "kcal" | "macros" | "water">): boolean {
+  return targets.some((target) => {
+    const keys = (["kcal", "proteinG", "carbsG", "fatG", "waterMl"] as const).filter((key) => target[key] !== undefined);
+    return keys.length > 0 && keys.every((key) => !shown(key, visible));
+  });
+}
+
+export function buildNutritionImportPreview(doc: NutritionImport, ownFoods: readonly OwnFood[], visible: Pick<TargetVisibility, "kcal" | "macros" | "water">): NutritionImportPreview {
   const refs = analyseFoods(doc, ownFoods);
   let fileHasKcal = false;
   let fileHasMacros = false;
+  let fileHasWater = false;
   const note = (key: TargetValueKey | (typeof VALUE_FIELDS)[number]) => {
     if (key === "kcal") fileHasKcal = true;
-    else if (key !== "waterMl") fileHasMacros = true;
+    else if (key === "waterMl") fileHasWater = true;
+    else fileHasMacros = true;
   };
 
   const targets: PreviewTarget[] = (doc.targets ?? []).map((target) => {
@@ -435,7 +451,8 @@ export function buildNutritionImportPreview(doc: NutritionImport, ownFoods: read
   return {
     name: doc.name,
     notes: doc.notes ?? null,
-    hidden: { kcal: fileHasKcal && !visible.kcal, macros: fileHasMacros && !visible.macros },
+    hidden: { kcal: fileHasKcal && !visible.kcal, macros: fileHasMacros && !visible.macros, water: fileHasWater && !visible.water },
+    targetsBlocked: targetRowsHidden(doc.targets ?? [], visible),
     targets,
     foods: previewFoods,
     ownChoices: previewFoods.some((food) => food.needsAnswer) ? ownFoods.map((food) => ({ id: food.id, name: food.name })) : [],

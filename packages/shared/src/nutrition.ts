@@ -34,22 +34,24 @@ export const nutritionPreferencesRowSchema = z.object({
   nutrition_enabled: z.boolean(),
   hide_calories: z.boolean(),
   hide_macros: z.boolean(),
+  hide_water: z.boolean(),
 });
 
 /**
  * What the screens know about the preferences:
- *   * on: the person turned nutrition on. `hideCalories` and `hideMacros` are what they chose
+ *   * on: the person turned nutrition on. `hideCalories`, `hideMacros` and `hideWater` are what they chose
  *   * off: no row, or a row with nutrition off. Nothing is read, nothing is drawn
  *   * error: the row could not be read (an outage, a value nobody expected). Same as off for every screen, and the page says it could not read
- * In every state except `on` both flags are true: a number that might be hidden is never shown on a guess.
+ * In every state except `on` the three flags are true: a number that might be hidden is never shown on a guess. This holds for a hide flag
+ * because a read that fails must hide, never show (health reviewer decision 2, migration 0042).
  */
 export type NutritionPreferences =
-  | { status: "on"; hideCalories: boolean; hideMacros: boolean }
-  | { status: "off"; hideCalories: true; hideMacros: true }
-  | { status: "error"; hideCalories: true; hideMacros: true };
+  | { status: "on"; hideCalories: boolean; hideMacros: boolean; hideWater: boolean }
+  | { status: "off"; hideCalories: true; hideMacros: true; hideWater: true }
+  | { status: "error"; hideCalories: true; hideMacros: true; hideWater: true };
 
-export const NUTRITION_OFF: NutritionPreferences = { status: "off", hideCalories: true, hideMacros: true };
-export const NUTRITION_UNREADABLE: NutritionPreferences = { status: "error", hideCalories: true, hideMacros: true };
+export const NUTRITION_OFF: NutritionPreferences = { status: "off", hideCalories: true, hideMacros: true, hideWater: true };
+export const NUTRITION_UNREADABLE: NutritionPreferences = { status: "error", hideCalories: true, hideMacros: true, hideWater: true };
 
 /** Turns the answer of the database into the state. A missing row is off, any error or odd row is unreadable, never on */
 export function resolveNutritionPreferences(result: { data: unknown; error: unknown }): NutritionPreferences {
@@ -58,19 +60,19 @@ export function resolveNutritionPreferences(result: { data: unknown; error: unkn
   const parsed = nutritionPreferencesRowSchema.safeParse(result.data);
   if (!parsed.success) return NUTRITION_UNREADABLE;
   if (!parsed.data.nutrition_enabled) return NUTRITION_OFF;
-  return { status: "on", hideCalories: parsed.data.hide_calories, hideMacros: parsed.data.hide_macros };
+  return { status: "on", hideCalories: parsed.data.hide_calories, hideMacros: parsed.data.hide_macros, hideWater: parsed.data.hide_water };
 }
 
-/** The values a screen may read and draw, from the preferences. Water has no flag (ADR 0029) */
-export type TargetVisibility = { kcal: boolean; macros: boolean; water: true };
+/** The values a screen may read and draw, from the preferences. Each of calories, macros and water has its own flag */
+export type TargetVisibility = { kcal: boolean; macros: boolean; water: boolean };
 
 export function targetVisibility(prefs: NutritionPreferences): TargetVisibility {
-  return { kcal: !prefs.hideCalories, macros: !prefs.hideMacros, water: true };
+  return { kcal: !prefs.hideCalories, macros: !prefs.hideMacros, water: !prefs.hideWater };
 }
 
-/** Which of the five values a screen draws or accepts. Water has no flag. A hidden value has no field, no column in the query and no key here */
+/** Which of the five values a screen draws or accepts. A hidden value has no field, no column in the query and no key here */
 export function visibleValueKeys(visible: TargetVisibility): ("kcal" | "proteinG" | "carbsG" | "fatG" | "waterMl")[] {
-  return targetValueKeys.filter((key) => (key === "kcal" ? visible.kcal : key === "waterMl" ? true : visible.macros));
+  return targetValueKeys.filter((key) => (key === "kcal" ? visible.kcal : key === "waterMl" ? visible.water : visible.macros));
 }
 
 /** The columns of nutrition_targets a page may select. A hidden value is never named in the query (ADR 0017) */
@@ -78,21 +80,30 @@ export function visibleTargetColumns(visible: TargetVisibility): string {
   const columns = ["id", "valid_from", "weekday"];
   if (visible.kcal) columns.push("kcal");
   if (visible.macros) columns.push("protein_g", "carbs_g", "fat_g");
-  columns.push("water_ml");
+  if (visible.water) columns.push("water_ml");
   return columns.join(", ");
 }
 
-/** The account form: three booleans, a checkbox sends "on" or nothing */
+/** The account form: four booleans, a checkbox sends "on" or nothing */
 export const nutritionPreferencesInputSchema = z.object({
   nutritionEnabled: z.boolean(),
   hideCalories: z.boolean(),
   hideMacros: z.boolean(),
+  hideWater: z.boolean(),
 });
 export type NutritionPreferencesInput = z.infer<typeof nutritionPreferencesInputSchema>;
 
 /** The welcome question "Do you want to see calories?": No is the default and anything that is not exactly "yes" is a no (owner decision 2) */
 export function hideCaloriesFromAnswer(answer: unknown): boolean {
   return answer !== "yes";
+}
+
+/**
+ * The flags that the welcome screen writes (health reviewer decision 3). Calories follow the answer. The macros are ALWAYS hidden at activation, also after a
+ * Yes: the person turns them on later in My account, on their own. Water is not written here: it keeps what the person chose, visible for a new row.
+ */
+export function activationFlags(answer: unknown): { hide_calories: boolean; hide_macros: true } {
+  return { hide_calories: hideCaloriesFromAnswer(answer), hide_macros: true };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------

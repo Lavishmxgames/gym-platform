@@ -3,7 +3,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 # Nutrition copy review
 
 * This list is for the health reviewer. It holds every string of the `Nutrition` namespace in Spanish and English
-* The sign off of the reviewer is pending, issue 221. Nutrition stays off until then, see [release-switch.md](release-switch.md)
+* The 8 open questions are answered, see below. The sign off of the full list of strings is pending, issue 221. Nutrition stays off until then, see [release-switch.md](release-switch.md)
 * The strings below are the proposal. They are copied from `apps/web/messages/es.json` and `en.json`
 * Background: ADR 0029, section "Copy review before the pilot", and [nutrition.md](nutrition.md)
 
@@ -30,26 +30,28 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 
 ## Open questions for the reviewer
 
-* Low target note: is a note needed for a very low kcal target, and with what threshold and text? The preview of an imported file falls under the same decision
-* Water hide flag: does water need its own flag to hide it?
-* Macros hidden by default: today a No to calories also hides the macros. Should that stay?
-* Import with hidden values: the import keeps hidden values as written
-  * With calories and macros hidden, a person can tick "use these targets" for a row whose numbers are all hidden, and does not see what it turns on
-  * Should this be allowed, should a notice appear, or should the row be shown?
-* Future menu date: does activating a menu with a future date need one more sentence? The previous menu ends at once
-* Menu of the day: should it be hidden entirely when calories and macros are hidden? Today it shows names and amounts
-* `Nutrition.account.savedHelp`: does the note that turning nutrition off keeps what was saved read right?
-* Saved data page: with nutrition off it lists the names and dates of what was eaten (`Nutrition.savedData.logTitle` and the entry names), with no amounts or calories
-  * Is that list acceptable while nutrition is off, or should it be shown another way?
+* All 8 questions are ANSWERED. The owner reported on 2026-11-27 that the health reviewer approved the first option of each row of [nutrition-reviewer-brief.md](nutrition-reviewer-brief.md)
+* This is the report of the owner. It is not a signature on paper, and the review of the full list of strings below is still pending
+
+| Question | Answer | What the code does |
+| --- | --- | --- |
+| Low target note: is a note needed for a very low kcal target, and with what threshold and text? The import preview falls under the same decision | ANSWERED. Keep it off. The professional notice is the only message | `LOW_TARGET_NOTE_ENABLED` is false and the threshold is null. No code change |
+| Water hide flag: does water need its own flag to hide it? | ANSWERED. Add the flag, visible by default | `hide_water` in `nutrition_preferences` (migration 0042), a switch in My account, and a hidden water is not queried, not sent and not drawn |
+| Macros hidden by default: should a No to calories be the only way to hide the macros? | ANSWERED. Calories and macros are both hidden until the person chooses to see each one | Macros are always hidden at activation, also after a Yes. Each flag changes alone in My account |
+| Import with hidden values: can "use these targets" be ticked for a row whose numbers are all hidden? | ANSWERED. Require the row to be shown before it can be used | The box is disabled with one neutral sentence and the server refuses the step (`targets_hidden`) |
+| Future menu date: does activating a menu with a future date need one more sentence? | ANSWERED. Add one sentence that the previous menu ends at once | `Nutrition.menus.activation.replacesFuture` |
+| Menu of the day: should it be hidden entirely when calories and macros are hidden? | ANSWERED. Hide it entirely | Not queried and not drawn on the log or on Today, names and amounts included. Copying a line is refused |
+| `Nutrition.account.savedHelp`: does the note that turning nutrition off keeps what was saved read right? | ANSWERED. Approved as it is | No change |
+| Saved data page with nutrition off: is the list of names and dates acceptable? | ANSWERED. Keep the list of names and dates | No change |
 
 ## Open gates
 
 | Gate | State | Where it would show |
 | --- | --- | --- |
-| Low target note | The slot is built and hidden behind `LOW_TARGET_NOTE_ENABLED` and `LOW_TARGET_KCAL_THRESHOLD`. No threshold and no text on purpose | Under the targets form |
-| Water hide flag | Not built. Water has no flag, as ADR 0029 says | My account |
-| Macros hidden by default | A No to calories at activation also hides the macros. Each can be changed alone afterwards. The reviewer decides if that stays | Welcome screen |
-| Release switch | The whole feature is behind the server variable `NUTRITION_ENABLED`, off unless it is exactly `true`, until this review is signed off | Everywhere |
+| Low target note | Decided: off. The slot stays in the code behind `LOW_TARGET_NOTE_ENABLED` and `LOW_TARGET_KCAL_THRESHOLD`. No threshold and no text | Under the targets form |
+| Water hide flag | Decided and built: `hide_water`, visible by default. The migration 0042 will be rehearsed and applied by the owner before the merge | My account |
+| Macros hidden by default | Decided and built: macros start hidden, each flag changes alone | Welcome screen |
+| Release switch | The whole feature is behind the server variable `NUTRITION_ENABLED`, off unless it is exactly `true`, until the review of the full list is signed off | Everywhere |
 
 ## Strings
 
@@ -82,6 +84,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 | `Nutrition.menus.activation.dateLabel` | Fecha de inicio | Start date | Menus, activate, finish and remove: plain facts and one short question in the same line, no pressure and no loss framing. Health review of the tone |
 | `Nutrition.menus.activation.dateHelp` | Del {min} al {max}. | From {min} to {max}. | Menus, activate, finish and remove: plain facts and one short question in the same line, no pressure and no loss framing. Health review of the tone |
 | `Nutrition.menus.activation.replaces` | Al activar este menú se termina {name}. | Activating this menu finishes {name}. | Menus, activate, finish and remove: plain facts and one short question in the same line, no pressure and no loss framing. Health review of the tone |
+| `Nutrition.menus.activation.replacesFuture` | Si la fecha de inicio es posterior a hoy, el menú anterior termina de inmediato y este empieza ese día. | If the start date is later than today, the previous menu ends at once and this one starts on that day. | Menus, activate, finish and remove: plain facts and one short question in the same line, no pressure and no loss framing. Health review of the tone |
 | `Nutrition.menus.activation.activate` | Activar menú | Activate menu | Menus, activate, finish and remove: plain facts and one short question in the same line, no pressure and no loss framing. Health review of the tone |
 | `Nutrition.menus.activation.activateReplacing` | Activar y terminar {name} | Activate and finish {name} | Menus, activate, finish and remove: plain facts and one short question in the same line, no pressure and no loss framing. Health review of the tone |
 | `Nutrition.menus.activation.emptyHelp` | Un menú sin líneas no se puede activar. | A menu with no lines cannot be activated. | Menus, activate, finish and remove: plain facts and one short question in the same line, no pressure and no loss framing. Health review of the tone |
@@ -141,6 +144,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 | `Nutrition.import.warnNoTargets` | El archivo no trae objetivos. | The file has no targets. | Import preview notices: neutral facts about the file, never a judgment of the plan, no total, no comparison with a target |
 | `Nutrition.import.targetsTitle` | Objetivos del archivo | Targets in the file | Import targets: a separate step, off by default, the targets are a reference typed by someone else. Wording of reference, never goal or limit |
 | `Nutrition.import.targetRowHidden` | Todos los números de esta fila están ocultos por tu elección. | Every number in this row is hidden by your choice. | Import targets: a separate step, off by default, the targets are a reference typed by someone else. Wording of reference, never goal or limit |
+| `Nutrition.import.targetsBlocked` | Una fila de este archivo tiene solo números que elegiste ocultar, así que todavía no se pueden usar estos objetivos. Para usarlos, deja de ocultar esos números en Mi cuenta. | A row of this file has only numbers that you chose to hide, so these targets cannot be used yet. To use them, stop hiding those numbers in My account. | Import targets: a separate step, off by default, the targets are a reference typed by someone else. Wording of reference, never goal or limit |
 | `Nutrition.import.foodsTitle` | Alimentos | Foods | Import foods: says what will be created or matched, never silent, no judgment of the food |
 | `Nutrition.import.foodsHelp` | Los alimentos del archivo se comparan con tus alimentos por nombre, sin importar mayúsculas ni acentos. Nada se crea sin que aparezca aquí. | The foods in the file are matched with your foods by name, ignoring case and accents. Nothing is created without showing here. | Import foods: says what will be created or matched, never silent, no judgment of the food |
 | `Nutrition.import.foodNew` | Se creará como alimento propio | Will be created as an own food | Import foods: says what will be created or matched, never silent, no judgment of the food |
@@ -252,6 +256,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 | `Nutrition.import.errors.unresolved` | Elige qué hacer con los alimentos marcados antes de guardar. | Choose what to do with the marked foods before saving. | Import errors: one fixed sentence per code, with the line only. No blame, never repeats the text of the file. Health review of the tone |
 | `Nutrition.import.errors.not_confirmed` | Marca la casilla para usar estos objetivos. | Tick the box to use these targets. | Import errors: one fixed sentence per code, with the line only. No blame, never repeats the text of the file. Health review of the tone |
 | `Nutrition.import.errors.no_targets` | El archivo no trae objetivos. | The file has no targets. | Import errors: one fixed sentence per code, with the line only. No blame, never repeats the text of the file. Health review of the tone |
+| `Nutrition.import.errors.targets_hidden` | Estos objetivos no se pueden usar mientras todos los números de una fila estén ocultos. Deja de ocultarlos en Mi cuenta y vuelve a intentar. | These targets cannot be used while all the numbers of a row are hidden. Stop hiding them in My account and try again. | Import errors: one fixed sentence per code, with the line only. No blame, never repeats the text of the file. Health review of the tone |
 | `Nutrition.title` | Nutrición | Nutrition | Welcome screen: must not promise results or push use, and must say only what is true today |
 | `Nutrition.welcomeIntro` | Un espacio opcional de nutrición. Está apagado hasta que tú lo enciendas. | An optional nutrition space. It is off until you turn it on. | Welcome screen: must not promise results or push use, and must say only what is true today |
 | `Nutrition.welcomeSavedTitle` | Qué se guarda | What is saved | Welcome screen: must not promise results or push use, and must say only what is true today |
@@ -264,11 +269,11 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 | `Nutrition.noteTitle` | Una nota | A note | Welcome screen: must not promise results or push use, and must say only what is true today |
 | `Nutrition.professionalNotice` | Este espacio es solo para anotar lo que comes. No da consejos ni evalúa tu alimentación. Si comer o el peso te generan angustia, o si necesitas un plan de alimentación, habla con un profesional de la salud. | This space is only for noting what you eat. It gives no advice and does not judge your eating. If food or weight causes you distress, or if you need an eating plan, talk to a health professional. | PROPOSAL from ADR 0029, copied word for word. The only advice in the feature: tone and referral |
 | `Nutrition.decideTitle` | Si decides usarlo | If you decide to use it | Welcome screen: must not promise results or push use, and must say only what is true today |
-| `Nutrition.decideBody` | Puedes apagarlo cuando quieras en Mi cuenta. Tus datos se conservan. También podrás ocultar calorías y macros. | You can turn it off whenever you like in My account. Your data is kept. You will also be able to hide calories and macros. | Welcome screen: must not promise results or push use, and must say only what is true today |
-| `Nutrition.caloriesQuestion` | ¿Quieres ver calorías? | Do you want to see calories? | The question about calories must read as a normal choice, with No as the default. A No also hides the macros |
-| `Nutrition.caloriesNo` | No, sin calorías | No, without calories | The question about calories must read as a normal choice, with No as the default. A No also hides the macros |
-| `Nutrition.caloriesYes` | Sí, mostrar calorías | Yes, show calories | The question about calories must read as a normal choice, with No as the default. A No also hides the macros |
-| `Nutrition.caloriesQuestionHelp` | Si dices que no, tampoco se muestran los macronutrientes. Puedes cambiar cada uno por separado cuando quieras en Mi cuenta. | If you say no, macronutrients are not shown either. You can change each one on its own whenever you like in My account. | The question about calories must read as a normal choice, with No as the default. A No also hides the macros |
+| `Nutrition.decideBody` | Puedes apagarlo cuando quieras en Mi cuenta. Tus datos se conservan. También podrás ocultar calorías, macros y agua. | You can turn it off whenever you like in My account. Your data is kept. You will also be able to hide calories, macros and water. | Welcome screen: must not promise results or push use, and must say only what is true today |
+| `Nutrition.caloriesQuestion` | ¿Quieres ver calorías? | Do you want to see calories? | The question about calories must read as a normal choice, with No as the default. Macros start hidden whatever the answer |
+| `Nutrition.caloriesNo` | No, sin calorías | No, without calories | The question about calories must read as a normal choice, with No as the default. Macros start hidden whatever the answer |
+| `Nutrition.caloriesYes` | Sí, mostrar calorías | Yes, show calories | The question about calories must read as a normal choice, with No as the default. Macros start hidden whatever the answer |
+| `Nutrition.caloriesQuestionHelp` | Los macronutrientes empiezan ocultos, respondas lo que respondas. Puedes mostrar las calorías y los macronutrientes, cada uno por separado, cuando quieras en Mi cuenta. | Macronutrients start hidden whatever you answer. You can show calories and macronutrients, each on its own, whenever you like in My account. | The question about calories must read as a normal choice, with No as the default. Macros start hidden whatever the answer |
 | `Nutrition.turnOn` | Activar nutrición | Turn on nutrition | Turning on and off: must not frame turning off as giving up, must say data is kept |
 | `Nutrition.privacyLink` | Leer el aviso de privacidad | Read the privacy notice | Navigation and confirmations: neutral, shown in plain ink with no check mark |
 | `Nutrition.activated` | Nutrición activada. Puedes apagarla cuando quieras en Mi cuenta. | Nutrition is on. You can turn it off whenever you like in My account. | Turning on and off: must not frame turning off as giving up, must say data is kept |
@@ -311,6 +316,8 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 | `Nutrition.account.hideCaloriesHelp` | Quita todo número en kcal de las pantallas de nutrición. No se borra nada: tus valores se conservan y vuelven a verse cuando quieras. | Removes every kcal number from the nutrition screens. Nothing is deleted: your values are kept and show again whenever you like. | My account: must read as a normal choice, not as a treatment, and say that nothing is deleted and the values are kept |
 | `Nutrition.account.hideMacros` | No mostrar macronutrientes | Do not show macronutrients | Must read as a normal choice, not as a treatment |
 | `Nutrition.account.hideMacrosHelp` | Quita proteína, carbohidratos y grasa de las pantallas. Es independiente de las calorías. | Removes protein, carbohydrate and fat from the screens. It is independent of calories. | Must read as a normal choice, not as a treatment |
+| `Nutrition.account.hideWater` | No mostrar agua | Do not show water | Must read as a normal choice, not as a treatment |
+| `Nutrition.account.hideWaterHelp` | Quita el agua de las pantallas. No se borra nada: lo que guardaste se conserva y vuelve a verse cuando quieras. Es independiente de las calorías y los macronutrientes. | Removes the water from the screens. Nothing is deleted: what you saved is kept and shows again whenever you like. It is independent of calories and macronutrients. | Must read as a normal choice, not as a treatment |
 | `Nutrition.account.dataHelp` | Para descargar o borrar todo, usa Descargar o borrar mis datos, más abajo en esta página. | To download or delete everything, use Download or delete my data, further down on this page. | Turning on and off: must not frame turning off as giving up, must say data is kept |
 | `Nutrition.account.save` | Guardar nutrición | Save nutrition | Turning on and off: must not frame turning off as giving up, must say data is kept |
 | `Nutrition.account.saveHelp` | Este bloque se guarda por separado del perfil. | This block is saved separately from the profile. | Turning on and off: must not frame turning off as giving up, must say data is kept |

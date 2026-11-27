@@ -5,6 +5,8 @@ Español: [nutrition-reviewer-brief.es.md](nutrition-reviewer-brief.es.md)
 * This page is the short entry point for the person who reviews the nutrition text before the pilot
 * Nothing of nutrition reaches the five pilot people until this review is signed off, see [release-switch.md](release-switch.md) and issue 221
 * The owner approved the design on 2026-11-27. That approval does not replace this review
+* The owner reported on 2026-11-27 that the reviewer approved the first option of each row of the table below. Those are the decisions now, see [nutrition-design-note.md](nutrition-design-note.md)
+* The review of the full list of strings is still pending
 
 ## Who and how long
 

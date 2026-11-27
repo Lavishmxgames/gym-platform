@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   assertConsent: vi.fn(),
   requireConsentForAction: vi.fn(),
-  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => mocks.client }));
@@ -128,6 +128,20 @@ describe("saveTargetGroupAction", () => {
       const supabase = setup();
       expect(await saveTargetGroupAction({}, form({ ...valid, all_kcal: "abc", all_proteinG: "-4" }))).toEqual({ saved: true });
       expect(insertedRows(supabase)[0]).toMatchObject({ kcal: null, protein_g: null, carbs_g: null, fat_g: null, water_ml: 2000 });
+    });
+
+    it("ignores the water that arrives while water is hidden, and does not complain when it is nonsense", async () => {
+      mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: true };
+      const supabase = setup();
+      expect(await saveTargetGroupAction({}, form({ ...valid, all_waterMl: "abc" }))).toEqual({ saved: true });
+      expect(insertedRows(supabase)[0]).toMatchObject({ kcal: 2200, protein_g: 110, carbs_g: 260, fat_g: 70, water_ml: null });
+    });
+
+    it("needs a visible value when everything is hidden, water included", async () => {
+      mocks.prefs = { status: "on", hideCalories: true, hideMacros: true, hideWater: true };
+      const supabase = setup();
+      expect(await saveTargetGroupAction({}, form(valid))).toEqual({ error: "invalid_input", fieldErrors: { form: "empty" } });
+      expect(supabase.on("nutrition_targets", "insert")).toEqual([]);
     });
 
     it("needs a visible value: a hidden one does not count as the one that is required", async () => {
@@ -342,6 +356,15 @@ describe("updateTargetAction", () => {
     const supabase = setup(updated);
     await updateTargetAction({}, form({ targetId: ROW, waterMl: "1900", kcal: "1", proteinG: "1" }));
     expect(supabase.on("nutrition_targets", "update")[0]?.args[0]).toEqual({ water_ml: 1900 });
+  });
+
+  it("does not write the water of an update while water is hidden", async () => {
+    mocks.prefs = { status: "on", hideCalories: false, hideMacros: true, hideWater: true };
+    const supabase = setup(updated);
+    await updateTargetAction({}, form({ targetId: ROW, kcal: "2100", waterMl: "1900", proteinG: "9" }));
+    const written = supabase.on("nutrition_targets", "update")[0]?.args[0];
+    expect(written).toEqual({ kcal: 2100 });
+    expect(written).not.toHaveProperty("water_ml");
   });
 
   it("refuses an id that is not a uuid, before reading anything", async () => {

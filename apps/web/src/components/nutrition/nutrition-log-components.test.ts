@@ -1,4 +1,4 @@
-import { dayTotals } from "@gym/shared";
+import { dayTotals, type TargetVisibility } from "@gym/shared";
 import { NextIntlClientProvider } from "next-intl";
 import { createElement, type ReactElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -66,7 +66,7 @@ const foods: FoodOption[] = [
   { id: id(23), name: "Sliced bread", kcal_per_100g: null, protein_g: null, carbs_g: null, fat_g: null, portions: [] },
 ];
 
-const scrub = (items: EntryItem[], visible: typeof ALL | typeof NO_KCAL | typeof NO_MACROS | typeof NONE): EntryItem[] =>
+const scrub = (items: EntryItem[], visible: TargetVisibility): EntryItem[] =>
   items.map((item) => {
     const copy: EntryItem = { ...item };
     if (!visible.kcal) delete copy.kcal;

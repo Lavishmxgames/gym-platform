@@ -89,6 +89,21 @@ describe("MenuActions", () => {
     expect(html).toContain('role="note"');
   });
 
+  it("says that the previous menu ends at once when the start date is later than today (reviewer decision 5)", () => {
+    for (const locale of ["en", "es"] as const) {
+      const sentence = (locale === "en" ? en : es).Nutrition.menus.activation.replacesFuture;
+      // A menu that already has a future start date opens on it
+      const future = wrap(locale, createElement(MenuActions, { ...base, status: "draft", otherActiveName: "Autumn week", startsOn: "2026-11-20" }));
+      expect(future, locale).toContain(sentence);
+      expect(future, locale).toMatch(/aria-describedby="[^"]+-help [^"]+-future"/);
+      // Today, or no other menu to finish: nothing to add
+      const today = wrap(locale, createElement(MenuActions, { ...base, status: "draft", otherActiveName: "Autumn week" }));
+      expect(today, locale).not.toContain(sentence);
+      const alone = wrap(locale, createElement(MenuActions, { ...base, status: "draft", startsOn: "2026-11-20" }));
+      expect(alone, locale).not.toContain(sentence);
+    }
+  });
+
   it("an empty draft cannot be activated: the button waits and a sentence says why", () => {
     const html = wrap("en", createElement(MenuActions, { ...base, status: "draft", hasLines: false }));
     expect(html).toContain(en.Nutrition.menus.activation.emptyHelp);

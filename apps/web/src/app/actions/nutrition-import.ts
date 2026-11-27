@@ -11,6 +11,7 @@ import {
   parseFoodDecisions,
   parseNutritionText,
   resolveMealPlan,
+  targetRowsHidden,
   targetDateProblem,
   type NutritionImport,
   type NutritionImportCode,
@@ -49,7 +50,7 @@ export type ImportPreviewState = {
 export type ImportMenuState = { error?: ImportError; issues?: ImportIssueView[]; saved?: boolean };
 
 export type ImportTargetsState = {
-  error?: ImportError | "not_confirmed" | "no_targets" | "date" | "date_past" | "date_far" | "duplicate_group";
+  error?: ImportError | "not_confirmed" | "no_targets" | "targets_hidden" | "date" | "date_past" | "date_far" | "duplicate_group";
   fieldErrors?: { validFrom?: "date" | "date_past" | "date_far" | "duplicate_group" };
   saved?: boolean;
 };
@@ -104,7 +105,7 @@ export async function previewNutritionImportAction(_previous: ImportPreviewState
   const supabase = await createClient();
   const own = await readOwnFoods(supabase, userId);
   if (own === null) return { error: "unavailable" };
-  return { preview: buildNutritionImportPreview(opened.doc, own, { kcal: gate.visible.kcal, macros: gate.visible.macros }) };
+  return { preview: buildNutritionImportPreview(opened.doc, own, { kcal: gate.visible.kcal, macros: gate.visible.macros, water: gate.visible.water }) };
 }
 
 /**
@@ -160,8 +161,8 @@ export async function saveImportedMenuAction(_previous: ImportMenuState, formDat
 /**
  * The SEPARATE step that makes the targets of the file the targets of the person from a day: the checkbox has to be on (a hand made request without it
  * writes nothing), the day is today up to today plus 366 days in the time zone of the profile, a group that already starts that day is refused, and the rows
- * go in as one insert with `source = 'import'`. The values are the ones of the file, hidden ones included: hiding is a display preference and storage works
- * as before (ADR 0029). It is not part of saving the menu, and saving the menu never calls it.
+ * go in as one insert with `source = 'import'`. The values are the ones of the file, hidden ones included when the row also has a visible number: hiding is a
+ * display preference and storage works as before (ADR 0029). A file with a row whose numbers are all hidden is refused (`targets_hidden`). It is not part of saving the menu, and saving the menu never calls it.
  */
 export async function saveImportedTargetsAction(_previous: ImportTargetsState, formData: FormData): Promise<ImportTargetsState> {
   const refusal = await assertConsent();
@@ -178,6 +179,9 @@ export async function saveImportedTargetsAction(_previous: ImportTargetsState, f
   if (!opened.ok) return { error: opened.state.error ?? "invalid_input" };
   const targets = opened.doc.targets ?? [];
   if (targets.length === 0) return { error: "no_targets" };
+  // A row whose numbers are ALL hidden cannot be used: the person would turn on targets they cannot see (health reviewer decision 4). The screen disables the box,
+  // and this check is the one that counts. The row is shown again by turning off the matching hide flags in My account
+  if (targetRowsHidden(targets, gate.visible)) return { error: "targets_hidden" };
 
   const supabase = await createClient();
   const profile = await supabase.from("profiles").select("timezone").eq("id", userId).maybeSingle();

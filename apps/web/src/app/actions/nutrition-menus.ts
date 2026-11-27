@@ -10,6 +10,7 @@ import {
   menuCoversDay,
   menuItemReadSchema,
   menuStartProblem,
+  menuOfTheDayVisible,
   visibleMenuItemColumns,
 } from "@gym/shared";
 import { revalidatePath } from "next/cache";
@@ -173,6 +174,8 @@ export async function copyMenuLineToLogAction(_previous: CopyState, formData: Fo
   if ("done" in entered) return { error: "unavailable" };
   if ("error" in entered) return { error: entered.error };
   const { userId, visible } = entered;
+  // The menu of the day is hidden entirely when calories and macros are both hidden (health reviewer decision 6): a hand made request is refused too
+  if (!menuOfTheDayVisible(visible)) return { error: "invalid_line" };
 
   const lineId = idSchema.safeParse(formData.get("lineId"));
   const day = formData.get("day");

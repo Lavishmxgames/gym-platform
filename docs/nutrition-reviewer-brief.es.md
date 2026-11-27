@@ -5,6 +5,8 @@ English: [nutrition-reviewer-brief.md](nutrition-reviewer-brief.md)
 * Esta página es la entrada corta para la persona que revisa el texto de nutrición antes del piloto
 * Nada de nutrición llega a las cinco personas del piloto hasta que esta revisión esté firmada, ver [release-switch.es.md](release-switch.es.md) y la issue 221
 * La persona dueña aprobó el diseño el 2026-11-27. Esa aprobación no reemplaza esta revisión
+* La persona dueña informó el 2026-11-27 que la persona revisora aprobó la primera opción de cada fila de la tabla de abajo. Esas son las decisiones ahora, ver [nutrition-design-note.es.md](nutrition-design-note.es.md)
+* La revisión de la lista completa de textos sigue pendiente
 
 ## Quién y cuánto tiempo
 

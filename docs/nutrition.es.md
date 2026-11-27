@@ -5,16 +5,17 @@ English: [nutrition.md](nutrition.md)
 * La nutrición es un diario de comida con objetivos y menús. Es opcional y está apagada por defecto
 * Toda la función está detrás del interruptor de lanzamiento `NUTRITION_ENABLED`, ver [release-switch.es.md](release-switch.es.md)
 * El interruptor no está definido en ningún entorno de Vercel, así que la nutrición está apagada en Production y en Preview (revisado el 2026-11-16)
-* La firma de la persona revisora de salud sigue pendiente, issue 221
-* Decisiones: ADR 0029 (seguridad y lenguaje) y ADR 0030 (forma de los datos). Migraciones 0038 a 0041. Issue general 61
+* La persona revisora de salud aprobó las opciones propuestas de las 8 preguntas abiertas, según informó la persona dueña del proyecto el 2026-11-27. Están DECIDIDAS, ver [nutrition-design-note.es.md](nutrition-design-note.es.md)
+* Ese aviso no es una firma en papel. La firma de la lista completa de textos sigue pendiente, issue 221
+* Decisiones: ADR 0029 (seguridad y lenguaje) y ADR 0030 (forma de los datos). Migraciones 0038 a 0042. Issue general 61
 * Los textos para la persona revisora están en [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 
 ## Propósito y reglas de seguridad
 
 * Una persona puede anotar lo que come con solo un nombre, por ejemplo "arroz con frijoles". Los números son opcionales
 * La nutrición está apagada hasta que la persona la enciende a propósito. Apagarla conserva todos los datos guardados
-* Las calorías se pueden ocultar y los macronutrientes también, cada uno por separado. Un valor oculto no se consulta, no se envía y no se dibuja
-* El agua no tiene bandera para ocultar. Es una pregunta abierta para la persona revisora
+* Las calorías, los macronutrientes y el agua se pueden ocultar, cada uno por separado. Un valor oculto no se consulta, no se envía y no se dibuja
+* La bandera del agua es `hide_water`. El agua se ve por defecto
 * No hay calculadora ni sugerencias automáticas. No hay base de datos externa de alimentos
 * Las pantallas no usan rachas, puntos, "meta cumplida", colores de bueno o malo, "lo que falta", porcentajes ni recordatorios
 * Un total y un objetivo, cuando los dos se ven, son dos datos separados. Nunca se comparan
@@ -28,7 +29,7 @@ English: [nutrition.md](nutrition.md)
 | Tema | Regla | Dónde |
 | --- | --- | --- |
 | Por defecto | Apagada. Sin fila en `nutrition_preferences` significa apagada | ADR 0029, 0030 |
-| Ocultar | `hide_calories` y `hide_macros`, por separado. El agua no tiene bandera | ADR 0029 |
+| Ocultar | `hide_calories`, `hide_macros` y `hide_water`, por separado. Los macronutrientes empiezan ocultos al activar | ADR 0029 |
 | Lenguaje | Sin rachas, puntos, meta cumplida, colores de bueno o malo, lo que falta, porcentajes ni recordatorios | ADR 0029 |
 | Quién ve | Solo la persona. Ni entrenador ni admin | ADR 0029 |
 | Unidades | g, ml, kcal. Se guardan el valor escrito, la unidad y el valor canónico | ADR 0030 |
@@ -43,7 +44,7 @@ English: [nutrition.md](nutrition.md)
 * Todo es solo del dueño con seguridad a nivel de fila. No hay política de entrenador, ni de admin, ni nada para anon
 * La migración 0038 quita el alcance `nutrition` de cada vínculo de entrenador y agrega un CHECK que lo prohíbe
 * Tablas de la migración 0038
-  * `nutrition_preferences`: las tres banderas `nutrition_enabled`, `hide_calories` y `hide_macros`
+  * `nutrition_preferences`: las cuatro banderas `nutrition_enabled`, `hide_calories`, `hide_macros` y `hide_water`
   * `nutrition_targets`: valores prescritos por `valid_from`, con un `weekday` opcional de 1 a 7. El origen es `manual` o `import`. Hasta 500 filas por persona
   * `foods`: solo alimentos propios, valores por 100 g, todos opcionales. Hasta 500 por persona. El nombre es único por persona sin distinguir mayúsculas
   * `food_portions`: las porciones de un alimento, una etiqueta y gramos. Hasta 20 por alimento
@@ -85,7 +86,7 @@ English: [nutrition.md](nutrition.md)
 * La navegación tiene una quinta entrada solo cuando el interruptor está encendido y la nutrición también
 * El control de secciones de la nutrición tiene cuatro secciones: registro, menús, alimentos y objetivos
 * La página de inicio (Hoy) tiene un bloque opcional con el menú de hoy, ver "Menús"
-* Una preferencia ilegible se trata como apagada, con calorías y macronutrientes ocultos
+* Una preferencia ilegible se trata como apagada, con calorías, macronutrientes y agua ocultos. En una bandera para ocultar, no saber debe ocultar
 
 ## Acciones del servidor y orden de las revisiones
 
@@ -106,16 +107,20 @@ English: [nutrition.md](nutrition.md)
   * `removeMenuAction` responde `feature_off`
 * Los fallos son códigos fijos. La pantalla los convierte en frases traducidas. El texto de la base de datos nunca se muestra
 
-## Calorías y macronutrientes ocultos
+## Calorías, macronutrientes y agua ocultos
 
 * Las preferencias se leen primero y fallan cerrado
 * Un valor oculto no tiene campo en el formulario, no se nombra en la consulta y no se dibuja
 * Un formulario nunca lee un campo oculto, aunque alguien lo envíe
 * Cuando la persona enciende la nutrición, la pregunta "¿quieres ver calorías?" tiene No como valor por defecto
-  * Un No oculta calorías y macronutrientes. Después cada uno se puede cambiar por separado
+  * Las calorías siguen la respuesta. Los macronutrientes siempre quedan ocultos al activar, también tras un Sí, hasta que la persona los enciende en Mi cuenta
+  * El agua no se escribe al activar. Se ve salvo que la persona la oculte
+  * Cada uno de los tres se puede cambiar por separado en Mi cuenta
 * Al editar un alimento no se envía un valor oculto, y la función lo deja como estaba
 * En una anotación que viene de un alimento, un cambio de la cantidad recalcula todos los valores copiados desde el alimento, también los ocultos
 * La importación guarda los números ocultos tal como están en el archivo y no los muestra
+* Agua: con `hide_water` encendida, el registro no consulta `water_logs`, no lo envía y no dibuja el bloque de agua ni su formulario. El formulario y la lista de objetivos no tienen campo de agua
+* El menú del día se oculta por completo cuando las calorías y los macronutrientes están ocultos. No se consulta, no se dibuja en el registro ni en Hoy, y "Copiar al registro" se rechaza
 
 ## Objetivos
 
@@ -126,7 +131,8 @@ English: [nutrition.md](nutrition.md)
 * Una fila que empieza hoy o después se puede editar. Una fila pasada no. Un grupo nuevo la reemplaza desde un día nuevo
 * Una fila se puede quitar en cualquier momento
 * Máximos: kcal 10000, proteína 500, carbohidratos 1500, grasa 500, agua 10000 ml
-* Una nota neutral para un objetivo de kcal muy bajo tiene un lugar reservado. Está apagada y no tiene umbral ni texto hasta que decida la persona revisora (`packages/shared/src/nutrition.ts`)
+* No hay nota para un objetivo de kcal muy bajo. La persona revisora decidió dejarla apagada: el aviso de ayuda profesional es el único mensaje. La vista previa de la importación sigue la misma decisión
+  * El lugar reservado queda en el código, apagado (`LOW_TARGET_NOTE_ENABLED` es false y `LOW_TARGET_KCAL_THRESHOLD` es null en `packages/shared/src/nutrition.ts`)
 
 ## Alimentos y porciones
 
@@ -150,6 +156,7 @@ English: [nutrition.md](nutrition.md)
 * No hay total de gramos ni de mililitros de comida. Es una decisión de seguridad del ADR 0030
 * En el registro no hay objetivo, restante, porcentaje ni barra
 * El agua es un total aparte. La cantidad es libre, en ml, fl oz o tazas de líquido, sin botones de cantidades rápidas
+* Con `hide_water` encendida, todo el bloque de agua desaparece del registro y el servidor rechaza agregar agua
 
 ## Menús
 
@@ -157,6 +164,7 @@ English: [nutrition.md](nutrition.md)
   * Un menú está activo a la vez. Activar un menú termina el anterior en la misma transacción
   * La fecha de inicio va desde 14 días atrás hasta 90 días adelante, en la zona horaria del perfil
   * Un menú terminado nunca se vuelve a activar
+  * Con una fecha de inicio posterior a hoy, el menú anterior igual termina de inmediato. El formulario de activación lo dice en una frase
   * Un borrador sin líneas no se puede activar (`plan_empty`). Un borrador no se puede terminar (`plan_not_active`)
 * Abrir un menú muestra sus líneas por día de la semana y toma, con la cantidad tal como se escribió. Ninguna pantalla edita las líneas de un menú
 * El menú del día está junto al registro, como una región de solo lectura aparte de las anotaciones
@@ -164,6 +172,7 @@ English: [nutrition.md](nutrition.md)
   * "Copiar al registro" agrega una anotación nueva con `plan_item_id` y deja el menú como estaba
   * No se ofrece en un día fuera de la ventana del registro, antes de la fecha de inicio ni después de la fecha de fin
 * El bloque en Hoy muestra el menú de hoy como líneas simples con un enlace al registro. No muestra conteos ni valores y nunca lee el registro
+* Con las calorías y los macronutrientes ocultos a la vez, ni el registro ni Hoy muestran el menú del día, ni siquiera nombres y cantidades
 
 ## Importación desde un archivo
 
@@ -174,7 +183,8 @@ English: [nutrition.md](nutrition.md)
 * El menú siempre se guarda como borrador con `public.create_meal_plan`, en una sola llamada
 * Los objetivos son un paso aparte. La casilla "Usar estos objetivos desde el [fecha]" está apagada. La fecha se elige en la vista previa, desde hoy hasta hoy más 366 días
 * La vista previa muestra lo que dice el archivo. No tiene totales, ni comparación con los objetivos, ni porcentajes
-* Si las calorías o los macronutrientes están ocultos, esos números no se muestran en la vista previa. Un aviso dice que algunos números no se muestran
+* Si las calorías, los macronutrientes o el agua están ocultos, esos números no se muestran en la vista previa. Un aviso dice que algunos números no se muestran
+* Una fila de objetivos cuyos números están todos ocultos no se puede usar. La casilla "Usar estos objetivos" queda desactivada con una frase neutral, y el servidor rechaza el paso con `targets_hidden`. La fila vuelve a verse al apagar las banderas correspondientes en Mi cuenta
 * Un error nombra la línea del archivo y una frase fija. Nunca repite el texto del archivo
 
 ### Cómo escribir el archivo
@@ -212,7 +222,9 @@ English: [nutrition.md](nutrition.md)
 
 * Una persona que apagó la nutrición puede borrar lo que guardó
 * En Mi cuenta, mientras la nutrición está apagada, el enlace "Revisar y borrar lo guardado" abre `/app/nutrition/saved-data`
+  * Excepción a "el agua oculta no se consulta": esta página lista las fechas de las entradas de agua guardadas, sin cantidades, porque es la vía para borrarlas. La decisión 8 de la persona revisora mantiene esa lista
 * La página lista menús, alimentos propios, anotaciones, agua y objetivos por nombre y fecha. Cada uno tiene "Quitar" con una pregunta en la misma línea
+* La persona revisora decidió dejar la lista de nombres y fechas como está. La nota de que apagar la nutrición conserva lo guardado (`Nutrition.account.savedHelp`) se aprobó tal como está escrita
 * No muestra valores ni totales. No permite crear ni editar. No está en la navegación
 * Lee `id`, nombres y fechas, con las columnas nombradas una por una
 * Crear y editar siguen pidiendo la nutrición encendida
@@ -227,17 +239,10 @@ English: [nutrition.md](nutrition.md)
 ## Lo que falta
 
 * La firma de la persona revisora de salud (issue 221). Hasta entonces el interruptor sigue apagado
-* La nota para un objetivo de kcal muy bajo: no hay umbral ni texto
-* Una bandera para ocultar el agua. El agua siempre se ve
-* Si los macronutrientes se ocultan por defecto. Hoy un No a las calorías también oculta los macronutrientes
 * Acceso del entrenador. Necesita su propio ADR con alcances más estrechos y una lectura limitada por columnas
 * Editar objetivos pasados. Solo se puede reemplazar desde un día nuevo
 * Editar las líneas de un menú en la app. Un menú entra por la importación
 * Una creación atómica de un alimento con sus porciones. Editar es atómico, crear no
-* Preguntas abiertas para la persona revisora
-  * Activar un menú con fecha futura
-  * Ocultar el menú del día cuando las calorías y los macronutrientes están ocultos
-  * Listar nombres de anotaciones en la página de datos guardados
 
 ## Pruebas
 

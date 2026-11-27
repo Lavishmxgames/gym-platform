@@ -141,43 +141,46 @@ export function LogBoard({ day, dayLabel, readOnly, entries, water, waterTotal, 
 
         <aside className="flex min-w-0 flex-col gap-8">
           {menu}
-          <section aria-labelledby="water-title" className="flex flex-col gap-3">
-            <h2 id="water-title" className="text-xl font-bold tracking-tight text-ink">
-              {w("title")}
-            </h2>
-            <Panel as="div" className="gap-4">
-              {water.length > 0 ? (
-                <>
-                  <dl className="flex items-baseline justify-between gap-4 text-base text-ink">
-                    <dt>{w("logged")}</dt>
-                    <dd className="font-medium">{t("valueMl", { value: formatPlain(waterTotal ?? 0, locale) })}</dd>
-                  </dl>
-                  <ul aria-label={w("list")} className="flex flex-col">
-                    {water.map((item) => {
-                      const typedText = typedAmount(item.enteredValue, item.enteredUnit, null);
-                      const amountText = t("valueMl", { value: formatPlain(item.ml, locale) });
-                      return (
-                        <li key={item.id} className="flex items-start justify-between gap-4 border-t border-gray/25 py-3">
-                          <div className="flex min-w-0 flex-col gap-0.5">
-                            <p className="text-base text-ink">{typedText}</p>
-                            {item.enteredUnit !== "ml" ? <p className="text-sm text-gray">{amountText}</p> : null}
-                          </div>
-                          <InlineRemove action={deleteWaterAction} fields={{ waterId: item.id, day }} question={l("removeWaterQuestion")} label={a("removeWater", { amount: typedText ?? amountText })} />
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              ) : (
-                <p className="text-base text-gray">{w("empty")}</p>
-              )}
-              {readOnly ? null : (
-                <Button variant="secondary" onClick={() => setSheet({ kind: "water" })} className="self-start">
-                  {w("add")}
-                </Button>
-              )}
-            </Panel>
-          </section>
+          {/* A hidden water is not drawn at all: no heading, no total, no list and no button (health reviewer decision 2) */}
+          {visible.water ? (
+            <section aria-labelledby="water-title" className="flex flex-col gap-3">
+              <h2 id="water-title" className="text-xl font-bold tracking-tight text-ink">
+                {w("title")}
+              </h2>
+              <Panel as="div" className="gap-4">
+                {water.length > 0 ? (
+                  <>
+                    <dl className="flex items-baseline justify-between gap-4 text-base text-ink">
+                      <dt>{w("logged")}</dt>
+                      <dd className="font-medium">{t("valueMl", { value: formatPlain(waterTotal ?? 0, locale) })}</dd>
+                    </dl>
+                    <ul aria-label={w("list")} className="flex flex-col">
+                      {water.map((item) => {
+                        const typedText = typedAmount(item.enteredValue, item.enteredUnit, null);
+                        const amountText = t("valueMl", { value: formatPlain(item.ml, locale) });
+                        return (
+                          <li key={item.id} className="flex items-start justify-between gap-4 border-t border-gray/25 py-3">
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                              <p className="text-base text-ink">{typedText}</p>
+                              {item.enteredUnit !== "ml" ? <p className="text-sm text-gray">{amountText}</p> : null}
+                            </div>
+                            <InlineRemove action={deleteWaterAction} fields={{ waterId: item.id, day }} question={l("removeWaterQuestion")} label={a("removeWater", { amount: typedText ?? amountText })} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="text-base text-gray">{w("empty")}</p>
+                )}
+                {readOnly ? null : (
+                  <Button variant="secondary" onClick={() => setSheet({ kind: "water" })} className="self-start">
+                    {w("add")}
+                  </Button>
+                )}
+              </Panel>
+            </section>
+          ) : null}
           {totals}
         </aside>
       </div>
@@ -186,7 +189,7 @@ export function LogBoard({ day, dayLabel, readOnly, entries, water, waterTotal, 
 
       {sheet?.kind === "add" ? <EntrySheet key="add" day={day} dayLabel={dayLabel} meal={sheet.meal} foods={foods} visible={visible} onClose={close} /> : null}
       {sheet?.kind === "edit" && editing ? <EntrySheet key={editing.id} day={day} dayLabel={dayLabel} meal={editing.meal} foods={foods} visible={visible} entry={editing} onClose={close} /> : null}
-      {sheet?.kind === "water" ? <WaterSheet key="water" day={day} dayLabel={dayLabel} onClose={close} /> : null}
+      {sheet?.kind === "water" && visible.water ? <WaterSheet key="water" day={day} dayLabel={dayLabel} onClose={close} /> : null}
     </Page>
   );
 }

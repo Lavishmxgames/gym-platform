@@ -47,7 +47,7 @@ const doc = (() => {
   return parsed.doc;
 })();
 const mine: OwnFood[] = [{ id: id(5), name: "Sourdough", portions: [] }];
-const previewOf = (visible = { kcal: true, macros: true }, own: OwnFood[] = mine): NutritionImportPreview => buildNutritionImportPreview(doc, own, visible);
+const previewOf = (visible = { kcal: true, macros: true, water: true }, own: OwnFood[] = mine): NutritionImportPreview => buildNutritionImportPreview(doc, own, visible);
 const props = (preview: NutritionImportPreview) => ({ preview, text: source, today: "2026-11-15", lastDay: "2027-11-16", headingRef: null });
 
 describe("the first view, empty", () => {
@@ -105,7 +105,7 @@ describe("the preview", () => {
     expect(html).toContain("1 line has no amount");
     const bare = parseNutritionText(JSON.stringify({ version: 1, name: "Bare", menu: [{ meals: [{ meal: "lunch", items: [{ text: "Tea" }] }] }] }));
     if (!bare.ok) throw new Error("fixture");
-    const html2 = render("es", createElement(ImportPreview, props(buildNutritionImportPreview(bare.doc, [], { kcal: true, macros: true }))));
+    const html2 = render("es", createElement(ImportPreview, props(buildNutritionImportPreview(bare.doc, [], { kcal: true, macros: true, water: true }))));
     expect(html2).toContain("El archivo no trae objetivos.");
     expect(html2).not.toContain("Usar los objetivos del archivo");
   });
@@ -120,12 +120,13 @@ describe("the preview", () => {
     // Numbers as each language writes them
     const shown = (locale: "es" | "en", value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
     it.each([
-      ["calories", { kcal: false, macros: true }, [4321.87, 4322.87, 7777.77, 876.54], [654.32, 91.11]],
-      ["macros", { kcal: true, macros: false }, [654.32, 91.11, 12.5], [4321.87, 7777.77]],
-      ["both", { kcal: false, macros: false }, [4321.87, 4322.87, 7777.77, 654.32, 91.11, 12.5, 876.54], [2345]],
+      ["calories", { kcal: false, macros: true, water: true }, [4321.87, 4322.87, 7777.77, 876.54], [654.32, 91.11]],
+      ["macros", { kcal: true, macros: false, water: true }, [654.32, 91.11, 12.5], [4321.87, 7777.77]],
+      ["both", { kcal: false, macros: false, water: true }, [4321.87, 4322.87, 7777.77, 654.32, 91.11, 12.5, 876.54], [2345]],
     ] as const)("draws no %s anywhere in the page, and says so in words", (_label, visible, gone, kept) => {
       for (const locale of ["es", "en"] as const) {
-        const html = render(locale, createElement(ImportPreview, props(previewOf(visible))));
+        // The icons are drawn with numbers of their own (a path), which are not values of the file
+        const html = render(locale, createElement(ImportPreview, props(previewOf(visible)))).replace(/<svg[\s\S]*?<\/svg>/g, "");
         for (const value of gone) {
           expect(html, `${locale} ${value}`).not.toContain(shown(locale, value));
           expect(html, `${locale} ${value}`).not.toContain(String(value));
@@ -136,12 +137,38 @@ describe("the preview", () => {
     });
 
     it("tells a row of targets whose numbers are all hidden, instead of drawing an empty row", () => {
-      const html = render("en", createElement(ImportPreview, props(previewOf({ kcal: false, macros: true }))));
+      const html = render("en", createElement(ImportPreview, props(previewOf({ kcal: false, macros: true, water: true }))));
       expect(html).toContain("Every number in this row is hidden by your choice.");
     });
 
+    it("disables the box and says why when a row has only hidden numbers, in both languages (reviewer decision 4)", () => {
+      for (const locale of ["es", "en"] as const) {
+        const blocked = render(locale, createElement(ImportPreview, props(previewOf({ kcal: false, macros: true, water: true }))));
+        expect(blocked, locale).toContain(messagesOf(locale).Nutrition.import.targetsBlocked);
+        expect(blocked, locale).toMatch(/<input[^>]*name="useTargets"[^>]*disabled=""|<input[^>]*disabled=""[^>]*name="useTargets"/);
+        expect(blocked, locale).toContain('href="/app/account#nutrition"');
+        // The button of the step is disabled too
+        expect(blocked, locale).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*>${messagesOf(locale).Nutrition.saveTargets.replace(/[.*+?^$()|[\\]\\]/g, "\\$&")}`));
+        const open = render(locale, createElement(ImportPreview, props(previewOf())));
+        expect(open, locale).not.toContain(messagesOf(locale).Nutrition.import.targetsBlocked);
+        expect(open, locale).not.toMatch(/<input[^>]*name="useTargets"[^>]*disabled=""|<input[^>]*disabled=""[^>]*name="useTargets"/);
+      }
+    });
+
+    it("lifts the block when the matching flag shows the row again", () => {
+      const html = render("en", createElement(ImportPreview, props(previewOf({ kcal: true, macros: false, water: true }))));
+      expect(html).not.toContain("only numbers that you chose to hide");
+    });
+
+    it("draws no water and says so in words when the water is hidden", () => {
+      const html = render("en", createElement(ImportPreview, props(previewOf({ kcal: true, macros: true, water: false })))).replace(/<svg[\s\S]*?<\/svg>/g, "");
+      expect(html).not.toContain("2,345");
+      expect(html).not.toContain("2345");
+      expect(html).toContain(messagesOf("en").Nutrition.import.hiddenValues);
+    });
+
     it("keeps the text of the file out of the markup: it travels with the form from the memory of the browser, not in hidden fields", () => {
-      const html = render("en", createElement(ImportPreview, props(previewOf({ kcal: false, macros: false }))));
+      const html = render("en", createElement(ImportPreview, props(previewOf({ kcal: false, macros: false, water: true }))));
       expect(html).not.toContain('type="hidden"');
       expect(html).not.toContain('name="file"');
       expect(html).not.toContain('name="decisions"');
@@ -160,7 +187,7 @@ describe("the preview", () => {
   it("makes the targets button the filled one when the file has no menu", () => {
     const only = parseNutritionText(JSON.stringify({ version: 1, name: "Targets only", targets: [{ kcal: 2000 }] }));
     if (!only.ok) throw new Error("fixture");
-    const html = render("en", createElement(ImportPreview, props(buildNutritionImportPreview(only.doc, [], { kcal: true, macros: true }))));
+    const html = render("en", createElement(ImportPreview, props(buildNutritionImportPreview(only.doc, [], { kcal: true, macros: true, water: true }))));
     expect(html.match(/bg-primary/g)).toHaveLength(1);
     expect(html).not.toContain("Save the menu as a draft");
     expect(html).toContain("The file has no menu.");
@@ -189,7 +216,7 @@ describe("the worst case: 560 unknown foods against 500 own foods", () => {
 
   it("draws at most one page of rows with their lists, in a bounded page, and offers more", () => {
     if (!worst.ok) throw new Error("fixture");
-    const preview = buildNutritionImportPreview(worst.doc, own, { kcal: true, macros: true });
+    const preview = buildNutritionImportPreview(worst.doc, own, { kcal: true, macros: true, water: true });
     expect(JSON.stringify(preview).length).toBeLessThan(200_000);
     const html = render("en", createElement(ImportPreview, props(preview)));
     // 20 rows, each with a list of 500 foods and 2 more options, instead of 560 rows
@@ -354,13 +381,13 @@ describe("the decisions and the two steps, in a DOM", () => {
   });
 
   it("says that a food of the file with an own food of the same name uses the own values", async () => {
-    await mount(buildNutritionImportPreview(doc, [{ id: id(8), name: "example oats", portions: [{ label: "cup", grams: 80 }] }], { kcal: true, macros: true }));
+    await mount(buildNutritionImportPreview(doc, [{ id: id(8), name: "example oats", portions: [{ label: "cup", grams: 80 }] }], { kcal: true, macros: true, water: true }));
     expect(container.textContent).toContain("The values of your own food are used, not the ones in the file.");
   });
 
   it("shows the lines of a refused save", async () => {
     mocks.menu.mockResolvedValue({ error: "invalid_file", issues: [{ line: 7, code: "portion_not_in_food" }] });
-    await mount(previewOf({ kcal: true, macros: true }, []));
+    await mount(previewOf({ kcal: true, macros: true, water: true }, []));
     const select = [...container.querySelectorAll("select")].find((candidate) => candidate.getAttribute("aria-required") === "true") as HTMLSelectElement;
     await change(select, "text");
     await act(async () => {
@@ -452,7 +479,7 @@ describe("the checking of a file, in a DOM", () => {
     const plain = JSON.stringify({ version: 1, name: "Plain", menu: [{ meals: [{ meal: "lunch", items: [{ text: "Tea", amount: 1, unit: "cup_liquid" }] }] }] });
     const parsed = parseNutritionText(plain);
     if (!parsed.ok) throw new Error("fixture");
-    mocks.preview.mockResolvedValue({ preview: buildNutritionImportPreview(parsed.doc, [], { kcal: true, macros: true }) });
+    mocks.preview.mockResolvedValue({ preview: buildNutritionImportPreview(parsed.doc, [], { kcal: true, macros: true, water: true }) });
     mocks.menu.mockResolvedValue({ saved: true });
     await mount();
     await type(plain);

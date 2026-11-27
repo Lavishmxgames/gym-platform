@@ -312,7 +312,7 @@ export async function deleteLogEntryAction(formData: FormData) {
 }
 
 /**
- * Adds ONE amount of water to a day: ml, fl oz or a cup of liquid, typed freely (no quick amounts, no hide flag, ADR 0029). One row per amount so
+ * Adds ONE amount of water to a day: ml, fl oz or a cup of liquid, typed freely (no quick amounts; it can be hidden with its own flag, migration 0042). One row per amount so
  * one addition can be removed. The canonical ml is computed here and the database checks it again. The day total is a plain sum with no bar
  */
 export async function addWaterAction(_previous: LogState, formData: FormData): Promise<LogState> {
@@ -322,6 +322,8 @@ export async function addWaterAction(_previous: LogState, formData: FormData): P
   if ("done" in entered) return { error: "unavailable" };
   if ("error" in entered) return { error: entered.error };
   const { userId } = entered;
+  // A hidden water has no form: a hand made request is refused and nothing is written (health reviewer decision 2)
+  if (!entered.visible.water) return { error: "invalid_input" };
 
   const todayRead = await readToday(userId);
   if ("error" in todayRead) return { error: todayRead.error };

@@ -96,6 +96,10 @@ export function MenuActions({ planId, status, startsOn, today, min, max, otherAc
 
   const isActive = status === "active";
   const startsInFuture = startsOn !== null && startsOn > today;
+  // The day in the date field, followed as the person edits it: the sentence about the previous menu shows when it is after today (health reviewer decision 5)
+  const initialDay = startsOn !== null && startsOn >= min && startsOn <= max ? startsOn : today;
+  const [chosenDay, setChosenDay] = useState(initialDay);
+  const showFuture = !isActive && otherActiveName !== null && chosenDay > today;
   const canActivate = hasLines || isActive;
 
   const dateForm = (
@@ -108,10 +112,11 @@ export function MenuActions({ planId, status, startsOn, today, min, max, otherAc
           name="startsOn"
           autoComplete="off"
           required
-          defaultValue={startsOn !== null && startsOn >= min && startsOn <= max ? startsOn : today}
+          defaultValue={initialDay}
+          onChange={(event) => setChosenDay(event.target.value)}
           min={min}
           max={max}
-          aria-describedby={`${statusId}-help`}
+          aria-describedby={showFuture ? `${statusId}-help ${statusId}-future` : `${statusId}-help`}
           aria-invalid={state.error === "out_of_window" ? true : undefined}
           className={inputClass}
         />
@@ -123,6 +128,11 @@ export function MenuActions({ planId, status, startsOn, today, min, max, otherAc
       {!isActive && otherActiveName ? (
         <p role="note" className="rounded-2xl border-2 border-dashed border-royal px-4 py-3 text-base font-semibold text-ink">
           {t("replaces", { name: otherActiveName })}
+        </p>
+      ) : null}
+      {showFuture ? (
+        <p id={`${statusId}-future`} className={helpClass}>
+          {t("replacesFuture")}
         </p>
       ) : null}
       {!canActivate ? <p className="text-base text-ink">{t("emptyHelp")}</p> : null}

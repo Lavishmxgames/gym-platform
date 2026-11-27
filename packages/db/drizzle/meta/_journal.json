@@ -295,6 +295,13 @@
       "when": 1794874063561,
       "tag": "0041_update_food_with_portions",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795745648121,
+      "tag": "0042_nutrition_hide_water",
+      "breakpoints": true
     }
   ]
 }

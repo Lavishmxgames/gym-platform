@@ -4,6 +4,7 @@ import {
   foodReadSchema,
   logReadSchema,
   resolveLogDay,
+  menuOfTheDayVisible,
   targetVisibility,
   visibleFoodColumns,
   visibleLogColumns,
@@ -90,10 +91,12 @@ export default async function NutritionLogPage({ params, searchParams }: Props) 
 
   const [entriesResult, waterResult, foodsResult, menuOfDay] = await Promise.all([
     supabase.from("food_logs").select(visibleLogColumns(visible)).eq("user_id", auth.user.id).eq("logged_on", day).order("created_at", { ascending: true }).limit(MAX_ENTRIES),
-    supabase.from("water_logs").select(WATER_COLUMNS).eq("user_id", auth.user.id).eq("logged_on", day).order("created_at", { ascending: true }).limit(MAX_WATER),
+    // A hidden water is not queried: it never leaves the database (health reviewer decision 2)
+    visible.water ? supabase.from("water_logs").select(WATER_COLUMNS).eq("user_id", auth.user.id).eq("logged_on", day).order("created_at", { ascending: true }).limit(MAX_WATER) : Promise.resolve({ data: [], error: null }),
     readOnly ? Promise.resolve({ data: [], error: null }) : supabase.from("foods").select(visibleFoodColumns(visible)).eq("created_by", auth.user.id).order("name", { ascending: true }).limit(MAX_FOODS),
     // The menu of the day is PRESCRIBED data in its own read, apart from the entries. Only the visible value columns are named. Outside the window it is not offered. A failure of this block does not stop the log
-    readOnly ? Promise.resolve({ state: "none" } as const) : loadMenuOfTheDay(supabase, auth.user.id, day, visibleMenuItemColumns(visible)).catch(() => ({ state: "error" }) as const),
+    // Read only days and a menu of the day that is hidden entirely (calories and macros both hidden, decision 6) are not queried
+    readOnly || !menuOfTheDayVisible(visible) ? Promise.resolve({ state: "none" } as const) : loadMenuOfTheDay(supabase, auth.user.id, day, visibleMenuItemColumns(visible)).catch(() => ({ state: "error" }) as const),
   ]);
   const entryRows = z.array(logReadSchema).safeParse(entriesResult.data);
   const waterRows = z.array(waterReadSchema).safeParse(waterResult.data);
@@ -147,10 +150,10 @@ export default async function NutritionLogPage({ params, searchParams }: Props) 
       notices={
         <>
           {search.saved === "1" ? notice(t("log.savedEntry")) : null}
-          {search.water === "1" ? notice(t("log.savedWater")) : null}
+          {search.water === "1" && visible.water ? notice(t("log.savedWater")) : null}
           {search.removed === "1" ? notice(t("log.removedEntry")) : null}
           {search.copied === "1" ? notice(t("log.copiedEntry")) : null}
-          {search.removedWater === "1" ? notice(t("log.removedWater")) : null}
+          {search.removedWater === "1" && visible.water ? notice(t("log.removedWater")) : null}
           {search.error === "remove" ? notice(t("errors.remove_failed"), "alert") : null}
         </>
       }

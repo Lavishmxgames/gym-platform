@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   locale: "en",
   results: new Map<string, Result[]>(),
   recorded: [] as { table: string; calls: Call[] }[],
-  prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
+  prefs: { status: "on", hideCalories: false, hideMacros: false, hideWater: false } as { status: string; hideCalories: boolean; hideMacros: boolean; hideWater?: boolean },
   prefsReads: 0,
 }));
 
@@ -93,7 +93,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(`${DAY}T12:00:00Z`));
   mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: user } }, error: null });
   mocks.redirect.mockReset();
-  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false };
+  mocks.prefs = { status: "on", hideCalories: false, hideMacros: false, hideWater: false };
   mocks.prefsReads = 0;
   seed({ meal_plans: [{ data: [PLAN] }], meal_plan_items: [{ data: ITEMS }] });
 });
@@ -116,14 +116,40 @@ describe("the menu block of Today", () => {
   });
 
   it("selects no value of food, so a calorie or a macro cannot be drawn, whatever the preferences", async () => {
-    for (const prefs of [{ hideCalories: false, hideMacros: false }, { hideCalories: true, hideMacros: true }]) {
-      mocks.prefs = { status: "on", ...prefs };
+    for (const prefs of [{ hideCalories: false, hideMacros: false }, { hideCalories: true, hideMacros: false }]) {
+      mocks.prefs = { status: "on", ...prefs, hideWater: false };
       seed({ meal_plans: [{ data: [PLAN] }], meal_plan_items: [{ data: ITEMS }] });
       const html = await page();
       const columns = selected("meal_plan_items");
       for (const column of ["kcal", "protein_g", "carbs_g", "fat_g"]) expect(columns.includes(column), column).toBe(false);
       // The "database" answered with every column: none of them is drawn
       expect(html).not.toMatch(/321|kcal/);
+    }
+  });
+
+  it("is hidden entirely, names and amounts too, when calories and macros are both hidden, and the menu is not even read (reviewer decision 6)", async () => {
+    for (const hideWater of [false, true]) {
+      mocks.prefs = { status: "on", hideCalories: true, hideMacros: true, hideWater };
+      seed({ meal_plans: [{ data: [PLAN] }], meal_plan_items: [{ data: ITEMS }] });
+      for (const locale of ["en", "es"] as const) {
+        const html = await page(locale);
+        const copy = locale === "en" ? en : es;
+        expect(html, locale).not.toContain(copy.Nutrition.today.title);
+        expect(html, locale).not.toContain("Rolled oats");
+        expect(html, locale).not.toContain("Autumn week");
+      }
+      expect(tablesRead()).not.toContain("meal_plans");
+      expect(tablesRead()).not.toContain("meal_plan_items");
+    }
+  });
+
+  it("still shows the menu when only one of calories and macros is hidden, with no value of food", async () => {
+    for (const prefs of [{ hideCalories: true, hideMacros: false }, { hideCalories: false, hideMacros: true }]) {
+      mocks.prefs = { status: "on", ...prefs, hideWater: false };
+      seed({ meal_plans: [{ data: [PLAN] }], meal_plan_items: [{ data: ITEMS }] });
+      const html = await page();
+      expect(html).toContain(en.Nutrition.today.title);
+      expect(html).toContain("Rolled oats");
     }
   });
 
