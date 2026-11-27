@@ -49,6 +49,7 @@ Español: [README.es.md](README.es.md)
 * [nutrition.md](nutrition.md): Nutrition. Spanish counterpart: Done
 * [nutrition-copy-review.md](nutrition-copy-review.md): Nutrition copy review for the health reviewer. Spanish counterpart: Done
 * [nutrition-design-note.md](nutrition-design-note.md): Nutrition design note and criteria audit of issues 209 and 210. Spanish counterpart: Done
+* [nutrition-reviewer-brief.md](nutrition-reviewer-brief.md): Short brief for the health reviewer of nutrition. Spanish counterpart: Done
 * [release-switch.md](release-switch.md): Release switch for nutrition. Spanish counterpart: Done
 
 ## Decisions
