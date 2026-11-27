@@ -29,6 +29,8 @@ Español: [migrations.es.md](migrations.es.md)
    * The order of the app deploy and the migration, when it matters
 3. Run the tests: `pnpm test` inside `packages/db`. They apply every migration in one transaction on a fresh in-memory PostgreSQL
 4. Rehearse on gym-QAE
+   * gym-QAE is on the Free plan, and Supabase pauses a Free project after a period without activity. Before you start, restore it from the Supabase dashboard and wait until it answers
+   * While it is paused the connection can fail with `tenant/user ... not found`
    * Run `pnpm db:migrate:qae`, then the audit before and the audit after on gym-QAE
    * Use disposable synthetic accounts, never real people
    * When a lock matters, test with two real connections. PGlite has only one. The header of 0041 shows two sessions, and `packages/db/README.md` describes the local scripts

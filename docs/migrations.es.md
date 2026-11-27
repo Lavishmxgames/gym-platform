@@ -29,6 +29,8 @@ English: [migrations.md](migrations.md)
    * El orden entre el despliegue de la aplicación y la migración, cuando importa
 3. Corre las pruebas: `pnpm test` dentro de `packages/db`. Aplican todas las migraciones en una transacción sobre un PostgreSQL en memoria nuevo
 4. Ensaya en gym-QAE
+   * gym-QAE usa el plan Free, y Supabase pausa un proyecto Free después de un tiempo sin actividad. Antes de empezar, restáuralo desde el panel de Supabase y espera a que responda
+   * Mientras está en pausa la conexión puede fallar con `tenant/user ... not found`
    * Corre `pnpm db:migrate:qae`, y luego la auditoría de antes y la de después en gym-QAE
    * Usa cuentas sintéticas desechables, nunca personas reales
    * Cuando importa un candado, prueba con dos conexiones reales. PGlite tiene una sola. El encabezado de 0041 muestra dos sesiones y `packages/db/README.md` describe los scripts locales
