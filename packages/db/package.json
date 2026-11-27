@@ -28,6 +28,6 @@
     "@electric-sql/pglite": "^0.5.17",
     "@gym/shared": "workspace:*",
     "drizzle-kit": "^0.31.11",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
