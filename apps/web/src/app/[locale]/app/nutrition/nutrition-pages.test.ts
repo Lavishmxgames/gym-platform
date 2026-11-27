@@ -312,6 +312,11 @@ describe("/app/nutrition/targets", () => {
     expect(html).toContain("Save targets");
   });
 
+  it("says in full, in both languages, that a new group replaces the whole previous group, with the Saturday example", async () => {
+    expect((await targets("en")) ?? "").toContain("A new group replaces the previous group completely. If it has only a Saturday row, Monday to Friday have no target from that date.");
+    expect((await targets("es")) ?? "").toContain("Un grupo nuevo reemplaza al grupo anterior por completo. Si solo tiene una fila del sábado, de lunes a viernes no hay objetivo desde esa fecha.");
+  });
+
   it("defaults the start day to today in the time zone of the profile, and limits it to 366 days ahead", async () => {
     setup({ "profiles.select": { data: { timezone: "Pacific/Kiritimati" } } });
     const html = (await targets("en")) ?? "";

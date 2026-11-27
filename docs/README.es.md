@@ -48,6 +48,7 @@ English: [README.md](README.md)
 * [workout-log.md](workout-log.md): Registro de entrenamientos. Versión en español: Hecho
 * [nutrition.md](nutrition.md): Nutrición. Versión en español: Hecho
 * [nutrition-copy-review.md](nutrition-copy-review.md): Revisión de textos de nutrición para la persona con conocimiento de salud. Versión en español: Hecho
+* [nutrition-design-note.md](nutrition-design-note.md): Nota de diseño de nutrición y auditoría de criterios de las issues 209 y 210. Versión en español: Hecho
 * [release-switch.md](release-switch.md): Interruptor de lanzamiento de la nutrición. Versión en español: Hecho
 
 ## Decisiones
