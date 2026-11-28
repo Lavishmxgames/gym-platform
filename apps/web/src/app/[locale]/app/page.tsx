@@ -170,7 +170,7 @@ export default async function PrivateHomePage({ params }: Props) {
   // Names of the exercises shown, and the current max of each one, so the prescribed load is the same number as in the program
   const mainExerciseIds = [...new Set(mainLines.map((line) => line.exercise_id))];
   const [exercisesResult, lineMaxesResult, lineCorrectionsResult] = await Promise.all([
-    mainExerciseIds.length > 0 ? supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").in("id", mainExerciseIds) : Promise.resolve({ data: [], error: null }),
+    mainExerciseIds.length > 0 ? supabase.from("exercises").select("id, slug, category, default_bar_id, equipment, default_load_rule, exercise_translations(locale, name)").in("id", mainExerciseIds) : Promise.resolve({ data: [], error: null }),
     mainExerciseIds.length > 0
       ? supabase.from("one_rep_maxes").select(MAX_COLUMNS).eq("user_id", userId).in("exercise_id", mainExerciseIds).order("measured_on", { ascending: false }).order("created_at", { ascending: false }).limit(MAX_WINDOW)
       : Promise.resolve({ data: [], error: null }),
@@ -202,14 +202,15 @@ export default async function PrivateHomePage({ params }: Props) {
     const exercises = parseRows(exerciseRowSchema, exercisesResult.data);
     // The same rule as the program page: the newest max of each exercise, corrections applied
     const maxByExercise = currentMaxes(mergeMaxRows(parseRows(maxRowSchema, lineMaxesResult.data), parseRows(maxRowSchema, lineCorrectionsResult.data)));
+    const known = (exerciseId: string) => exercises.find((row) => row.id === exerciseId);
     const nameOf = (exerciseId: string) => {
-      const exercise = exercises.find((row) => row.id === exerciseId);
+      const exercise = known(exerciseId);
       return exercise ? exerciseName(exercise, locale) : tl("unknownExercise");
     };
 
     // The one function the program page uses, in pieces: the sets and repetitions as the big number, the load as support text
     const todayLine = (line: LineRow, inGroup: boolean): TodayLine => {
-      const parts = prescriptionParts(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, tp);
+      const parts = prescriptionParts(line, known(line.exercise_id), maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, tp);
       // Without a readable profile the unit is unknown: no load is shown, never a kilogram value for a person who may use pounds
       const detail = profile.success ? parts.detail : [line.prescription_text, line.unit_text].filter(Boolean);
       // The place (A1, A2) only for a line drawn inside its group frame: a group of one line is a plain line and has no tag

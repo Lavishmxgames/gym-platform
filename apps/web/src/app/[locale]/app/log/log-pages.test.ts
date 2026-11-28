@@ -188,6 +188,18 @@ describe("workout page with a planned session", () => {
     expect(html).toContain("bodyweight");
   });
 
+  it("words no bodyweight on a line or a set with no weight on an externally loaded exercise, and keeps the weight optional (issue 315)", async () => {
+    arrange({ sets: [set(1, { load_kg: null, bar_kg: null, entered_value: null, entered_unit: null, load_rule: "total" })] });
+    const bare = line({ id: squatLine, exercise_id: squat, load_type: "bodyweight", percent_1rm: null });
+    mocks.results.set("workouts", [{ data: { ...plan, workout_sections: [{ ...plan.workout_sections[0], workout_exercises: [bare] }] } }]);
+    mocks.results.set("exercises", [{ data: [{ ...exercise(squat, "leg-press"), equipment: "machine" }] }]);
+    const html = await render();
+    expect(html).not.toContain("bodyweight");
+    expect(html).toContain('repsOnly{\\"value\\":5}');
+    expect(html).toContain('"weightOptional":true');
+    expect(JSON.stringify(mocks.recorded)).toContain("equipment, default_load_rule");
+  });
+
   it("treats a program that was removed as a free workout", async () => {
     arrange({ workoutId: null });
     const html = await render();

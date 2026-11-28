@@ -115,6 +115,18 @@ describe("session page", () => {
     await expect(open()).rejects.toThrow(/unavailable/);
   });
 
+  it("shows no load for a line with no weight on an externally loaded exercise, and bodyweight on a bodyweight one (issue 315)", async () => {
+    const bare = line(1, { load_type: "bodyweight", fixed_kg: null, equipment: null, bar_kg: null });
+    const read = async (equipment: string) => {
+      mocks.results.clear();
+      setup({ workouts: [session([bare])], exercises: [{ data: [{ ...exercises.data[0], equipment }] }] });
+      return open();
+    };
+    expect(await read("barbell")).toContain('"detail":""');
+    expect(await read("bodyweight")).toContain('"detail":"bodyweight"');
+    expect(mocks.recorded.find((entry) => entry.table === "exercises")?.calls[0]?.args[0]).toContain("equipment, default_load_rule");
+  });
+
   it("numbers the blocks, gives a lift the prescription number and the load in the unit of the person, and a note no number", async () => {
     setup();
     const page = await open();

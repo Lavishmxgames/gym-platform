@@ -673,3 +673,37 @@ describe("the bar and the copy of a line without equipment", () => {
     await expect(page()).rejects.toThrow("workout unavailable");
   });
 });
+
+describe("a finished line with no weight given (issue 315)", () => {
+  const bare = { load_type: "bodyweight", fixed_kg: null, prescribed_load_kg: null, equipment: null, bar_kg: null };
+  const noLoad = { load_kg: null, bar_kg: null, entered_value: null, entered_unit: null };
+
+  it.each([["en", "bodyweight"], ["es", "peso corporal"]] as const)("reads no bodyweight on an externally loaded exercise and keeps it on a bodyweight one (%s)", async (locale, word) => {
+    mocks.locale = locale;
+    arrange({ snapshots: [snap(bare), snap({ ...bare, workout_exercise_id: lPlank, exercise_id: xPlank, line_order: 2 })], sets: [set(1, noLoad)] });
+    mocks.results.set("exercises", [{ data: [{ ...exercises[0], equipment: "barbell" }, { ...exercises[3], equipment: "bodyweight" }] }]);
+    const html = await page();
+    // The fixture shows the plank block after the other one: the first slice is the deadlift, the second the plank
+    const [dead, plank] = [html.slice(html.indexOf(locale === "es" ? "Peso muerto rumano" : "romanian-deadlift"), html.indexOf(locale === "es" ? "Plancha" : ">plank<")), html.slice(html.indexOf(locale === "es" ? "Plancha" : ">plank<"))];
+    expect(plain(dead)).not.toContain(word);
+    expect(plain(dead)).toContain("3 × 6");
+    expect(plain(plank)).toContain(word);
+  });
+});
+
+describe("a finished workout with no saved copy and a line with no weight given (issue 315)", () => {
+  it.each([["en", "bodyweight", "per dumbbell"], ["es", "peso corporal", "por mancuerna"]] as const)("reads the routine of today with the rule and no bodyweight (%s)", async (locale, word, rule) => {
+    mocks.locale = locale;
+    const live = {
+      id: workout, weekday: 3, title: "Fuerza B", kind: "gym",
+      workout_sections: [{ id: sMain, position: 1, label: "Fuerza principal", kind: "strength", duration_minutes: null, workout_exercises: [{ id: lDead, exercise_id: xDead, position: 1, sets: 3, reps_min: 6, reps_max: 6, measure: "reps", per_side: false, load_rule: "per_dumbbell", load_type: "bodyweight", percent_1rm: null, fixed_kg: null, target_rpe: null, rest_seconds: null, tempo: null, notes: null, prescription_text: null, unit_text: null, equipment: null, bar_kg: null }] }],
+    };
+    arrange({ snapshots: [], sets: [set(1, { load_kg: null, bar_kg: null, entered_value: null, entered_unit: null })], context: { data: context({ workout_sections: [section(sMain, 1, "Fuerza principal", "strength", [lDead])] }) }, plan: { data: live } });
+    mocks.results.set("exercises", [{ data: [{ ...exercises[0], equipment: "dumbbell" }] }]);
+    const text = plain(await page());
+    expect(text).toContain("3 × 6");
+    expect(text).toContain(rule);
+    expect(text).not.toContain(word);
+    expect(calls("exercises")[0]?.args[0]).toContain("equipment, default_load_rule");
+  });
+});

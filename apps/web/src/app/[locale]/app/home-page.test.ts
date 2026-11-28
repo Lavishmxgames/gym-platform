@@ -327,6 +327,18 @@ describe("the Today card: start, continue and another workout open", () => {
     expect(text(html)).toContain("Se abre un registro nuevo. Lo cierras cuando termines.");
   });
 
+  it.each([["en", "bodyweight"], ["es", "peso corporal"]])("words no bodyweight on a line with no weight on an externally loaded exercise (issue 315, %s)", async (locale, word) => {
+    const bare = { load_type: "bodyweight", percent_1rm: null };
+    startSeed({
+      program_weeks: [{ data: plannedWeek([session(workoutA, 3, "Strength A", [line(lineSquat, squat, 1, bare), line(lineBench, bench, 2, bare)])]) }],
+      exercises: [{ data: [{ ...exercises[0]!, equipment: "barbell" }, { ...exercises[1]!, equipment: "bodyweight" }] }],
+    });
+    const card = region(await page(locale), "today-title");
+    const rows = [...card.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) => text(match[1]!));
+    expect(rows[0]).not.toContain(word);
+    expect(rows[1]).toContain(word);
+  });
+
   it("shows the title, the phase and week, the prescription as the big number and the load as support text", async () => {
     startSeed();
     const card = region(await page(), "today-title");

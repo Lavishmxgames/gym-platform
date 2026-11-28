@@ -1,4 +1,4 @@
-import { comparisonSource, displayWeight, formatWeight, groupOf, type GroupMember, type ComparisonSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
+import { comparisonSource, displayWeight, formatWeight, groupOf, type GroupMember, type ComparisonSource, type ExerciseLoadSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
 import { z } from "zod";
 import { prescribedBarInUnit, prescriptionParts, snapshotParts, type Translate } from "@/lib/prescription";
 import type { LineRow, PlannedWorkoutRow } from "@/lib/program-data";
@@ -91,6 +91,8 @@ export type FinishedInput = {
   maxByExercise: ReadonlyMap<string, { value_kg: number }>;
   exerciseName: (exerciseId: string) => string;
   exerciseCategory: (exerciseId: string) => string | undefined;
+  /** How the exercise is loaded as the library says today, only to word a line with no weight given (issue 315) */
+  exerciseLoad: (exerciseId: string) => ExerciseLoadSource | undefined;
   /** Formatters of the language of the person */
   format: { day: (day: string) => string; dayShort: (day: string) => string; time: (moment: string, zone: string) => string; minutes: (start: string | null, end: string | null) => number | null };
   t: Translate;
@@ -181,7 +183,7 @@ export function buildFinishedView(input: FinishedInput): FinishedView {
         const text = [snapshot.prescription_text, snapshot.unit_text].filter(Boolean).join(" · ");
         return { kind: "note", id: line.id, note: noteKind(line), name: text ? input.exerciseName(line.exerciseId) : null, text: text || input.exerciseName(line.exerciseId), performed: notePerformed(done, snapshot.load_rule), group: groupOf(snapshot) };
       }
-      const parts = snapshotParts(snapshot, unit ?? "kg", tp);
+      const parts = snapshotParts(snapshot, input.exerciseLoad(line.exerciseId), unit ?? "kg", tp);
       // Without the unit no load and no bar weight, never a kilogram value for someone who may use pounds
       const detail = loadsHidden ? [snapshot.prescription_text, snapshot.unit_text].filter((text): text is string => Boolean(text)) : parts.detail;
       return {
@@ -198,7 +200,7 @@ export function buildFinishedView(input: FinishedInput): FinishedView {
       const text = live.prescription_text ?? live.notes ?? "";
       return { kind: "note", id: line.id, note: noteKind(line), name: text ? input.exerciseName(line.exerciseId) : null, text: text || input.exerciseName(line.exerciseId), performed: notePerformed(done, live.load_rule), group: groupOf(live) };
     }
-    const parts = prescriptionParts(live, input.maxByExercise.get(live.exercise_id)?.value_kg ?? null, unit ?? "kg", tp);
+    const parts = prescriptionParts(live, input.exerciseLoad(live.exercise_id), input.maxByExercise.get(live.exercise_id)?.value_kg ?? null, unit ?? "kg", tp);
     const detail = loadsHidden ? [live.prescription_text, live.unit_text].filter((text): text is string => Boolean(text)) : parts.detail;
     return {
       kind: "lift",

@@ -52,6 +52,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * La medida siempre se escribe. Una serie contada en segundos nunca se lee como repeticiones
 * Una línea de peso corporal, o una línea cuya regla de carga es añadido al peso corporal, se puede guardar con el peso vacío o en cero. La serie no guarda carga ni barra. Cualquier otra
   serie necesita un peso mayor que cero
+* Una serie guardada sin peso se lee "peso corporal", salvo en un ejercicio con carga externa, donde se lee solo la cantidad, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
 * Un peso tan pequeño que se redondea a cero kilogramos se rechaza
 * Las restricciones de la base de datos se cumplen incluso con una llamada directa con un token: cantidad de 1 a 200 repeticiones (3600 segundos, 2000 metros), carga de 0 a 2000 kg y nunca
   menor que la barra, barra de 0 a 100 kg, esfuerzo de 1 a 10, valor escrito mayor que cero
@@ -101,6 +102,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 
 * La elección la hace `comparisonSource` en `packages/shared/src/snapshot.ts`
 * Terminado con copia: solo se lee la copia. Un programa eliminado sigue mostrando lo que se prescribió
+* Hay una excepción de una palabra: que una línea `bodyweight` de la copia se lea "peso corporal" depende del ejercicio según la biblioteca de hoy
 * Terminado con una copia que ya no coincide con la sesión (se quitó una línea, o una serie responde a una línea que la copia no tiene): se muestra la copia con una nota parcial visible
 * Terminado sin copia: el programa actual con una nota de que puede no coincidir con lo prescrito ese día
 * Un entrenamiento libre, o una sesión sin líneas: sin comparación y sin nota

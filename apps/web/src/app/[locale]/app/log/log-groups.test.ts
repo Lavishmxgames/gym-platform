@@ -152,6 +152,19 @@ describe("the open workout with groups", () => {
     expect(html.indexOf("Squat")).toBeLessThan(html.indexOf('aria-label="Superset A'));
   });
 
+  it.each([["en", "bodyweight", "per dumbbell"], ["es", "peso corporal", "por mancuerna"]] as const)("reads a set with no weight inside a round without bodyweight on an externally loaded exercise (issue 315, %s)", async (locale, word, rule) => {
+    arrange(planOf([line({ id: lRow, exercise_id: xRow, position: 1, load_rule: "per_dumbbell", ...inGroup("A", 1) }), line({ id: lPush, exercise_id: xPush, position: 2, ...inGroup("A", 2) })]), [set(1, lRow, xRow), set(1, lPush, xPush)]);
+    mocks.results.set("exercises", [{ data: [{ ...exercise(xRow, "Dumbbell row"), equipment: "dumbbell" }, { ...exercise(xPush, "Push-up"), equipment: "bodyweight" }] }]);
+    const text = plain(await draw(locale));
+    // The prescription of the row keeps how the load is read
+    expect(text).toContain(`· ${rule}`);
+    const first = text.split(locale === "es" ? "Ronda 1" : "Round 1")[1]!.split(locale === "es" ? "Ronda 2" : "Round 2")[0]!;
+    const [row, push] = [first.slice(0, first.indexOf("Push-up")), first.slice(first.indexOf("Push-up"))];
+    expect(row).toMatch(/1 ?\. 10 reps/);
+    expect(row).not.toContain(word);
+    expect(push).toContain(`10 × ${word}`);
+  });
+
   it("lists what is prescribed once, with the numbers, apart from the rounds that hold what was performed", async () => {
     arrange(groupedPlan);
     const html = await draw();

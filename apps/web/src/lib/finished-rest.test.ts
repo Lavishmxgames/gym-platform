@@ -55,6 +55,7 @@ const build = (locale: "en" | "es", snapshots: PrescriptionSnapshot[], alert: st
     sets: [],
     context: { id: id(3), title: "Upper day", kind: "gym", program_weeks: { week_number: 1, programs: { id: id(4), name: "Test block" } }, workout_sections: [{ id: sMain, position: 1, label: "Main", kind: "strength", workout_exercises: snapshots.map((s) => ({ id: s.workout_exercise_id })) }] },
     contextFailed: false,
+    exerciseLoad: () => undefined,
     weeks: 4,
     livePlan: null,
     maxByExercise: new Map(),

@@ -118,7 +118,7 @@ export async function renderFinished({ supabase, userId, locale, log, error }: {
   const programId = context?.program_weeks?.programs?.id ?? null;
   const [exercisesResult, weeksResult] = await Promise.all([
     exerciseIds.length > 0
-      ? supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").in("id", exerciseIds).limit(1000)
+      ? supabase.from("exercises").select("id, slug, category, default_bar_id, equipment, default_load_rule, exercise_translations(locale, name)").in("id", exerciseIds).limit(1000)
       : Promise.resolve({ data: [], error: null }),
     programId ? supabase.from("program_weeks").select("id", { count: "exact", head: true }).eq("program_id", programId) : Promise.resolve({ count: null, error: null }),
   ]);
@@ -145,6 +145,7 @@ export async function renderFinished({ supabase, userId, locale, log, error }: {
       const row = exercises.find((exercise) => exercise.id === exerciseId);
       return row ? exerciseName(row, locale) : tp("unknownExercise");
     },
+    exerciseLoad: (exerciseId) => exercises.find((exercise) => exercise.id === exerciseId),
     exerciseCategory: (exerciseId) => exercises.find((exercise) => exercise.id === exerciseId)?.category,
     format: {
       day: (day) => capitalize(formatDay(day, locale), locale),

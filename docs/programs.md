@@ -33,6 +33,7 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 * The program page shows no exercise lines. The lines are on the session page
 * A line reads like `4 sets of 5`, then the load (`75% of 1RM, 112.5 kg`), the rest, the equipment and the cue
 * Measures show as `30 s` or `20 m`. `each side` shows when the target is per side. A load rule shows when it is not the plain total, for example `24 kg (per dumbbell)`
+* A line stored as `bodyweight` on an externally loaded exercise has no weight given, so it shows no load, see [Lines with no weight given](#lines-with-no-weight-given)
 * The home panel follows the active program, or the newest draft when none is active. A finished program is never followed
 * Every query that starts from a program names the owner. A coach with consent can read a client program through row level security, and it is never listed as the coach's own
 * Someone else's program id answers 404. A failed query shows an error and never an empty list
@@ -137,6 +138,21 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 * A week can carry a core level (1 to 10), shown on the program page
 * A plan that fails this check is not sent and the action answers `save_failed`
 
+## Lines with no weight given
+
+* A line the file gives no load type for is stored as `bodyweight`. When the exercise is loaded externally the screens read it as no weight given and show no load, never "bodyweight"
+* The load rule stays when it is not the plain total, for example `4 sets of 10 · per dumbbell`
+* The rule is `usesExternalLoad` in `packages/shared/src/exercise-load.ts`. It is applied when the screen is drawn, nothing stored changes and saved programs read the same way
+* In order: a line read as added to body weight is bodyweight. A line read per dumbbell, combined or sled is external
+* Then the exercise: a default of added to body weight or the equipment `bodyweight` is bodyweight. The equipment `barbell`, `dumbbell`, `machine`, `cable`, `trap_bar`, `sled`,
+  `kettlebell`, `ez_bar`, `landmine`, `sandbag` or `medicine_ball`, a usual bar, or a default of per dumbbell, combined or sled is external
+* Any other exercise reads "bodyweight" as before. That includes a band, a box or a pull-up bar, and an own exercise with no equipment, bar or default rule, such as one created by an import
+* A file that says `bodyweight` on an externally loaded exercise shows no load too, because the stored line cannot tell it apart
+* To keep "bodyweight" on a line with no weight, write the rule added to body weight (`loadRule: added_to_bodyweight` in JSON, `rule: added to bodyweight` in markdown).
+  It reads `bodyweight (added to body weight)`
+* It applies to the import preview, Today, the session page, the open and finished workout and the exercise history
+* The set form does not change: the weight of these lines can be typed or left blank
+
 ## Limits in the database
 
 * Per person: 20 programs, counting manual and coach programs
@@ -221,6 +237,7 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 ## Tests
 
 * `packages/shared/src/program.test.ts`: templates and the load calculation. `program-measures.test.ts`: measures and ceilings
+* `packages/shared/src/exercise-load.test.ts`: which lines read as no weight given
 * `packages/shared/src/program-import.test.ts`, `routine-import.test.ts`, `exercise-groups.test.ts`: schema, limits, markdown, matching, preview and payload
 * `packages/db/src/program-contract.test.ts`, `program-limits.test.ts`, `program-activation.test.ts`: the real functions and policies on PostgreSQL
 * `packages/db/src/program-import.test.ts`, `routine-import.test.ts`, `exercise-groups.test.ts`, `exercise-groups-import.test.ts`: import and groups

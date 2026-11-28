@@ -93,7 +93,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
   const [openResult, finishedResult, exercisesResult, maxesResult, correctionsResult] = await Promise.all([
     supabase.from("workout_logs").select(OPEN_LOG_COLUMNS).eq("user_id", userId).is("ended_at", null).order("started_at", { ascending: false }).limit(1),
     supabase.from("workout_logs").select("id").eq("user_id", userId).eq("workout_id", workoutId).not("ended_at", "is", null).order("ended_at", { ascending: false }).limit(1),
-    exerciseIds.length > 0 ? supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").in("id", exerciseIds) : Promise.resolve({ data: [], error: null }),
+    exerciseIds.length > 0 ? supabase.from("exercises").select("id, slug, category, default_bar_id, equipment, default_load_rule, exercise_translations(locale, name)").in("id", exerciseIds) : Promise.resolve({ data: [], error: null }),
     exerciseIds.length > 0
       ? supabase.from("one_rep_maxes").select(MAX_COLUMNS).eq("user_id", userId).in("exercise_id", exerciseIds).order("measured_on", { ascending: false }).order("created_at", { ascending: false }).limit(MAX_WINDOW)
       : Promise.resolve({ data: [], error: null }),
@@ -185,7 +185,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
               return { kind: "note" as const, id: line.id, note: noteKind(line, section.kind), name: nameOf(line.exercise_id), text: line.prescription_text ?? line.notes ?? "", group: groupOf(line) };
             }
             // The one function the program, Today and the log use, in pieces: sets and reps as the big number, the rest as support
-            const parts = prescriptionParts(line, maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, tp);
+            const parts = prescriptionParts(line, known(line.exercise_id), maxByExercise.get(line.exercise_id)?.value_kg ?? null, unit, tp);
             // Without a readable profile the unit is unknown: no load and no bar weight, never a kilogram value for someone who may use pounds
             const detail = profile.success ? parts.detail : [line.prescription_text, line.unit_text].filter(Boolean);
             const support = [profile.success ? equipmentText(line, unit, tp) : (line.equipment ?? ""), parts.rest].filter(Boolean).join(" · ");

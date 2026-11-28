@@ -144,30 +144,30 @@ describe("how a line of the preview reads", () => {
   const line = (n: number, day: number, section: number, index: number) => previewLineRow(week(n).workouts[day]!.sections[section]!.exercises[index]!, "id");
 
   it("shows the main lift of the week with its load, from the recorded 1RM", () => {
-    expect(prescriptionText(line(1, 0, 2, 0), 140, "kg", say("en"))).toBe("5 sets of 5 · 65% of 1RM, 90 kg · rest 180 s");
-    expect(prescriptionText(line(1, 0, 2, 0), 140, "kg", say("es"))).toBe("5 series de 5 · 65% del 1RM, 90 kg · descanso 180 s");
-    expect(prescriptionText(line(12, 0, 2, 0), null, "kg", say("en"))).toBe("3 sets of 1 · 87.5% of 1RM, record your 1RM to see the weight · rest 240 s");
+    expect(prescriptionText(line(1, 0, 2, 0), undefined, 140, "kg", say("en"))).toBe("5 sets of 5 · 65% of 1RM, 90 kg · rest 180 s");
+    expect(prescriptionText(line(1, 0, 2, 0), undefined, 140, "kg", say("es"))).toBe("5 series de 5 · 65% del 1RM, 90 kg · descanso 180 s");
+    expect(prescriptionText(line(12, 0, 2, 0), undefined, null, "kg", say("en"))).toBe("3 sets of 1 · 87.5% of 1RM, record your 1RM to see the weight · rest 240 s");
   });
 
   it("shows a free text line as the person wrote it, with no sets and no 'bodyweight'", () => {
-    expect(prescriptionText(line(1, 0, 0, 0), null, "kg", say("en"))).toBe("10 min");
-    expect(prescriptionText(line(1, 5, 1, 0), null, "kg", say("es"))).toBe("Long run, zone 2, 10 km");
+    expect(prescriptionText(line(1, 0, 0, 0), undefined, null, "kg", say("en"))).toBe("10 min");
+    expect(prescriptionText(line(1, 5, 1, 0), undefined, null, "kg", say("es"))).toBe("Long run, zone 2, 10 km");
   });
 
   it("shows the unit, the equipment and the weight of the bar", () => {
-    expect(prescriptionText(line(1, 0, 2, 1), null, "kg", say("en"))).toBe("3 sets of 6-8 each side · effort 8 (per dumbbell) · per leg");
+    expect(prescriptionText(line(1, 0, 2, 1), undefined, null, "kg", say("en"))).toBe("3 sets of 6-8 each side · effort 8 (per dumbbell) · per leg");
     expect(equipmentText(line(1, 3, 2, 0), "kg", say("en"))).toBe("Hex bar · bar 27.5 kg, the load is the total with the bar");
     expect(equipmentText(line(1, 3, 2, 0), "lb", say("es"))).toBe("Hex bar · barra de 60.63 lb, la carga es el total con la barra");
     expect(equipmentText(line(1, 0, 3, 0), "kg", say("en"))).toBe("");
   });
 
   it("shows a load added to the body in the weeks that have it", () => {
-    expect(prescriptionText(line(1, 4, 1, 1), null, "kg", say("en"))).toBe("4 sets of 5-8 · bodyweight · extra load on a belt");
-    expect(prescriptionText(line(3, 4, 1, 1), null, "kg", say("en"))).toBe("4 sets of 5-8 · 5 kg (added to body weight) · extra load on a belt");
+    expect(prescriptionText(line(1, 4, 1, 1), undefined, null, "kg", say("en"))).toBe("4 sets of 5-8 · bodyweight · extra load on a belt");
+    expect(prescriptionText(line(3, 4, 1, 1), undefined, null, "kg", say("en"))).toBe("4 sets of 5-8 · 5 kg (added to body weight) · extra load on a belt");
   });
 
   it("shows the sled with the plates and the rule", () => {
-    expect(prescriptionText(line(1, 0, 4, 0), null, "kg", say("en"))).toBe("5 sets of 40 m · 80 kg (sled load) · plates only, without the empty sled · rest 120 s");
-    expect(prescriptionText(line(9, 0, 4, 0), null, "kg", say("en"))).toBe("as available · plates only, without the empty sled");
+    expect(prescriptionText(line(1, 0, 4, 0), undefined, null, "kg", say("en"))).toBe("5 sets of 40 m · 80 kg (sled load) · plates only, without the empty sled · rest 120 s");
+    expect(prescriptionText(line(9, 0, 4, 0), undefined, null, "kg", say("en"))).toBe("as available · plates only, without the empty sled");
   });
 });

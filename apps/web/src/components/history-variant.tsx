@@ -5,6 +5,8 @@ import {
   loadInUnit,
   seriesStats,
   setE1rmKg,
+  usesExternalLoad,
+  type ExerciseLoadSource,
   type HistorySet,
   type SeriesId,
   type Variant,
@@ -17,14 +19,14 @@ import { formatShortDay } from "@/lib/format";
 /** Rows of the list of every set. The sessions table above always has the whole history. */
 export const MAX_SET_ROWS = 200;
 
-type Props = { variant: Variant; unit: WeightUnit; locale: string; index: number };
+type Props = { variant: Variant; /** How the exercise is loaded, as the library says */ exercise: ExerciseLoadSource; unit: WeightUnit; locale: string; index: number };
 
 /**
  * The history of one way of reading an exercise (repetitions with the total load, seconds per side, and so on):
  * records, charts, a table by day and the list of sets. It shows only what was performed. Every chart has its
  * numbers in a table, so nothing depends on seeing the picture.
  */
-export function HistoryVariant({ variant, unit, locale, index }: Props) {
+export function HistoryVariant({ variant, exercise, unit, locale, index }: Props) {
   const t = useTranslations("Progress");
   const prefix = `variant-${index}`;
   const hasE1rm = variant.sessions.some((s) => s.e1rmKg !== null);
@@ -51,10 +53,16 @@ export function HistoryVariant({ variant, unit, locale, index }: Props) {
 
   const signed = new Intl.NumberFormat(locale, { signDisplay: "exceptZero", maximumFractionDigits: 1 });
 
-  /** `100 kg × 5`, `45 s`, `bodyweight × 12`. The value typed in the same unit is shown untouched. */
+  // A set without load on an externally loaded exercise is not a bodyweight set (issue 315)
+  const external = usesExternalLoad(exercise, variant.loadRule);
+
+  /** `100 kg × 5`, `45 s`, `bodyweight × 12` or `12 reps`. The value typed in the same unit is shown untouched. */
   function setText(set: HistorySet): string {
     const value = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
-    if (set.loadKg === null) return set.measure === "reps" ? t("bodyweightReps", { value }) : value;
+    if (set.loadKg === null) {
+      if (set.measure !== "reps") return value;
+      return external && set.reps !== null ? t("repsOnly", { value: set.reps }) : t("bodyweightReps", { value });
+    }
     const entered = set.enteredValue !== null && set.enteredUnit !== null ? { value: set.enteredValue, unit: set.enteredUnit } : undefined;
     return `${formatWeight(displayWeight(set.loadKg, unit, entered), unit)} × ${value}`;
   }

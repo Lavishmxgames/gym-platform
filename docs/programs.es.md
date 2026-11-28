@@ -34,6 +34,7 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 * La página del programa no muestra líneas de ejercicio. Las líneas están en la página de la sesión
 * Una línea se lee así: `4 sets of 5`, luego la carga (`75% of 1RM, 112.5 kg`), el descanso, el equipo y la indicación
 * Las medidas se muestran como `30 s` o `20 m`. `each side` aparece cuando el objetivo es por lado. Una regla de carga aparece cuando no es el total simple, por ejemplo `24 kg (per dumbbell)`
+* Una línea guardada como `bodyweight` en un ejercicio con carga externa no tiene peso indicado y no muestra carga, ver [Líneas sin peso indicado](#líneas-sin-peso-indicado)
 * El panel de inicio sigue al programa activo, o al borrador más nuevo si no hay uno activo. Un programa terminado nunca se sigue
 * Toda consulta que parte de un programa nombra a la persona dueña. Un entrenador con consentimiento puede leer el programa de un cliente por la seguridad por fila, y nunca aparece como
   propio del entrenador
@@ -142,6 +143,21 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 * Una semana puede llevar un nivel de core (1 a 10), que se muestra en la página del programa
 * Un plan que no pasa esta revisión no se envía y la acción responde `save_failed`
 
+## Líneas sin peso indicado
+
+* Una línea para la que el archivo no da tipo de carga se guarda como `bodyweight`. Si el ejercicio usa carga externa, las pantallas la leen como sin peso indicado y no muestran carga, nunca "peso corporal"
+* La regla de carga se mantiene cuando no es el total simple, por ejemplo `4 sets of 10 · per dumbbell`
+* La regla es `usesExternalLoad` en `packages/shared/src/exercise-load.ts`. Se aplica al dibujar la pantalla, no cambia nada guardado y los programas guardados se leen igual
+* En orden: una línea leída como sumada al peso corporal es peso corporal. Una línea por mancuerna, combinada o de trineo es externa
+* Luego el ejercicio: un valor por defecto de sumado al peso corporal o el equipo `bodyweight` es peso corporal. El equipo `barbell`, `dumbbell`, `machine`, `cable`, `trap_bar`, `sled`,
+  `kettlebell`, `ez_bar`, `landmine`, `sandbag` o `medicine_ball`, una barra usual, o un valor por defecto por mancuerna, combinado o de trineo es externo
+* Cualquier otro ejercicio se lee "peso corporal" como antes. Incluye una banda, un cajón o una barra de dominadas, y un ejercicio propio sin equipo, barra ni regla por defecto, como uno creado al importar
+* Un archivo que dice `bodyweight` en un ejercicio con carga externa tampoco muestra carga, porque la línea guardada no permite distinguirlo
+* Para conservar "peso corporal" en una línea sin peso, escribe la regla sumado al peso corporal (`loadRule: added_to_bodyweight` en JSON, `rule: added to bodyweight` en markdown).
+  Se lee `bodyweight (added to body weight)`
+* Aplica a la vista previa de la importación, Hoy, la página de la sesión, el entrenamiento abierto y terminado y el historial del ejercicio
+* El formulario de serie no cambia: el peso de estas líneas se puede escribir o dejar vacío
+
 ## Límites en la base de datos
 
 * Por persona: 20 programas, contando los manuales y los de un entrenador
@@ -226,6 +242,7 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 ## Pruebas
 
 * `packages/shared/src/program.test.ts`: plantillas y cálculo de la carga. `program-measures.test.ts`: medidas y topes
+* `packages/shared/src/exercise-load.test.ts`: qué líneas se leen sin peso indicado
 * `packages/shared/src/program-import.test.ts`, `routine-import.test.ts`, `exercise-groups.test.ts`: esquema, límites, markdown, coincidencia, vista previa y carga útil
 * `packages/db/src/program-contract.test.ts`, `program-limits.test.ts`, `program-activation.test.ts`: las funciones y políticas reales en PostgreSQL
 * `packages/db/src/program-import.test.ts`, `routine-import.test.ts`, `exercise-groups.test.ts`, `exercise-groups-import.test.ts`: importación y grupos

@@ -50,6 +50,7 @@ The workout log records what a person did. It is separate from the program, whic
 * The workout must be the own one and still open
 * The measure is always written. A set counted in seconds is never read as repetitions
 * A bodyweight line, or a line whose load rule is added to body weight, can be saved with the weight blank or zero. The set then stores no load and no bar. Any other set needs a weight above zero
+* A set saved with no weight reads "bodyweight", except on an externally loaded exercise, where it reads only the amount, see [programs.md](programs.md#lines-with-no-weight-given)
 * A weight so small that it rounds to zero kilograms is rejected
 * Database checks hold even for a direct call with a token: amount 1 to 200 reps (3600 seconds, 2000 meters), load 0 to 2000 kg and never lighter than the bar, bar 0 to 100 kg, effort 1 to
   10, typed value above zero
@@ -97,6 +98,7 @@ The workout log records what a person did. It is separate from the program, whic
 
 * The choice is made by `comparisonSource` in `packages/shared/src/snapshot.ts`
 * Finished with a copy: only the copy is read. A removed program still shows what was prescribed
+* One word is the exception: whether a `bodyweight` line of the copy reads "bodyweight" depends on the exercise as the library says today
 * Finished with a copy that no longer matches the session (a line was removed, or a set answers a line the copy lacks): the copy is shown with a visible partial note
 * Finished without a copy: the live program with a note that it may not match what was prescribed that day
 * A free workout, or a session without lines: no comparison and no note

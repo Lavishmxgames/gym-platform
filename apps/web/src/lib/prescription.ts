@@ -1,4 +1,4 @@
-import { formatWeight, prescribedLoadInUnit, snapshotLoadInUnit, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
+import { formatWeight, prescribedLoadInUnit, snapshotLoadInUnit, usesExternalLoad, type ExerciseLoadSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
 import type { LineRow } from "@/lib/program-data";
 
 /** Translator of the `Programs` namespace, kept loose so it works with the server and the test doubles. */
@@ -23,9 +23,11 @@ type LoadLine = Pick<LineRow, "load_type" | "percent_1rm" | "fixed_kg" | "target
 /**
  * What the line prescribes as a load, in the unit of the person. Null when it has none to show.
  * `savedLoadKg` is the load saved when a workout was finished: when it is given (even null) a percent load is
- * shown from it and never recomputed with the 1RM of today.
+ * shown from it and never recomputed with the 1RM of today. `exercise` is what the library says about the exercise of the line: a line
+ * stored as bodyweight on an externally loaded exercise has no weight given, so it shows no load, only its load rule when that is not the
+ * plain total (issue 315).
  */
-export function loadText(line: LoadLine, maxKg: number | null, unit: WeightUnit, t: Translate, savedLoadKg?: number | null): string | null {
+export function loadText(line: LoadLine, exercise: ExerciseLoadSource | undefined, maxKg: number | null, unit: WeightUnit, t: Translate, savedLoadKg?: number | null): string | null {
   let text: string | null = null;
   if (line.load_type === "percent_1rm" && line.percent_1rm !== null) {
     // A percent the database would refuse, or no recorded max, shows only the percent
@@ -37,6 +39,8 @@ export function loadText(line: LoadLine, maxKg: number | null, unit: WeightUnit,
   } else if (line.load_type === "rpe" && line.target_rpe !== null) {
     text = t("rpe", { rpe: line.target_rpe });
   } else if (line.load_type === "bodyweight") {
+    // No weight given on an external load: there is no load to qualify, so the rule stands alone, and the plain total says nothing
+    if (usesExternalLoad(exercise, line.load_rule)) return line.load_rule === "total" ? null : t(`loadRules.${line.load_rule}`);
     text = t("bodyweight");
   }
   // How the load is read matters when it is not the plain total on the bar
@@ -50,22 +54,22 @@ export type PrescriptionParts = { amount: string; sets: number | null; target: s
  * The prescription of a line in separate pieces, so a screen can show the amount as a big number and the load as support text.
  * `prescriptionText` joins them, so both words the load the same way.
  */
-export function prescriptionParts(line: LineRow, maxKg: number | null, unit: WeightUnit, t: Translate): PrescriptionParts {
+export function prescriptionParts(line: LineRow, exercise: ExerciseLoadSource | undefined, maxKg: number | null, unit: WeightUnit, t: Translate): PrescriptionParts {
   const detail: string[] = [];
   const target = targetText(line, t);
   // Sets and reps first, then the text as the person wrote it ("10 min", or "heavy single at the end" next to 3 x 5)
   const amount = line.sets !== null && target ? t("setsReps", { sets: line.sets, reps: target }) : "";
   if (line.prescription_text) detail.push(line.prescription_text);
   // "bodyweight" next to "10 min" says nothing, it only shows on a line with sets and reps
-  const load = loadText(line, maxKg, unit, t);
+  const load = loadText(line, exercise, maxKg, unit, t);
   if (load !== null && !(line.prescription_text && line.load_type === "bodyweight")) detail.push(load);
   if (line.unit_text) detail.push(line.unit_text);
   return { amount, sets: amount ? line.sets : null, target: amount ? target : "", detail, rest: line.rest_seconds !== null ? t("rest", { seconds: line.rest_seconds }) : "" };
 }
 
 /** The whole line as the program page shows it: sets of target, load and rest. */
-export function prescriptionText(line: LineRow, maxKg: number | null, unit: WeightUnit, t: Translate): string {
-  const { amount, detail, rest } = prescriptionParts(line, maxKg, unit, t);
+export function prescriptionText(line: LineRow, exercise: ExerciseLoadSource | undefined, maxKg: number | null, unit: WeightUnit, t: Translate): string {
+  const { amount, detail, rest } = prescriptionParts(line, exercise, maxKg, unit, t);
   return [amount, ...detail, rest].filter(Boolean).join(" · ");
 }
 
@@ -94,12 +98,12 @@ export function suggestedWeight(line: LineRow, maxKg: number | null, unit: Weigh
  * The saved copy of a line in pieces, like `prescriptionParts` does for the live line: the amount (sets of target), the text, the load
  * (the saved one, never recomputed from today's 1RM) and the text of the unit. The rest period is not part of the copy, so `rest` is empty.
  */
-export function snapshotParts(snapshot: PrescriptionSnapshot, unit: WeightUnit, t: Translate): PrescriptionParts {
+export function snapshotParts(snapshot: PrescriptionSnapshot, exercise: ExerciseLoadSource | undefined, unit: WeightUnit, t: Translate): PrescriptionParts {
   const detail: string[] = [];
   const target = targetText(snapshot, t);
   const amount = snapshot.sets !== null && target ? t("setsReps", { sets: snapshot.sets, reps: target }) : "";
   if (snapshot.prescription_text) detail.push(snapshot.prescription_text);
-  const load = loadText(snapshot, null, unit, t, snapshot.prescribed_load_kg);
+  const load = loadText(snapshot, exercise, null, unit, t, snapshot.prescribed_load_kg);
   if (load !== null && !(snapshot.prescription_text && snapshot.load_type === "bodyweight")) detail.push(load);
   if (snapshot.unit_text) detail.push(snapshot.unit_text);
   return { amount, sets: amount ? snapshot.sets : null, target: amount ? target : "", detail, rest: "" };
@@ -110,12 +114,12 @@ export function snapshotParts(snapshot: PrescriptionSnapshot, unit: WeightUnit, 
  * load and how the amount is read. The load of a percent line is the saved one, the rest period is not part of the
  * comparison and is not saved. A copy saved before migration 0029 has no text, and shows what it always showed.
  */
-export function snapshotText(snapshot: PrescriptionSnapshot, unit: WeightUnit, t: Translate): string {
+export function snapshotText(snapshot: PrescriptionSnapshot, exercise: ExerciseLoadSource | undefined, unit: WeightUnit, t: Translate): string {
   const parts: string[] = [];
   const target = targetText(snapshot, t);
   if (snapshot.sets !== null && target) parts.push(t("setsReps", { sets: snapshot.sets, reps: target }));
   if (snapshot.prescription_text) parts.push(snapshot.prescription_text);
-  const load = loadText(snapshot, null, unit, t, snapshot.prescribed_load_kg);
+  const load = loadText(snapshot, exercise, null, unit, t, snapshot.prescribed_load_kg);
   // The same rule as the program page: "bodyweight" next to "10 min" says nothing
   if (load !== null && !(snapshot.prescription_text && snapshot.load_type === "bodyweight")) parts.push(load);
   if (snapshot.unit_text) parts.push(snapshot.unit_text);

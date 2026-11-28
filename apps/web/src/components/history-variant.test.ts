@@ -1,4 +1,4 @@
-import { buildHistory, type HistorySet } from "@gym/shared";
+import { buildHistory, type ExerciseLoadSource, type HistorySet } from "@gym/shared";
 import { NextIntlClientProvider } from "next-intl";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -27,7 +27,7 @@ const set = (overrides: Partial<HistorySet> = {}): HistorySet => {
   };
 };
 
-function render(sets: HistorySet[], unit: "kg" | "lb" = "kg", locale: "en" | "es" = "en") {
+function render(sets: HistorySet[], unit: "kg" | "lb" = "kg", locale: "en" | "es" = "en", exercise: ExerciseLoadSource = {}) {
   const [variant] = buildHistory(sets);
   return renderToStaticMarkup(
     createElement(NextIntlClientProvider, {
@@ -37,7 +37,7 @@ function render(sets: HistorySet[], unit: "kg" | "lb" = "kg", locale: "en" | "es
       onError: (error: Error) => {
         throw error;
       },
-      children: createElement(HistoryVariant, { variant: variant!, unit, locale, index: 0 }),
+      children: createElement(HistoryVariant, { variant: variant!, exercise, unit, locale, index: 0 }),
     }),
   );
 }
@@ -106,6 +106,16 @@ describe("HistoryVariant", () => {
     const html = render([set({ loadKg: null, enteredValue: null, enteredUnit: null, reps: 12 })]);
     expect(html).toContain("bodyweight × 12");
     expect(html).toContain("One day: 12 on Nov 1, 2026");
+  });
+
+  it("reads a set with no weight on an externally loaded exercise as its repetitions alone, in both languages (issue 315)", () => {
+    const sets = [set({ loadKg: null, enteredValue: null, enteredUnit: null, reps: 12 })];
+    for (const [locale, wrong] of [["en", "bodyweight"], ["es", "peso corporal"]] as const) {
+      const html = render(sets, "kg", locale, { equipment: "machine" });
+      expect(html).not.toContain(wrong);
+      expect(html).toContain(">12 reps<");
+      expect(render(sets, "kg", locale, { equipment: "bodyweight" })).toContain(`${wrong} × 12`);
+    }
   });
 
   it("makes the tables reachable by keyboard and readable by screen readers", () => {

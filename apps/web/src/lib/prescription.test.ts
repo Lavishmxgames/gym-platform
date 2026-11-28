@@ -27,14 +27,14 @@ const line = (overrides: Partial<LineRow> = {}): LineRow => ({
 
 describe("a line with a free text (issue 140)", () => {
   it("shows the sets and the text together, and the unit after the load", () => {
-    expect(prescriptionText(line({ prescription_text: "heavy single at the end", unit_text: "per leg", rest_seconds: 90 }), 100, "kg", t)).toBe(
+    expect(prescriptionText(line({ prescription_text: "heavy single at the end", unit_text: "per leg", rest_seconds: 90 }), undefined, 100, "kg", t)).toBe(
       "setsReps:4|measureValue.reps:5 · heavy single at the end · percentLoad:75|75 kg · per leg · rest:90",
     );
   });
 
   it("shows the text alone, without a bodyweight label, when the line has no sets", () => {
     const text = line({ sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "10 min easy bike" });
-    expect(prescriptionText(text, null, "kg", t)).toBe("10 min easy bike");
+    expect(prescriptionText(text, undefined, null, "kg", t)).toBe("10 min easy bike");
   });
 });
 
@@ -56,32 +56,32 @@ describe("repsText and targetText", () => {
 describe("loadText", () => {
   it("rounds a percent load to the plates of the unit", () => {
     // 75% of 100 kg is 75 kg, 75% of 101 kg is 75.75 and rounds to 75 kg in steps of 2.5
-    expect(loadText(line(), 100, "kg", t)).toBe("percentLoad:75|75 kg");
-    expect(loadText(line(), 100, "lb", t)).toBe("percentLoad:75|165 lb");
+    expect(loadText(line(), undefined, 100, "kg", t)).toBe("percentLoad:75|75 kg");
+    expect(loadText(line(), undefined, 100, "lb", t)).toBe("percentLoad:75|165 lb");
   });
 
   it("shows only the percent without a recorded max", () => {
-    expect(loadText(line(), null, "kg", t)).toBe("percentNoMax:75");
+    expect(loadText(line(), undefined, null, "kg", t)).toBe("percentNoMax:75");
   });
 
   it("says how the load is read when it is not the plain total", () => {
-    expect(loadText(line({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: 24, load_rule: "per_dumbbell" }), null, "kg", t)).toBe("24 kg (loadRules.per_dumbbell)");
-    expect(loadText(line({ load_type: "bodyweight", percent_1rm: null, load_rule: "added_to_bodyweight" }), null, "kg", t)).toBe("bodyweight (loadRules.added_to_bodyweight)");
+    expect(loadText(line({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: 24, load_rule: "per_dumbbell" }), undefined, null, "kg", t)).toBe("24 kg (loadRules.per_dumbbell)");
+    expect(loadText(line({ load_type: "bodyweight", percent_1rm: null, load_rule: "added_to_bodyweight" }), undefined, null, "kg", t)).toBe("bodyweight (loadRules.added_to_bodyweight)");
   });
 
   it("shows the target effort and bodyweight", () => {
-    expect(loadText(line({ load_type: "rpe", percent_1rm: null, target_rpe: 8 }), null, "kg", t)).toBe("rpe:8");
-    expect(loadText(line({ load_type: "bodyweight", percent_1rm: null }), null, "kg", t)).toBe("bodyweight");
+    expect(loadText(line({ load_type: "rpe", percent_1rm: null, target_rpe: 8 }), undefined, null, "kg", t)).toBe("rpe:8");
+    expect(loadText(line({ load_type: "bodyweight", percent_1rm: null }), undefined, null, "kg", t)).toBe("bodyweight");
   });
 });
 
 describe("prescriptionText", () => {
   it("joins sets, load and rest", () => {
-    expect(prescriptionText(line({ rest_seconds: 180 }), 100, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg · rest:180");
+    expect(prescriptionText(line({ rest_seconds: 180 }), undefined, 100, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg · rest:180");
   });
 
   it("leaves out what the line does not prescribe", () => {
-    expect(prescriptionText(line({ sets: null, load_type: "bodyweight", percent_1rm: null }), null, "kg", t)).toBe("bodyweight");
+    expect(prescriptionText(line({ sets: null, load_type: "bodyweight", percent_1rm: null }), undefined, null, "kg", t)).toBe("bodyweight");
   });
 });
 
@@ -106,49 +106,49 @@ describe("snapshotText", () => {
   });
 
   it("shows the saved load of a percent line, never one computed with the 1RM of today", () => {
-    expect(snapshotText(saved(), "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg");
+    expect(snapshotText(saved(), undefined, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg");
     // The same line read live with a bigger max would say something else, the saved text does not move
-    expect(loadText(line(), 200, "kg", t)).not.toBe(loadText(line(), 200, "kg", t, 75));
-    expect(loadText(line(), 200, "kg", t, 75)).toBe("percentLoad:75|75 kg");
+    expect(loadText(line(), undefined, 200, "kg", t)).not.toBe(loadText(line(), undefined, 200, "kg", t, 75));
+    expect(loadText(line(), undefined, 200, "kg", t, 75)).toBe("percentLoad:75|75 kg");
   });
 
   it("shows only the percent when no 1RM existed that day", () => {
-    expect(snapshotText(saved({ prescribed_load_kg: null, one_rep_max_kg: null }), "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentNoMax:75");
+    expect(snapshotText(saved({ prescribed_load_kg: null, one_rep_max_kg: null }), undefined, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentNoMax:75");
   });
 
   it("shows the other load types and the rule", () => {
-    expect(snapshotText(saved({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: 20, prescribed_load_kg: 20, load_rule: "per_dumbbell" }), "kg", t)).toContain("(loadRules.per_dumbbell)");
-    expect(snapshotText(saved({ load_type: "bodyweight", percent_1rm: null, prescribed_load_kg: null }), "kg", t)).toContain("bodyweight");
+    expect(snapshotText(saved({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: 20, prescribed_load_kg: 20, load_rule: "per_dumbbell" }), undefined, "kg", t)).toContain("(loadRules.per_dumbbell)");
+    expect(snapshotText(saved({ load_type: "bodyweight", percent_1rm: null, prescribed_load_kg: null }), undefined, "kg", t)).toContain("bodyweight");
   });
 
   describe("free text lines saved with migration 0029 (issue 142)", () => {
     const free = { sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescribed_load_kg: null, one_rep_max_kg: null } as const;
 
     it("shows the text of a line that has no sets and reps, as the program page words it", () => {
-      expect(snapshotText(saved({ ...free, prescription_text: "10 min easy bike" }), "kg", t)).toBe("10 min easy bike");
-      expect(snapshotText(saved({ ...free, prescription_text: "6 x 40 m @ 130 kg", unit_text: "rest 2-3 min" }), "kg", t)).toBe("6 x 40 m @ 130 kg · rest 2-3 min");
+      expect(snapshotText(saved({ ...free, prescription_text: "10 min easy bike" }), undefined, "kg", t)).toBe("10 min easy bike");
+      expect(snapshotText(saved({ ...free, prescription_text: "6 x 40 m @ 130 kg", unit_text: "rest 2-3 min" }), undefined, "kg", t)).toBe("6 x 40 m @ 130 kg · rest 2-3 min");
     });
 
     it("keeps the order of the live line: sets and reps, text, load, how the amount is read", () => {
-      expect(snapshotText(saved({ prescription_text: "heavy single at the end", unit_text: "each leg" }), "kg", t)).toBe(
+      expect(snapshotText(saved({ prescription_text: "heavy single at the end", unit_text: "each leg" }), undefined, "kg", t)).toBe(
         "setsReps:4|measureValue.reps:5 · heavy single at the end · percentLoad:75|75 kg · each leg",
       );
     });
 
     it("says no word about bodyweight next to a text, and still does on a line without one", () => {
-      expect(snapshotText(saved({ ...free, prescription_text: "Z2 4 km" }), "kg", t)).not.toContain("bodyweight");
-      expect(snapshotText(saved({ ...free }), "kg", t)).toBe("bodyweight");
+      expect(snapshotText(saved({ ...free, prescription_text: "Z2 4 km" }), undefined, "kg", t)).not.toContain("bodyweight");
+      expect(snapshotText(saved({ ...free }), undefined, "kg", t)).toBe("bodyweight");
     });
 
     it("matches the live line for the same data", () => {
       const live = line({ ...free, prescription_text: "10 min easy bike", unit_text: "zone 2" });
-      expect(snapshotText(saved({ ...free, prescription_text: "10 min easy bike", unit_text: "zone 2" }), "kg", t)).toBe(prescriptionText(live, null, "kg", t));
+      expect(snapshotText(saved({ ...free, prescription_text: "10 min easy bike", unit_text: "zone 2" }), undefined, "kg", t)).toBe(prescriptionText(live, undefined, null, "kg", t));
     });
 
     it("reads a copy saved before the migration (no text, null or missing) as it always did", () => {
       const old = saved();
-      expect(snapshotText(old, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg");
-      expect(snapshotText(saved({ prescription_text: null, unit_text: null, equipment: null, bar_kg: null }), "kg", t)).toBe(snapshotText(old, "kg", t));
+      expect(snapshotText(old, undefined, "kg", t)).toBe("setsReps:4|measureValue.reps:5 · percentLoad:75|75 kg");
+      expect(snapshotText(saved({ prescription_text: null, unit_text: null, equipment: null, bar_kg: null }), undefined, "kg", t)).toBe(snapshotText(old, undefined, "kg", t));
     });
   });
 });
@@ -156,17 +156,17 @@ describe("snapshotText", () => {
 describe("prescriptionParts", () => {
   it("splits the amount from the load, and joins back into the same text the program page shows", () => {
     const row = line({ sets: 3, reps_min: 6, reps_max: 6, load_type: "fixed_kg", fixed_kg: 90, percent_1rm: null, rest_seconds: 120 });
-    const parts = prescriptionParts(row, null, "kg", t);
+    const parts = prescriptionParts(row, undefined, null, "kg", t);
     expect(parts.sets).toBe(3);
     expect(parts.target).toBe("measureValue.reps:6");
     expect(parts.amount).toBe("setsReps:3|measureValue.reps:6");
     expect(parts.detail).toEqual(["90 kg"]);
     expect(parts.rest).toBe("rest:120");
-    expect(prescriptionText(row, null, "kg", t)).toBe("setsReps:3|measureValue.reps:6 · 90 kg · rest:120");
+    expect(prescriptionText(row, undefined, null, "kg", t)).toBe("setsReps:3|measureValue.reps:6 · 90 kg · rest:120");
   });
 
   it("has no amount for a free text line, and keeps the text and the unit as the detail", () => {
-    const parts = prescriptionParts(line({ sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "10 min easy bike", unit_text: "zone 2" }), null, "kg", t);
+    const parts = prescriptionParts(line({ sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "10 min easy bike", unit_text: "zone 2" }), undefined, null, "kg", t);
     expect(parts.sets).toBeNull();
     expect(parts.amount).toBe("");
     expect(parts.detail).toEqual(["10 min easy bike", "zone 2"]);

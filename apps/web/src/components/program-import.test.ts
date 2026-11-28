@@ -416,3 +416,29 @@ kind: strength
     expect(html).not.toMatch(/\sstyle=/);
   });
 });
+
+describe("a line of the file with no weight (issue 315)", () => {
+  const loadCatalog = toCatalog(
+    [
+      { ...row(1, "leg-press", "Leg press", "Prensa de piernas"), equipment: "machine", default_bar_id: null },
+      { ...row(2, "pull-up", "Pull-up", "Dominada"), equipment: "bodyweight", default_bar_id: null, default_load_rule: "added_to_bodyweight" },
+    ],
+    user,
+  );
+  const text = JSON.stringify({
+    version: 1, name: "No load", weeks: 1, phases: [], progressions: {},
+    sessions: [{ weekday: 1, title: "Day", kind: "gym", sections: [{ label: "Main", kind: "strength", exercises: [{ exercise: "leg-press", fixed: { sets: 4, reps: 10 } }, { exercise: "pull-up", fixed: { sets: 3, reps: 8 } }] }] }],
+  });
+
+  it.each([["en", "4 sets of 10", "3 sets of 8 · bodyweight"], ["es", "4 series de 10", "3 series de 8 · peso corporal"]] as const)("is previewed with no load, and a bodyweight exercise as before (%s)", (locale, press, pull) => {
+    const analysis = analyzeImport(text, locale, loadCatalog, {}, new Set());
+    if (!analysis.ok) throw new Error(JSON.stringify(analysis.errors));
+    for (const unit of ["kg", null] as const) {
+      const html = render(locale, createElement(ImportPreview, { analysis, text, catalog: loadCatalog, maxKgByExercise: {}, unit, decisions: {}, onDecisions: () => undefined }));
+      const plain = html.replace(/<!-- -->/g, "");
+      expect(plain).toContain(`> · ${press}</span>`);
+      // Without a unit the preview words no load at all, for any line
+      if (unit === "kg") expect(plain).toContain(`> · ${pull}</span>`);
+    }
+  });
+});

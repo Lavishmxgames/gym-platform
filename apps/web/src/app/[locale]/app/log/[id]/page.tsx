@@ -10,6 +10,7 @@ import {
   prescribedLoadInUnit,
   prescribedLoadKg,
   profileRowSchema,
+  usesExternalLoad,
   type LineComparison,
   type PerformedSet,
   type WeightUnit,
@@ -83,11 +84,11 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   const [setsResult, exercisesResult, barsResult, profileResult] = await Promise.all([
     supabase
       .from("set_logs")
-      .select("id, exercise_id, workout_exercise_id, planned_line_id, measure, set_number, reps, load_kg, bar_kg, entered_value, entered_unit, rpe")
+      .select("id, exercise_id, workout_exercise_id, planned_line_id, measure, set_number, reps, load_kg, bar_kg, entered_value, entered_unit, rpe, load_rule")
       .eq("workout_log_id", id)
       .order("created_at")
       .order("set_number"),
-    supabase.from("exercises").select("id, slug, category, default_bar_id, default_measure, exercise_translations(locale, name)").order("slug").limit(1000),
+    supabase.from("exercises").select("id, slug, category, default_bar_id, default_measure, equipment, default_load_rule, exercise_translations(locale, name)").order("slug").limit(1000),
     supabase.from("bars").select("id, name, weight_kg").order("weight_kg", { ascending: false }),
     supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", auth.user.id).maybeSingle(),
   ]);
@@ -182,9 +183,12 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     return formatWeight(displayWeight(set.load_kg, unit, entered), unit);
   }
 
-  /** `5`, `45 s` or `20 m`, with the weight when the set has one. A set without load is a bodyweight set. */
+  const exerciseOf = (exerciseId: string) => exercises.find((row) => row.id === exerciseId);
+
+  /** `5`, `45 s` or `20 m`, with the weight when the set has one. A set without load is a bodyweight set, unless its exercise is loaded externally: then only the amount, with its unit */
   function setText(set: SetRow): string {
     const value = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
+    if (set.load_kg === null && usesExternalLoad(exerciseOf(set.exercise_id), set.load_rule)) return set.reps !== null && set.measure === "reps" ? t("repsOnly", { value: set.reps }) : value;
     return `${value} × ${set.load_kg === null ? t("bodyweight") : weightText(set)}`;
   }
 
@@ -193,7 +197,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     const maxKg = maxByExercise.get(line.exercise_id)?.value_kg ?? null;
     // The same rounding as the prescribed text, so the number that is confirmed is the number that was shown
     const suggested = prescribedLoadInUnit(line, maxKg, unit);
-    const exercise = exercises.find((row) => row.id === line.exercise_id);
+    const exercise = exerciseOf(line.exercise_id);
     return {
       id: line.id,
       exerciseId: line.exercise_id,
@@ -228,7 +232,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                 return {
                   id: line.id,
                   exerciseId: line.exercise_id,
-                  text: prescriptionText(line, maxKg, unit, tp) || repsText(line) || t("noPrescription"),
+                  text: prescriptionText(line, exerciseOf(line.exercise_id), maxKg, unit, tp) || repsText(line) || t("noPrescription"),
                   extra: [equipmentText(line, unit, tp), line.notes].filter(Boolean).join(" · "),
                   comparison: compareLine(line, prescribedLoadKg(line, maxKg, unit), performedOf(plannedSets.get(line.id) ?? []), unit),
                   line,

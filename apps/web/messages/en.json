@@ -392,6 +392,7 @@
       "meters": "{value} m"
     },
     "bodyweight": "bodyweight",
+    "repsOnly": "{value, plural, one {# rep} other {# reps}}",
     "plannedSession": "Planned session: {title}",
     "plannedNote": "Prescribed comes from your routine. Performed is what you record here, and the form starts from the prescription for you to confirm",
     "savedSession": "Planned session, saved when you finished",
@@ -1562,6 +1563,7 @@
       "unknown": "load rule unknown"
     },
     "bodyweightReps": "bodyweight × {value}",
+    "repsOnly": "{value, plural, one {# rep} other {# reps}}",
     "volumeValue": "{value} lifted",
     "records": "Best sets",
     "recordHeaviest": "Heaviest set",

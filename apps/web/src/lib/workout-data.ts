@@ -13,6 +13,9 @@ export const exerciseRowSchema = z.object({
   default_bar_id: z.uuid().nullable(),
   // The measure a free set of this exercise starts with (ADR 0028). Pages that do not select it get null
   default_measure: z.enum(prescriptionMeasures).nullish().transform((value) => value ?? null),
+  // How the exercise is loaded, to word a line or a set with no weight (issue 315). A page that words no load does not select them
+  equipment: z.string().nullish(),
+  default_load_rule: z.enum(loadRules).nullish(),
   exercise_translations: z.array(z.object({ locale: z.string(), name: z.string() })),
 });
 export type ExerciseRow = z.infer<typeof exerciseRowSchema>;
@@ -34,7 +37,8 @@ export const setRowSchema = z.object({
   entered_value: numeric.nullable(),
   entered_unit: weightUnitSchema.nullable(),
   rpe: numeric.nullable(),
-  // The rule the load was recorded under, copied by the database when the set was saved. Only the finished workout reads them, and a set from before migration 0016 has none
+  // Copied by the database when the set was saved, a set from before migration 0016 has none. The open and the finished workout read the rule,
+  // only the finished one reads the side
   load_rule: z.enum(loadRules).nullish(),
   per_side: z.boolean().nullish(),
 });

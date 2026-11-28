@@ -37,7 +37,7 @@ export default async function ExerciseProgressPage({ params }: Props) {
       .eq("completed", true)
       .order("created_at", { ascending: false })
       .limit(HISTORY_LIMIT),
-    supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").eq("id", exerciseId).maybeSingle(),
+    supabase.from("exercises").select("id, slug, category, default_bar_id, equipment, default_load_rule, exercise_translations(locale, name)").eq("id", exerciseId).maybeSingle(),
     supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", auth.user.id).maybeSingle(),
   ]);
   // A failed query is an outage. "Not found" or an empty chart would hide it and make the history look lost
@@ -68,7 +68,7 @@ export default async function ExerciseProgressPage({ params }: Props) {
       {variants.length === 0 ? (
         <p className="text-sm text-neutral-700">{t("emptyExercise")}</p>
       ) : (
-        variants.map((variant, index) => <HistoryVariant key={variant.key} variant={variant} unit={unit} locale={locale} index={index} />)
+        variants.map((variant, index) => <HistoryVariant key={variant.key} variant={variant} exercise={exercise.data} unit={unit} locale={locale} index={index} />)
       )}
 
       <Link href="/app/progress" className="inline-flex min-h-11 items-center text-sm underline">

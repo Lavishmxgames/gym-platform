@@ -392,6 +392,7 @@
       "meters": "{value} m"
     },
     "bodyweight": "peso corporal",
+    "repsOnly": "{value, plural, one {# rep} other {# reps}}",
     "plannedSession": "Sesión planificada: {title}",
     "plannedNote": "Lo prescrito viene de tu rutina. Lo realizado es lo que registras aquí, y el formulario parte de la prescripcion para que la confirmes",
     "savedSession": "Sesión planificada, guardada al terminar",
@@ -1562,6 +1563,7 @@
       "unknown": "regla de carga desconocida"
     },
     "bodyweightReps": "peso corporal × {value}",
+    "repsOnly": "{value, plural, one {# rep} other {# reps}}",
     "volumeValue": "{value} levantados",
     "records": "Mejores series",
     "recordHeaviest": "Serie más pesada",

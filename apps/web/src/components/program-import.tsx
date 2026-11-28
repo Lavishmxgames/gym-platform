@@ -378,7 +378,7 @@ export function ImportPreview({
             {[...selected.workouts]
               .sort((a, b) => a.weekday - b.weekday)
               .map((workout) => (
-                <SessionCard key={workout.weekday} workout={workout} nameOf={nameOf} maxKgByExercise={maxKgByExercise} resolutionIds={resolution.ids} unit={unit} />
+                <SessionCard key={workout.weekday} workout={workout} nameOf={nameOf} loadOf={(id) => byId.get(id)?.load} maxKgByExercise={maxKgByExercise} resolutionIds={resolution.ids} unit={unit} />
               ))}
           </div>
         ) : null}
@@ -403,12 +403,15 @@ const catalogLabel = (entry: CatalogEntry | undefined, fallback: string, locale:
 function SessionCard({
   workout,
   nameOf,
+  loadOf,
   maxKgByExercise,
   resolutionIds,
   unit,
 }: {
   workout: PlannedWorkout;
   nameOf: (key: string) => string;
+  /** How a library exercise is loaded. An exercise that will be created is not in the library yet */
+  loadOf: (exerciseId: string) => CatalogEntry["load"];
   maxKgByExercise: Record<string, number>;
   resolutionIds: ReadonlyMap<string, string>;
   unit: WeightUnit | null;
@@ -435,8 +438,9 @@ function SessionCard({
                 const id = resolutionIds.get(line.slug);
                 const maxKg = id === undefined ? null : (maxKgByExercise[id] ?? null);
                 // Without a unit there is no load and no bar weight, only what does not depend on it: sets, reps, the text and the rest
-                const parts = prescriptionParts(row, null, "kg", tp);
-                const prescription = unit === null ? [parts.amount, row.prescription_text, row.unit_text, parts.rest].filter(Boolean).join(" · ") : prescriptionText(row, maxKg, unit, tp);
+                const exercise = id === undefined ? undefined : loadOf(id);
+                const parts = prescriptionParts(row, exercise, null, "kg", tp);
+                const prescription = unit === null ? [parts.amount, row.prescription_text, row.unit_text, parts.rest].filter(Boolean).join(" · ") : prescriptionText(row, exercise, maxKg, unit, tp);
                 const equipment = unit === null ? (row.equipment ?? "") : equipmentText(row, unit, tp);
                 return (
                   <li key={line.position} className="break-words text-base text-ink">
