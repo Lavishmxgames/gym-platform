@@ -11,7 +11,7 @@ English: [setup.md](setup.md)
 * Node 24.x, el campo `engines` de `package.json`
 * El mínimo en CI es la versión exacta de `MIN_NODE` en `scripts/check-node-version.mjs`, hoy 24.22.3. El CI falla con un Node más antiguo
 * Revisa tu versión con `node scripts/check-node-version.mjs`
-* pnpm 11.10.0, la versión exacta está en `packageManager` de `package.json`
+* pnpm 11.28.12, la versión exacta está en `packageManager` de `package.json`
 * Git
 * Un proyecto de Supabase de desarrollo, pide acceso al equipo
 
