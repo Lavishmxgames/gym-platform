@@ -2,7 +2,7 @@
 
 English: [0034-program-start-window-follows-weeks.md](0034-program-start-window-follows-weeks.md)
 
-* Estado: propuesto. Modifica el ADR 0015, solo la ventana de fechas de un programa
+* Estado: aceptado, fusionado el 2026-11-28 (PR #317). La persona dueña confirmó el mínimo de 14 días el mismo día. Modifica el ADR 0015, solo la ventana de fechas de un programa
 
 ## Resumen
 

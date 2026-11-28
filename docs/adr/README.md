@@ -53,4 +53,4 @@ Español: [README.es.md](README.es.md)
 | 0031 | Local encrypted pg_dump backups instead of the Supabase Pro plan | accepted | [EN](0031-local-encrypted-backups-instead-of-pro-plan.md) | [ES](0031-local-encrypted-backups-instead-of-pro-plan.es.md) |
 | 0032 | Sign out on all devices, local sign out by default | accepted | [EN](0032-sign-out-on-all-devices.md) | [ES](0032-sign-out-on-all-devices.es.md) |
 | 0033 | Dependency policy | accepted | [EN](0033-dependency-policy.md) | [ES](0033-dependency-policy.es.md) |
-| 0034 | A program may start further back while today is still inside it | proposed | [EN](0034-program-start-window-follows-weeks.md) | [ES](0034-program-start-window-follows-weeks.es.md) |
+| 0034 | A program may start further back while today is still inside it | accepted | [EN](0034-program-start-window-follows-weeks.md) | [ES](0034-program-start-window-follows-weeks.es.md) |
