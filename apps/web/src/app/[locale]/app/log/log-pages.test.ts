@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.recorded.push({ table, calls });
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "in", "not", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "eq", "gt", "in", "not", "order", "limit", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ method, args });
           return builder;
@@ -397,5 +397,109 @@ describe("workout page with an imported line (issue 140)", () => {
     expect(html).toContain("barWeight");
     expect(html).toContain("Neutral back");
     expect(html).not.toContain("noPrescription");
+  });
+});
+
+describe("workout page and the last logged weight (issue 313)", () => {
+  type Option = { suggestedWeight: number | null; barId: string; lastWeight?: { status: string; weight?: number; barIncluded?: boolean; day?: string } };
+  const bar = id(60);
+  const goblet = line({ id: squatLine, exercise_id: squat, load_type: "bodyweight", percent_1rm: null });
+  const lastRow = (overrides: Record<string, unknown> = {}) => ({
+    load_kg: "24.000",
+    bar_id: null,
+    bar_kg: null,
+    entered_value: "24",
+    entered_unit: "kg",
+    workout_logs: { performed_on: "2026-11-01" },
+    ...overrides,
+  });
+  const womenBar = { id: bar, name: "Women olympic bar", weight_kg: "15" };
+  /** The first read of `set_logs` is the sets of the open workout, the next one is the last weight of the one line */
+  function arrangeLast(planned: Record<string, unknown>, last: { data?: unknown; error?: unknown }, library: Record<string, unknown> = { equipment: "kettlebell" }) {
+    arrange({ planResult: { data: { ...plan, workout_sections: [{ ...plan.workout_sections[0]!, workout_exercises: [planned] }] } } });
+    mocks.results.set("exercises", [{ data: [{ ...exercise(squat, "goblet-squat"), ...library }] }]);
+    mocks.results.set("set_logs", [{ data: [] }, last]);
+  }
+  const option = async () => {
+    const match = (await render()).match(/"line":(\{(?:[^{}]|\{[^{}]*\})*\})/);
+    return JSON.parse(match![1]!) as Option;
+  };
+
+  it("asks for the own sets of the same exercise, measure and load rule", async () => {
+    arrangeLast(goblet, { data: [lastRow()] });
+    await render();
+    expect(eqCalls("set_logs")).toEqual(
+      expect.arrayContaining([
+        ["workout_logs.user_id", user],
+        ["exercise_id", squat],
+        ["measure", "reps"],
+        ["load_rule", "total"],
+        ["completed", true],
+      ]),
+    );
+  });
+
+  it("gives a line with no prescribed weight the last one, with its day", async () => {
+    arrangeLast(goblet, { data: [lastRow()] });
+    const result = await option();
+    expect(result.suggestedWeight).toBeNull();
+    expect(result.lastWeight).toMatchObject({ status: "found", weight: 24, barIncluded: false, prefill: true });
+    expect(result.lastWeight!.day).toContain("2026");
+  });
+
+  it("starts that line with the bar of the last set", async () => {
+    arrangeLast(line({ id: squatLine, exercise_id: squat, load_type: "rpe", percent_1rm: null, target_rpe: 8 }), { data: [lastRow({ bar_id: bar, bar_kg: "15.000" })] });
+    mocks.results.set("bars", [{ data: [womenBar] }]);
+    expect(await option()).toMatchObject({ barId: bar, lastWeight: { weight: 24, barIncluded: true } });
+  });
+
+  it("keeps the prescribed weight and its bar on a prescribed line, with the last one only as a reference", async () => {
+    arrangeLast(line({ id: squatLine, exercise_id: squat }), { data: [lastRow({ bar_id: bar, bar_kg: "15.000" })] });
+    mocks.results.set("bars", [{ data: [womenBar] }]);
+    expect(await option()).toMatchObject({ suggestedWeight: 112.5, barId: "", lastWeight: { status: "found", weight: 24 } });
+  });
+
+  for (const [name, planned, library] of [
+    ["a bodyweight line", {}, { equipment: "bodyweight" }],
+    ["a bodyweight line on an exercise that says nothing about its load", {}, {}],
+    ["a bodyweight line on a pull-up bar", {}, { equipment: "pull_up_bar" }],
+    ["a line added to the body weight", { load_rule: "added_to_bodyweight" }, { equipment: "dumbbell" }],
+    ["an effort line added to the body weight", { load_rule: "added_to_bodyweight", load_type: "rpe", target_rpe: 8 }, {}],
+  ] as const) {
+    it(`never prefills ${name}: the weight stays optional with the usual bar, the last one is a reference (issue 315)`, async () => {
+      arrangeLast({ ...goblet, ...planned }, { data: [lastRow({ bar_id: bar, bar_kg: "15.000" })] }, { default_bar_id: null, ...library });
+      mocks.results.set("bars", [{ data: [womenBar] }]);
+      expect(await option()).toMatchObject({ suggestedWeight: null, weightOptional: true, barId: "", lastWeight: { status: "found", weight: 24, prefill: false } });
+    });
+  }
+
+  it("reads no last weight for a note inside a group, which has no form", async () => {
+    const group = (position: number) => ({ group_label: "A", group_position: position, group_rounds: 3, group_rest_seconds: null });
+    const lines = [
+      line({ id: squatLine, exercise_id: squat, ...group(1) }),
+      line({ id: plankLine, exercise_id: plank, position: 2, sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "easy bike", ...group(2) }),
+    ];
+    arrange({ planResult: { data: { ...plan, workout_sections: [{ ...plan.workout_sections[0]!, workout_exercises: lines }] } } });
+    await render();
+    const asked = eqCalls("set_logs").filter(([column]) => column === "exercise_id");
+    expect(asked).toEqual([["exercise_id", squat]]);
+  });
+
+  it("gives no last weight with no history", async () => {
+    arrangeLast(goblet, { data: [] });
+    const result = await option();
+    expect(result.suggestedWeight).toBeNull();
+    expect(result.lastWeight).toBeUndefined();
+  });
+
+  it("marks a failed read as unavailable and still shows the workout", async () => {
+    arrangeLast(goblet, { error: { code: "57P01" } });
+    expect((await option()).lastWeight).toEqual({ status: "unavailable" });
+  });
+
+  it("reads no last weight for a free workout", async () => {
+    arrange({ workoutId: null });
+    await render();
+    expect(eqCalls("set_logs").map(([column]) => column)).not.toContain("workout_logs.user_id");
   });
 });

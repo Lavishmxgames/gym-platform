@@ -29,6 +29,7 @@ export * from "./program-import-prepare";
 export * from "./exercise-library";
 export * from "./exercise-defaults";
 export * from "./exercise-load";
+export * from "./last-weight";
 export * from "./workout-history";
 export * from "./nutrition";
 export * from "./nutrition-log";

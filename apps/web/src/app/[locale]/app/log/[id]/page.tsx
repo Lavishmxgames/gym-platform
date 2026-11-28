@@ -10,6 +10,7 @@ import {
   prescribedLoadInUnit,
   prescribedLoadKg,
   profileRowSchema,
+  startFromLoggedLoad,
   usesExternalLoad,
   type LineComparison,
   type PerformedSet,
@@ -30,11 +31,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { summaryLinkClass, textButtonClass } from "@/components/ui/text-link";
 import { restAfterText } from "@/lib/group-text";
+import { lastWeightKey, readLastWeights, type LastWeight } from "@/lib/last-weight";
 import { isNote } from "@/lib/programs-view";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
 import { renderFinished } from "./finished-screen";
 import { redirect } from "@/i18n/navigation";
-import { formatDay, weekdayName } from "@/lib/format";
+import { formatDay, formatShortDay, weekdayName } from "@/lib/format";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { equipmentText, prescriptionText, repsText } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@/lib/program-data";
@@ -198,14 +200,27 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     // The same rounding as the prescribed text, so the number that is confirmed is the number that was shown
     const suggested = prescribedLoadInUnit(line, maxKg, unit);
     const exercise = exerciseOf(line.exercise_id);
+    const usualBarId = line.load_rule === "total" && line.load_type !== "bodyweight" ? (exercise?.default_bar_id ?? "") : "";
+    const last: LastWeight = lastWeights.get(lastWeightKey(lastKeyOf(line))) ?? { status: "unavailable" };
+    const start = last.status === "found" ? { ...startFromLoggedLoad(last.load, unit, bars, usualBarId), barIncluded: (last.load.barKg ?? 0) > 0, day: formatShortDay(last.day, locale) } : null;
+    const weightOptional = line.load_type === "bodyweight" || line.load_rule === "added_to_bodyweight";
+    // A bodyweight line starts empty: an added weight of another day is only a reference. A line with no weight given on an external
+    // load is stored as bodyweight too, and that one does start from the last weight (issue 315)
+    const prefill = !weightOptional || usesExternalLoad(exercise, line.load_rule);
     return {
       id: line.id,
       exerciseId: line.exercise_id,
       measure: line.measure,
       suggestedReps: line.reps_min ?? line.reps_max,
       suggestedWeight: suggested,
-      weightOptional: line.load_type === "bodyweight" || line.load_rule === "added_to_bodyweight",
-      barId: line.load_rule === "total" && line.load_type !== "bodyweight" ? (exercise?.default_bar_id ?? "") : "",
+      weightOptional,
+      // A form that starts from the last weight starts with the bar of that set too
+      barId: suggested === null && prefill && start ? start.barId : usualBarId,
+      lastWeight: start
+        ? { status: "found", weight: start.weight, barIncluded: start.barIncluded, day: start.day, prefill }
+        : last.status === "unavailable"
+          ? { status: "unavailable" }
+          : undefined,
     };
   }
 
@@ -239,6 +254,15 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                 };
               }),
           }));
+
+  // What the person last lifted for each line with a form, read from their performed sets only. A note inside a group has no form.
+  // A failed read marks the line and does not stop the page
+  const lastKeyOf = (line: LineRow) => ({ exerciseId: line.exercise_id, measure: line.measure, loadRule: line.load_rule });
+  const formLines = blocks
+    .flatMap((block) => arrangeGroups(block.items, (candidate) => (candidate.line ? groupOf(candidate.line) : null)))
+    .flatMap((entry) => (entry.kind === "group" ? entry.items.filter((item) => item.line !== null && !isNote(item.line)) : [entry.item]))
+    .flatMap((item) => (item.line === null ? [] : [item.line]));
+  const lastWeights = await readLastWeights(supabase, auth.user.id, formLines.map(lastKeyOf));
 
   /**
    * A group of exercises done back to back (issue 146): what is PRESCRIBED once, at the top (the exercises with their numbers), and then

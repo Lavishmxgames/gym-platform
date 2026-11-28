@@ -57,7 +57,8 @@ The workout log records what a person did. It is separate from the program, whic
 * The exercise picker in the set form is a select grouped by category. It reads up to 1000 exercises ordered by slug, and the page sorts them by name in code. It has no search. Search is in the library, see
   [exercise-library.md](exercise-library.md)
 * The form shows one message per error type, for example "Check the details of the set". It marks the weight, amount and effort fields as invalid but does not point to the one at fault
-* The form starts from the line: the amount from `reps_min` (or `reps_max`), and the weight from the current 1RM in the unit of the person, rounded to plates. The person confirms or changes it
+* The form starts from the line: the amount from `reps_min` (or `reps_max`), and the weight from the current 1RM or the fixed load, in the unit of the person.
+  With no prescribed weight it starts from the [last logged weight](#last-logged-weight). The person confirms or changes it
 
 ### Bar selector
 
@@ -66,6 +67,25 @@ The workout log records what a person did. It is separate from the program, whic
 * The form sends `weightMode` (`total` or `plates`). A missing value means total
 * In pounds the Olympic bar is 45 lb and the women bar is 35 lb, stored as the exact kilograms of those values
 * Plates only adds the bar in the unit typed. A bare bar with no plates is refused with `plates_required`
+
+### Last logged weight
+
+* Each line of the program with a set form in an open workout reads the last weight the person logged for the same exercise, measure and load rule
+* A line with no prescribed weight starts from it. This includes a percent line with no 1RM, an effort (RPE) line and a line with no weight given on an external load, such as a goblet squat
+* A bodyweight line does not start from it: a line stored as bodyweight, or added to body weight, on an exercise that `usesExternalLoad` does not read as externally loaded.
+  The field stays empty with the usual bar, and the last weight is only a reference. An own exercise with no equipment, bar or default rule is read this way
+* A line with a prescribed weight still starts from the prescription. The last weight shows above the weight field as a reference, with its day
+* The last one is the set saved most recently, also in the open workout. Sets with no load, and sets with no stored load rule, do not count
+* The number is a total. It shows as typed in the same unit, else converted and rounded to plate steps, and never under its bar
+* A line that starts from it also starts with the bar of that set. A bar that is gone or changed gives the usual bar of the line when it fits under the total, else no bar
+* While the person has not touched the weight, the bar, the mode or the unit, the field and the bar follow the last weight after each save or removal, also back to empty
+* The text that says the form starts with that weight shows only during that time. A touched form is never moved by a refresh
+* In plates only mode the field subtracts the bar, while the person has not typed in it
+* With no history there is no message and the field is empty. A failed read says so in the form, and the set can still be added
+* The query filters by the own id (`workout_logs.user_id`), because row level security also lets a coach with consent read a client
+* Nothing is stored until the person sends the set. The prescription does not change. There is no migration
+* The free set form has no suggestion
+* Code: `apps/web/src/lib/last-weight.ts` and `packages/shared/src/last-weight.ts`
 
 ## Comparing against the prescription
 
@@ -148,6 +168,7 @@ The workout log records what a person did. It is separate from the program, whic
 * `apps/web/src/app/[locale]/app/log/log-pages.test.ts`, `finished-page.test.ts`, `log-groups.test.ts`: the screens
 * `apps/web/src/components/bar-selector.test.ts` (jsdom): renders the set form and the max forms
 * `apps/web/src/components/workout/discard-workout.test.ts`, `apps/web/src/lib/prescription.test.ts`, `finished-rest.test.ts`
+* `packages/shared/src/last-weight.test.ts`, `apps/web/src/lib/last-weight.test.ts`, `packages/db/src/last-weight.test.ts`: the last logged weight
 * End to end: `apps/web/e2e/20-routine-and-workout.spec.ts` and `30-history-progress-library.spec.ts`, see [e2e.md](e2e.md)
 
 ## Not done yet

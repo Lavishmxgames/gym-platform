@@ -420,3 +420,156 @@ describe("the save button of the set form (issue 215)", () => {
     });
   }
 });
+
+describe("the set form with the last logged weight (issue 313)", () => {
+  type Line = NonNullable<Parameters<typeof SetForm>[0]["line"]>;
+  const found = { status: "found", weight: 100, barIncluded: true, day: "1 nov 2026", prefill: true } as const;
+  const planned = (overrides: Partial<Line> = {}): Line => ({
+    id: ids.mine,
+    exerciseId: ids.bench,
+    measure: "reps",
+    suggestedReps: 8,
+    suggestedWeight: null,
+    weightOptional: true,
+    barId: ids.olympic,
+    lastWeight: found,
+    ...overrides,
+  });
+  const field = () => host.querySelector<HTMLInputElement>('input[name="weightValue"]')!;
+  const form = (line: Line, locale: "en" | "es" = "en") => show(locale, setForm("kg", { line }));
+  const description = () => field().getAttribute("aria-describedby")!.split(" ").map((part) => document.getElementById(part)?.textContent ?? "").join(" ");
+
+  for (const [locale, reference, hint] of [
+    ["en", "Last logged weight: 100 kg with the bar included, on 1 nov 2026", "The form starts with that weight"],
+    ["es", "Último peso registrado: 100 kg con la barra incluida, el 1 nov 2026", "El formulario empieza con ese peso"],
+  ] as const) {
+    it(`starts a line with no prescribed weight from the last one, says so and sends nothing (${locale})`, () => {
+      form(planned(), locale);
+      expect(field().value).toBe("100");
+      expect(host.textContent).toContain(reference);
+      expect(host.textContent).toContain(hint);
+      expect(description()).toContain(reference);
+      expect(mocks.addSet).not.toHaveBeenCalled();
+    });
+  }
+
+  it("keeps the prescribed weight and shows the last one only as a reference", () => {
+    form(planned({ suggestedWeight: 112.5, weightOptional: false }));
+    expect(field().value).toBe("112.5");
+    expect(host.textContent).toContain("Last logged weight: 100 kg");
+    expect(host.textContent).not.toContain("The form starts with that weight");
+  });
+
+  it("converts the last total to plates and back while it was not edited, and keeps a typed number", () => {
+    form(planned());
+    choose("weightMode", "plates");
+    expect(field().value).toBe("80");
+    choose("weightMode", "total");
+    expect(field().value).toBe("100");
+    type("weightValue", "60");
+    choose("weightMode", "plates");
+    expect(field().value).toBe("60");
+  });
+
+  // The page is refreshed after a set is saved or removed, on this line or on another one with the same exercise
+  const bar = () => radios("barId").find((radio) => radio.checked)!.value;
+  const hint = () => host.textContent!.includes("The form starts with that weight");
+
+  it("follows a new last weight and its bar while nothing was touched, in the field, the text and the next mode", () => {
+    form(planned());
+    form(planned({ barId: ids.women, lastWeight: { ...found, weight: 60 } }));
+    expect(field().value).toBe("60");
+    expect(bar()).toBe(ids.women);
+    expect(host.textContent).toContain("Last logged weight: 60 kg");
+    expect(hint()).toBe(true);
+    choose("weightMode", "plates");
+    expect(field().value).toBe("45");
+  });
+
+  it("fills an empty form when there was no history and then there is one", () => {
+    form(planned({ lastWeight: undefined, barId: "" }));
+    expect(field().value).toBe("");
+    form(planned());
+    expect(field().value).toBe("100");
+    expect(bar()).toBe(ids.olympic);
+    expect(hint()).toBe(true);
+  });
+
+  it("goes back to empty and to the usual bar when the last weight disappears, or cannot be read", () => {
+    for (const lastWeight of [undefined, { status: "unavailable" } as const]) {
+      form(planned());
+      expect(field().value).toBe("100");
+      form(planned({ lastWeight, barId: "" }));
+      expect(field().value).toBe("");
+      expect(bar()).toBe("");
+      expect(hint()).toBe(false);
+    }
+  });
+
+  for (const [name, touch, expected] of [
+    ["a typed number", () => type("weightValue", "140"), "140"],
+    ["a cleared field", () => type("weightValue", ""), ""],
+    ["a chosen bar", () => choose("barId", ids.women), "100"],
+    ["a chosen mode", () => choose("weightMode", "plates"), "80"],
+    [
+      "a chosen unit",
+      () => {
+        const select = host.querySelector<HTMLSelectElement>('select[name="weightUnit"]')!;
+        act(() => {
+          Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "lb");
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+      },
+      "100",
+    ],
+  ] as const) {
+    it(`never overwrites ${name} with a new, found or removed last weight, and drops the claim that the form starts with it`, () => {
+      for (const first of [planned(), planned({ lastWeight: undefined, barId: "" })]) {
+        if (first.lastWeight === undefined && name !== "a typed number") continue;
+        form(first);
+        touch();
+        const chosenBar = bar();
+        expect(hint()).toBe(false);
+        for (const next of [planned({ barId: ids.mine, lastWeight: { ...found, weight: 60 } }), planned({ lastWeight: undefined, barId: "" })]) {
+          form(next);
+          expect(field().value).toBe(expected);
+          expect(bar()).toBe(chosenBar);
+          expect(hint()).toBe(false);
+        }
+        act(() => root.unmount());
+        root = createRoot(host);
+      }
+    });
+  }
+
+  it("keeps a bodyweight line empty, with the last weight only as a reference, also after a refresh", () => {
+    const bodyweight = (weight: number) => planned({ barId: "", lastWeight: { ...found, weight, barIncluded: false, prefill: false } });
+    for (const weight of [10, 12.5]) {
+      form(bodyweight(weight));
+      expect(field().value).toBe("");
+      expect(bar()).toBe("");
+      expect(host.textContent).toContain(`Last logged weight: ${weight} kg`);
+      expect(hint()).toBe(false);
+    }
+    choose("weightMode", "plates");
+    expect(field().value).toBe("");
+  });
+
+  it("stays empty with no history and says nothing about it", () => {
+    form(planned({ lastWeight: undefined }));
+    expect(field().value).toBe("");
+    expect(host.textContent).not.toContain("Last logged weight");
+    expect(host.textContent).not.toContain("could not read");
+  });
+
+  for (const [locale, text] of [
+    ["en", "We could not read your last logged weight"],
+    ["es", "No pudimos leer tu último peso registrado"],
+  ] as const) {
+    it(`says a failed read in words and leaves the field empty (${locale})`, () => {
+      form(planned({ lastWeight: { status: "unavailable" } }), locale);
+      expect(field().value).toBe("");
+      expect(description()).toContain(text);
+    });
+  }
+});

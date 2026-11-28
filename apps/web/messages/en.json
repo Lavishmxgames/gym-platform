@@ -411,6 +411,12 @@
       "within": "met",
       "above": "above"
     },
+    "lastWeight": {
+      "reference": "Last logged weight: {weight}, on {date}",
+      "referenceWithBar": "Last logged weight: {weight} with the bar included, on {date}",
+      "prefilled": "The form starts with that weight. Confirm it or change it",
+      "unavailable": "We could not read your last logged weight. You can still add the set"
+    },
     "extraExercise": "Add another exercise",
     "deleteSetNamed": "Remove set {number} of {name}",
     "openWorkoutLink": "Go to the workout in progress"

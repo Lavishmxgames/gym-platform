@@ -1,12 +1,12 @@
 "use client";
 
-import { MEASURE_CEILING, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
+import { formatWeight, MEASURE_CEILING, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
 import { BarSelector, BarSummary } from "@/components/bar-selector";
 import { Button } from "@/components/ui/button";
-import { Field, FormMessage, inputClass, selectClass } from "@/components/ui/field";
+import { Field, FormMessage, helpClass, inputClass, selectClass } from "@/components/ui/field";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 import { measureAfterExerciseChange } from "@/lib/free-measure";
 
@@ -34,8 +34,14 @@ export type PlannedLineOption = {
   suggestedWeight: number | null;
   /** A bodyweight line, or one added to the body weight, can be saved without a weight (blank or zero) */
   weightOptional: boolean;
-  /** Bar to start from, empty when the load rule of the line does not use one */
+  /** Bar to start from, empty for no bar */
   barId: string;
+  /**
+   * The last weight the person logged for this exercise, measure and load rule, a total in the unit of the person. It is the starting
+   * weight only when the line prescribes none and `prefill` is true (false on a bodyweight line), else a reference. Missing means
+   * there is none, `unavailable` that it could not be read
+   */
+  lastWeight?: { status: "found"; weight: number; barIncluded: boolean; day: string; prefill: boolean } | { status: "unavailable" } | undefined;
 };
 
 type Props = {
@@ -59,14 +65,18 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
   const statusId = useId();
   const summaryId = useId();
   const modeHelpId = useId();
+  const lastId = useId();
   const [exerciseId, setExerciseId] = useState(line?.exerciseId ?? exercises[0]?.id ?? "");
-  const [barId, setBarId] = useState(line ? line.barId : (exercises[0]?.defaultBarId ?? ""));
   const [mode, setMode] = useState<WeightMode>("total");
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(unit);
-  const [weight, setWeight] = useState(line?.suggestedWeight != null ? String(line.suggestedWeight) : "");
-  // The suggested weight of a prescribed line is a total. While the person has not typed in the field it follows the mode and the
-  // bar (plates only starts as the suggestion minus the bar), once they type, their number is theirs and is never changed
-  const [edited, setEdited] = useState(false);
+  const last = line?.lastWeight;
+  // The prescribed weight, else the last logged one when the line may start from it
+  const startNow = line?.suggestedWeight ?? (last?.status === "found" && last.prefill ? last.weight : null);
+  // Null while the person has not touched the weight, the bar, the mode or the unit: the field and the bar then follow what the page
+  // sends now, so a set saved or removed on another line is reflected. Once touched, a refreshed page moves nothing
+  const [own, setOwn] = useState<{ weight: string; barId: string; start: number | null; typed: boolean } | null>(null);
+  const shown = own ?? { weight: startNow != null ? String(startNow) : "", barId: line ? line.barId : (exercises[0]?.defaultBarId ?? ""), start: startNow, typed: false };
+  const { weight, barId } = shown;
   // A set linked to a line counts what the line prescribes. A free set starts from the default of its exercise, then reps, and the person can change it
   const [freeMeasure, setFreeMeasure] = useState<PrescriptionMeasure>(exercises[0]?.defaultMeasure ?? "reps");
   const [measureTouched, setMeasureTouched] = useState(false);
@@ -80,21 +90,29 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
   const categories = [...new Set(exercises.map((exercise) => exercise.category))];
   const invalid = Boolean(state.error) || refused;
 
-  /** The field after a change of mode or bar, when the number still comes from the suggestion of the line */
-  function followSuggestion(nextMode: WeightMode, nextBarId: string) {
-    if (edited || line?.suggestedWeight == null || weightUnit !== unit) return;
+  /**
+   * A change of mode or bar. The starting weight is a total, so while the person has not typed a number the field follows it
+   * (plates only is the total minus the bar). A typed number is theirs and is never changed
+   */
+  function follow(nextMode: WeightMode, nextBarId: string) {
     const nextBar = bars.find((candidate) => candidate.id === nextBarId) ?? null;
-    setWeight(String(suggestionForMode({ suggested: line.suggestedWeight, unit, mode: nextMode, barKg: nextBar ? nextBar.weightKg : null })));
+    const keep = shown.typed || shown.start == null || weightUnit !== unit;
+    const nextWeight = keep ? shown.weight : String(suggestionForMode({ suggested: shown.start!, unit, mode: nextMode, barKg: nextBar ? nextBar.weightKg : null }));
+    setOwn({ ...shown, barId: nextBarId, weight: nextWeight });
   }
 
   function chooseMode(next: WeightMode) {
     setMode(next);
-    followSuggestion(next, barId);
+    follow(next, barId);
   }
 
   function chooseBar(next: string) {
-    setBarId(next);
-    followSuggestion(mode, next);
+    follow(mode, next);
+  }
+
+  function chooseUnit(next: WeightUnit) {
+    setOwn(shown);
+    setWeightUnit(next);
   }
 
   function chooseExercise(id: string) {
@@ -102,7 +120,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
     // A measure the person picked by hand stays, one that only came from a default follows the new exercise
     setFreeMeasure((current) => measureAfterExerciseChange({ current, touched: measureTouched, next: exercises.find((exercise) => exercise.id === id)?.defaultMeasure }));
     // Each exercise brings its usual bar, the person can still change it
-    setBarId(exercises.find((exercise) => exercise.id === id)?.defaultBarId ?? "");
+    setOwn({ ...shown, barId: exercises.find((exercise) => exercise.id === id)?.defaultBarId ?? "" });
   }
 
   return (
@@ -152,6 +170,20 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
 
       <BarSelector bars={bars} unit={weightUnit} mode={mode} onModeChange={chooseMode} barId={barId} onBarChange={chooseBar} helpId={modeHelpId} />
 
+      {last ? (
+        <div id={lastId} className="flex flex-col gap-1">
+          {last.status === "unavailable" ? (
+            <p className={helpClass}>{t("lastWeight.unavailable")}</p>
+          ) : (
+            <>
+              <p className="text-base text-ink">{t(last.barIncluded ? "lastWeight.referenceWithBar" : "lastWeight.reference", { weight: formatWeight(last.weight, unit), date: last.day })}</p>
+              {/* Only while it is true: the field still holds that weight */}
+              {own === null && line?.suggestedWeight == null && last.prefill ? <p className={helpClass}>{t("lastWeight.prefilled")}</p> : null}
+            </>
+          )}
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-3">
         <Field label={t(`measures.${measure}`)} describedBy={statusId}>
           {(control) => (
@@ -171,7 +203,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
             />
           )}
         </Field>
-        <Field label={mode === "plates" ? barText("weightPlates") : t("weight")} describedBy={`${summaryId} ${statusId}`}>
+        <Field label={mode === "plates" ? barText("weightPlates") : t("weight")} describedBy={[last ? lastId : "", summaryId, statusId].filter(Boolean).join(" ")}>
           {(control) => (
             <input
               {...control}
@@ -185,17 +217,14 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
               step="any"
               required={!line?.weightOptional}
               value={weight}
-              onChange={(event) => {
-                setEdited(true);
-                setWeight(event.target.value);
-              }}
+              onChange={(event) => setOwn({ ...shown, weight: event.target.value, typed: true })}
               className={inputClass}
             />
           )}
         </Field>
         <Field label={t("unit")}>
           {(control) => (
-            <select {...control} name="weightUnit" value={weightUnit} onChange={(event) => setWeightUnit(event.target.value as WeightUnit)} className={selectClass}>
+            <select {...control} name="weightUnit" value={weightUnit} onChange={(event) => chooseUnit(event.target.value as WeightUnit)} className={selectClass}>
               <option value="kg">kg</option>
               <option value="lb">lb</option>
             </select>

@@ -59,7 +59,8 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * El selector de ejercicio del formulario de serie es una lista agrupada por categoría. Lee hasta 1000 ejercicios ordenados por slug, y la página los ordena por nombre en código. No tiene búsqueda. La búsqueda está en la biblioteca,
   ver [exercise-library.es.md](exercise-library.es.md)
 * El formulario muestra un mensaje por tipo de error, por ejemplo "Check the details of the set". Marca como inválidos los campos de peso, cantidad y esfuerzo, pero no señala el que falla
-* El formulario parte de la línea: la cantidad desde `reps_min` (o `reps_max`), y el peso desde el 1RM actual en la unidad de la persona, redondeado a los discos. La persona lo confirma o lo cambia
+* El formulario parte de la línea: la cantidad de `reps_min` (o `reps_max`), y el peso del 1RM actual o de la carga fija, en la unidad de la persona.
+  Sin peso prescrito parte del [último peso registrado](#último-peso-registrado). La persona confirma o cambia el valor
 
 ### Selector de barra
 
@@ -68,6 +69,25 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * El formulario envía `weightMode` (`total` o `plates`). Si falta, significa total
 * En libras la barra olímpica es de 45 lb y la de mujer es de 35 lb, guardadas como los kilogramos exactos de esos valores
 * Solo discos suma la barra en la unidad escrita. Una barra sola sin discos se rechaza con `plates_required`
+
+### Último peso registrado
+
+* Cada línea del programa con formulario de serie en un entrenamiento abierto lee el último peso que la persona registró del mismo ejercicio, medida y regla de carga
+* Una línea sin peso prescrito parte de él. Incluye una línea por porcentaje sin 1RM, una por esfuerzo (RPE) y una sin peso indicado con carga externa, como la sentadilla goblet
+* Una línea de peso corporal no parte de él: una línea guardada como peso corporal, o añadida al peso corporal, en un ejercicio que `usesExternalLoad` no lee con carga externa.
+  El campo queda vacío con la barra habitual y el último peso es solo una referencia. Un ejercicio propio sin equipo, barra ni regla por defecto se lee así
+* Una línea con peso prescrito sigue partiendo de lo prescrito. El último peso aparece sobre el campo de peso como referencia, con su día
+* El último es la serie guardada más recientemente, también en el entrenamiento abierto. Las series sin carga, y las series sin regla de carga guardada, no cuentan
+* El número es un total. En la misma unidad se muestra como se escribió, si no, se convierte y se redondea a pasos de discos, y nunca queda por debajo de su barra
+* Una línea que parte de él empieza también con la barra de esa serie. Una barra que ya no está o que cambió da la barra habitual de la línea si cabe en el total, si no, ninguna
+* Mientras la persona no toque el peso, la barra, el modo o la unidad, el campo y la barra siguen al último peso tras cada serie guardada o quitada, también hasta quedar vacíos
+* El texto que dice que el formulario empieza con ese peso solo aparece durante ese tiempo. Un formulario tocado nunca se mueve al refrescar
+* En el modo solo discos el campo resta la barra, mientras la persona no haya escrito en él
+* Sin historial no hay mensaje y el campo queda vacío. Una lectura que falla se dice en el formulario, y la serie se puede añadir igualmente
+* La consulta filtra por el id propio (`workout_logs.user_id`), porque row level security también deja a un entrenador con consentimiento leer a su cliente
+* Nada se guarda hasta que la persona envía la serie. Lo prescrito no cambia. No hay migración
+* El formulario de una serie libre no tiene sugerencia
+* Código: `apps/web/src/lib/last-weight.ts` y `packages/shared/src/last-weight.ts`
 
 ## Comparar con la prescripción
 
@@ -152,6 +172,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * `apps/web/src/app/[locale]/app/log/log-pages.test.ts`, `finished-page.test.ts`, `log-groups.test.ts`: las pantallas
 * `apps/web/src/components/bar-selector.test.ts` (jsdom): dibuja el formulario de serie y los formularios de máximo
 * `apps/web/src/components/workout/discard-workout.test.ts`, `apps/web/src/lib/prescription.test.ts`, `finished-rest.test.ts`
+* `packages/shared/src/last-weight.test.ts`, `apps/web/src/lib/last-weight.test.ts`, `packages/db/src/last-weight.test.ts`: el último peso registrado
 * De extremo a extremo: `apps/web/e2e/20-routine-and-workout.spec.ts` y `30-history-progress-library.spec.ts`, ver [e2e.md](e2e.md)
 
 ## Pendiente

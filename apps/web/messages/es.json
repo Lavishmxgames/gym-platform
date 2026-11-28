@@ -411,6 +411,12 @@
       "within": "cumplido",
       "above": "por encima"
     },
+    "lastWeight": {
+      "reference": "Último peso registrado: {weight}, el {date}",
+      "referenceWithBar": "Último peso registrado: {weight} con la barra incluida, el {date}",
+      "prefilled": "El formulario empieza con ese peso. Confírmalo o cámbialo",
+      "unavailable": "No pudimos leer tu último peso registrado. Puedes añadir la serie igualmente"
+    },
     "extraExercise": "Añadir otro ejercicio",
     "deleteSetNamed": "Quitar la serie {number} de {name}",
     "openWorkoutLink": "Ir al entrenamiento en curso"

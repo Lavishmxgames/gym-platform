@@ -1,0 +1,61 @@
+import { weightUnitSchema, type LoadRule, type LoggedLoad, type PrescriptionMeasure } from "@gym/shared";
+import { z } from "zod";
+import type { createClient } from "@/lib/supabase/server";
+
+// The last weight the person logged for an exercise, with the same measure and load rule (issue 313). Performed sets only,
+// nothing of a program is read here and nothing is written.
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+const rowSchema = z.object({
+  load_kg: z.coerce.number().positive(),
+  bar_id: z.uuid().nullable(),
+  bar_kg: z.coerce.number().nullable(),
+  entered_value: z.coerce.number().nullable(),
+  entered_unit: weightUnitSchema.nullable(),
+  workout_logs: z.object({ performed_on: z.string() }),
+});
+
+export type LastWeightKey = { exerciseId: string; measure: PrescriptionMeasure; loadRule: LoadRule };
+
+/** `none` is a read that worked and found nothing. `unavailable` is a read that failed, which must never pass as no history */
+export type LastWeight = { status: "found"; day: string; load: LoggedLoad } | { status: "none" } | { status: "unavailable" };
+
+export function lastWeightKey({ exerciseId, measure, loadRule }: LastWeightKey): string {
+  return `${exerciseId}:${measure}:${loadRule}`;
+}
+
+async function readOne(supabase: Client, userId: string, key: LastWeightKey): Promise<LastWeight> {
+  const { data, error } = await supabase
+    .from("set_logs")
+    .select("load_kg, bar_id, bar_kg, entered_value, entered_unit, workout_logs!inner(performed_on)")
+    // The owner, always. Row level security also lets a coach with consent read a client, whose weight must never show here
+    .eq("workout_logs.user_id", userId)
+    .eq("exercise_id", key.exerciseId)
+    .eq("measure", key.measure)
+    .eq("load_rule", key.loadRule)
+    .eq("completed", true)
+    .gt("load_kg", 0)
+    .order("created_at", { ascending: false })
+    .order("set_number", { ascending: false })
+    .limit(1);
+  if (error) return { status: "unavailable" };
+  const rows = z.array(rowSchema).safeParse(data);
+  if (!rows.success) return { status: "unavailable" };
+  const row = rows.data[0];
+  if (!row) return { status: "none" };
+  return {
+    status: "found",
+    day: row.workout_logs.performed_on,
+    load: { loadKg: row.load_kg, barId: row.bar_id, barKg: row.bar_kg, enteredValue: row.entered_value, enteredUnit: row.entered_unit },
+  };
+}
+
+/**
+ * One read of one row for each different exercise, measure and load rule, so a long history never hides an exercise. The result is
+ * keyed by `lastWeightKey`. A failed read only marks its own key: the person can still log the set.
+ */
+export async function readLastWeights(supabase: Client, userId: string, keys: readonly LastWeightKey[]): Promise<Map<string, LastWeight>> {
+  const distinct = new Map(keys.map((key) => [lastWeightKey(key), key]));
+  return new Map(await Promise.all([...distinct].map(async ([id, key]) => [id, await readOne(supabase, userId, key)] as const)));
+}
