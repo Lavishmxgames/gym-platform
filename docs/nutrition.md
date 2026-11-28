@@ -162,7 +162,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 
 * A menu starts as a draft. The rules are those of ADR 0015
   * One menu is active at a time. Activating a menu finishes the previous one in the same transaction
-  * The start date goes from 14 days back to 90 days ahead, in the time zone of the profile
+  * The start date goes from 14 days back to 90 days ahead, in the time zone of the profile. Programs have another window ([ADR 0034](adr/0034-program-start-window-follows-weeks.md))
   * A finished menu is never activated again
   * With a start date later than today, the previous menu still ends at once. The activation form says so in one sentence
   * A draft with no lines cannot be activated (`plan_empty`). A draft cannot be finished (`plan_not_active`)

@@ -128,7 +128,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
   const profile = profileRowSchema.safeParse(profileResult.data);
   const zone = profile.success && isValidTimeZone(profile.data.timezone) ? profile.data.timezone : "UTC";
   const today = dayInTimeZone(zone);
-  const startWindow = programStartWindow(today);
+  const startWindow = programStartWindow(today, weekNumbers.length);
   // A draft is not dated: it has no day that is today, and nothing is "not done"
   const startsOn = program.data.status === "draft" ? null : program.data.starts_on;
   // A dated routine that is going on opens on its CURRENT week when the address names no valid one, the first week otherwise

@@ -41,17 +41,20 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 ## Activation
 
 * The activation panel is on the program page. A draft shows the date field and the activate button. An active program shows "change start date" and "finish"
-* The start date is today by default. It must be from 14 days back to 90 days ahead of today, in the time zone of the profile (`programStartWindow`)
+* The start date is today by default, in the time zone of the profile. It may be up to 90 days ahead
+* It may go back 14 days, or further while today is still inside the program: 7 days per week of the program, minus 1. The larger of the two counts (`programStartWindow`)
+* A program with no weeks, 1 week or 2 weeks goes back 14 days, so 1 or 2 weeks can be over already. A program of 4 weeks goes back 27 days
 * If another program is active, the page says that activating this one finishes it
 * Activating finishes the other active program in the same transaction. Its `ends_on` is the day before the new start, or today when the new start is later, never before its own start
-* Activating the active program again only moves its start date
+* Activating the active program again only moves its start date, inside the same window
+* Moving or choosing a start date never changes a logged workout
 * A finished program cannot be activated again
 * Finishing sets `status` to `finished` and fills `ends_on` when empty with the greater of today and `starts_on`. Finishing twice changes nothing
 * Finishing asks for a confirmation. Only an active program offers it
 * Status shows with an icon and a word: draft, active, finished
 * The week of the active program is counted from `starts_on`. A future start shows when it begins
 * Today is the date in `profiles.timezone`, and UTC when the zone is missing or not valid. The app and the database use the same rule
-* Decision record: [ADR 0015](adr/0015-one-active-program-per-person.md)
+* Decision records: [ADR 0015](adr/0015-one-active-program-per-person.md) and [ADR 0034](adr/0034-program-start-window-follows-weeks.md) for the window
 
 ## Removing a program
 
@@ -240,6 +243,7 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 * `packages/shared/src/exercise-load.test.ts`: which lines read as no weight given
 * `packages/shared/src/program-import.test.ts`, `routine-import.test.ts`, `exercise-groups.test.ts`: schema, limits, markdown, matching, preview and payload
 * `packages/db/src/program-contract.test.ts`, `program-limits.test.ts`, `program-activation.test.ts`: the real functions and policies on PostgreSQL
+* `packages/db/src/program-activation-window.test.ts`: both limits of the start date, the app and the database side by side, and migration 0043
 * `packages/db/src/program-import.test.ts`, `routine-import.test.ts`, `exercise-groups.test.ts`, `exercise-groups-import.test.ts`: import and groups
 * `packages/db/src/program-caps-followup.test.ts` runs on pglite, one connection. It proves each insert takes and releases the advisory locks and that the program lock comes before the
   section lock in the function source. It cannot prove a second writer waits, so the manual checks above cover that

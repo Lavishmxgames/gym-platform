@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   revalidatePath: vi.fn(),
   queues: new Map<string, Result[]>(),
+  calls: [] as unknown[][],
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -17,8 +18,15 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       const result = mocks.queues.get(table)?.shift() ?? {};
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "maybeSingle"]) builder[method] = () => builder;
-      builder.then = (resolve: (value: Result) => unknown) => resolve({ data: null, error: null, ...result });
+      for (const method of ["select", "eq", "maybeSingle"]) {
+        builder[method] = (...args: unknown[]) => {
+          mocks.calls.push([table, method, ...args]);
+          return builder;
+        };
+      }
+      // Unless a test queues something else, the program is there with two weeks
+      const fallback = table === "programs" ? { program_weeks: [{ week_number: 1 }, { week_number: 2 }] } : null;
+      builder.then = (resolve: (value: Result) => unknown) => resolve({ data: fallback, error: null, ...result });
       return builder;
     },
   }),
@@ -39,11 +47,12 @@ const form = (fields: Record<string, string>) => {
   return data;
 };
 
-// 2026-11-08 12:00 UTC: today is 2026-11-08 in UTC, and the window goes from 2026-10-25 to 2027-02-06
+// 2026-11-08 12:00 UTC: today is 2026-11-08 in UTC, and the window of a program of two weeks goes from 2026-10-25 to 2027-02-06
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-08T12:00:00Z"));
   mocks.queues.clear();
+  mocks.calls.length = 0;
   mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: user } }, error: null });
   mocks.rpc.mockReset().mockResolvedValue({ data: previous, error: null });
   mocks.redirect.mockReset();
@@ -98,9 +107,41 @@ describe("activateProgramAction", () => {
     expect(await activateProgramAction({}, form({ programId: program, startsOn: "2026-10-24" }))).toEqual({ error: "out_of_window" });
   });
 
+  it("lets the start go back as far as the weeks of the own program allow, and no further", async () => {
+    const weeks = (n: number) => [{ data: { program_weeks: Array.from({ length: n }, (_, i) => ({ week_number: i + 1 })) } }];
+    // 26 days back fits a block of 4 weeks
+    mocks.queues.set("programs", weeks(4));
+    expect(await activateProgramAction({}, form({ programId: program, startsOn: "2026-10-13" }))).toEqual({ saved: true });
+    expect(mocks.calls).toContainEqual(["programs", "eq", "id", program]);
+    expect(mocks.calls).toContainEqual(["programs", "eq", "user_id", user]);
+    mocks.rpc.mockClear();
+    for (const [total, day] of [[4, "2026-10-11"], [3, "2026-10-18"], [2, "2026-10-24"], [1, "2026-10-24"], [0, "2026-10-24"]] as const) {
+      mocks.queues.set("programs", weeks(total));
+      expect(await activateProgramAction({}, form({ programId: program, startsOn: day })), `${total} ${day}`).toEqual({ error: "out_of_window" });
+    }
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    // The first day inside: 20 days back for 3 weeks, and the floor of 14 days for 2, 1 and no weeks
+    for (const [total, day] of [[3, "2026-10-19"], [2, "2026-10-25"], [1, "2026-10-25"], [0, "2026-10-25"]] as const) {
+      mocks.queues.set("programs", weeks(total));
+      expect(await activateProgramAction({}, form({ programId: program, startsOn: day })), `${total} ${day}`).toEqual({ saved: true });
+    }
+  });
+
+  it("does not call the database function when the program is not the person's or cannot be read", async () => {
+    for (const [result, expected] of [
+      [{ data: null }, "not_found"],
+      [{ error: { code: "57P01" } }, "unavailable"],
+      [{ data: { program_weeks: null } }, "unavailable"],
+    ] as const) {
+      mocks.queues.set("programs", [result]);
+      expect(await activateProgramAction({}, form({ programId: program, startsOn: "2026-11-08" }))).toEqual({ error: expected });
+    }
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("maps the answers of the database to clear errors", async () => {
     const cases: [{ code?: string; message?: string }, string][] = [
-      [{ code: "23514", message: "start_out_of_window: the start date must be from 14 days back to 90 days ahead" }, "out_of_window"],
+      [{ code: "23514", message: "start_out_of_window: a start in the past is at most 14 days back unless today still falls inside the program" }, "out_of_window"],
       [{ code: "23514", message: "program_finished: a finished program cannot be activated" }, "program_finished"],
       [{ code: "23514", message: "invalid_input: a program is required" }, "invalid_input"],
       [{ code: "P0002", message: "program_not_found" }, "not_found"],

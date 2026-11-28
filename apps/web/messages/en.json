@@ -707,7 +707,7 @@
       "startTitle": "Start date",
       "intro": "The active routine is the one your home panel follows. You can have only one active at a time. Week 1 begins on the date you choose",
       "dateLabel": "Start date",
-      "dateHelp": "It is today by default. You can pick a day from {min} to {max}",
+      "dateHelp": "It is today by default. You can pick a day from {min} to {max}. If you already started, pick the real date within that range",
       "replaces": "This finishes the active routine {name}",
       "activate": "Activate routine",
       "activateReplacing": "Activate and finish {name}",
@@ -724,7 +724,7 @@
       "errors": {
         "invalid_input": "Check the start date",
         "session": "Your session ended. Sign in again and try once more",
-        "out_of_window": "The start date must be from 14 days back to 90 days ahead of today",
+        "out_of_window": "The start date can go back up to 14 days, or further while the routine is still running today based on its weeks, and up to 90 days ahead",
         "program_finished": "A finished routine cannot be activated. Create a new one",
         "not_found": "We could not find this routine. Go back to the list and try again",
         "conflict": "Another routine became active at the same time. Refresh the page and try again",

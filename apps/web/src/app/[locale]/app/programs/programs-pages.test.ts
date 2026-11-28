@@ -1,3 +1,4 @@
+import { dayInTimeZone, shiftDay } from "@gym/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The pages read with the session of the person. Row level security also lets a coach with consent read the
@@ -344,15 +345,24 @@ describe("program activation on the detail page", () => {
     }
   });
 
-  it("gives the section a window of 14 days back to 90 days ahead of today in the time zone of the profile", async () => {
+  it("gives the section a window that follows the weeks of the program, in the time zone of the profile", async () => {
     mocks.results.set("programs", [row("draft"), { data: null }]);
+    mocks.results.set("program_weeks", [{ data: [1, 2, 3, 4].map((week_number) => ({ week_number, phase_id: null })) }]);
     mocks.results.set("profiles", [{ data: { display_name: null, locale: "es", weight_unit: "kg", distance_unit: "km", timezone: "Pacific/Kiritimati" } }]);
     const text = JSON.stringify(await open(foreign));
     const min = /"min":"(\d{4}-\d{2}-\d{2})"/.exec(text)?.[1] ?? "";
     const max = /"max":"(\d{4}-\d{2}-\d{2})"/.exec(text)?.[1] ?? "";
     const today = /"today":"(\d{4}-\d{2}-\d{2})"/.exec(text)?.[1] ?? "";
     expect(today).toMatch(/^\d{4}/);
-    expect((Date.parse(max) - Date.parse(min)) / 86_400_000).toBe(104);
-    expect((Date.parse(today) - Date.parse(min)) / 86_400_000).toBe(14);
+    // 4 weeks: today may be the 28th day of the program, so 27 days back, and 90 ahead
+    expect((Date.parse(today) - Date.parse(min)) / 86_400_000).toBe(27);
+    expect((Date.parse(max) - Date.parse(today)) / 86_400_000).toBe(90);
+  });
+
+  it("opens an active block that started 26 days ago on its fourth week", async () => {
+    mocks.results.set("programs", [row("active", { starts_on: shiftDay(dayInTimeZone("UTC"), -26) })]);
+    mocks.results.set("program_weeks", [{ data: [1, 2, 3, 4, 5].map((week_number) => ({ week_number, phase_id: null })) }, { data: null }]);
+    await open(foreign);
+    expect(eqCalls("program_weeks")).toContainEqual(["week_number", 4]);
   });
 });

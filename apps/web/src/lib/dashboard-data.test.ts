@@ -1,4 +1,4 @@
-import { formatWeight } from "@gym/shared";
+import { formatWeight, programStartWindow, shiftDay } from "@gym/shared";
 import { describe, expect, it } from "vitest";
 import { buildWeek, todayAction, openLogRowSchema, checkInWindowStart, countCheckInDays, currentProgramWeek, WEIGHT_TREND_DAYS, weightTrend, weightTrendStart, lineState, pickProgram, setsOfLine, weekDays, weekdayOf, weekLogRowSchema, type WeekLogRow } from "./dashboard-data";
 
@@ -52,6 +52,23 @@ describe("currentProgramWeek", () => {
     expect(currentProgramWeek("2026-11-05", "2026-11-04", weeks)).toEqual({ kind: "upcoming", startsOn: "2026-11-05" });
     expect(currentProgramWeek("2026-11-04", "2026-11-04", weeks)).toMatchObject({ kind: "week", week: 1, fromStart: true });
     expect(currentProgramWeek("2026-11-03", "2026-11-04", weeks)).toMatchObject({ kind: "week", week: 1, fromStart: true });
+  });
+
+  it("is in its last week on the first day of the activation window of 3 weeks or more, and over one day earlier (ADR 0034)", () => {
+    const today = "2026-11-28";
+    for (const total of [3, 4, 60]) {
+      const numbers = Array.from({ length: total }, (_, i) => i + 1);
+      const { min } = programStartWindow(today, total);
+      expect(currentProgramWeek(min, today, numbers), `${total}`).toMatchObject({ kind: "week", week: total });
+      expect(currentProgramWeek(shiftDay(min, -1), today, numbers), `${total}`).toEqual({ kind: "ended" });
+    }
+  });
+
+  it("can be over on the first day of the window of 1 or 2 weeks, because of the floor of 14 days (ADR 0034)", () => {
+    const today = "2026-11-28";
+    for (const numbers of [[1], [1, 2]]) {
+      expect(currentProgramWeek(programStartWindow(today, numbers.length).min, today, numbers)).toEqual({ kind: "ended" });
+    }
   });
 
   it("is none when the program has no weeks", () => {

@@ -2,7 +2,7 @@
 
 English: [0015-one-active-program-per-person.md](0015-one-active-program-per-person.md)
 
-* Estado: aceptado, fusionado el 2026-11-08 (PR #138)
+* Estado: aceptado, fusionado el 2026-11-08 (PR #138). El ADR 0034 modifica la ventana de fechas de un programa
 
 ## Resumen
 

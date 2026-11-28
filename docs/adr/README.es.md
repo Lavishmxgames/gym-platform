@@ -54,3 +54,4 @@ English: [README.md](README.md)
 | 0031 | Respaldos locales cifrados en lugar del plan Pro | aceptado | [EN](0031-local-encrypted-backups-instead-of-pro-plan.md) | [ES](0031-local-encrypted-backups-instead-of-pro-plan.es.md) |
 | 0032 | Cerrar sesión en todos los dispositivos, y cierre local por defecto | aceptado | [EN](0032-sign-out-on-all-devices.md) | [ES](0032-sign-out-on-all-devices.es.md) |
 | 0033 | Política de dependencias | aceptado | [EN](0033-dependency-policy.md) | [ES](0033-dependency-policy.es.md) |
+| 0034 | Un programa puede empezar más atrás mientras hoy siga dentro de él | propuesto | [EN](0034-program-start-window-follows-weeks.md) | [ES](0034-program-start-window-follows-weeks.es.md) |

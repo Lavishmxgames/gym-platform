@@ -3,7 +3,7 @@ Español: [data-model.es.md](data-model.es.md)
 # Data model and row level security
 
 * Reference for the database in `packages/db`: tables, access rules, functions, limits and how to extend them
-* Sources of truth: `packages/db/src/schema.ts`, the SQL files in `packages/db/drizzle` (migrations 0000 to 0042) and the tests in `packages/db/src`
+* Sources of truth: `packages/db/src/schema.ts`, the SQL files in `packages/db/drizzle` (migrations 0000 to 0043) and the tests in `packages/db/src`
 * The database is PostgreSQL on Supabase, accessed with Drizzle for the schema. See ADR 0004, ADR 0005 and ADR 0006
 * Package guide: [packages/db/README.md](../packages/db/README.md)
 
@@ -329,7 +329,9 @@ erDiagram
 * `app.in_check_in_window(p_user, p_day)`: true when the day is from today minus 14 days up to today
 * The window applies to inserts of `daily_check_ins`, inserts and updates of `food_logs` and `water_logs`, and `save_check_in` (error prefix `day_out_of_window:`)
 * `nutrition_targets`: an insert needs `valid_from` from today up to 366 days ahead. An update needs `valid_from` of today or later. The owner can delete old rows
-* `activate_program` and `activate_meal_plan`: the start date is from 14 days back to 90 days ahead (error prefix `start_out_of_window:`)
+* Start date, error prefix `start_out_of_window:`, at most 90 days ahead for both:
+  * `activate_program`: from 14 days back, or further while today is inside the program, 7 days per week minus 1 (ADR 0034)
+  * `activate_meal_plan`: from 14 days back
 * Finishing a program or a menu fills the end date from `profile_today` when it is empty
 * See [check-in.md](check-in.md), ADR 0013 and ADR 0025
 

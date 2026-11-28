@@ -302,6 +302,13 @@
       "when": 1795745648121,
       "tag": "0042_nutrition_hide_water",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795823171196,
+      "tag": "0043_program_activation_window",
+      "breakpoints": true
     }
   ]
 }

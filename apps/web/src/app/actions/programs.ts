@@ -2,6 +2,7 @@
 
 import {
   activateProgramInputSchema,
+  activationProgramRowSchema,
   buildProgramPlan,
   dayInTimeZone,
   isValidTimeZone,
@@ -171,7 +172,13 @@ export async function activateProgramAction(_previous: ActivationState, formData
   if (profile.error) return { error: "unavailable" };
   const timezone = (profile.data as { timezone?: unknown } | null)?.timezone;
   const zone = typeof timezone === "string" && isValidTimeZone(timezone) ? timezone : "UTC";
-  if (programStartProblem(input.startsOn, dayInTimeZone(zone)) !== null) return { error: "out_of_window" };
+  // How far back the start may go depends on the weeks of the program. The owner is in the query, as on the pages
+  const program = await supabase.from("programs").select("program_weeks(week_number)").eq("id", input.programId).eq("user_id", auth.user.id).maybeSingle();
+  if (program.error) return { error: "unavailable" };
+  if (!program.data) return { error: "not_found" };
+  const row = activationProgramRowSchema.safeParse(program.data);
+  if (!row.success) return { error: "unavailable" };
+  if (programStartProblem(input.startsOn, dayInTimeZone(zone), row.data.program_weeks.length) !== null) return { error: "out_of_window" };
 
   try {
     const { error } = await supabase.rpc("activate_program", { p_program: input.programId, p_starts_on: input.startsOn });

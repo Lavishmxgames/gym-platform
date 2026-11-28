@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { shiftDay } from "./check-in";
 import { isoWeekday, type TargetVisibility } from "./nutrition";
 import { buildLogInsert, entryUnits, logRowSchema, MEALS, visibleEntryValueColumns, type AmountColumns, type EntryValues, type LogInsertRow, type Meal } from "./nutrition-log";
-import { programStartProblem, programStartWindow } from "./program-activation";
 import { isCalendarDay } from "./strength";
 
 // The menus screens (issue 212, ADR 0015, ADR 0029 and 0030). Pure functions: the pages and the actions of the web app read and write the database,
@@ -12,9 +12,22 @@ import { isCalendarDay } from "./strength";
 export const MENU_STATUSES = ["draft", "active", "finished"] as const;
 export type MenuStatus = (typeof MENU_STATUSES)[number];
 
-/** The start date window of a menu is the one of a program (ADR 0015): 14 days back to 90 days ahead of today. activate_meal_plan enforces it again */
-export const menuStartWindow = programStartWindow;
-export const menuStartProblem = programStartProblem;
+/** The start date window of a menu (ADR 0015, ADR 0030). The window of a program is another rule (ADR 0034). activate_meal_plan enforces this one again */
+export const MENU_START_DAYS_BACK = 14;
+export const MENU_START_DAYS_AHEAD = 90;
+
+/** The first and the last day a menu may start, today being the date in the time zone of the person */
+export function menuStartWindow(today: string): { min: string; max: string } {
+  return { min: shiftDay(today, -MENU_START_DAYS_BACK), max: shiftDay(today, MENU_START_DAYS_AHEAD) };
+}
+
+/** Where a start date is relative to the window of a menu */
+export function menuStartProblem(day: string, today: string): "too_early" | "too_late" | null {
+  const window = menuStartWindow(today);
+  if (day < window.min) return "too_early";
+  if (day > window.max) return "too_late";
+  return null;
+}
 
 /** What the activation form sends: the menu and the day it starts. The owner never comes from the form */
 export const activateMenuInputSchema = z.object({

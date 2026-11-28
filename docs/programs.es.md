@@ -43,17 +43,20 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 ## Activación
 
 * El panel de activación está en la página del programa. Un borrador muestra el campo de fecha y el botón de activar. Un programa activo muestra "cambiar fecha de inicio" y "terminar"
-* La fecha de inicio es hoy por defecto. Debe estar entre 14 días atrás y 90 días adelante de hoy, en la zona horaria del perfil (`programStartWindow`)
+* La fecha de inicio es hoy por defecto, en la zona horaria del perfil. Puede estar hasta 90 días adelante
+* Puede ir atrás 14 días, o más mientras hoy siga dentro del programa: 7 días por semana del programa, menos 1. Vale el mayor de los dos (`programStartWindow`)
+* Un programa sin semanas, de 1 o de 2 semanas va 14 días atrás, así que uno de 1 o 2 semanas puede estar ya terminado. Un programa de 4 semanas va 27 días atrás
 * Si hay otro programa activo, la página avisa que activar este lo termina
 * Activar termina al otro programa activo en la misma transacción. Su `ends_on` es el día anterior al nuevo inicio, u hoy cuando el nuevo inicio es posterior, nunca antes de su propio inicio
-* Activar de nuevo el programa activo solo mueve su fecha de inicio
+* Activar de nuevo el programa activo solo mueve su fecha de inicio, dentro de la misma ventana
+* Elegir o mover una fecha de inicio nunca cambia un entrenamiento registrado
 * Un programa terminado no se puede activar otra vez
 * Terminar pone `status` en `finished` y llena `ends_on` cuando está vacío con el mayor entre hoy y `starts_on`. Terminar dos veces no cambia nada
 * Terminar pide una confirmación. Solo un programa activo lo ofrece
 * El estado se muestra con un icono y una palabra: borrador, activo, terminado
 * La semana del programa activo se cuenta desde `starts_on`. Un inicio futuro muestra cuándo empieza
 * Hoy es la fecha en `profiles.timezone`, y UTC cuando la zona falta o no es válida. La app y la base de datos usan la misma regla
-* Registro de la decisión: [ADR 0015](adr/0015-one-active-program-per-person.md)
+* Registros de las decisiones: [ADR 0015](adr/0015-one-active-program-per-person.md) y [ADR 0034](adr/0034-program-start-window-follows-weeks.md) para la ventana
 
 ## Eliminar un programa
 
@@ -245,6 +248,7 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 * `packages/shared/src/exercise-load.test.ts`: qué líneas se leen sin peso indicado
 * `packages/shared/src/program-import.test.ts`, `routine-import.test.ts`, `exercise-groups.test.ts`: esquema, límites, markdown, coincidencia, vista previa y carga útil
 * `packages/db/src/program-contract.test.ts`, `program-limits.test.ts`, `program-activation.test.ts`: las funciones y políticas reales en PostgreSQL
+* `packages/db/src/program-activation-window.test.ts`: los dos límites de la fecha de inicio, la app y la base de datos lado a lado, y la migración 0043
 * `packages/db/src/program-import.test.ts`, `routine-import.test.ts`, `exercise-groups.test.ts`, `exercise-groups-import.test.ts`: importación y grupos
 * `packages/db/src/program-caps-followup.test.ts` corre en pglite, una sola conexión. Prueba que cada inserción toma y libera los bloqueos consultivos y que el bloqueo del programa va antes
   que el de la sección en el código de la función. No puede probar que un segundo escritor espera, por eso las comprobaciones manuales lo cubren

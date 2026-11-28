@@ -17,7 +17,7 @@ type Props = {
   startsOn: string | null;
   /** Today in the time zone of the person, the default of the date field */
   today: string;
-  /** The first and the last day the database accepts, the same window as activate_program */
+  /** The first and the last day the database accepts for this program, the same window as activate_program */
   min: string;
   max: string;
   /** The name of the other program that is active, which activating this one finishes, or null */

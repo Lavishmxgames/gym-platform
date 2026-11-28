@@ -4,6 +4,7 @@ Español: [0015-one-active-program-per-person.es.md](0015-one-active-program-per
 
 * Status: accepted, merged on 2026-11-08 (PR #138)
 * Date: 2026-11-08
+* Amended by: [ADR 0034](0034-program-start-window-follows-weeks.md), the date window of a program
 
 ## Context
 

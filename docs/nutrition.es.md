@@ -162,7 +162,7 @@ English: [nutrition.md](nutrition.md)
 
 * Un menú empieza como borrador. Las reglas son las del ADR 0015
   * Un menú está activo a la vez. Activar un menú termina el anterior en la misma transacción
-  * La fecha de inicio va desde 14 días atrás hasta 90 días adelante, en la zona horaria del perfil
+  * La fecha de inicio va desde 14 días atrás hasta 90 días adelante, en la zona horaria del perfil. Los programas tienen otra ventana ([ADR 0034](adr/0034-program-start-window-follows-weeks.md))
   * Un menú terminado nunca se vuelve a activar
   * Con una fecha de inicio posterior a hoy, el menú anterior igual termina de inmediato. El formulario de activación lo dice en una frase
   * Un borrador sin líneas no se puede activar (`plan_empty`). Un borrador no se puede terminar (`plan_not_active`)

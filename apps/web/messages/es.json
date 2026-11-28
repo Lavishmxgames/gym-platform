@@ -707,7 +707,7 @@
       "startTitle": "Fecha de inicio",
       "intro": "Una rutina activa es la que sigue tu panel de inicio. Solo puedes tener una activa a la vez. La semana 1 empieza en la fecha que elijas",
       "dateLabel": "Fecha de inicio",
-      "dateHelp": "Por defecto es hoy. Puedes elegir entre el {min} y el {max}",
+      "dateHelp": "Por defecto es hoy. Puedes elegir entre el {min} y el {max}. Si ya empezaste, elige la fecha real dentro de ese rango",
       "replaces": "Esto termina la rutina activa {name}",
       "activate": "Activar rutina",
       "activateReplacing": "Activar y terminar {name}",
@@ -724,7 +724,7 @@
       "errors": {
         "invalid_input": "Revisa la fecha de inicio",
         "session": "Tu sesión terminó. Inicia sesión de nuevo e inténtalo otra vez",
-        "out_of_window": "La fecha de inicio debe estar entre 14 días atrás y 90 días adelante de hoy",
+        "out_of_window": "La fecha de inicio puede ir hasta 14 días atrás, o más mientras la rutina siga en curso hoy según sus semanas, y hasta 90 días adelante",
         "program_finished": "Una rutina terminada no se puede activar. Crea una nueva",
         "not_found": "No encontramos esta rutina. Vuelve a la lista e inténtalo de nuevo",
         "conflict": "Otra rutina quedó activa al mismo tiempo. Actualiza la página e inténtalo de nuevo",

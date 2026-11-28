@@ -54,6 +54,8 @@ describe("program activation section", () => {
         expect(html).toMatch(/<label[^>]*><span[^>]*>(Start date|Fecha de inicio)<\/span><input/);
         expect(input).toMatch(/aria-describedby="/);
         expect(html).toContain(locale === "en" ? "It is today by default" : "Por defecto es hoy");
+        // It says the real date of a block that already started can be picked
+        expect(html).toContain(locale === "en" ? "If you already started, pick the real date" : "Si ya empezaste, elige la fecha real");
       });
 
       it("is a POST form with the program id hidden and one disabled submit button, no GET path", () => {
@@ -177,6 +179,15 @@ describe("messages", () => {
     for (const error of ["invalid_input", "session", "out_of_window", "program_finished", "not_found", "conflict", "save_failed", "unavailable"]) {
       expect(Object.keys(es.Programs.activation.errors)).toContain(error);
       expect(Object.keys(en.Programs.activation.errors)).toContain(error);
+    }
+  });
+
+  it("explain the window with the 14 days that always apply, the weeks of the routine and the 90 days ahead", () => {
+    for (const messages of [es, en]) {
+      const text = messages.Programs.activation.errors.out_of_window;
+      expect(text).toMatch(/semanas|weeks/);
+      expect(text).toContain("90");
+      expect(text).toContain("14");
     }
   });
 
