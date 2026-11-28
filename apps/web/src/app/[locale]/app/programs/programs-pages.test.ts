@@ -359,6 +359,15 @@ describe("program activation on the detail page", () => {
     expect((Date.parse(max) - Date.parse(today)) / 86_400_000).toBe(90);
   });
 
+  it("does not double the period of a goal that ends with one (issue 328)", async () => {
+    for (const locale of ["es", "en"]) {
+      mocks.results.set("programs", [row("draft", { goal: "Goal." }), { data: null }]);
+      const page = JSON.stringify(await ProgramPage({ params: Promise.resolve({ locale, id: foreign }), searchParams: Promise.resolve({}) }));
+      expect(page, locale).toContain("Goal. program.weeksCount");
+      expect(page, locale).not.toContain("Goal..");
+    }
+  });
+
   it("opens an active block that started 26 days ago on its fourth week", async () => {
     mocks.results.set("programs", [row("active", { starts_on: shiftDay(dayInTimeZone("UTC"), -26) })]);
     mocks.results.set("program_weeks", [{ data: [1, 2, 3, 4, 5].map((week_number) => ({ week_number, phase_id: null })) }, { data: null }]);

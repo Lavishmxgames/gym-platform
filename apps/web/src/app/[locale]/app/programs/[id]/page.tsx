@@ -17,6 +17,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
 import { formatDay, formatDayMonth, weekdayName, weekdayNarrow } from "@/lib/format";
+import { joinSentences } from "@/lib/join-sentences";
 import { phaseRowSchema, programRowSchema, weekNumberRowSchema } from "@/lib/program-data";
 import { buildProgramDays, canLogSession, isNote, orderedSections, parseWeekday, pickWeek, pickWeekday, weekIndex, weekStart } from "@/lib/programs-view";
 import { requireConsent } from "@/lib/consent-gate";
@@ -277,7 +278,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
             <h1 className="min-w-0 text-title font-bold tracking-tight text-ink [overflow-wrap:anywhere] sm:text-title-md lg:text-title-lg">{program.data.name}</h1>
             <ProgramStatus status={status}>{t(`status.${status}`)}</ProgramStatus>
           </div>
-          <p className="max-w-prose text-base text-gray">{facts.join(". ")}</p>
+          <p className="max-w-prose text-base text-gray">{joinSentences(facts)}</p>
         </div>
       </div>
 
