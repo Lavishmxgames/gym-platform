@@ -79,6 +79,7 @@ Todos deben pasar antes de abrir un PR. Los primeros cuatro también corren en e
 Para correr de una vez todo lo que cubre el CI, usa `scripts/check-local.sh`:
 
 * Ejecuta lint, typecheck, test, build, la revisión de pares de documentos, `pnpm audit --audit-level high` y `gitleaks git`
+* Corre un paquete a la vez con 2 procesos de pruebas, para cuidar la memoria. Cambia los procesos con `CHECK_TEST_WORKERS`, por ejemplo `CHECK_TEST_WORKERS=4 scripts/check-local.sh`
 * Cada paso corre aunque otro falle, y al final imprime un resumen corto
 * El código de salida es 1 si algún paso falla
 * Sin gitleaks el paso falla, porque el escaneo de secretos no debe omitirse por error. Define `ALLOW_SKIP_GITLEAKS=1` para omitirlo a propósito, y el paso queda como SKIPPED

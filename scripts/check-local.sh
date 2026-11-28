@@ -3,6 +3,8 @@
 # Usage, from the repository root: scripts/check-local.sh
 # Every step runs even if one fails. The exit code is 1 when any step fails.
 # A missing gitleaks counts as a failure, unless ALLOW_SKIP_GITLEAKS=1 is set.
+# One package at a time, and few test workers, so an uncached run does not exhaust the memory of a laptop (issue 330).
+# CHECK_TEST_WORKERS sets the number of workers, 2 when unset.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
@@ -30,10 +32,12 @@ skip() {
   results+=("SKIPPED")
 }
 
-run "lint" pnpm lint
-run "typecheck" pnpm typecheck
-run "test" pnpm test
-run "build" pnpm build
+workers="${CHECK_TEST_WORKERS:-2}"
+
+run "lint" pnpm lint --concurrency=1
+run "typecheck" pnpm typecheck --concurrency=1
+run "test" pnpm test --concurrency=1 -- --maxWorkers="$workers"
+run "build" pnpm build --concurrency=1
 run "docs pairs" node scripts/check-docs-pairs.mjs
 run "audit" pnpm audit --audit-level high
 
