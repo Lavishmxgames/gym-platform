@@ -224,7 +224,7 @@ describe("coach account deletion", () => {
     await asUser(db, other, () =>
       db.exec(`INSERT INTO public.exercises (id, slug, category, created_by) VALUES ('${exerciseId}', 'mine', 'core', '${other}')`),
     );
-    await asUser(db, other, () => db.exec(`INSERT INTO public.workout_logs (id, user_id, performed_on) VALUES ('${logId}', '${other}', '2026-11-04')`));
+    await asUser(db, other, () => db.exec(`INSERT INTO public.workout_logs (id, user_id, performed_on) VALUES ('${logId}', '${other}', (timezone('UTC', now()))::date)`));
     await asUser(db, other, () =>
       db.exec(`INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number) VALUES ('${logId}', '${exerciseId}', 1)`),
     );

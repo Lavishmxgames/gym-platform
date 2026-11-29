@@ -136,7 +136,7 @@ describe("finding 4: foreign keys ignore row level security", () => {
     ).rejects.toThrow(denied);
     await expect(
       asUser(db, bob, () =>
-        db.exec(`INSERT INTO public.workout_logs (user_id, workout_id, performed_on) VALUES ('${bob}', '${id(211)}', '2026-11-05')`),
+        db.exec(`INSERT INTO public.workout_logs (user_id, workout_id, performed_on) VALUES ('${bob}', '${id(211)}', (timezone('UTC', now()))::date)`),
       ),
     ).rejects.toThrow(denied);
   });

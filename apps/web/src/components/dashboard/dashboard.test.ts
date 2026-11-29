@@ -45,7 +45,7 @@ const workout: TodayWorkout = {
   more: 2,
 };
 const base: TodayModel = { program: { id: "p1", name: "Program" }, week: { kind: "week", week: 1, position: 3, total: 4, fromStart: true }, workout, also: [], open: null, action: { kind: "start" }, finishedLogId: null };
-const open = { id: "log1", title: "Other", today: true, day: "Nov 4, 2026", time: "9:15 AM", started: 1, total: 3, sets: 4, finish: { sets: 4, exercises: 2, planned: { lines: 3, pending: 2 } } };
+const open = { id: "log1", title: "Other", today: true, backdated: false, day: "Nov 4, 2026", time: "9:15 AM", started: 1, total: 3, sets: 4, finish: { sets: 4, exercises: 2, planned: { lines: 3, pending: 2 } } };
 const today = (over: Partial<TodayModel>, locale: "en" | "es" = "en") => render(createElement(TodayCard, { model: { ok: true, value: { ...base, ...over } } }), locale);
 
 describe("the Today card", () => {
@@ -177,6 +177,15 @@ describe("the Today card", () => {
       expect(plain(rest)).toContain(locale === "es" ? "Hoy es día de descanso" : "Today is a rest day");
     });
   }
+
+  it("names the day of the log of a past session that is open, not when it was opened (issue 325)", () => {
+    const past = { action: { kind: "continue" as const }, open: { ...open, today: false, backdated: true } };
+    expect(plain(today(past))).toContain("You have the log for Nov 4, 2026 open.");
+    expect(plain(today(past))).not.toContain("9:15 AM");
+    // The finish control of the card names the day too
+    expect(plain(today(past))).toContain("Log dated Nov 4, 2026");
+    expect(plain(today({ action: { kind: "continue" }, open }))).not.toContain("Log dated");
+  });
 
   it("keeps the one filled button on Continue when a workout is open and there is nothing to start", () => {
     const html = today({ workout: null, open, action: { kind: "none" } });

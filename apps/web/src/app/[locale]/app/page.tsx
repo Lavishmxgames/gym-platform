@@ -1,4 +1,4 @@
-import { bodyWeightRowSchema, menuOfTheDayVisible, targetVisibility, visibleMenuItemColumns, currentMaxes, groupOf, dayInTimeZone, daysBetween, displayWeight, formatWeight, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
+import { bodyWeightRowSchema, menuOfTheDayVisible, targetVisibility, visibleMenuItemColumns, currentMaxes, groupOf, dayInTimeZone, daysBetween, displayWeight, formatWeight, isBackdatedLog, isValidTimeZone, profileRowSchema, weightReminderDue, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { KeyData } from "@/components/dashboard/key-data";
@@ -243,6 +243,7 @@ export default async function PrivateHomePage({ params }: Props) {
           id: openLog.id,
           title: openLog.workouts?.title ?? null,
           today: openLog.performed_on === today,
+          backdated: isBackdatedLog(openLog.performed_on, openLog.started_at, zone),
           day: formatShortDay(openLog.performed_on, locale),
           time: formatTime(openLog.started_at, locale, zone),
           started: primary && primary.id === openLog.workout_id ? exerciseLines.filter((line) => startedIds.has(line.id)).length : 0,

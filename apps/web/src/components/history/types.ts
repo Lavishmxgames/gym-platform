@@ -30,7 +30,7 @@ export type HistoryList = {
 };
 
 /** The quiet row for the workout in progress. `time` is empty when the time zone could not be read */
-export type OpenRow = { id: string; title: string | null; day: string; time: string | null; today: boolean; sets: number };
+export type OpenRow = { id: string; title: string | null; day: string; time: string | null; today: boolean; backdated: boolean; sets: number };
 
 export type HistoryFilters = { months: string[]; routines: RoutineOption[] };
 

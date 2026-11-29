@@ -3,7 +3,7 @@ Español: [data-model.es.md](data-model.es.md)
 # Data model and row level security
 
 * Reference for the database in `packages/db`: tables, access rules, functions, limits and how to extend them
-* Sources of truth: `packages/db/src/schema.ts`, the SQL files in `packages/db/drizzle` (migrations 0000 to 0043) and the tests in `packages/db/src`
+* Sources of truth: `packages/db/src/schema.ts`, the SQL files in `packages/db/drizzle` (migrations 0000 to 0044) and the tests in `packages/db/src`
 * The database is PostgreSQL on Supabase, accessed with Drizzle for the schema. See ADR 0004, ADR 0005 and ADR 0006
 * Package guide: [packages/db/README.md](../packages/db/README.md)
 
@@ -162,6 +162,7 @@ erDiagram
 * `workout_log_prescriptions` stores the line, the 1RM of the day and the prescribed load in kilograms
 * The content is filled only by the trigger `fill_log_prescription`. The owner can only name the line, and only while the log is open. `public.finish_workout` deletes and recreates the rows
 * In a finished workout a set cannot be inserted, moved or deleted, and the workout cannot be reopened (migrations 0034 and 0036, ADR 0024)
+* The day of a log is limited from the start of its routine to today, and a finished log keeps it (migration 0044, ADR 0035, see [workout-log.md](workout-log.md#logging-a-past-session))
 * Reps, load and RPE of existing sets, and the notes and effort of the log, can still be edited. ADR 0024 accepts this limit
 * Only an open workout can be deleted by its owner
 * Food values are copied into `food_logs` at log time. Editing or deleting a food changes no log row

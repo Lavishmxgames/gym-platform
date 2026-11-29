@@ -35,6 +35,20 @@ export function formatDayMonth(day: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
 }
 
+/** A calendar day with its weekday in full, such as lunes 23 nov or Monday Nov 23. Formatted in UTC like `formatDay`. */
+export function formatWeekdayDayMonth(day: string, locale: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).format(date).replace(/,/g, "");
+}
+
+/** A calendar day with the month in full and no year, such as 2 de noviembre or November 2. Formatted in UTC like `formatDay`. */
+export function formatDayMonthLong(day: string, locale: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(date);
+}
+
 /** A calendar day in a short form such as Nov 4, 2026, for axes and tables. Formatted in UTC like `formatDay`. */
 export function formatShortDay(day: string, locale: string): string {
   const date = new Date(`${day}T00:00:00Z`);

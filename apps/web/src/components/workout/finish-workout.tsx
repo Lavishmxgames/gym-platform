@@ -17,13 +17,17 @@ const CONFIRM_DELAY_MS = 500;
  * undone. The form of `finishWorkoutAction` exists only inside the open dialog, and the button stays disabled until the
  * page hydrates: with no JavaScript nothing can finish a workout without being asked first.
  * `tone` is the surface it sits on: "dark" is the navy card, "light" the stone one.
+ * `pastDay` is the written day of a log dated before the day it was opened (issue 325): it shows next to the button and in the
+ * confirmation, because the day of a finished workout cannot be changed.
  */
-export function FinishWorkout({ logId, summary, tone }: { logId: string; summary: FinishSummary; tone: "light" | "dark" }) {
+export function FinishWorkout({ logId, summary, tone, pastDay = null }: { logId: string; summary: FinishSummary; tone: "light" | "dark"; pastDay?: string | null }) {
   const t = useTranslations("Log");
+  const tf = useTranslations("FinishWorkout");
   const ready = useHydrated();
   const [opener, setOpener] = useState<HTMLButtonElement | null>(null);
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-2">
+      {pastDay === null ? null : <p className={`text-sm font-semibold ${tone === "dark" ? "text-surface" : "text-ink"}`}>{tf("datedOn", { day: pastDay })}</p>}
       <Button
         variant={tone === "dark" ? "outline" : "secondary"}
         disabled={!ready}
@@ -34,7 +38,7 @@ export function FinishWorkout({ logId, summary, tone }: { logId: string; summary
         }}>
         {t("finish")}
       </Button>
-      {opener ? <FinishDialog logId={logId} summary={summary} opener={opener} onClose={() => setOpener(null)} /> : null}
+      {opener ? <FinishDialog logId={logId} summary={summary} pastDay={pastDay} opener={opener} onClose={() => setOpener(null)} /> : null}
     </div>
   );
 }
@@ -44,7 +48,7 @@ export function FinishWorkout({ logId, summary, tone }: { logId: string; summary
  * centered box from 640 px. It starts on the safe answer. Once the form is sent it cannot be sent or dismissed again,
  * and it goes away when the action has answered, so the error message of the page is in view.
  */
-function FinishDialog({ logId, summary, opener, onClose }: { logId: string; summary: FinishSummary; opener: HTMLElement; onClose: () => void }) {
+function FinishDialog({ logId, summary, pastDay, opener, onClose }: { logId: string; summary: FinishSummary; pastDay: string | null; opener: HTMLElement; onClose: () => void }) {
   const t = useTranslations("FinishWorkout");
   const ref = useRef<HTMLDialogElement>(null);
   // A ref, not state: a second tap can arrive before React draws the disabled button
@@ -98,6 +102,7 @@ function FinishDialog({ logId, summary, opener, onClose }: { logId: string; summ
         </h2>
         <div id={textId} className="flex flex-col gap-3">
           <p className="text-base text-ink">{text}</p>
+          {pastDay === null ? null : <p className="text-base font-semibold text-ink">{t("datedFinal", { day: pastDay })}</p>}
           <p className="text-sm text-gray">{t("final")}</p>
         </div>
         <form

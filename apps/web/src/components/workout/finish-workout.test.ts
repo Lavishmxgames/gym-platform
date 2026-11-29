@@ -122,6 +122,28 @@ describe("the confirmation", () => {
     });
   }
 
+  it("shows the day of a log dated in the past next to the button and in the confirmation, and nothing of it otherwise (issue 325)", async () => {
+    await show();
+    await click("Terminar entrenamiento");
+    expect(host.textContent).not.toContain("Registro con fecha");
+    expect(dialog()!.textContent).not.toContain("Quedará con fecha");
+    await click("Seguir registrando");
+    await act(async () =>
+      root.render(
+        createElement(NextIntlClientProvider, {
+          locale: "es",
+          messages: es,
+          timeZone: "UTC",
+          children: createElement(FinishWorkout, { logId: "log1", summary: planned, tone: "light", pastDay: "lunes, 23 de noviembre de 2026" }),
+        }),
+      ),
+    );
+    expect(host.textContent).toContain("Registro con fecha lunes, 23 de noviembre de 2026");
+    await click("Terminar entrenamiento");
+    const described = document.getElementById(dialog()!.getAttribute("aria-describedby")!)!;
+    expect(described.textContent).toContain("Quedará con fecha lunes, 23 de noviembre de 2026.");
+  });
+
   it("cancel closes it, changes nothing and gives the focus back to the button that opened it", async () => {
     await show();
     await click("Terminar entrenamiento");

@@ -36,16 +36,17 @@ export default async function LogPage({ params, searchParams }: Props) {
   }
   await requireConsent(locale);
 
-  const { data, error: queryError } = await supabase
-    .from("workout_logs")
-    .select("id, workout_id, performed_on, started_at, ended_at, set_logs(id)")
-    .eq("user_id", auth.user.id)
-    .order("performed_on", { ascending: false })
-    .order("started_at", { ascending: false })
-    .limit(20);
+  const columns = "id, workout_id, performed_on, started_at, ended_at, set_logs(id)";
+  // The open log is read on its own: dated in the past (issue 325) it can fall outside the latest ones, and it must stay reachable
+  const [recent, openLog] = await Promise.all([
+    supabase.from("workout_logs").select(columns).eq("user_id", auth.user.id).order("performed_on", { ascending: false }).order("started_at", { ascending: false }).limit(20),
+    supabase.from("workout_logs").select(columns).eq("user_id", auth.user.id).is("ended_at", null).limit(1),
+  ]);
   // A failed query is an outage, not an empty list: showing "no workouts" would hide the problem
-  if (queryError) throw new Error("workout list unavailable");
-  const logs = parseRows(workoutListRowSchema, data);
+  if (recent.error || openLog.error) throw new Error("workout list unavailable");
+  const latest = parseRows(workoutListRowSchema, recent.data);
+  const missing = parseRows(workoutListRowSchema, openLog.data).filter((log) => !latest.some((row) => row.id === log.id));
+  const logs = [...missing, ...latest];
 
   const t = await getTranslations("Log");
 

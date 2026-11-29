@@ -171,6 +171,20 @@ describe("the list", () => {
     expect(text).not.toMatch(/%|completo|complete/i);
   });
 
+  it("gives a past session logged afterwards its own day and no duration (issue 325)", async () => {
+    arrange({ list: [{ data: [log({ id: id(10), day: "2026-11-03", started: "2026-11-09T10:00:00Z", ended: "2026-11-09T10:58:00Z" })], count: 1 }] });
+    const text = plain(await page());
+    expect(text).toContain("Martes, 3 de noviembre de 2026");
+    expect(text).not.toContain("58 min");
+  });
+
+  it("names the day of the log of an open past session, not the day it was opened (issue 325)", async () => {
+    arrange({ open: [{ id: id(50), performed_on: "2026-11-03", started_at: "2026-11-09T18:42:00Z", workouts: { title: "Fuerza B" }, set_logs: [{ count: 2 }] }] });
+    const text = plain(await page());
+    expect(text).toContain("Fuerza B, con registro del Martes, 3 de noviembre de 2026".replace("Martes", "martes"));
+    expect(text).not.toContain("abierto el");
+  });
+
   it("caps each line at the sets it prescribed and ignores sets of no line of the copy", async () => {
     arrange({
       list: [{ data: [log({ id: id(10), day: "2026-11-09" })], count: 1 }],

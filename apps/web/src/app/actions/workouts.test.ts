@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Result = { data?: unknown; error?: unknown; count?: number | null };
 type Recorded = { table: string; calls: { method: string; args: unknown[] }[] };
@@ -341,12 +341,30 @@ describe("startWorkoutAction", () => {
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
   });
 
-  it("resumes a workout that is still open instead of creating another", async () => {
-    queue("workout_logs", { data: [{ id: ids.log }] });
+  it("resumes a workout of today that is still open instead of creating another", async () => {
+    queue("workout_logs", { data: [{ id: ids.log, performed_on: new Date().toISOString().slice(0, 10) }] });
+    queue("profiles", { data: { timezone: "UTC" } });
     await startWorkoutAction();
     expect(callsOn("workout_logs", "insert")).toHaveLength(0);
-    expect(callsOn("profiles", "select")).toHaveLength(0);
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
+  });
+
+  it("says so when the open workout it resumes has another day than today, or today cannot be told (issue 325)", async () => {
+    for (const profile of [{ data: { timezone: "UTC" } }, { error: { code: "57P01" } }]) {
+      mocks.redirect.mockClear();
+      queue("workout_logs", { data: [{ id: ids.log, performed_on: "2020-01-01" }] });
+      queue("profiles", profile);
+      await startWorkoutAction();
+      expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?notice=resumed_other_day`, locale: "es" });
+    }
+    expect(callsOn("workout_logs", "insert")).toHaveLength(0);
+  });
+
+  it("says so too when two taps raced and the open one has another day (issue 325)", async () => {
+    queue("workout_logs", { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, performed_on: "2020-01-01" }] });
+    queue("profiles", { data: { timezone: "UTC" } });
+    await startWorkoutAction();
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?notice=resumed_other_day`, locale: "es" });
   });
 
   it("looks for open workouts of the own person only", async () => {
@@ -381,7 +399,7 @@ describe("startWorkoutAction", () => {
   });
 
   it("continues with the open workout when two taps raced and the database refused the second", async () => {
-    queue("workout_logs", { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: null }] });
+    queue("workout_logs", { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: null, performed_on: new Date().toISOString().slice(0, 10) }] });
     queue("profiles", { data: { timezone: "UTC" } });
     await startWorkoutAction();
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
@@ -523,6 +541,130 @@ describe("startPlannedWorkoutAction", () => {
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
   });
 
+  describe("a past session (issue 325)", () => {
+    const routine = (over: Record<string, unknown> = {}) => ({ data: { id: planned.workout, kind: "gym", program_weeks: { programs: { user_id: ids.user, starts_on: "2026-11-02", status: "active", ...over } } } });
+    const back = (error: string) => ({ href: `/app/programs/${planned.program}/sessions/${planned.workout}?error=${error}`, locale: "es" });
+    const start = (values: Record<string, string>) => startPlannedWorkoutAction(form({ workoutId: planned.workout, programId: planned.program, ...values }));
+    const inserted = () => callsOn("workout_logs", "insert").map((call) => (call.args[0] as { performed_on: string }).performed_on);
+    const ready = (session = routine(), result: Result = { data: { id: ids.log } }) => {
+      queue("workouts", session);
+      queue("workout_logs", { data: [] }, { data: [] }, result);
+      queue("profiles", { data: { timezone: "Europe/Madrid" } });
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      // 23:30 UTC of the 27th is already the 28th in Madrid
+      vi.setSystemTime(new Date("2026-11-27T23:30:00Z"));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("dates the log with the chosen day: the planned one, another one, or the edges of the routine", async () => {
+      for (const [values, day] of [
+        [{ day: "2026-11-23", otherDay: "" }, "2026-11-23"],
+        [{ day: "other", otherDay: "2026-11-10" }, "2026-11-10"],
+        [{ day: "2026-11-02" }, "2026-11-02"],
+        [{ day: "2026-11-28" }, "2026-11-28"],
+      ] as const) {
+        mocks.recorded.length = 0;
+        ready();
+        await start(values);
+        expect(inserted()).toEqual([day]);
+      }
+      expect(mocks.redirect).toHaveBeenLastCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });
+    });
+
+    it("dates a start with no day field today in the time zone of the person", async () => {
+      ready();
+      await start({});
+      expect(inserted()).toEqual(["2026-11-28"]);
+    });
+
+    it("refuses a day before the start, a future day, no date and garbage, and writes nothing", async () => {
+      for (const values of [{ day: "2026-11-01" }, { day: "2026-11-29" }, { day: "other", otherDay: "" }, { day: "other" }, { day: "yesterday" }, { day: "" }] as Record<string, string>[]) {
+        mocks.recorded.length = 0;
+        mocks.redirect.mockClear();
+        ready();
+        await start(values);
+        expect(inserted(), JSON.stringify(values)).toEqual([]);
+        expect(mocks.redirect).toHaveBeenCalledWith(back("invalid_day"));
+      }
+    });
+
+    it("never drops a date typed next to another choice: it asks which day is meant and writes nothing", async () => {
+      for (const values of [{ day: "2026-11-23", otherDay: "2026-11-10" }, { day: "2026-11-28", otherDay: "2026-11-10" }, { otherDay: "2026-11-10" }] as Record<string, string>[]) {
+        mocks.recorded.length = 0;
+        mocks.redirect.mockClear();
+        ready();
+        await start(values);
+        expect(inserted(), JSON.stringify(values)).toEqual([]);
+        expect(mocks.redirect).toHaveBeenCalledWith(back("day_conflict"));
+      }
+    });
+
+    it("says an open log of the session has another day than the one asked, and nothing when it is the same", async () => {
+      const resume = (values: Record<string, string>) => {
+        mocks.recorded.length = 0;
+        mocks.redirect.mockClear();
+        queue("workouts", routine());
+        queue("workout_logs", { data: [{ id: ids.log, performed_on: "2026-11-23" }] });
+        queue("profiles", { data: { timezone: "Europe/Madrid" } });
+        return start(values);
+      };
+      const plain = { href: `/app/log/${ids.log}`, locale: "es" };
+      const noticed = { href: `/app/log/${ids.log}?notice=resumed_other_day`, locale: "es" };
+      for (const [values, expected] of [
+        [{ day: "2026-11-23", otherDay: "" }, plain],
+        [{ day: "other", otherDay: "2026-11-23" }, plain],
+        [{ day: "2026-11-28" }, noticed],
+        [{ day: "other", otherDay: "2026-11-10" }, noticed],
+        [{ day: "2026-11-23", otherDay: "2026-11-10" }, noticed],
+        // A start with no choice asks for today, the 28th in Madrid
+        [{}, noticed],
+      ] as [Record<string, string>, typeof plain][]) {
+        await resume(values);
+        expect(inserted()).toEqual([]);
+        expect(mocks.redirect, JSON.stringify(values)).toHaveBeenCalledWith(expected);
+      }
+    });
+
+    it("says so when two taps raced and the open log of the session has another day", async () => {
+      queue("workouts", routine());
+      queue("workout_logs", { data: [] }, { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: planned.workout, performed_on: "2026-11-20" }] });
+      queue("profiles", { data: { timezone: "UTC" } });
+      await start({ day: "2026-11-23" });
+      expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?notice=resumed_other_day`, locale: "es" });
+    });
+
+    it("gives a draft or a routine with no start only today", async () => {
+      for (const over of [{ status: "draft" }, { starts_on: null }]) {
+        mocks.recorded.length = 0;
+        ready(routine(over));
+        await start({ day: "2026-11-23" });
+        expect(inserted()).toEqual([]);
+        expect(mocks.redirect).toHaveBeenLastCalledWith(back("invalid_day"));
+      }
+    });
+
+    it("says the day could not be used when the database refuses it, and nothing of its message", async () => {
+      ready(routine(), { error: { code: "23514", message: "performed_on_out_of_window: secret detail" } });
+      await start({ day: "2026-11-23" });
+      expect(mocks.redirect).toHaveBeenCalledWith(back("invalid_day"));
+      mocks.redirect.mockClear();
+      ready(routine(), { error: { code: "23514", message: "another check" } });
+      await start({ day: "2026-11-23" });
+      expect(mocks.redirect).toHaveBeenCalledWith(back("start_failed"));
+    });
+
+    it("reads the start and the status of the routine with the session", async () => {
+      ready();
+      await start({ day: "2026-11-23" });
+      expect(callsOn("workouts", "select")[0]!.args[0]).toBe("id, kind, program_weeks(programs(user_id, starts_on, status))");
+    });
+  });
+
   it("refuses a session of the program of someone else, and a forged id", async () => {
     queue("workouts", { data: { id: planned.workout, kind: "gym", program_weeks: { programs: { user_id: ids.set } } } });
     await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
@@ -549,7 +691,8 @@ describe("startPlannedWorkoutAction", () => {
 
   it("resumes the open workout of the same session instead of creating another", async () => {
     queue("workouts", ownSession);
-    queue("workout_logs", { data: [{ id: ids.log }] });
+    queue("workout_logs", { data: [{ id: ids.log, performed_on: new Date().toISOString().slice(0, 10) }] });
+    queue("profiles", { data: { timezone: "UTC" } });
     await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
     expect(callsOn("workout_logs", "insert")).toHaveLength(0);
     const eq = callsOn("workout_logs", "eq").map((call) => call.args);
@@ -567,7 +710,7 @@ describe("startPlannedWorkoutAction", () => {
 
   it("resumes the same session when two taps raced and the database refused the second", async () => {
     queue("workouts", ownSession);
-    queue("workout_logs", { data: [] }, { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: planned.workout }] });
+    queue("workout_logs", { data: [] }, { data: [] }, { error: { code: "23505" } }, { data: [{ id: ids.log, workout_id: planned.workout, performed_on: new Date().toISOString().slice(0, 10) }] });
     queue("profiles", { data: { timezone: "UTC" } });
     await startPlannedWorkoutAction(form({ workoutId: planned.workout }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}`, locale: "es" });

@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.recorded.push({ table, calls });
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "gt", "in", "not", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "eq", "is", "lte", "gt", "in", "not", "order", "limit", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ method, args });
           return builder;
@@ -422,6 +422,27 @@ describe("workout page with an imported line (issue 140)", () => {
   });
 });
 
+describe("an open log of another day (issue 325)", () => {
+  const page = async (search: { error?: string; notice?: string } = {}) => JSON.stringify(await WorkoutPage({ params: Promise.resolve({ locale: "en", id: log }), searchParams: Promise.resolve(search) }));
+
+  it("says that the open log was resumed, with its date, only when the start asked for another one", async () => {
+    arrange();
+    expect(await page({ notice: "resumed_other_day" })).toMatch(/resumedOtherDay\{[^}]*November 4, 2026/);
+    arrange();
+    expect(await page({ notice: "anything" })).not.toContain("resumedOtherDay");
+    arrange();
+    expect(await page()).not.toContain("resumedOtherDay");
+  });
+
+  it("gives the finish control the day of a log dated before the day it was opened, and none otherwise", async () => {
+    arrange();
+    expect(await page()).toContain('"pastDay":null');
+    arrange();
+    mocks.results.set("workout_logs", [{ data: { id: log, workout_id: workout, performed_on: "2026-11-02", started_at: "2026-11-04T10:00:00Z", ended_at: null } }]);
+    expect(await page()).toContain('"pastDay":"Monday, November 2, 2026"');
+  });
+});
+
 describe("workout page and the last logged weight (issue 313)", () => {
   type Option = { suggestedWeight: number | null; barId: string; lastWeight?: { status: string; weight?: number; barIncluded?: boolean; day?: string } };
   const bar = id(60);
@@ -459,6 +480,14 @@ describe("workout page and the last logged weight (issue 313)", () => {
         ["completed", true],
       ]),
     );
+  });
+
+  it("asks for the last weight and the maxes up to the day of the log, so a past session reads what was known then (issue 325)", async () => {
+    arrangeLast(line({ id: squatLine, exercise_id: squat }), { data: [lastRow()] });
+    await render();
+    const lte = (table: string) => mocks.recorded.filter((entry) => entry.table === table).flatMap((entry) => entry.calls.filter((call) => call.method === "lte").map((call) => call.args));
+    expect(lte("set_logs")).toEqual([["workout_logs.performed_on", "2026-11-04"]]);
+    expect(lte("one_rep_maxes")).toEqual([["measured_on", "2026-11-04"]]);
   });
 
   it("gives a line with no prescribed weight the last one, with its day", async () => {

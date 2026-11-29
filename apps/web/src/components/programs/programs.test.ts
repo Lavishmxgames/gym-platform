@@ -300,8 +300,8 @@ describe("the session blocks", () => {
 });
 
 describe("the start panel", () => {
-  const base: StartModel = { workoutId: "w1", programId: "p1", title: "Strength B", action: { kind: "start" }, open: null, finishedLogId: null };
-  const open = { id: "log1", title: "Strength A", today: true, day: "Nov 9, 2026", time: "6:42 PM", started: 2, total: 6, sets: 5 };
+  const base: StartModel = { workoutId: "w1", programId: "p1", title: "Strength B", action: { kind: "start" }, open: null, finishedLogId: null, past: null };
+  const open = { id: "log1", title: "Strength A", today: true, backdated: false, day: "Nov 9, 2026", time: "6:42 PM", started: 2, total: 6, sets: 5 };
   const panel = (over: Partial<StartModel>, locale: "en" | "es" = "en") => render(createElement(StartPanel, { programId: "p1", model: { ok: true, value: { ...base, ...over } } }), locale);
 
   it("with nothing open offers Start, posting the session and the program, and nothing else filled", () => {
@@ -360,6 +360,60 @@ describe("the start panel", () => {
       expect(plain(html)).toContain("Discard this log");
       expect(filled(html)).toBe(1);
     }
+  });
+
+  const past = {
+    planned: { day: "2026-11-23", text: "Monday Nov 23", short: "Nov 23" },
+    today: { day: "2026-11-28", text: "Saturday Nov 28", short: "Nov 28" },
+    min: "2026-11-02",
+    minText: "November 2",
+    maxText: "November 28",
+  };
+
+  it("asks which day a past session was done, with the planned day chosen and a button that names it (issue 325)", () => {
+    const html = panel({ past });
+    const text = plain(html);
+    for (const part of ["Not logged", "Log this session", "Which day did you do it?", "The planned day: Monday Nov 23", "Today: Saturday Nov 28", "Another day", "Date, from November 2 to November 28", "It cannot be changed once the workout is finished."]) {
+      expect(text).toContain(part);
+    }
+    // Before the page is interactive the button names no day (past-session-start.test.ts covers the rest)
+    expect(html).toMatch(/<button[^>]*>Start log<\/button>/);
+    expect(text).toContain("The loads on this view use your current 1RM. The log uses the one of the date you choose.");
+    expect(text).not.toContain("Start workout");
+    const radios = [...html.matchAll(/<input[^>]*type="radio"[^>]*>/g)].map((match) => match[0]);
+    expect(radios.map((radio) => radio.match(/value="([^"]*)"/)?.[1])).toEqual(["2026-11-23", "2026-11-28", "other"]);
+    expect(radios.map((radio) => /\schecked=""/.test(radio))).toEqual([true, false, false]);
+    for (const radio of radios) expect(radio).toContain('name="day"');
+    const date = html.match(/<input[^>]*type="date"[^>]*>/)?.[0] ?? "";
+    expect(date).toContain('name="otherDay"');
+    expect(date).toContain('min="2026-11-02"');
+    expect(date).toContain('max="2026-11-28"');
+    expect(date).not.toContain("required");
+    expect(html).toMatch(/<fieldset[^>]*>[\s\S]*<legend[^>]*>Which day did you do it\?<\/legend>/);
+    expect(html).toContain('name="workoutId" value="w1"');
+    expect(html).toContain('name="programId" value="p1"');
+    expect(html).toMatch(/<button[^>]*type="submit"/);
+    expect(filled(html)).toBe(1);
+  });
+
+  it("says the question and the note in Spanish, with the words of the design", () => {
+    const text = plain(panel({ past }, "es"));
+    for (const part of ["Sin registrar", "Registrar esta sesión", "¿Qué día la hiciste?", "Otro día", "Tu historial y tu último peso usan esta fecha. Una vez terminado no se puede cambiar."]) expect(text).toContain(part);
+    expect(text).toContain("Empezar registro");
+    expect(text).toContain("Las cargas de esta vista usan tu 1RM actual. El registro usa el de la fecha que elijas.");
+  });
+
+  it("never offers the choice while a workout is open or the session is done", () => {
+    for (const state of [{ action: { kind: "continue" as const }, open }, { action: { kind: "other" as const }, open }, { action: { kind: "finished" as const } }]) {
+      expect(panel({ ...state, past })).not.toContain('name="day"');
+    }
+  });
+
+  it("names the day of the log of an open past session, not when it was opened", () => {
+    const backdated = { ...open, today: false, backdated: true };
+    expect(plain(panel({ action: { kind: "continue" }, open: backdated }))).toContain("This is the log for Nov 9, 2026.");
+    expect(plain(panel({ action: { kind: "other" }, open: backdated }))).toContain("Strength A, logged for Nov 9, 2026. Finish it before you start Strength B");
+    expect(plain(panel({ action: { kind: "other" }, open: { ...backdated, title: null } }, "es"))).toContain("Un entrenamiento libre, con registro del Nov 9, 2026.");
   });
 
   it("turns a failed read into an error state with no start button, because another workout may be open", () => {

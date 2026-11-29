@@ -117,4 +117,19 @@ export type StartModel = {
   /** The workout that is open, wherever it was opened */
   open: OpenWorkout | null;
   finishedLogId: string | null;
+  /** Set when the session is a past one that can be started: the person says which day it was done. Else null */
+  past: PastSessionModel | null;
+};
+
+/** A day of the choice: the value (YYYY-MM-DD), written out for its radio and short for the button */
+export type PastDay = { day: string; text: string; short: string };
+
+export type PastSessionModel = {
+  /** The day the program planned the session, the default */
+  planned: PastDay;
+  today: PastDay;
+  /** The first day that can be chosen, the start of the routine, and both ends written out */
+  min: string;
+  minText: string;
+  maxText: string;
 };

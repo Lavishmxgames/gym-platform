@@ -20,7 +20,7 @@ export function OpenWorkoutRow({ open }: { open: Loaded<OpenRow | null> }) {
   if (!open.ok) return <BlockError message={t("error")} retry={t("retry")} href="/app/programs/history" />;
   if (open.value === null) return null;
   const row = open.value;
-  const when = row.today ? (row.time ? t("openedToday", { time: row.time }) : t("openedTodayNoTime")) : t("openedEarlier", { day: row.day });
+  const when = row.backdated ? t("openedPast", { day: row.day }) : row.today ? (row.time ? t("openedToday", { time: row.time }) : t("openedTodayNoTime")) : t("openedEarlier", { day: row.day });
   return (
     <div className="flex flex-col gap-4 rounded-3xl bg-tint p-4 text-ink sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="flex min-w-0 flex-col gap-2">

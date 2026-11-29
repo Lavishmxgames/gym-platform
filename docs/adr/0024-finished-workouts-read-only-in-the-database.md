@@ -4,6 +4,7 @@ Español: [0024-finished-workouts-read-only-in-the-database.es.md](0024-finished
 
 * Status: accepted, merged on 2026-11-14 (PR #192)
 * Date: 2026-11-14
+* Amended by: [ADR 0035](0035-log-a-past-session-with-its-date.md), the day of a finished workout is frozen too
 * Number: 0023 is the atomic delete and merge ADR, so this one is 0024
 
 ## Summary

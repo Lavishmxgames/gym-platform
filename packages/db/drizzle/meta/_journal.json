@@ -309,6 +309,13 @@
       "when": 1795823171196,
       "tag": "0043_program_activation_window",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795932825486,
+      "tag": "0044_workout_log_day_window",
+      "breakpoints": true
     }
   ]
 }

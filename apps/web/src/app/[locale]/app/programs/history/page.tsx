@@ -1,4 +1,4 @@
-import { HISTORY, dayInTimeZone, isValidTimeZone, monthOfDay, monthRange, monthsBetween, parseHistoryQuery, type HistoryQuery } from "@gym/shared";
+import { HISTORY, dayInTimeZone, isBackdatedLog, isValidTimeZone, monthOfDay, monthRange, monthsBetween, parseHistoryQuery, type HistoryQuery } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { HistoryResults, FilterBar, OpenWorkoutRow } from "@/components/history/history-view";
@@ -109,6 +109,7 @@ export default async function HistoryPage({ params, searchParams }: Props) {
             day: formatDay(log.performed_on, locale),
             time: zone && log.started_at ? formatTime(log.started_at, locale, zone) : null,
             today,
+            backdated: zone !== null && isBackdatedLog(log.performed_on, log.started_at, zone),
             sets: log.set_logs[0]?.count ?? 0,
           }
         : null,
@@ -184,7 +185,8 @@ export default async function HistoryPage({ params, searchParams }: Props) {
               prescriptions.filter((line) => line.workout_log_id === log.id),
             )
           : null,
-        minutes: durationMinutes(log.started_at, log.ended_at),
+        // A past session logged afterwards: the time between opening and finishing is not the duration of the workout
+        minutes: zone !== null && isBackdatedLog(log.performed_on, log.started_at, zone) ? null : durationMinutes(log.started_at, log.ended_at),
       };
     });
     const offset = (page - 1) * HISTORY.pageSize;

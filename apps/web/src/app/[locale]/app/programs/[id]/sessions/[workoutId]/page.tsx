@@ -1,4 +1,4 @@
-import { currentMaxes, dayInTimeZone, groupOf, isValidTimeZone, profileRowSchema, type WeightUnit } from "@gym/shared";
+import { currentMaxes, dayInTimeZone, groupOf, isBackdatedLog, isValidTimeZone, pastLogWindow, profileRowSchema, type WeightUnit } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
 import { OPEN_LOG_COLUMNS, openLogRowSchema, todayAction } from "@/lib/dashboard-data";
-import { formatDay, formatShortDay, formatTime, weekdayName } from "@/lib/format";
+import { formatDay, formatDayMonth, formatDayMonthLong, formatShortDay, formatTime, formatWeekdayDayMonth, weekdayName } from "@/lib/format";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { equipmentText, prescriptionParts } from "@/lib/prescription";
 import { plannedWorkoutRowSchema, programRowSchema, weekNumberRowSchema, type LineRow } from "@/lib/program-data";
@@ -46,7 +46,7 @@ const finishedSchema = z.object({ id: z.uuid() });
 export default async function SessionPage({ params, searchParams }: Props) {
   const { locale, id, workoutId } = await params;
   const { error, open } = await (searchParams ?? Promise.resolve({} as { error?: string; open?: string }));
-  const startError = error === "start_failed" || error === "open_workout" ? error : null;
+  const startError = error === "start_failed" || error === "open_workout" || error === "invalid_day" || error === "day_conflict" ? error : null;
   const openId = z.uuid().safeParse(open);
   if (!z.uuid().safeParse(id).success) notFound();
   if (!z.uuid().safeParse(workoutId).success) notFound();
@@ -125,6 +125,16 @@ export default async function SessionPage({ params, searchParams }: Props) {
     ),
   );
 
+  // A past session of a routine under way or finished: the person chooses the day it was done (issue 325)
+  function pastChoice(): StartModel["past"] {
+    const window = pastLogWindow({ startsOn: programRow.starts_on ?? null, status: programRow.status }, today);
+    if (!window || day === null || day >= today || day < window.min) return null;
+    const written = (value: string) => ({ day: value, text: formatWeekdayDayMonth(value, locale), short: formatDayMonth(value, locale) });
+    // Both ends carry the year when the routine started in another one
+    const bound = window.min.slice(0, 4) === window.max.slice(0, 4) ? formatDayMonthLong : formatShortDay;
+    return { planned: written(day), today: written(today), min: window.min, minText: bound(window.min, locale), maxText: bound(window.max, locale) };
+  }
+
   function buildStart(): Loaded<StartModel> {
     if (openResult.error || finishedResult.error) return { ok: false };
     const openParsed = z.array(openLogRowSchema).safeParse(openResult.data ?? []);
@@ -148,6 +158,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
               id: log.id,
               title: log.workouts?.title ?? null,
               today: log.performed_on === today,
+              backdated: isBackdatedLog(log.performed_on, log.started_at, zone),
               day: formatShortDay(log.performed_on, locale),
               time: formatTime(log.started_at, locale, zone),
               started: log.workout_id === session.id ? exerciseLines.filter((line) => startedIds.has(line.id)).length : 0,
@@ -156,6 +167,7 @@ export default async function SessionPage({ params, searchParams }: Props) {
             }
           : null,
         finishedLogId: finishedLog?.id ?? null,
+        past: pastChoice(),
       },
     };
   }

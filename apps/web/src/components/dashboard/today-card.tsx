@@ -165,7 +165,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
       {/* Only the workout the card is about: finishing another one from here could be taken for finishing this session */}
       {action.kind === "continue" && open?.finish ? (
         <div className="flex flex-col sm:self-start">
-          <FinishWorkout logId={open.id} summary={open.finish} tone="dark" />
+          <FinishWorkout logId={open.id} summary={open.finish} tone="dark" pastDay={open.backdated ? open.day : null} />
         </div>
       ) : null}
       {(action.kind === "continue" || action.kind === "other") && open ? <DiscardWorkout logId={open.id} sets={open.sets} tone="dark" /> : null}
@@ -180,7 +180,8 @@ function StateText({ action, open, workoutTotal }: { action: TodayModel["action"
   const t = useTranslations("Dashboard.today");
   if (action === "continue" && open) {
     const values = { time: open.time, started: open.started, total: workoutTotal };
-    return <p className="text-base text-surface">{open.today ? t("openedToday", values) : t("openedEarlier", { ...values, day: open.day })}</p>;
+    const text = open.backdated ? t("openedPast", { ...values, day: open.day }) : open.today ? t("openedToday", values) : t("openedEarlier", { ...values, day: open.day });
+    return <p className="text-base text-surface">{text}</p>;
   }
   if (action === "other" && open) return <p className="text-base text-surface">{open.title === null ? t("otherOpenFree") : t("otherOpen", { title: open.title })}</p>;
   if (action === "finished") return <p className="text-base text-surface">{t("finishedText")}</p>;

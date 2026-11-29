@@ -35,6 +35,8 @@ export default async function ExerciseProgressPage({ params }: Props) {
       .eq("exercise_id", exerciseId)
       .eq("workout_logs.user_id", auth.user.id)
       .eq("completed", true)
+      // By the day of the workout, so a past session counts on its day and the limit leaves out the oldest days
+      .order("workout_logs(performed_on)", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(HISTORY_LIMIT),
     supabase.from("exercises").select("id, slug, category, default_bar_id, equipment, default_load_rule, exercise_translations(locale, name)").eq("id", exerciseId).maybeSingle(),

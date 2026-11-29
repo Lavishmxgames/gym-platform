@@ -66,7 +66,8 @@ All are in `packages/shared/src/history.ts`.
 * Plain selects through supabase-js with the session of the person ([ADR 0007](adr/0007-data-access-through-supabase-js.md)). There is no view and no function
 * The query is `set_logs` with an inner join to `workout_logs`, filtered by exercise, by `workout_logs.user_id` equal to the own id, and `completed`. Only sets with `completed` true count
 * Row level security also lets a coach with the `training` scope read a client. The filter on the own id keeps this page personal
-* The latest 5000 sets are read (`HISTORY_LIMIT`). If there are more, the page says older sets are not included and that records and charts may miss earlier efforts
+* Sets are ordered by the day of their workout (`performed_on`), then by the moment they were saved, so a past session counts on its day
+* The latest 5000 sets in that order are read (`HISTORY_LIMIT`). If there are more, the page says older sets are not included and that records and charts may miss earlier efforts
 * The indexes `set_logs_exercise_id_idx`, `set_logs_workout_log_id_idx` and `workout_logs_user_date` serve the query. A test checks they exist
 * A failed query, or a row that does not fit the expected shape, shows the error page. It never shows an empty history or a chart with partial data
 * Tables: see [Performed](data-model.md#performed) in the data model

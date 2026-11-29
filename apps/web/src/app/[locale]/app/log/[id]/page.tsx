@@ -1,10 +1,12 @@
 import {
   arrangeGroups,
   compareLine,
-  currentMaxes,
   displayWeight,
   formatWeight,
   groupOf,
+  isBackdatedLog,
+  isValidTimeZone,
+  maxesAsOf,
   planRounds,
   type ArrangedGroup,
   prescribedLoadInUnit,
@@ -55,7 +57,7 @@ import {
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; notice?: string }>;
 };
 
 /**
@@ -65,7 +67,7 @@ type Props = {
  */
 export default async function WorkoutPage({ params, searchParams }: Props) {
   const { locale, id } = await params;
-  const { error } = await searchParams;
+  const { error, notice } = await searchParams;
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
@@ -151,13 +153,15 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
           .select(MAX_COLUMNS)
           .eq("user_id", auth.user.id)
           .in("exercise_id", lineExercises)
+          .lte("measured_on", log.data.performed_on)
           .order("measured_on", { ascending: false })
           .order("created_at", { ascending: false })
           .limit(MAX_WINDOW),
         correctionRows(supabase, auth.user.id, lineExercises),
       ]);
       if (maxesResult.error || correctionsResult.error) throw new Error("workout unavailable");
-      maxByExercise = currentMaxes(mergeMaxRows(parseRows(maxRowSchema, maxesResult.data), parseRows(maxRowSchema, correctionsResult.data)));
+      // The maxes of the day of the log, the ones the saved copy will use when the workout is finished (issue 325)
+      maxByExercise = maxesAsOf(mergeMaxRows(parseRows(maxRowSchema, maxesResult.data), parseRows(maxRowSchema, correctionsResult.data)), log.data.performed_on);
     }
   }
   const lineIds = new Set((plan?.workout_sections ?? []).flatMap((section) => section.workout_exercises.map((line) => line.id)));
@@ -267,7 +271,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     .flatMap((block) => arrangeGroups(block.items, (candidate) => (candidate.line ? groupOf(candidate.line) : null)))
     .flatMap((entry) => (entry.kind === "group" ? entry.items.filter((item) => item.line !== null && !isNote(item.line)) : [entry.item]))
     .flatMap((item) => (item.line === null ? [] : [item.line]));
-  const lastWeights = await readLastWeights(supabase, auth.user.id, formLines.map(lastKeyOf));
+  const lastWeights = await readLastWeights(supabase, auth.user.id, formLines.map(lastKeyOf), log.data.performed_on);
 
   /**
    * A group of exercises done back to back (issue 146): what is PRESCRIBED once, at the top (the exercises with their numbers), and then
@@ -371,11 +375,20 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   // For the confirmation to finish: the sets of this workout and the exercise lines of the plan, free text notes left out
   const exerciseLineIds = plan === null ? null : plan.workout_sections.flatMap((section) => section.workout_exercises.filter((line) => !isNote(line)).map((line) => line.id));
   // The same control at the top and at the bottom, each with its own confirmation
-  const finish = <FinishWorkout logId={log.data.id} summary={finishSummary(sets, exerciseLineIds)} tone="light" />;
+  // A log dated before the day it was opened names its day next to the control and in the confirmation. Without a usable time zone
+  // UTC decides, which at worst shows a true date that was not needed
+  const zone = profile.success && isValidTimeZone(profile.data.timezone) ? profile.data.timezone : "UTC";
+  const pastDay = isBackdatedLog(log.data.performed_on, log.data.started_at, zone) ? formatDay(log.data.performed_on, locale) : null;
+  const finish = <FinishWorkout logId={log.data.id} summary={finishSummary(sets, exerciseLineIds)} tone="light" pastDay={pastDay} />;
 
   return (
     <Page>
       <PageHeader title={formatDay(log.data.performed_on, locale)} intro={t("openStatus", { count: sets.length })} action={finish} />
+      {notice === "resumed_other_day" ? (
+        <p role="status" className="rounded-2xl border-2 border-royal bg-tint px-4 py-3 text-base font-semibold text-ink">
+          {t("resumedOtherDay", { day: formatDay(log.data.performed_on, locale) })}
+        </p>
+      ) : null}
       {errorKey ? (
         <div role="alert">
           <FormMessage tone="error" size="base">

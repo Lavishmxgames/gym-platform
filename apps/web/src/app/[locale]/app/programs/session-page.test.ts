@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The session page reads with the session of the person, through the program of the address and with the owner in every query.
 
@@ -102,6 +102,48 @@ describe("session page", () => {
     await SessionPage({ params: Promise.resolve({ locale: "en", id: program, workoutId: workout }) });
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "en" });
     expect(mocks.recorded).toHaveLength(0);
+  });
+
+  describe("a past session (issue 325)", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-11-12T12:00:00Z"));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    // The routine starts on Monday 2 November and the session is of the Tuesday of its first week, the 3rd
+    const routine = (over: Record<string, unknown>) => ({ programs: [{ data: { ...programRow.data, ...over } }] });
+
+    it("offers the planned day, today and the days from the start of the routine", async () => {
+      setup();
+      const page = await open();
+      expect(page).toContain('"planned":{"day":"2026-11-03","text":"Tuesday Nov 3","short":"Nov 3"}');
+      expect(page).toContain('"today":{"day":"2026-11-12","text":"Thursday Nov 12","short":"Nov 12"}');
+      expect(page).toContain('"min":"2026-11-02","minText":"November 2","maxText":"November 12"');
+    });
+
+    it("offers it on a finished routine too", async () => {
+      setup(routine({ status: "finished" }));
+      expect(await open()).toContain('"planned":{"day":"2026-11-03"');
+    });
+
+    it("offers a plain start for today's session, one to come, a draft and a routine with no start", async () => {
+      for (const over of [{ starts_on: "2026-11-09" }, { starts_on: "2026-11-11" }, { starts_on: "2026-11-30" }, { status: "draft" }, { starts_on: null }]) {
+        mocks.results.clear();
+        // The 9th makes the Tuesday the 10th, past. The 11th makes it the 17th, to come
+        setup(routine(over));
+        const page = await open();
+        if (over.starts_on === "2026-11-09") expect(page).toContain('"planned":{"day":"2026-11-10"');
+        else expect(page, JSON.stringify(over)).toContain('"past":null');
+      }
+    });
+
+    it("keeps the error of a day that could not be used", async () => {
+      setup();
+      const page = JSON.stringify(await SessionPage({ params: Promise.resolve({ locale: "en", id: program, workoutId: workout }), searchParams: Promise.resolve({ error: "invalid_day" }) }));
+      expect(page).toContain("errors.invalid_day");
+    });
   });
 
   it("stops when the session, the program or the profile cannot be read", async () => {

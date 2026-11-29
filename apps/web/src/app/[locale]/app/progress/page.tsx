@@ -101,7 +101,7 @@ export default async function ProgressPage({ params, searchParams }: Props) {
     // Without the unit no load is shown, so the sets are not read either
     unit === null
       ? none
-      : supabase.from("set_logs").select(HISTORY_COLUMNS).eq("workout_logs.user_id", userId).eq("completed", true).order("created_at", { ascending: false }).limit(HISTORY_LIMIT),
+      : supabase.from("set_logs").select(HISTORY_COLUMNS).eq("workout_logs.user_id", userId).eq("completed", true).order("workout_logs(performed_on)", { ascending: false }).order("created_at", { ascending: false }).limit(HISTORY_LIMIT),
     supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").order("slug").limit(1000),
     // The weights are not asked for when the person hides them: the latest one, and the rows of the chosen period (newest first,
     // so a limit never cuts the latest ones)
@@ -245,7 +245,7 @@ export default async function ProgressPage({ params, searchParams }: Props) {
     });
   }
 
-  // The performed sets of the exercises, newest first as they were read
+  // The performed sets of the exercises, newest day of the workout first as they were read
   type Built = { sets: Map<string, HistorySet[]>; order: { id: string; name: string; sets: number; lastDay: string }[]; newest: string | null };
   function buildHistory(): Loaded<Built> {
     if (!unit || setsResult.error || exercisesResult.error) return { ok: false };

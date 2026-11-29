@@ -1,4 +1,4 @@
-import { comparisonSource, displayWeight, formatWeight, groupOf, type GroupMember, type ComparisonSource, type ExerciseLoadSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
+import { comparisonSource, displayWeight, formatWeight, groupOf, isBackdatedLog, type GroupMember, type ComparisonSource, type ExerciseLoadSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
 import { z } from "zod";
 import { prescribedBarInUnit, prescriptionParts, snapshotParts, type Translate } from "@/lib/prescription";
 import type { LineRow, PlannedWorkoutRow } from "@/lib/program-data";
@@ -265,7 +265,10 @@ export function buildFinishedView(input: FinishedInput): FinishedView {
             ? { kind: "removed" }
             : { kind: "none" };
 
-  const times = input.zone && log.started_at && log.ended_at ? { start: input.format.time(log.started_at, input.zone), end: input.format.time(log.ended_at, input.zone) } : null;
+  // A past session logged afterwards (issue 325): when it was opened and finished says nothing about the workout, so no duration.
+  // Without the zone of the person the day it was opened is unknown and nothing is judged
+  const backdated = input.zone !== null && isBackdatedLog(log.performed_on, log.started_at, input.zone);
+  const times = !backdated && input.zone && log.started_at && log.ended_at ? { start: input.format.time(log.started_at, input.zone), end: input.format.time(log.ended_at, input.zone) } : null;
 
   return {
     title: context?.title ?? (snapshots.length > 0 || log.workout_id !== null ? t("untitled") : t("freeTitle")),
@@ -276,7 +279,7 @@ export function buildFinishedView(input: FinishedInput): FinishedView {
     contextFailed: input.contextFailed,
     loadsHidden,
     note: log.notes && log.notes.trim() !== "" ? log.notes : null,
-    summary: { day: input.format.day(log.performed_on), dayShort: input.format.dayShort(log.performed_on), year: log.performed_on.slice(0, 4), minutes: input.format.minutes(log.started_at, log.ended_at), times, series, routine },
+    summary: { day: input.format.day(log.performed_on), dayShort: input.format.dayShort(log.performed_on), year: log.performed_on.slice(0, 4), minutes: backdated ? null : input.format.minutes(log.started_at, log.ended_at), times, series, routine },
     blocks: blocks.map((block, index) => ({ ...block, number: index + 1 })),
   };
 }

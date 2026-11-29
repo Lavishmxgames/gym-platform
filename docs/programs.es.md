@@ -27,7 +27,7 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 * `/app/programs/new`: formulario de creación con nombre, objetivo y plantilla
 * `/app/programs/[id]`: un programa. Selector de semana, una tira de siete días, las sesiones del día elegido con sus bloques y el contexto de la semana (fase, etiqueta, notas, km de
   carrera, nivel de core)
-* `/app/programs/[id]/sessions/[workoutId]`: una sesión con sus bloques y líneas, y el panel para empezar un entrenamiento
+* `/app/programs/[id]/sessions/[workoutId]`: una sesión con sus bloques y líneas, y el panel para empezar un entrenamiento. Una sesión pasada pregunta qué día se hizo, ver [workout-log.es.md](workout-log.es.md#registrar-una-sesión-pasada)
 * `/app/programs/import`: importar desde un archivo
 * `/app/programs/exercises`: la biblioteca de ejercicios, ver [exercise-library.es.md](exercise-library.es.md)
 * `/app/programs/history`: entrenamientos terminados, ver [workout-log.es.md](workout-log.es.md)

@@ -2,7 +2,7 @@
 
 English: [0024-finished-workouts-read-only-in-the-database.md](0024-finished-workouts-read-only-in-the-database.md)
 
-* Estado: aceptado, fusionado el 2026-11-14 (PR #192)
+* Estado: aceptado, fusionado el 2026-11-14 (PR #192). Modificado por el ADR 0035, el día de un entrenamiento terminado también queda fijo
 
 ## Resumen
 

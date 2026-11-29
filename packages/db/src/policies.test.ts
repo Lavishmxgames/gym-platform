@@ -208,7 +208,7 @@ describe("a coach with an accepted link", () => {
   it("cannot write the logs of a client", async () => {
     await expect(
       asUser(db, carol, () =>
-        db.exec(`INSERT INTO public.workout_logs (user_id, performed_on) VALUES ('${alice}', '2026-11-06')`),
+        db.exec(`INSERT INTO public.workout_logs (user_id, performed_on) VALUES ('${alice}', (timezone('UTC', now()))::date)`),
       ),
     ).rejects.toThrow(permissionError);
     await expect(

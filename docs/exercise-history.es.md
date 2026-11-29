@@ -68,7 +68,8 @@ Todas están en `packages/shared/src/history.ts`.
 * La consulta es `set_logs` con un join interno a `workout_logs`, filtrada por ejercicio, por `workout_logs.user_id` igual al id propio, y por `completed`. Solo cuentan las series con
   `completed` verdadero
 * La seguridad por fila también deja a un entrenador con el alcance `training` leer a un cliente. El filtro por el id propio mantiene esta página personal
-* Se leen las últimas 5000 series (`HISTORY_LIMIT`). Si hay más, la página avisa que las series más antiguas no están incluidas y que los récords y gráficos pueden omitir esfuerzos anteriores
+* Las series se ordenan por el día de su entrenamiento (`performed_on`) y luego por el momento en que se guardaron, así una sesión pasada cuenta en su día
+* Se leen las últimas 5000 series en ese orden (`HISTORY_LIMIT`). Si hay más, la página avisa que las series más antiguas no están incluidas y que los récords y gráficos pueden omitir esfuerzos anteriores
 * Los índices `set_logs_exercise_id_idx`, `set_logs_workout_log_id_idx` y `workout_logs_user_date` sirven la consulta. Una prueba comprueba que existen
 * Una consulta fallida, o una fila que no tiene la forma esperada, muestra la página de error. Nunca muestra un historial vacío ni un gráfico con datos parciales
 * Tablas: ver [Performed](data-model.md#performed) en el modelo de datos

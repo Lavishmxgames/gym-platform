@@ -68,7 +68,7 @@ const startLog = async (userId: string, workoutId: string | null) => {
 
 const openLog = async (userId: string, workoutId: string | null) =>
   (
-    await q<{ id: string }>(userId, "INSERT INTO public.workout_logs (user_id, workout_id, performed_on, started_at) VALUES ($1, $2, '2026-11-04', now()) RETURNING id", [
+    await q<{ id: string }>(userId, "INSERT INTO public.workout_logs (user_id, workout_id, performed_on, started_at) VALUES ($1, $2, (timezone('UTC', now()))::date, now()) RETURNING id", [
       userId,
       workoutId,
     ])
@@ -139,7 +139,7 @@ describe("starting a log against a planned workout", () => {
   });
 
   it("does not let a coach with consent log in the name of the client", async () => {
-    await expect(q(coach, "INSERT INTO public.workout_logs (user_id, workout_id, performed_on) VALUES ($1, $2, '2026-11-04')", [alice, workoutCoach])).rejects.toThrow(denied);
+    await expect(q(coach, "INSERT INTO public.workout_logs (user_id, workout_id, performed_on) VALUES ($1, $2, (timezone('UTC', now()))::date)", [alice, workoutCoach])).rejects.toThrow(denied);
   });
 });
 

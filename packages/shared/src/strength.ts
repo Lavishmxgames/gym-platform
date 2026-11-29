@@ -211,3 +211,12 @@ export function currentMaxes<T extends MaxRow>(rows: readonly T[]): Map<string, 
   }
   return best;
 }
+
+/**
+ * The maximum of each exercise as of a day, the one the database uses for a workout of that day (`app.fill_log_prescription`). A row
+ * replaced by a correction never counts, whatever the day of the correction, and a max measured after the day is not known yet.
+ */
+export function maxesAsOf<T extends MaxRow>(rows: readonly T[], day: string): Map<string, T> {
+  const replaced = replacedIds(rows);
+  return currentMaxes(rows.filter((row) => row.measured_on <= day && !replaced.has(row.id)));
+}

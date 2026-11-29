@@ -231,6 +231,15 @@ describe("a finished workout with the saved copy", () => {
     expect(text).toContain("Semana 2 de 4");
   });
 
+  it("shows no duration and no hours for a past session logged afterwards, only its own day (issue 325)", async () => {
+    arrange({ sets: fullSets, started: "2026-11-09T18:00:00Z", ended: "2026-11-09T18:03:00Z" });
+    const text = plain(await page());
+    expect(text).toContain("Mié 4 nov");
+    expect(text).toContain("Sin dato");
+    expect(text).not.toContain("3 min");
+    expect(text).not.toContain("12:00 a");
+  });
+
   it("numbers the blocks with their names and counts, in the order of the routine", async () => {
     arrange({ sets: fullSets });
     const html = await page();

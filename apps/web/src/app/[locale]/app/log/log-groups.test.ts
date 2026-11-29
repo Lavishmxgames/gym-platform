@@ -28,7 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "gt", "in", "not", "is", "order", "limit", "maybeSingle"]) builder[method] = () => builder;
+      for (const method of ["select", "eq", "lte", "gt", "in", "not", "is", "order", "limit", "maybeSingle"]) builder[method] = () => builder;
       builder.then = (resolve: (value: unknown) => unknown) => resolve({ error: null, ...result });
       return builder;
     },

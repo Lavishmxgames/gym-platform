@@ -52,7 +52,7 @@ beforeAll(async () => {
       )
     ).rows[0]?.id ?? "";
   await asUser(db, alice, () =>
-    db.query(`INSERT INTO public.workout_logs (id, user_id, performed_on, started_at) VALUES ('${log}', '${alice}', '2026-11-04', now())`),
+    db.query(`INSERT INTO public.workout_logs (id, user_id, performed_on, started_at) VALUES ('${log}', '${alice}', (timezone('UTC', now()))::date, now())`),
   );
 });
 
@@ -119,7 +119,7 @@ describe("workout log contract", () => {
 
   it("does not let a person start a workout for someone else", async () => {
     await expect(
-      asUser(db, alice, () => db.query(`INSERT INTO public.workout_logs (user_id, performed_on) VALUES ('${bob}', '2026-11-04')`)),
+      asUser(db, alice, () => db.query(`INSERT INTO public.workout_logs (user_id, performed_on) VALUES ('${bob}', (timezone('UTC', now()))::date)`)),
     ).rejects.toThrow(denied);
   });
 });

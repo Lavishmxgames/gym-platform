@@ -1,6 +1,6 @@
 "use server";
 
-import { buildSetRecord, dayInTimeZone, isValidTimeZone, setInputSchema } from "@gym/shared";
+import { buildSetRecord, dayInTimeZone, hasIgnoredLogDay, isAllowedLogDay, isValidTimeZone, logDayChoiceSchema, setInputSchema } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -8,14 +8,29 @@ import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
-export type StartError = "start_failed" | "open_workout";
+export type StartError = "start_failed" | "open_workout" | "invalid_day" | "day_conflict";
 
 /** The open workout of the person, if any. A person has one at a time, the database enforces it. */
 async function findOpenWorkout(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
-  const { data, error } = await supabase.from("workout_logs").select("id, workout_id").eq("user_id", userId).is("ended_at", null).limit(1);
+  const { data, error } = await supabase.from("workout_logs").select("id, workout_id, performed_on").eq("user_id", userId).is("ended_at", null).limit(1);
   if (error) return { error: true as const };
-  const row = Array.isArray(data) ? (data[0] as { id?: string; workout_id?: string | null } | undefined) : undefined;
-  return { error: false as const, open: row?.id ? { id: row.id, workoutId: row.workout_id ?? null } : null };
+  const row = Array.isArray(data) ? (data[0] as { id?: string; workout_id?: string | null; performed_on?: string } | undefined) : undefined;
+  return { error: false as const, open: row?.id ? { id: row.id, workoutId: row.workout_id ?? null, performedOn: row.performed_on } : null };
+}
+
+/** Today in the time zone of the person (UTC when it is not valid), or null when the profile cannot be read */
+async function todayOfPerson(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("profiles").select("timezone").eq("id", userId).maybeSingle();
+  if (error) return null;
+  return dayInTimeZone(typeof data?.timezone === "string" && isValidTimeZone(data.timezone) ? data.timezone : "UTC");
+}
+
+/**
+ * Where an open log is resumed. When its day is not the one asked for, or the day asked for cannot be told, the log says so with its
+ * date: the person must never think a new log with another day was started (a finished log cannot be deleted).
+ */
+function resumeHref(logId: string, performedOn: string | undefined, asked: string | null): string {
+  return asked !== null && performedOn === asked ? `/app/log/${logId}` : `/app/log/${logId}?notice=resumed_other_day`;
 }
 
 export type SetState = {
@@ -35,9 +50,13 @@ const lineSchema = z.object({
 const plannedStartSchema = z.object({
   id: z.uuid(),
   kind: z.string(),
-  program_weeks: z.object({ programs: z.object({ user_id: z.uuid() }) }),
+  // The start and the status limit a past day. A row without them reads as a draft: only today
+  program_weeks: z.object({ programs: z.object({ user_id: z.uuid(), starts_on: z.string().nullable().default(null), status: z.string().default("draft") }) }),
 });
 const UNIQUE_VIOLATION = "23505";
+const CHECK_VIOLATION = "23514";
+/** Fixed prefix of the refusal of migration 0044: the day of the log is outside the limits */
+const DAY_OUT_OF_WINDOW = /^performed_on_out_of_window/;
 const ALREADY_FINISHED = "55000";
 /**
  * Fixed prefix of the refusals of migrations 0034 (delete or move a set of a finished workout) and 0036 (add a set to one),
@@ -97,14 +116,14 @@ export async function startWorkoutAction(): Promise<void> {
 
   const open = await supabase
     .from("workout_logs")
-    .select("id")
+    .select("id, performed_on")
     .eq("user_id", user.id)
     .is("ended_at", null)
     .order("started_at", { ascending: false })
     .limit(1);
-  const resumable = Array.isArray(open.data) ? (open.data[0] as { id?: string } | undefined) : undefined;
+  const resumable = Array.isArray(open.data) ? (open.data[0] as { id?: string; performed_on?: string } | undefined) : undefined;
   if (!open.error && resumable?.id) {
-    redirect({ href: `/app/log/${resumable.id}`, locale });
+    redirect({ href: resumeHref(resumable.id, resumable.performed_on, await todayOfPerson(supabase, user.id)), locale });
     return;
   }
 
@@ -116,9 +135,11 @@ export async function startWorkoutAction(): Promise<void> {
   }
   const timeZone = typeof profile?.timezone === "string" && isValidTimeZone(profile.timezone) ? profile.timezone : "UTC";
 
+  const today = dayInTimeZone(timeZone);
+
   const { data, error } = await supabase
     .from("workout_logs")
-    .insert({ user_id: user.id, performed_on: dayInTimeZone(timeZone), started_at: new Date().toISOString() })
+    .insert({ user_id: user.id, performed_on: today, started_at: new Date().toISOString() })
     .select("id")
     .single();
 
@@ -126,7 +147,7 @@ export async function startWorkoutAction(): Promise<void> {
     // Another tap won the race and opened one already: continue with that one
     const found = await findOpenWorkout(supabase, user.id);
     if (!found.error && found.open) {
-      redirect({ href: `/app/log/${found.open.id}`, locale });
+      redirect({ href: resumeHref(found.open.id, found.open.performedOn, today), locale });
       return;
     }
   }
@@ -141,6 +162,8 @@ export async function startWorkoutAction(): Promise<void> {
  * Starts a workout from a session of a program of the person and opens it. The log keeps only the link to the
  * session, the prescription stays where it is and is read from there. A forged id of someone else's session
  * is not found for this person, and the database refuses the link too. Tapping twice resumes the same workout.
+ * The log is dated today, in the time zone of the person, unless the form names another day (a past session,
+ * issue 325): from the start of the routine to today, which the database enforces too (migration 0044).
  */
 export async function startPlannedWorkoutAction(formData: FormData): Promise<void> {
   await requireConsentForAction();
@@ -163,7 +186,7 @@ export async function startPlannedWorkoutAction(formData: FormData): Promise<voi
   // The session must be of a program of the person, and be a gym session
   const { data: session, error: sessionError } = await supabase
     .from("workouts")
-    .select("id, kind, program_weeks(programs(user_id))")
+    .select("id, kind, program_weeks(programs(user_id, starts_on, status))")
     .eq("id", workoutId.data)
     .maybeSingle();
   const planned = plannedStartSchema.safeParse(session);
@@ -174,15 +197,18 @@ export async function startPlannedWorkoutAction(formData: FormData): Promise<voi
 
   const sameSession = await supabase
     .from("workout_logs")
-    .select("id")
+    .select("id, performed_on")
     .eq("user_id", user.id)
     .eq("workout_id", workoutId.data)
     .is("ended_at", null)
     .order("started_at", { ascending: false })
     .limit(1);
-  const resumable = Array.isArray(sameSession.data) ? (sameSession.data[0] as { id?: string } | undefined) : undefined;
+  const resumable = Array.isArray(sameSession.data) ? (sameSession.data[0] as { id?: string; performed_on?: string } | undefined) : undefined;
+  // The day the form asks for: null when it asks for something that is not one day
+  const chosen = formData.has("day") || formData.has("otherDay") ? logDayChoiceSchema.safeParse({ day: formData.get("day"), otherDay: formData.get("otherDay") }) : null;
   if (!sameSession.error && resumable?.id) {
-    redirect({ href: `/app/log/${resumable.id}`, locale });
+    const asked = chosen === null ? await todayOfPerson(supabase, user.id) : chosen.success ? chosen.data : null;
+    redirect({ href: resumeHref(resumable.id, resumable.performed_on, asked), locale });
     return;
   }
 
@@ -199,17 +225,40 @@ export async function startPlannedWorkoutAction(formData: FormData): Promise<voi
     return;
   }
   const timeZone = typeof profile?.timezone === "string" && isValidTimeZone(profile.timezone) ? profile.timezone : "UTC";
+  const today = dayInTimeZone(timeZone);
+
+  // A date typed next to another choice is never dropped: the person is asked to say which day they mean
+  if (hasIgnoredLogDay(formData.get("day"), formData.get("otherDay"))) {
+    redirect({ href: back("day_conflict"), locale });
+    return;
+  }
+
+  // Without a day field this is the plain start, dated today. With one, the chosen day must be allowed: nothing is replaced by today
+  let performedOn = today;
+  if (chosen !== null) {
+    const routine = planned.data.program_weeks.programs;
+    if (!chosen.success || !isAllowedLogDay(chosen.data, { startsOn: routine.starts_on, status: routine.status }, today)) {
+      redirect({ href: back("invalid_day"), locale });
+      return;
+    }
+    performedOn = chosen.data;
+  }
 
   const { data, error } = await supabase
     .from("workout_logs")
-    .insert({ user_id: user.id, workout_id: workoutId.data, performed_on: dayInTimeZone(timeZone), started_at: new Date().toISOString() })
+    .insert({ user_id: user.id, workout_id: workoutId.data, performed_on: performedOn, started_at: new Date().toISOString() })
     .select("id")
     .single();
+  // The database is the last word on the day (migration 0044). Only the prefix is read, its text is never shown
+  if (error?.code === CHECK_VIOLATION && DAY_OUT_OF_WINDOW.test(error.message ?? "")) {
+    redirect({ href: back("invalid_day"), locale });
+    return;
+  }
   if (error?.code === UNIQUE_VIOLATION) {
     // Two taps at the same moment: the same session continues, another one asks to finish the open workout first
     const found = await findOpenWorkout(supabase, user.id);
     if (!found.error && found.open) {
-      redirect({ href: found.open.workoutId === workoutId.data ? `/app/log/${found.open.id}` : back("open_workout", found.open.id), locale });
+      redirect({ href: found.open.workoutId === workoutId.data ? resumeHref(found.open.id, found.open.performedOn, performedOn) : back("open_workout", found.open.id), locale });
       return;
     }
   }

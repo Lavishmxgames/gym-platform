@@ -7,6 +7,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 ## Qué puede hacer una persona
 
 * Empezar un entrenamiento libre para hoy, o empezar uno desde una sesión de gimnasio de un programa
+* Registrar una sesión pasada con el día en que se hizo, ver [Registrar una sesión pasada](#registrar-una-sesión-pasada)
 * Agregar series con ejercicio, barra, cantidad, peso total y esfuerzo
 * Quitar una serie de un entrenamiento abierto
 * Terminar un entrenamiento, o descartar uno abierto
@@ -38,7 +39,39 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * Un inicio planificado comprueba que la sesión sea de gimnasio y de un programa de la persona con la sesión iniciada
 * Un entrenamiento abierto de la misma sesión se retoma. Otro entrenamiento abierto pide terminarlo primero y enlaza a él
 * Una persona tiene como máximo un entrenamiento abierto. El índice único `workout_logs_one_open` lo exige, así que dos toques a la vez dejan uno
-* El día es `performed_on`, en la zona horaria del perfil, y UTC cuando no tiene una que sirva
+* El día es `performed_on`, en la zona horaria del perfil, y UTC cuando no tiene una que sirva. Un inicio queda con la fecha de hoy salvo que la persona elija otro día para una sesión pasada
+
+## Registrar una sesión pasada
+
+* Registro de la decisión: [ADR 0035](adr/0035-log-a-past-session-with-its-date.md)
+* La página de la sesión pregunta qué día se hizo cuando el día planeado es anterior a hoy, la rutina está activa o terminada y ya empezó, y la sesión se puede empezar
+* Las opciones son el día planeado (por defecto), hoy, y otro día con un campo de fecha desde el inicio de la rutina hasta hoy. El botón nombra el día elegido
+* Una sesión de hoy o posterior, un borrador y la pestaña Hoy empiezan como antes, con la fecha de hoy
+* El formulario envía `day` (una fecha, u `other` con `otherDay`). `startPlannedWorkoutAction` lee el inicio y el estado de la rutina, y rechaza cualquier otro día con `invalid_day`. Nunca cambia un día rechazado por hoy
+* Un registro abierto de la misma sesión se retoma con el día que tiene. Cuando no es el día pedido (hoy en un inicio sin elección, también en uno libre), el registro lo dice con su fecha (`?notice=resumed_other_day`). Para cambiar el día, descártalo y empieza de nuevo
+* Una fecha escrita junto al día planeado o a hoy se rechaza con `day_conflict`. Puede pasar antes de que la página sea interactiva o sin JavaScript. Hasta entonces el botón no nombra ningún día
+* Elegir el día planeado u hoy vacía el campo de fecha. Sin JavaScript, un texto fuera de rango en ese campo impide enviar hasta borrarlo
+* El panel dice que sus cargas usan el 1RM actual, y el registro el del día elegido
+* El día no se puede cambiar una vez terminado el entrenamiento
+
+### La fecha en la base de datos
+
+* El disparador `workout_logs_day_window` (migración 0044) revisa `performed_on` al insertar, y en una actualización que lo cambia o vincula el registro a otra sesión
+* Nunca después de hoy en la zona horaria del perfil. Hacia atrás hasta el inicio de la rutina de la sesión, cuando no es un borrador. Hoy y ayer se aceptan siempre, también en un entrenamiento libre
+* "Nunca en el futuro" es relativo a la zona horaria del perfil, que la persona puede cambiar, así que un día puede ir por delante de la fecha en otra zona
+* Un día fuera de los límites responde 23514 `performed_on_out_of_window`. Un cambio en un registro terminado responde 55000 `date_of_finished_workout`
+* Terminar, las notas y quitar el vínculo no se revisan. Las filas ya guardadas no se revisan, tampoco cuando el inicio de una rutina se mueve más tarde
+* El límite obliga a quien está sujeto a la seguridad por fila. La persona dueña de la base de datos, un rol que se la salta (el rol de servicio) y una función `SECURITY DEFINER` de un rol así no quedan sujetos
+* Una persona puede mover el inicio de su propia rutina por la API y luego registrar días más antiguos
+* Las series no tienen un día propio, siguen a su registro
+
+### Qué sigue el día del registro
+
+* El historial, la lista de registros, las semanas y las páginas de progreso usan `performed_on`
+* El [último peso registrado](#último-peso-registrado) se lee hasta el día del registro abierto
+* El registro abierto muestra las cargas del 1RM medido en o antes de su día, y la copia guardada usa el mismo
+* Un registro con fecha anterior al día en que se abrió no muestra duración ni horas. Los paneles del entrenamiento abierto, el control para terminar y su confirmación nombran su día
+* `/app/log` lee el registro abierto aparte, así uno antiguo sigue en la lista más allá de los 20 últimos
 
 ## El entrenamiento abierto
 
@@ -96,7 +129,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * Una línea de peso corporal no parte de él: una línea guardada como peso corporal, o añadida al peso corporal, en un ejercicio que `usesExternalLoad` no lee con carga externa.
   El campo queda vacío con la barra habitual y el último peso es solo una referencia. Un ejercicio propio sin equipo, barra ni regla por defecto se lee así
 * Una línea con peso prescrito sigue partiendo de lo prescrito. El último peso aparece sobre el campo de peso como referencia, con su día
-* El último es la serie guardada más recientemente, también en el entrenamiento abierto. Las series sin carga, y las series sin regla de carga guardada, no cuentan
+* El último es el del día de entrenamiento más nuevo hasta el día del registro abierto, y dentro de un día la serie guardada más recientemente, también en el entrenamiento abierto. Las series sin carga, y las series sin regla de carga guardada, no cuentan
 * El número es un total. En la misma unidad se muestra como se escribió, si no, se convierte y se redondea a pasos de discos, y nunca queda por debajo de su barra
 * Una línea que parte de él empieza también con la barra de esa serie. Una barra que ya no está o que cambió da la barra habitual de la línea si cabe en el total, si no, ninguna
 * Mientras la persona no toque el peso, la barra, el modo o la unidad, el campo y la barra siguen al último peso tras cada serie guardada o quitada, también hasta quedar vacíos
@@ -195,7 +228,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 
 * Tablas: `workout_logs`, `set_logs`, `workout_log_prescriptions`, `bars`
 * Funciones: `public.finish_workout`, `app.fill_log_prescription`, `app.percent_load_kg`, `app.set_log_snapshot`, `app.line_fits_log`, `app.log_links_ok`, `app.refuse_finished_set_delete`,
-  `app.refuse_finished_set_insert`
+  `app.refuse_finished_set_insert`, `app.check_workout_log_day`
 * Una serie vinculada a una línea debe pertenecer a un registro de la misma sesión, repetir el ejercicio de la línea y usar su medida (políticas restrictivas en `set_logs`). Una línea de
   otra sesión o de otra persona se rechaza
 * Un entrenador con consentimiento puede leer el programa de un cliente, pero no puede iniciar un registro sobre él ni registrar por el cliente
@@ -204,6 +237,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 ## Pruebas
 
 * `packages/shared/src/workout.test.ts`, `planned.test.ts`, `snapshot.test.ts`, `bar-load.test.ts`: validación, comparación, forma de la copia, cuentas de la barra
+* `packages/shared/src/log-day.test.ts`, `packages/db/src/workout-log-day.test.ts`: el día de un registro, en la app y en la base de datos
 * `packages/db/src/workout-contract.test.ts`, `planned-log.test.ts`, `stable-comparison.test.ts`, `finished-sets-and-rest.test.ts`: políticas, disparadores y funciones en PostgreSQL
 * `apps/web/src/app/actions/workouts.test.ts`: las acciones
 * `apps/web/src/app/[locale]/app/log/log-pages.test.ts`, `finished-page.test.ts`, `log-groups.test.ts`: las pantallas

@@ -3,7 +3,7 @@ English: [data-model.md](data-model.md)
 # Modelo de datos y seguridad por fila
 
 * Referencia de la base de datos en `packages/db`: tablas, reglas de acceso, funciones, límites y cómo ampliarlas
-* Fuentes de verdad: `packages/db/src/schema.ts`, los archivos SQL de `packages/db/drizzle` (migraciones 0000 a 0043) y las pruebas en `packages/db/src`
+* Fuentes de verdad: `packages/db/src/schema.ts`, los archivos SQL de `packages/db/drizzle` (migraciones 0000 a 0044) y las pruebas en `packages/db/src`
 * La base de datos es PostgreSQL en Supabase, con Drizzle para el esquema. Ver ADR 0004, ADR 0005 y ADR 0006
 * Guía del paquete: [packages/db/README.es.md](../packages/db/README.es.md)
 
@@ -163,6 +163,7 @@ erDiagram
 * `workout_log_prescriptions` guarda la línea, el 1RM del día y la carga prescrita en kilogramos
 * El contenido lo llena solo el disparador `fill_log_prescription`. El dueño solo puede nombrar la línea, y solo mientras el registro está abierto. `public.finish_workout` borra y recrea las filas
 * En un entrenamiento terminado no se puede insertar, mover ni borrar una serie, y el entrenamiento no se puede reabrir (migraciones 0034 y 0036, ADR 0024)
+* El día de un registro se limita desde el inicio de su rutina hasta hoy, y un registro terminado lo conserva (migración 0044, ADR 0035, ver [workout-log.es.md](workout-log.es.md#registrar-una-sesión-pasada))
 * Las repeticiones, la carga y el RPE de las series existentes, y las notas y el esfuerzo del registro, todavía se pueden editar. El ADR 0024 acepta este límite
 * Solo un entrenamiento abierto puede ser borrado por su dueño
 * Los valores de un alimento se copian a `food_logs` al registrar. Editar o borrar un alimento no cambia ninguna fila del registro

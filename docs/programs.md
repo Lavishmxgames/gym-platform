@@ -26,7 +26,7 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 * `/app/programs`: the own programs. The active one, the drafts and the finished ones. Links to create and to import
 * `/app/programs/new`: create form with name, goal and template
 * `/app/programs/[id]`: one program. A week picker, a strip of seven days, the sessions of the chosen day with their blocks, and the context of the week (phase, label, notes, run km, core level)
-* `/app/programs/[id]/sessions/[workoutId]`: one session with its blocks and lines, and the panel to start a workout
+* `/app/programs/[id]/sessions/[workoutId]`: one session with its blocks and lines, and the panel to start a workout. A past session asks which day it was done, see [workout-log.md](workout-log.md#logging-a-past-session)
 * `/app/programs/import`: import from a file
 * `/app/programs/exercises`: the exercise library, see [exercise-library.md](exercise-library.md)
 * `/app/programs/history`: finished workouts, see [workout-log.md](workout-log.md)

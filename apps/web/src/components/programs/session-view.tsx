@@ -9,6 +9,7 @@ import { panelTintClass } from "@/components/ui/panel";
 import { StatusChip, StatusIcon } from "@/components/ui/status-chip";
 import { TextLink } from "@/components/ui/text-link";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
+import { PastSessionStart } from "./past-session-start";
 import type { Loaded, NoteKind, SessionBlockModel, SessionLineModel, StartModel } from "./types";
 
 // The session: the blocks of a day as numbered cards and the start panel. It shows what the program PRESCRIBES. What was performed
@@ -34,7 +35,7 @@ export function StartPanel({ model, programId }: { model: Loaded<StartModel>; pr
   const { action } = model.value;
   if (action.kind === "continue" && model.value.open) return <ContinuePanel open={model.value.open} />;
   if (action.kind === "other" && model.value.open) return <OtherPanel model={model.value} open={model.value.open} />;
-  if (action.kind === "start") return <ReadyPanel model={model.value} />;
+  if (action.kind === "start") return model.value.past ? <PastPanel model={model.value} past={model.value.past} /> : <ReadyPanel model={model.value} />;
   if (action.kind === "finished") {
     return (
       <Card level="secondary" as="section" className={frame}>
@@ -74,6 +75,19 @@ function ReadyPanel({ model }: { model: StartModel }) {
   );
 }
 
+/** A past session that was not logged: choose its day, then start (issue 325) */
+function PastPanel({ model, past }: { model: StartModel; past: NonNullable<StartModel["past"]> }) {
+  const t = useTranslations("Programs.session.past");
+  return (
+    <Card level="secondary" as="section" className={frame}>
+      <StatusChip state="pending">{t("chip")}</StatusChip>
+      <h2 className="text-card font-semibold text-ink">{t("title")}</h2>
+      <PastSessionStart workoutId={model.workoutId} programId={model.programId} past={past} />
+      <p className="text-sm text-gray">{t("loadsNote")}</p>
+    </Card>
+  );
+}
+
 function ContinuePanel({ open }: { open: NonNullable<StartModel["open"]> }) {
   const t = useTranslations("Programs.session");
   const values = { time: open.time, started: open.started, total: open.total };
@@ -84,7 +98,9 @@ function ContinuePanel({ open }: { open: NonNullable<StartModel["open"]> }) {
       </StatusChip>
       <div className="flex flex-col gap-2">
         <h2 className="text-card font-semibold text-surface">{t("openTitle")}</h2>
-        <p className="text-base text-surface">{open.today ? t("openedToday", values) : t("openedEarlier", { ...values, day: open.day })}</p>
+        <p className="text-base text-surface">
+          {open.backdated ? t("openedPast", { ...values, day: open.day }) : open.today ? t("openedToday", values) : t("openedEarlier", { ...values, day: open.day })}
+        </p>
       </div>
       <Button href={`/app/log/${open.id}`} variant="accent" className="w-full">
         <StatusIcon state="active" className="mr-2.5" />
@@ -105,7 +121,9 @@ function OtherPanel({ model, open }: { model: StartModel; open: NonNullable<Star
       <div className="flex flex-col gap-2">
         <h2 className="text-card font-semibold text-ink">{t("otherTitle")}</h2>
         <p className="text-base text-ink">
-          {open.title === null ? t("otherTextFree", { day: open.day, time: open.time, title: model.title }) : t("otherText", { open: open.title, day: open.day, time: open.time, title: model.title })}
+          {open.title === null
+            ? t(open.backdated ? "otherTextFreePast" : "otherTextFree", { day: open.day, time: open.time, title: model.title })
+            : t(open.backdated ? "otherTextPast" : "otherText", { open: open.title, day: open.day, time: open.time, title: model.title })}
         </p>
       </div>
       <Button href={`/app/log/${open.id}`} variant="primary" className="w-full">

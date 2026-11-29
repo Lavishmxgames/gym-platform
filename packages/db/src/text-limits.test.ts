@@ -54,7 +54,7 @@ describe("text limits", () => {
   it("reject long free text in a workout log", async () => {
     await expect(
       own(() =>
-        db.query("INSERT INTO public.workout_logs (user_id, performed_on, notes) VALUES ($1, '2026-11-04', $2)", [alice, "n".repeat(1001)]),
+        db.query("INSERT INTO public.workout_logs (user_id, performed_on, notes) VALUES ($1, (timezone('UTC', now()))::date, $2)", [alice, "n".repeat(1001)]),
       ),
     ).rejects.toThrow(check);
   });

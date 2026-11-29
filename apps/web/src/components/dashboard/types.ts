@@ -41,6 +41,8 @@ export type OpenWorkout = {
   /** Title of the planned session, null for a free workout */
   title: string | null;
   today: boolean;
+  /** The log is dated before the day it was opened (a past session): the card names its day, not when it was opened */
+  backdated: boolean;
   day: string;
   time: string;
   /** Exercises of the open session with sets logged, and how many there are. Only when it is today's session */

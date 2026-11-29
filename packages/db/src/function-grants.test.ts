@@ -213,7 +213,7 @@ describe("a signed in person keeps every path that calls a helper", () => {
   });
 
   it("lets the owner log and link a set, which runs app.line_fits_log in the policy", async () => {
-    const log = await q<{ id: string }>(alice, "INSERT INTO public.workout_logs (user_id, workout_id, performed_on, started_at) VALUES ($1, $2, '2026-11-04', now()) RETURNING id", [alice, owner.workout]);
+    const log = await q<{ id: string }>(alice, "INSERT INTO public.workout_logs (user_id, workout_id, performed_on, started_at) VALUES ($1, $2, (timezone('UTC', now()))::date, now()) RETURNING id", [alice, owner.workout]);
     const logId = log.rows[0]!.id;
     await q(alice, "INSERT INTO public.set_logs (workout_log_id, workout_exercise_id, exercise_id, measure, set_number, reps, load_kg) VALUES ($1, $2, $3, 'reps', 1, 5, 100)", [logId, owner.line, squat]);
     const sets = await q(alice, "SELECT id FROM public.set_logs WHERE workout_log_id = $1", [logId]);
@@ -227,7 +227,7 @@ describe("a signed in person keeps every path that calls a helper", () => {
   });
 
   it("refuses a link that is not valid, so the helper still decides", async () => {
-    const log = await q<{ id: string }>(bob, "INSERT INTO public.workout_logs (user_id, performed_on, started_at) VALUES ($1, '2026-11-04', now()) RETURNING id", [bob]);
+    const log = await q<{ id: string }>(bob, "INSERT INTO public.workout_logs (user_id, performed_on, started_at) VALUES ($1, (timezone('UTC', now()))::date, now()) RETURNING id", [bob]);
     await expect(
       q(bob, "INSERT INTO public.set_logs (workout_log_id, workout_exercise_id, exercise_id, measure, set_number, reps, load_kg) VALUES ($1, $2, $3, 'reps', 1, 5, 100)", [log.rows[0]!.id, owner.line, squat]),
     ).rejects.toThrow(denied);
@@ -314,6 +314,11 @@ describe("a signed in person keeps every path that calls a helper", () => {
     for (const fn of ["app.refuse_finished_set_delete()", "app.fill_log_prescription()"]) {
       expect(afterRows.find((r) => r.fn === fn), fn).toMatchObject({ returns: "trigger", anon_can: false, public_can: false, authenticated_can: false });
     }
+  });
+
+  it("keeps the trigger function of migration 0044 closed to anon, authenticated and PUBLIC", () => {
+    // app.check_workout_log_day limits the day of a workout log (issue 325). A trigger function needs no EXECUTE for the caller
+    expect(afterRows.find((r) => r.fn === "app.check_workout_log_day()"), "trigger").toMatchObject({ returns: "trigger", anon_can: false, public_can: false, authenticated_can: false });
   });
 
   it("keeps the new insert trigger function of migration 0036 closed to everybody, and the two program functions open to authenticated only", () => {

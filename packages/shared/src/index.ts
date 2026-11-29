@@ -12,6 +12,7 @@ export * from "./workout";
 export * from "./program-import";
 export * from "./planned";
 export * from "./check-in";
+export * from "./log-day";
 export * from "./body-weight";
 export * from "./chart";
 export * from "./history";

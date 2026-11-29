@@ -7,6 +7,7 @@ The workout log records what a person did. It is separate from the program, whic
 ## What a person can do
 
 * Start a free workout for today, or start a workout from a gym session of a program
+* Log a past session with the day it was done, see [Logging a past session](#logging-a-past-session)
 * Add sets with exercise, bar, amount, total weight and effort
 * Remove a set from an open workout
 * Finish a workout, or discard an open one
@@ -38,7 +39,39 @@ The workout log records what a person did. It is separate from the program, whic
 * A planned start checks that the session is a gym session of a program of the signed in person
 * An open workout of the same session is resumed. Another open workout asks the person to finish it first and links to it
 * A person has at most one open workout. The unique index `workout_logs_one_open` enforces it, so two taps at once leave one
-* The day is `performed_on`, in the time zone of the profile, UTC when it has none that works
+* The day is `performed_on`, in the time zone of the profile, UTC when it has none that works. A start is dated today unless the person chooses another day for a past session
+
+## Logging a past session
+
+* Decision record: [ADR 0035](adr/0035-log-a-past-session-with-its-date.md)
+* The session page asks which day it was done when the planned day is before today, the routine is active or finished and has started, and the session can be started
+* The choices are the planned day (default), today, and another day with a date field from the start of the routine to today. The button names the chosen day
+* A session of today or later, a draft, and the Today tab start as before, dated today
+* The form sends `day` (a date, or `other` with `otherDay`). `startPlannedWorkoutAction` reads the start and the status of the routine, and refuses any other day with `invalid_day`. It never replaces a refused day with today
+* An open log of the same session is resumed with the day it has. When that is not the day asked for (today for a start with no choice, also for a free start), the log says so with its date (`?notice=resumed_other_day`). To change the day, discard it and start again
+* A date typed next to the planned day or today is refused with `day_conflict`. It can happen before the page is interactive or without JavaScript. Until then the button names no day
+* Choosing the planned day or today empties the date field. Without JavaScript, text out of range in that field blocks sending until it is cleared
+* The panel says that its loads use the current 1RM, and the log the one of the chosen day
+* The day cannot be changed once the workout is finished
+
+### The date in the database
+
+* The trigger `workout_logs_day_window` (migration 0044) checks `performed_on` on insert, and on an update that changes it or links the log to another session
+* Never after today in the time zone of the profile. Back to the start of the routine of the session, when it is not a draft. Today and yesterday are always accepted, also for a free workout
+* "Never in the future" is relative to the time zone of the profile, which the person may change, so a day can be ahead of the date in another zone
+* A day outside the limits answers 23514 `performed_on_out_of_window`. A change on a finished log answers 55000 `date_of_finished_workout`
+* Finishing, notes and clearing the link are not checked. Rows already stored are not checked, also when the start of a routine moves later
+* The limit binds whoever row level security binds. The owner of the database, a role that bypasses row level security (the service role) and a SECURITY DEFINER function of such a role are not bound
+* A person can move the start of their own routine through the API and then log older days
+* Sets have no day of their own, they follow their log
+
+### What follows the day of the log
+
+* History, the log list, the weeks and the progress pages use `performed_on`
+* The [last logged weight](#last-logged-weight) is read up to the day of the open log
+* The open log shows the loads of the 1RM measured on or before its day, and the saved copy uses the same one
+* A log dated before the day it was opened shows no duration and no hours. The panels of the open workout, the finish control and its confirmation name its day
+* `/app/log` reads the open log on its own, so an old one stays in the list beyond the latest 20
 
 ## The open workout
 
@@ -94,7 +127,7 @@ The workout log records what a person did. It is separate from the program, whic
 * A bodyweight line does not start from it: a line stored as bodyweight, or added to body weight, on an exercise that `usesExternalLoad` does not read as externally loaded.
   The field stays empty with the usual bar, and the last weight is only a reference. An own exercise with no equipment, bar or default rule is read this way
 * A line with a prescribed weight still starts from the prescription. The last weight shows above the weight field as a reference, with its day
-* The last one is the set saved most recently, also in the open workout. Sets with no load, and sets with no stored load rule, do not count
+* The last one is of the newest workout day up to the day of the open log, and within a day the set saved most recently, also in the open workout. Sets with no load, and sets with no stored load rule, do not count
 * The number is a total. It shows as typed in the same unit, else converted and rounded to plate steps, and never under its bar
 * A line that starts from it also starts with the bar of that set. A bar that is gone or changed gives the usual bar of the line when it fits under the total, else no bar
 * While the person has not touched the weight, the bar, the mode or the unit, the field and the bar follow the last weight after each save or removal, also back to empty
@@ -189,7 +222,7 @@ The workout log records what a person did. It is separate from the program, whic
 
 * Tables: `workout_logs`, `set_logs`, `workout_log_prescriptions`, `bars`
 * Functions: `public.finish_workout`, `app.fill_log_prescription`, `app.percent_load_kg`, `app.set_log_snapshot`, `app.line_fits_log`, `app.log_links_ok`, `app.refuse_finished_set_delete`,
-  `app.refuse_finished_set_insert`
+  `app.refuse_finished_set_insert`, `app.check_workout_log_day`
 * A set linked to a line must belong to a log of the same session, repeat the exercise of the line and use its measure (restrictive policies on `set_logs`). A line of another session or
   person is refused
 * A coach with consent can read a client program but cannot start a log on it or log for the client
@@ -198,6 +231,7 @@ The workout log records what a person did. It is separate from the program, whic
 ## Tests
 
 * `packages/shared/src/workout.test.ts`, `planned.test.ts`, `snapshot.test.ts`, `bar-load.test.ts`: validation, comparison, copy shape, bar math
+* `packages/shared/src/log-day.test.ts`, `packages/db/src/workout-log-day.test.ts`: the day of a log, in the app and in the database
 * `packages/db/src/workout-contract.test.ts`, `planned-log.test.ts`, `stable-comparison.test.ts`, `finished-sets-and-rest.test.ts`: policies, triggers and functions on PostgreSQL
 * `apps/web/src/app/actions/workouts.test.ts`: the actions
 * `apps/web/src/app/[locale]/app/log/log-pages.test.ts`, `finished-page.test.ts`, `log-groups.test.ts`: the screens
