@@ -4,7 +4,6 @@ import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/section";
 import { TextLink } from "@/components/ui/text-link";
 import { Link } from "@/i18n/navigation";
-import { HISTORY_LIMIT } from "@/lib/history-data";
 import { LineChart } from "./line-chart";
 import type { Loaded, LoadsModel } from "./types";
 
@@ -55,7 +54,7 @@ export function LoadsSection({ model, retryHref }: { model: Loaded<LoadsModel>; 
               ))}
             </ul>
           ) : null}
-          {model.value.truncated ? <p className="text-sm text-gray">{te("truncated", { limit: HISTORY_LIMIT })}</p> : null}
+          {model.value.truncatedAt === null ? null : <p className="text-sm text-gray">{te("truncated", { limit: model.value.truncatedAt })}</p>}
           <details className="text-base">
             <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-royal underline">{t("all", { count: model.value.all.length })}</summary>
             <ul className="mt-1 flex flex-col">

@@ -31,6 +31,7 @@ The workout log records what a person did. It is separate from the program, whic
 * `/app/programs/[id]/sessions/[workoutId]`: the start panel of a planned workout, see [programs.md](programs.md)
 * A workout of another person answers 404. Both lists name the own person, because a coach with consent can read a client through row level security
 * A failed query shows an error page and never an empty list
+* A read of the sets of one workout that reaches 1000 rows, the cap of the API, shows the error page, open or finished. Part of the sets is never shown as all of them
 * Weights show in the unit of the profile. A set typed in that unit shows the exact value typed. In the other unit it is converted and rounded to plate friendly steps
 
 ## Starting a workout

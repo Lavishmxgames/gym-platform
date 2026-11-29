@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
-  results: new Map<string, { data?: unknown; error?: unknown }[]>(),
+  results: new Map<string, { data?: unknown; error?: unknown; count?: number }[]>(),
   recorded: [] as { table: string; calls: Call[] }[],
 }));
 
@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.recorded.push({ table, calls });
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "neq", "gte", "lte", "not", "in", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "eq", "neq", "gte", "lte", "not", "in", "order", "limit", "range", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ method, args });
           return builder;
@@ -79,7 +79,8 @@ beforeEach(() => {
 
 describe("exercise history page", () => {
   function arrange(options: { sets?: unknown[]; unit?: string; exerciseData?: unknown } = {}) {
-    mocks.results.set("set_logs", [{ data: options.sets ?? [row(1), row(2)] }]);
+    const sets = options.sets ?? [row(1), row(2)];
+    mocks.results.set("set_logs", [{ data: sets, count: sets.length }]);
     mocks.results.set("exercises", [{ data: options.exerciseData === undefined ? exercise : options.exerciseData }]);
     mocks.results.set("profiles", [{ data: profile(options.unit ?? "kg") }]);
   }
@@ -147,8 +148,33 @@ describe("exercise history page", () => {
     expect(mocks.recorded).toHaveLength(0);
   });
 
-  it("notes when the history was cut at the limit", async () => {
-    arrange({ sets: Array.from({ length: 5000 }, (_, n) => row(1, { id: id(1000 + n) })) });
-    expect(JSON.stringify(await detail())).toContain("truncated");
+  // The API answers at most 1000 rows, whatever is asked for
+  const many = (length: number) => Array.from({ length }, (_, n) => row(1, { id: id(1000 + n) }));
+  const pagesOf = (sets: unknown[], count: number) => Array.from({ length: Math.ceil(sets.length / 1000) }, (_, n) => ({ data: sets.slice(n * 1000, (n + 1) * 1000), ...(n === 0 ? { count } : {}) }));
+
+  it("reads a history of more rows than one response holds, in a unique order", async () => {
+    arrange();
+    mocks.results.set("set_logs", pagesOf(many(2300), 2300));
+    expect(JSON.stringify(await detail())).not.toContain("truncated");
+    expect(callsOf("set_logs", "range")).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
+    // The count is asked once, and every page keeps the filters of the owner and of the completed sets
+    expect(callsOf("set_logs", "select").map((args) => args[1])).toEqual([{ count: "exact" }, undefined, undefined]);
+    for (const filter of [["exercise_id", squat], ["workout_logs.user_id", user], ["completed", true]]) {
+      expect(callsOf("set_logs", "eq").filter((args) => args[0] === filter[0])).toEqual([filter, filter, filter]);
+    }
+    expect(callsOf("set_logs", "order").slice(0, 3).map((args) => args[0])).toEqual(["workout_logs(performed_on)", "created_at", "id"]);
+  });
+
+  it("notes when the history was cut at the limit, with the number of sets shown", async () => {
+    arrange();
+    mocks.results.set("set_logs", pagesOf(many(5000), 6200));
+    expect(JSON.stringify(await detail())).toContain('truncated{\\"limit\\":5000}');
+    expect(callsOf("set_logs", "range")).toHaveLength(5);
+  });
+
+  it("stops the page when a later page fails, it never shows part of the history as all of it", async () => {
+    arrange();
+    mocks.results.set("set_logs", [{ data: many(1000), count: 1500 }, { data: null, error: { message: "down" } }]);
+    await expect(detail()).rejects.toThrow("progress unavailable");
   });
 });

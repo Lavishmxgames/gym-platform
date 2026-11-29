@@ -78,7 +78,8 @@ export type LoadItem = {
 export type ExerciseRow = { id: string; name: string; sets: number; day: string };
 
 /** The loads block: a small chart for the exercises trained most recently, and the list of all of them */
-export type LoadsModel = { items: LoadItem[]; all: ExerciseRow[]; truncated: boolean };
+/** `truncatedAt`: how many sets were read when older ones are missing, `null` when the history is complete */
+export type LoadsModel = { items: LoadItem[]; all: ExerciseRow[]; truncatedAt: number | null };
 
 /** The maxes of one exercise by month: the current one with its date and type, a small line and the months written out */
 export type MaxMonthsItem = {

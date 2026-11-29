@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { HistoryVariant } from "@/components/history-variant";
 import { Link, redirect } from "@/i18n/navigation";
-import { HISTORY_COLUMNS, HISTORY_LIMIT, historyRowSchema, toHistorySet } from "@/lib/history-data";
+import { historyRowSchema, readHistorySets, toHistorySet } from "@/lib/history-data";
 import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { exerciseName, exerciseRowSchema, parseRows } from "@/lib/workout-data";
@@ -29,16 +29,7 @@ export default async function ExerciseProgressPage({ params }: Props) {
   await requireConsent(locale);
 
   const [setsResult, exerciseResult, profileResult] = await Promise.all([
-    supabase
-      .from("set_logs")
-      .select(HISTORY_COLUMNS)
-      .eq("exercise_id", exerciseId)
-      .eq("workout_logs.user_id", auth.user.id)
-      .eq("completed", true)
-      // By the day of the workout, so a past session counts on its day and the limit leaves out the oldest days
-      .order("workout_logs(performed_on)", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(HISTORY_LIMIT),
+    readHistorySets(supabase, auth.user.id, exerciseId),
     supabase.from("exercises").select("id, slug, category, default_bar_id, equipment, default_load_rule, exercise_translations(locale, name)").eq("id", exerciseId).maybeSingle(),
     supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", auth.user.id).maybeSingle(),
   ]);
@@ -49,7 +40,6 @@ export default async function ExerciseProgressPage({ params }: Props) {
   if (!exercise.success) notFound();
 
   const rows = parseRows(historyRowSchema, setsResult.data);
-  const truncated = rows.length >= HISTORY_LIMIT;
   // The unit decides every number on the page. A missing or unreadable profile is an error, not a silent kilogram
   const profile = profileRowSchema.safeParse(profileResult.data);
   if (!profile.success) throw new Error("progress unavailable");
@@ -65,7 +55,7 @@ export default async function ExerciseProgressPage({ params }: Props) {
         <p className="text-sm text-neutral-700">{t("unitNote", { unit })}</p>
         <p className="text-xs text-neutral-700">{t("performedNote")}</p>
       </div>
-      {truncated ? <p className="text-sm text-neutral-700">{t("truncated", { limit: HISTORY_LIMIT })}</p> : null}
+      {setsResult.truncated ? <p className="text-sm text-neutral-700">{t("truncated", { limit: rows.length })}</p> : null}
 
       {variants.length === 0 ? (
         <p className="text-sm text-neutral-700">{t("emptyExercise")}</p>

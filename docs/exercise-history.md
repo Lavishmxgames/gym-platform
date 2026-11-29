@@ -66,8 +66,10 @@ All are in `packages/shared/src/history.ts`.
 * Plain selects through supabase-js with the session of the person ([ADR 0007](adr/0007-data-access-through-supabase-js.md)). There is no view and no function
 * The query is `set_logs` with an inner join to `workout_logs`, filtered by exercise, by `workout_logs.user_id` equal to the own id, and `completed`. Only sets with `completed` true count
 * Row level security also lets a coach with the `training` scope read a client. The filter on the own id keeps this page personal
-* Sets are ordered by the day of their workout (`performed_on`), then by the moment they were saved, so a past session counts on its day
-* The latest 5000 sets in that order are read (`HISTORY_LIMIT`). If there are more, the page says older sets are not included and that records and charts may miss earlier efforts
+* Sets are ordered by the day of their workout (`performed_on`), then by the moment they were saved, so a past session counts on its day. The id breaks ties
+* The API cuts every response at its `max_rows`, 1000 by default, without an error. The history is read in pages (`readPages` in `lib/paged-read.ts`), so a lower cap only means more requests
+* The first page asks for the exact count. A failed page fails the whole read
+* Up to the latest 5000 sets in that order are read (`HISTORY_LIMIT`). If sets are missing, the page says how many are shown and that older sets are not included
 * The indexes `set_logs_exercise_id_idx`, `set_logs_workout_log_id_idx` and `workout_logs_user_date` serve the query. A test checks they exist
 * A failed query, or a row that does not fit the expected shape, shows the error page. It never shows an empty history or a chart with partial data
 * Tables: see [Performed](data-model.md#performed) in the data model
@@ -78,7 +80,7 @@ All are in `packages/shared/src/history.ts`.
 * `packages/db/src/exercise-history.test.ts`: the joins as the owner, another person, a coach with and without the scope, anonymous visitors, and the indexes
 * `apps/web/src/app/[locale]/app/progress/progress-pages.test.ts`
 * `apps/web/src/components/history-variant.test.ts` and `progress-chart.test.ts`
-* `apps/web/src/lib/history-data.test.ts`
+* `apps/web/src/lib/history-data.test.ts` and `paged-read.test.ts`
 * End to end: `apps/web/e2e/30-history-progress-library.spec.ts`, see [e2e.md](e2e.md)
 
 ## Not done yet

@@ -23,6 +23,9 @@ export type ExerciseRow = z.infer<typeof exerciseRowSchema>;
 export const barRowSchema = z.object({ id: z.uuid(), name: z.string(), weight_kg: numeric });
 export type BarRow = z.infer<typeof barRowSchema>;
 
+/** Most sets read for one workout. It depends on the default max_rows of PostgREST (1000): a lower setting would cut sooner without this guard knowing */
+export const SET_LIMIT = 1000;
+
 export const setRowSchema = z.object({
   id: z.uuid(),
   exercise_id: z.uuid(),

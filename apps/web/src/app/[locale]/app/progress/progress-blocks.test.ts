@@ -9,7 +9,7 @@ import es from "../../../../../messages/es.json";
 // a small chart per exercise. Each block has data, empty and error states, and fails on its own. The weight is not read and not
 // drawn when the person hides it (ADR 0017). Progress reads: there is no filled button.
 
-type Result = { data?: unknown; error?: unknown };
+type Result = { data?: unknown; error?: unknown; count?: number };
 type Call = { method: string; args: unknown[] };
 
 const mocks = vi.hoisted(() => ({
@@ -28,7 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.recorded.push({ table, calls });
       const result = mocks.results.get(table)?.shift() ?? { data: [] };
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "neq", "gte", "lte", "not", "is", "in", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "eq", "neq", "gte", "lte", "not", "is", "in", "order", "limit", "range", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ method, args });
           return builder;
@@ -941,6 +941,20 @@ describe("the loads per exercise", () => {
     const spanish = text(await page("es"));
     expect(spanish).toContain("Se muestran las 5000 series más recientes");
     expect(spanish).not.toMatch(/\brécords?\b|\brecords?\b|\bpuntos?\b/i);
+  });
+
+  it("reads the later pages of a history that one response cannot hold", async () => {
+    const sets = newestFirst(Array.from({ length: 1400 }, (_, index) => setRow(squat, dayBefore(index % 300), 80)));
+    seed({ set_logs: [{ data: sets.slice(0, 1000), count: 1400 }, { data: sets.slice(1000) }] });
+    const html = text(await page());
+    expect(html).not.toContain("Showing the most recent");
+    expect(callsOf("set_logs").filter((call) => call.method === "range").map((call) => call.args)).toEqual([[0, 999], [1000, 1999]]);
+  });
+
+  it("says how many sets are shown when the pages end before the count", async () => {
+    const sets = newestFirst(Array.from({ length: 1000 }, (_, index) => setRow(squat, dayBefore(index % 300), 80)));
+    seed({ set_logs: [{ data: sets, count: 1200 }, { data: [] }] });
+    expect(text(await page())).toContain("Showing the most recent 1000 sets");
   });
 
   it("keeps the exercise page note readable with the same words", () => {

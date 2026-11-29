@@ -68,8 +68,10 @@ Todas están en `packages/shared/src/history.ts`.
 * La consulta es `set_logs` con un join interno a `workout_logs`, filtrada por ejercicio, por `workout_logs.user_id` igual al id propio, y por `completed`. Solo cuentan las series con
   `completed` verdadero
 * La seguridad por fila también deja a un entrenador con el alcance `training` leer a un cliente. El filtro por el id propio mantiene esta página personal
-* Las series se ordenan por el día de su entrenamiento (`performed_on`) y luego por el momento en que se guardaron, así una sesión pasada cuenta en su día
-* Se leen las últimas 5000 series en ese orden (`HISTORY_LIMIT`). Si hay más, la página avisa que las series más antiguas no están incluidas y que los récords y gráficos pueden omitir esfuerzos anteriores
+* Las series se ordenan por el día de su entrenamiento (`performed_on`) y luego por el momento en que se guardaron, así una sesión pasada cuenta en su día. El id desempata
+* La API corta cada respuesta en su `max_rows`, 1000 por defecto, sin error. El historial se lee por páginas (`readPages` en `lib/paged-read.ts`), así un tope menor solo implica más peticiones
+* La primera página pide el conteo exacto. Si una página falla, falla toda la lectura
+* Se leen hasta las últimas 5000 series en ese orden (`HISTORY_LIMIT`). Si faltan series, la página dice cuántas se muestran y que las más antiguas no están incluidas
 * Los índices `set_logs_exercise_id_idx`, `set_logs_workout_log_id_idx` y `workout_logs_user_date` sirven la consulta. Una prueba comprueba que existen
 * Una consulta fallida, o una fila que no tiene la forma esperada, muestra la página de error. Nunca muestra un historial vacío ni un gráfico con datos parciales
 * Tablas: ver [Performed](data-model.md#performed) en el modelo de datos
@@ -80,7 +82,7 @@ Todas están en `packages/shared/src/history.ts`.
 * `packages/db/src/exercise-history.test.ts`: los joins como la persona dueña, otra persona, un entrenador con y sin el alcance, visitantes anónimos, y los índices
 * `apps/web/src/app/[locale]/app/progress/progress-pages.test.ts`
 * `apps/web/src/components/history-variant.test.ts` y `progress-chart.test.ts`
-* `apps/web/src/lib/history-data.test.ts`
+* `apps/web/src/lib/history-data.test.ts` y `paged-read.test.ts`
 * De extremo a extremo: `apps/web/e2e/30-history-progress-library.spec.ts`, ver [e2e.md](e2e.md)
 
 ## Pendiente

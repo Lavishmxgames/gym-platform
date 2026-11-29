@@ -46,6 +46,7 @@ import { plannedWorkoutRowSchema, type LineRow, type PlannedWorkoutRow } from "@
 import { requireConsent } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import {
+  SET_LIMIT,
   barRowSchema,
   exerciseName,
   exerciseRowSchema,
@@ -92,7 +93,8 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       .select("id, exercise_id, workout_exercise_id, planned_line_id, measure, set_number, reps, load_kg, bar_kg, entered_value, entered_unit, rpe, load_rule")
       .eq("workout_log_id", id)
       .order("created_at")
-      .order("set_number"),
+      .order("set_number")
+      .limit(SET_LIMIT),
     supabase.from("exercises").select("id, slug, category, default_bar_id, default_measure, equipment, default_load_rule, exercise_translations(locale, name)").order("slug").limit(1000),
     supabase.from("bars").select("id, name, weight_kg").order("weight_kg", { ascending: false }),
     supabase.from("profiles").select("display_name, locale, weight_unit, distance_unit, timezone").eq("id", auth.user.id).maybeSingle(),
@@ -103,6 +105,9 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   for (const result of [setsResult, exercisesResult, barsResult, profileResult]) {
     if (result.error) throw new Error("workout unavailable");
   }
+
+  // A read that reaches the cap of the API may be cut, and a missing set invites the person to enter it again
+  if ((setsResult.data?.length ?? 0) >= SET_LIMIT) throw new Error("workout unavailable");
 
   const sets = parseRows(setRowSchema, setsResult.data);
   const exercises = parseRows(exerciseRowSchema, exercisesResult.data);

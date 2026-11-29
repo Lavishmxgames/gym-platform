@@ -327,6 +327,11 @@ describe("workout page details", () => {
     await expect(render()).rejects.toThrow(/unavailable/);
   });
 
+  it("stops when the sets reach the cap of the API, so a cut read never invites to log a set again", async () => {
+    arrange({ sets: Array.from({ length: 1000 }, (_, n) => set(n + 1, { id: id(5000 + n) })) });
+    await expect(render()).rejects.toThrow(/unavailable/);
+  });
+
   it("does not point aria-labelledby to a heading that is not there", async () => {
     arrange({ workoutId: null });
     const html = await render();

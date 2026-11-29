@@ -1,5 +1,7 @@
 import { loadRules, weightUnitSchema, type HistorySet } from "@gym/shared";
 import { z } from "zod";
+import { readPages } from "@/lib/paged-read";
+import type { createClient } from "@/lib/supabase/server";
 
 // Shape of a performed set with its workout day and how its load is read. The rule and the side are stored on the
 // set when it is logged, the program is not read. Checked on the way in, so a change in a table is an error and not
@@ -29,6 +31,23 @@ export type HistoryRow = z.infer<typeof historyRowSchema>;
 /** Columns to ask for. The filter on the owner goes on `workout_logs.user_id`, see the pages. */
 export const HISTORY_COLUMNS =
   "id, exercise_id, measure, set_number, reps, load_kg, entered_value, entered_unit, rpe, created_at, load_rule, per_side, workout_logs!inner(performed_on)";
+
+/**
+ * The completed sets of the person, of one exercise or of all, newest day of the workout first, so a past session counts
+ * on its day and the limit leaves out the oldest days. Read in pages, see `readPages`. The id makes the order unique.
+ */
+export function readHistorySets(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, exerciseId?: string) {
+  return readPages((from, to, withCount) => {
+    const base = supabase.from("set_logs").select(HISTORY_COLUMNS, withCount ? { count: "exact" } : undefined);
+    return (exerciseId ? base.eq("exercise_id", exerciseId) : base)
+      .eq("workout_logs.user_id", userId)
+      .eq("completed", true)
+      .order("workout_logs(performed_on)", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to);
+  }, HISTORY_LIMIT);
+}
 
 export function toHistorySet(row: HistoryRow): HistorySet {
   return {

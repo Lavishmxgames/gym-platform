@@ -17,13 +17,11 @@ import { capitalize, formatDay, formatDayShortWithWeekday, formatTime } from "@/
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { plannedWorkoutRowSchema, type PlannedWorkoutRow } from "@/lib/program-data";
 import type { createClient } from "@/lib/supabase/server";
-import { exerciseName, exerciseRowSchema, parseRows, setRowSchema, type WorkoutLogRow } from "@/lib/workout-data";
+import { exerciseName, exerciseRowSchema, parseRows, SET_LIMIT, setRowSchema, type WorkoutLogRow } from "@/lib/workout-data";
 import { durationMinutes } from "@/lib/workout-history";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-/** Most sets read for one workout. It depends on the default max_rows of PostgREST (1000): a lower setting would cut sooner without this guard knowing */
-const SET_LIMIT = 1000;
 const SET_COLUMNS = "id, exercise_id, workout_exercise_id, planned_line_id, measure, set_number, reps, load_kg, bar_kg, entered_value, entered_unit, rpe, load_rule, per_side";
 const PLAN_COLUMNS =
   "id, weekday, title, kind, workout_sections(id, position, label, kind, duration_minutes, workout_exercises(id, exercise_id, position, sets, reps_min, reps_max, measure, per_side, load_rule, load_type, percent_1rm, fixed_kg, target_rpe, rest_seconds, tempo, notes, prescription_text, unit_text, equipment, bar_kg, group_label, group_position, group_rounds, group_rest_seconds))";

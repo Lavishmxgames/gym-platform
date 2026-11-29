@@ -32,6 +32,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * El entrenamiento de otra persona responde 404. Las dos listas nombran a la persona dueña, porque un entrenador con consentimiento puede leer a un cliente por la seguridad por fila
 * Una consulta que falla muestra una página de error y nunca una lista vacía
 * Los pesos se muestran en la unidad del perfil. Una serie escrita en esa unidad muestra el valor exacto escrito. En la otra unidad se convierte y se redondea a pasos cómodos para los discos
+* Una lectura de las series de un entrenamiento que llega a 1000 filas, el tope de la API, muestra la página de error, abierto o terminado. Nunca se muestra una parte como si fueran todas
 
 ## Empezar un entrenamiento
 

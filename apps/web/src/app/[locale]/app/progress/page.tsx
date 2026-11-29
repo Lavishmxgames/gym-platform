@@ -15,7 +15,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { traceBlock } from "@/lib/block-trace";
 import { CHECK_IN_WINDOW_DAYS, checkInDayRowSchema, checkInWindowStart, countCheckInDays, isPlausibleWeightKg, weightTrend, weightTrendRowSchema, weightTrendStart } from "@/lib/dashboard-data";
 import { formatDayMonth, formatMonth, formatMonthKey, formatMonthYear, formatShortDay } from "@/lib/format";
-import { HISTORY_COLUMNS, HISTORY_LIMIT, historyRowSchema, toHistorySet } from "@/lib/history-data";
+import { historyRowSchema, readHistorySets, toHistorySet } from "@/lib/history-data";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, maxWeightText, mergeMaxRows } from "@/lib/maxes-data";
 import { MAX_HISTORY_CARDS, maxHistoryStart, maxesByExercise } from "@/lib/max-months";
 import { EFFORT_MIN_RANGE, SLEEP_COLUMNS, SLEEP_MIN_RANGE, SLEEP_PERIOD_LIMIT, sleepRowSchema, sleepSeries } from "@/lib/sleep-data";
@@ -100,8 +100,8 @@ export default async function ProgressPage({ params, searchParams }: Props) {
   const [setsResult, exercisesResult, weightResult, trendResult, maxesResult, correctionsResult, workoutsResult, checkInsResult, sleepResult] = await Promise.all([
     // Without the unit no load is shown, so the sets are not read either
     unit === null
-      ? none
-      : supabase.from("set_logs").select(HISTORY_COLUMNS).eq("workout_logs.user_id", userId).eq("completed", true).order("workout_logs(performed_on)", { ascending: false }).order("created_at", { ascending: false }).limit(HISTORY_LIMIT),
+      ? Promise.resolve({ data: [], error: null, truncated: false })
+      : readHistorySets(supabase, userId),
     supabase.from("exercises").select("id, slug, category, default_bar_id, exercise_translations(locale, name)").order("slug").limit(1000),
     // The weights are not asked for when the person hides them: the latest one, and the rows of the chosen period (newest first,
     // so a limit never cuts the latest ones)
@@ -298,7 +298,7 @@ export default async function ProgressPage({ params, searchParams }: Props) {
         });
       }
       const all: ExerciseRow[] = order.map((entry) => ({ id: entry.id, name: entry.name, sets: entry.sets, day: formatShortDay(entry.lastDay, locale) }));
-      return { ok: true, value: { items, all, truncated: Array.isArray(setsResult.data) && setsResult.data.length >= HISTORY_LIMIT } };
+      return { ok: true, value: { items, all, truncatedAt: setsResult.truncated ? (setsResult.data?.length ?? 0) : null } };
     });
   }
 
