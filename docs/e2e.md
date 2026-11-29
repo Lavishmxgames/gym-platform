@@ -105,7 +105,7 @@ Notes:
 
 ## Dependencies
 
-* `@playwright/test` is pinned to the exact version 1.64.1, published on 2026-10-14
+* `@playwright/test` is pinned to the exact version 1.65.1, published on 2026-11-13
 * `minimumReleaseAge` is 24 hours (`pnpm-workspace.yaml`)
 * `@supabase/*`, `postgres` and `drizzle-orm` wait 7 days from publication unless the raise fixes a security advisory, see ADR 0033
 * pnpm does not enforce the two week age rule for new packages. Check it by hand when a dependency is added or bumped

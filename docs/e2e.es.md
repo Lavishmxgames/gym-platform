@@ -105,7 +105,7 @@ Notas:
 
 ## Dependencias
 
-* `@playwright/test` está fijado a la versión exacta 1.64.1, publicada el 2026-10-14
+* `@playwright/test` está fijado a la versión exacta 1.65.1, publicada el 2026-11-13
 * `minimumReleaseAge` es de 24 horas (`pnpm-workspace.yaml`)
 * `@supabase/*`, `postgres` y `drizzle-orm` esperan 7 días desde su publicación, salvo que la subida arregle un aviso de seguridad, ver el ADR 0033
 * pnpm no aplica la regla de dos semanas de antigüedad para paquetes nuevos. Revísala a mano al agregar o subir una dependencia
