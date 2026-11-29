@@ -33,6 +33,7 @@ import {
 } from "@/lib/dashboard-data";
 import { formatDay, formatShortDay, formatTime, weekdayName, weekdayNarrow } from "@/lib/format";
 import { traceBlock } from "@/lib/block-trace";
+import { finishSummary } from "@/lib/finish-summary";
 import { MAX_COLUMNS, MAX_WINDOW, correctionRows, maxRowSchema, mergeMaxRows } from "@/lib/maxes-data";
 import { prescriptionParts } from "@/lib/prescription";
 import { selectTodayEntries } from "@/lib/today-entries";
@@ -247,6 +248,7 @@ export default async function PrivateHomePage({ params }: Props) {
           started: primary && primary.id === openLog.workout_id ? exerciseLines.filter((line) => startedIds.has(line.id)).length : 0,
           total: exerciseLines.length,
           sets: openLog.set_logs.length,
+          finish: primary && primary.id === openLog.workout_id ? finishSummary(openLog.set_logs, exerciseLines.map((line) => line.id)) : null,
         }
       : null;
 

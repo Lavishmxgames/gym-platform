@@ -87,6 +87,16 @@ test("starts the workout, adds a set in total and in plates mode and finishes it
   await addSet("total", "100", 1);
   await addSet("plates", "80", 2);
 
-  await page.getByRole("button", { name: msg("Log.finish"), exact: true }).click();
+  // Finishing asks first. The control is at the top and at the bottom: cancelling the first one leaves the workout open
+  const finish = page.getByRole("button", { name: msg("Log.finish"), exact: true });
+  const dialog = page.getByRole("dialog", { name: msg("FinishWorkout.question") });
+  await finish.first().click();
+  await dialog.getByRole("button", { name: msg("FinishWorkout.keep"), exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(removeButtons).toHaveCount(2);
+  await finish.last().click();
+  // A Yes right after opening is ignored, as the second tap of a double tap would be
+  await page.waitForTimeout(600);
+  await dialog.getByRole("button", { name: msg("FinishWorkout.confirm"), exact: true }).click();
   await expect(page).toHaveURL(/\/en\/app\/log$/);
 });

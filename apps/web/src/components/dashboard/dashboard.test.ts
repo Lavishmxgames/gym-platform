@@ -8,7 +8,7 @@ import en from "../../../messages/en.json";
 import es from "../../../messages/es.json";
 
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
-vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, discardWorkoutAction: () => undefined }));
+vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, discardWorkoutAction: () => undefined, finishWorkoutAction: () => undefined }));
 
 import { KeyData } from "./key-data";
 import { TodayCard } from "./today-card";
@@ -45,7 +45,7 @@ const workout: TodayWorkout = {
   more: 2,
 };
 const base: TodayModel = { program: { id: "p1", name: "Program" }, week: { kind: "week", week: 1, position: 3, total: 4, fromStart: true }, workout, also: [], open: null, action: { kind: "start" }, finishedLogId: null };
-const open = { id: "log1", title: "Other", today: true, day: "Nov 4, 2026", time: "9:15 AM", started: 1, total: 3, sets: 4 };
+const open = { id: "log1", title: "Other", today: true, day: "Nov 4, 2026", time: "9:15 AM", started: 1, total: 3, sets: 4, finish: { sets: 4, exercises: 2, planned: { lines: 3, pending: 2 } } };
 const today = (over: Partial<TodayModel>, locale: "en" | "es" = "en") => render(createElement(TodayCard, { model: { ok: true, value: { ...base, ...over } } }), locale);
 
 describe("the Today card", () => {
@@ -203,6 +203,27 @@ describe("the Today card", () => {
       expect(plain(today(model)).toLowerCase()).not.toContain("discard");
     }
     expect(plain(today({ action: { kind: "continue" }, open }, "es"))).toContain("¿Descartar este registro? Se pierden 4 series registradas");
+  });
+
+  it("offers to finish only the open workout of the card, outlined, under Continue and with no form until it is confirmed", () => {
+    for (const [locale, next, finish, chip] of [
+      ["en", "Continue workout", "Finish workout", "In progress · 4 sets"],
+      ["es", "Continuar entrenamiento", "Terminar entrenamiento", "En curso · 4 series"],
+    ] as const) {
+      const html = today({ action: { kind: "continue" }, open }, locale);
+      expect(plain(html)).toContain(chip);
+      expect(html).toMatch(new RegExp(`<button type="button" disabled=""[^>]*border-surface[^>]*>${finish}</button>`));
+      expect(plain(html).indexOf(next)).toBeLessThan(plain(html).indexOf(finish));
+      expect(filled(html)).toBe(1);
+      // The one form is still the discard one: nothing here can finish by itself
+      expect(html.match(/<form\b/g)).toHaveLength(1);
+      expect(html).not.toContain("<dialog");
+    }
+    expect(plain(today({ action: { kind: "continue" }, open: { ...open, sets: 1 } }))).toContain("In progress · 1 set ");
+    // Another open workout, a day with nothing to start, or no counts: no finish button
+    for (const model of [{ action: { kind: "other" as const }, open: { ...open, finish: null } }, { workout: null, open, action: { kind: "none" as const } }, { action: { kind: "continue" as const }, open: { ...open, finish: null } }, {}]) {
+      expect(plain(today(model))).not.toContain("Finish workout");
+    }
   });
 
   it("has an error state with a link that loads the page again, and no button", () => {

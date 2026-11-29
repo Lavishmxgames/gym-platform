@@ -335,7 +335,9 @@ describe("the open workout pages (issue 202)", () => {
   it("build on the shared page, header, button and message pieces, and keep the error region", () => {
     for (const file of pages) {
       const source = read(file);
-      for (const piece of ["<Page>", "<PageHeader", "<Button", "<FormMessage", "<BackLink"]) expect(source, `${file} ${piece}`).toContain(piece);
+      // The button of the open workout is the finish control, built on the shared Button
+      const button = file === pages[1] ? "<FinishWorkout" : "<Button";
+      for (const piece of ["<Page>", "<PageHeader", button, "<FormMessage", "<BackLink"]) expect(source, `${file} ${piece}`).toContain(piece);
       expect(source, file).toContain('role="alert"');
       expect(source, file).not.toMatch(/<main\b/);
     }
@@ -361,11 +363,18 @@ describe("the open workout pages (issue 202)", () => {
     expect(read(pages[0]!).match(/<Button\b/g)).toHaveLength(1);
     expect(read(pages[0]!)).not.toMatch(/variant=/);
     const open = read(pages[1]!);
-    expect(open.match(/<Button\b/g)).toHaveLength(1);
-    expect(open).toContain('variant="secondary"');
+    expect(open).not.toMatch(/<Button\b/);
     expect(open).not.toMatch(/variant="(?:primary|accent)"/);
     expect(open).not.toContain("<button type=\"submit\" className=\"min-h-11 rounded");
     expect(open).toContain('tone="light"');
+    // The finish control is outlined on the page. Its one filled button is the Yes inside the open dialog
+    const finish = read("components/workout/finish-workout.tsx");
+    expect(finish).toContain('variant={tone === "dark" ? "outline" : "secondary"}');
+    // A `Button` with no variant is filled, so each one must say its own
+    expect(finish.match(/<Button\b/g)).toHaveLength(3);
+    expect(finish.match(/\bvariant=/g)).toHaveLength(3);
+    expect(finish.match(/variant="(?:primary|accent)"/g)).toHaveLength(1);
+    expect(finish).toMatch(/<Button type="submit" variant="primary"/);
   });
 
   it("passes nested to every set form but the one of the next set, and to the free one while a planned set is left (issues 215 and 326)", () => {

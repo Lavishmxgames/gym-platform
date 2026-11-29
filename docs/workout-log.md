@@ -23,7 +23,8 @@ The workout log records what a person did. It is separate from the program, whic
 ## Screens and routes
 
 * `/app/log`: the last 20 workouts, newest first, and a button to start a free workout for today in the time zone of the person
-* `/app/log/[id]`: an open workout. The planned lines with their forms, other sets grouped by exercise, a remove button for each set, finish, and discard, see [The open workout](#the-open-workout)
+* `/app/log/[id]`: an open workout. The planned lines with their forms, other sets grouped by exercise, a remove button for each set, finish (at the top and at the bottom), and discard, see
+  [The open workout](#the-open-workout)
 * `/app/log/[id]` for a finished workout: the saved prescription beside the sets as recorded. Read only, with no form and no remove button
 * `/app/programs/history`: finished workouts, newest first, grouped by month. Filters by month and routine, and pages. Read only
 * `/app/programs/[id]/sessions/[workoutId]`: the start panel of a planned workout, see [programs.md](programs.md)
@@ -117,6 +118,22 @@ The workout log records what a person did. It is separate from the program, whic
 
 ## Finishing a workout
 
+### Controls and confirmation
+
+* A workout can be finished from the top and the bottom of the open workout, and from Today when it is the session of the card. Another open workout is not finished from Today
+* The top of the open workout also says "In progress" with the number of sets logged. Today says it on the card
+* The three controls are one component, `FinishWorkout`. Its button is outlined and only opens a confirmation, a native modal `dialog`
+* The confirmation counts the sets and the different exercises of this workout. In a planned session it also says how many exercise lines have no linked set. Free text notes do not count
+* A Yes in the first half second after opening is ignored, so a double tap cannot finish a workout
+* A workout with no sets can be finished. The confirmation says that it will count as done, with no weights, and that they cannot be added later
+* "Yes, finish" sends the form once. "Keep logging", Escape and a tap on the background close it and change nothing. The focus starts on "Keep logging" and returns to the button that opened it
+* The form exists only inside the open dialog, and the button is disabled until the page hydrates. Without JavaScript a workout cannot be finished
+* The counts come with the page. A set added in another tab after it loaded is not in the confirmation, and is kept
+* A failed read of the sets shows the error state of the page or the card, with no finish control
+* A failure to finish opens the workout with its error message, also when it was started from Today
+
+### In the database
+
 * `finishWorkoutAction` calls `public.finish_workout(p_log)`. The only argument is the id. The database reads the lines, percents and 1RM
 * In one transaction the function checks that the workout is the caller's and open, replaces any copy rows, inserts one row per line of the session, and sets `ended_at` to the database time
 * A second finish is refused with code 55000 and the first end and copy stay. The action treats it as done. Code 55006 means "could not be finished" and is an error. A workout of someone
@@ -187,6 +204,7 @@ The workout log records what a person did. It is separate from the program, whic
 * `apps/web/src/components/bar-selector.test.ts` (jsdom): renders the set form and the max forms
 * `apps/web/src/components/set-form.test.ts` (jsdom): the form of a planned line and its disclosure
 * `apps/web/src/components/workout/discard-workout.test.ts`, `apps/web/src/lib/prescription.test.ts`, `finished-rest.test.ts`
+* `apps/web/src/components/workout/finish-workout.test.ts` (jsdom) and `apps/web/src/lib/finish-summary.test.ts`: the finish confirmation and its counts
 * `packages/shared/src/last-weight.test.ts`, `apps/web/src/lib/last-weight.test.ts`, `packages/db/src/last-weight.test.ts`: the last logged weight
 * End to end: `apps/web/e2e/20-routine-and-workout.spec.ts` and `30-history-progress-library.spec.ts`, see [e2e.md](e2e.md)
 

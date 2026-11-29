@@ -219,7 +219,7 @@
       "startNote": "A new log opens. You close it when you finish.",
       "continue": "Continue workout",
       "continueOther": "Continue the open workout",
-      "active": "In progress",
+      "activeSets": "In progress · {count, plural, one {# set} other {# sets}}",
       "openedToday": "You opened this workout today at {time}. You have sets logged in {started} of {total} exercises.",
       "openedEarlier": "You opened this workout on {day} at {time}. You have sets logged in {started} of {total} exercises.",
       "otherOpen": "You have another workout open: {title}. Continue it or finish it before starting this one.",
@@ -354,6 +354,7 @@
     "delete": "Remove",
     "deleteSet": "Remove this set",
     "finish": "Finish workout",
+    "openStatus": "In progress · {count, plural, one {# set logged} other {# sets logged}}",
     "categories": {
       "strength": "Strength",
       "plyometric": "Plyometrics",
@@ -1290,6 +1291,17 @@
       "message": "We could not read the routine of this workout. The exercises are shown without their blocks.",
       "retry": "Try again"
     }
+  },
+  "FinishWorkout": {
+    "question": "Finish the workout?",
+    "summary": "You logged {sets, plural, one {# set} other {# sets}} in {exercises, plural, one {# exercise} other {# exercises}}.",
+    "pending": "{count, plural, one {# exercise has no sets.} other {# exercises have no sets.}}",
+    "nonePending": "Every exercise of the session has sets.",
+    "noSetsSession": "You logged no sets. The session will count as done, with no weights, and you cannot add them later.",
+    "noSetsFree": "You logged no sets. The workout will count as done, with no weights, and you cannot add them later.",
+    "final": "You cannot edit it after finishing.",
+    "confirm": "Yes, finish",
+    "keep": "Keep logging"
   },
   "DiscardWorkout": {
     "discard": "Discard this log",

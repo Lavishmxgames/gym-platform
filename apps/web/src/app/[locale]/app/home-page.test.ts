@@ -41,7 +41,12 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, Link: "a", usePathname: () => "/app" }));
-vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, discardWorkoutAction: () => undefined }));
+vi.mock("@/app/actions/workouts", () => ({ startPlannedWorkoutAction: () => undefined, discardWorkoutAction: () => undefined, finishWorkoutAction: () => undefined }));
+// The counts the page hands to the finish control are read from its button, the control has its own tests
+vi.mock("@/components/workout/finish-workout", async () => {
+  const { createElement: element } = await import("react");
+  return { FinishWorkout: ({ logId, summary }: { logId: string; summary: unknown }) => element("button", { "data-finish": logId, "data-summary": JSON.stringify(summary) }) };
+});
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
   return {
@@ -133,7 +138,7 @@ const openLogRow = (over: Record<string, unknown> = {}, setLines: string[] = [li
   performed_on: "2026-11-04",
   started_at: "2026-11-04T09:15:00Z",
   workouts: { title: "Strength A" },
-  set_logs: setLines.map((workout_exercise_id) => ({ workout_exercise_id })),
+  set_logs: setLines.map((workout_exercise_id) => ({ exercise_id: workout_exercise_id === lineBench ? bench : squat, workout_exercise_id })),
   ...over,
 });
 const finishedLogRow = (over: Record<string, unknown> = {}) => ({ id: id(80), performed_on: "2026-11-02", workouts: { title: "Strength B" }, ...over });
@@ -517,14 +522,38 @@ describe("the Today card: start, continue and another workout open", () => {
 
   it("counts every set of the open log for the discard question, completed or not, while started counts completed ones", async () => {
     const sets = [
-      { workout_exercise_id: lineSquat, completed: true },
-      { workout_exercise_id: lineBench, completed: false },
-      { workout_exercise_id: null, completed: true },
+      { exercise_id: squat, workout_exercise_id: lineSquat, completed: true },
+      { exercise_id: bench, workout_exercise_id: lineBench, completed: false },
+      { exercise_id: squat, workout_exercise_id: null, completed: true },
     ];
     fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [openLogRow({ set_logs: sets })] }] });
     const card = text(region(await page(), "today-title"));
     expect(card).toContain("Discard this log? 3 logged sets are lost");
     expect(card).toContain("You have sets logged in 1 of 2 exercises.");
+  });
+
+  const finishOf = (html: string) => {
+    const found = html.match(/data-finish="([^"]+)" data-summary="([^"]+)"/);
+    return found ? { id: found[1], summary: JSON.parse(found[2]!.replace(/&quot;/g, '"')) as unknown } : null;
+  };
+
+  it("gives the finish control of the open workout the counts of its own sets, and says them on the card (issue 327)", async () => {
+    fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [openLogRow({}, [lineSquat, lineSquat])] }] });
+    const html = await page();
+    expect(finishOf(region(html, "today-title"))).toEqual({ id: todayLog, summary: { sets: 2, exercises: 1, planned: { lines: 2, pending: 1 } } });
+    expect(text(region(html, "today-title"))).toContain("In progress · 2 sets");
+    expect(callsOf("workout_logs").some((call) => call.method === "select" && String(call.args[0]).includes("set_logs(exercise_id, workout_exercise_id, completed)"))).toBe(true);
+    fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [openLogRow({}, [])] }] });
+    expect(finishOf(await page())).toEqual({ id: todayLog, summary: { sets: 0, exercises: 0, planned: { lines: 2, pending: 2 } } });
+  });
+
+  it("offers no finish when another workout is open, or when the open workout cannot be read", async () => {
+    fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [openLogRow({ id: id(77), workout_id: workoutB })] }] });
+    expect(finishOf(await page())).toBeNull();
+    fullSeed({ workout_logs: [{ data: [] }, { data: [] }, { error: { code: "57P01" } }] });
+    const html = await page();
+    expect(finishOf(html)).toBeNull();
+    expect(text(html)).not.toMatch(/In progress|logged no sets/);
   });
 
   it("says it in Spanish and names the day when it was opened on another day", async () => {

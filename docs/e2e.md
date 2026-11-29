@@ -73,7 +73,7 @@ Notes:
 * The consent gate
 * Today, and the check-in of today and of a past day
 * Import of the fictitious example routine from `docs/examples`, then program and session views
-* Start a workout, add a set with the bar selector in total mode and in plates mode, and finish it
+* Start a workout, add a set with the bar selector in total mode and in plates mode, cancel the finish confirmation, and then finish it
 * History and its detail, Progress (with sleep), maxes, the exercise library (search and muscle filter) and the account
 * Every flow runs twice: at 1280 px and at 320 px, with its own accounts and data
 * Both sizes check that the page does not scroll sideways

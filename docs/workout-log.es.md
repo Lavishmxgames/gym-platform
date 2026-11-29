@@ -23,7 +23,8 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 ## Pantallas y rutas
 
 * `/app/log`: los últimos 20 entrenamientos, del más nuevo al más antiguo, y un botón para empezar uno libre para hoy en la zona horaria de la persona
-* `/app/log/[id]`: un entrenamiento abierto. Las líneas planificadas con sus formularios, las demás series agrupadas por ejercicio, un botón para quitar cada serie, terminar y descartar, ver [El entrenamiento abierto](#el-entrenamiento-abierto)
+* `/app/log/[id]`: un entrenamiento abierto. Las líneas planificadas con sus formularios, las demás series agrupadas por ejercicio, un botón para quitar cada serie, terminar (arriba y abajo) y
+  descartar, ver [El entrenamiento abierto](#el-entrenamiento-abierto)
 * `/app/log/[id]` de un entrenamiento terminado: la prescripción guardada junto a las series registradas. Solo lectura, sin formulario ni botón para quitar
 * `/app/programs/history`: entrenamientos terminados, del más nuevo al más antiguo, agrupados por mes. Filtros por mes y rutina, y páginas. Solo lectura
 * `/app/programs/[id]/sessions/[workoutId]`: el panel para empezar un entrenamiento planificado, ver [programs.es.md](programs.es.md)
@@ -119,6 +120,24 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 
 ## Terminar un entrenamiento
 
+### Controles y confirmación
+
+* Un entrenamiento se puede terminar desde arriba y desde abajo del entrenamiento abierto, y desde Hoy cuando es la sesión de la tarjeta. Otro entrenamiento abierto no se termina desde Hoy
+* La parte de arriba del entrenamiento abierto dice además "En curso" con el número de series registradas. Hoy lo dice en la tarjeta
+* Los tres controles son un solo componente, `FinishWorkout`. Su botón es de contorno y solo abre una confirmación, un `dialog` modal nativo
+* La confirmación cuenta las series y los ejercicios distintos de este entrenamiento. En una sesión planificada dice además cuántas líneas de ejercicio no tienen una serie vinculada. Las notas
+  de texto libre no cuentan
+* Un Sí en el primer medio segundo tras abrir se ignora, para que un doble toque no termine un entrenamiento
+* Un entrenamiento sin series se puede terminar. La confirmación dice que quedará como hecho, sin pesos, y que no se podrán añadir después
+* "Sí, terminar" envía el formulario una vez. "Seguir registrando", Escape y un toque en el fondo la cierran y no cambian nada. El foco empieza en "Seguir registrando" y vuelve al botón que la
+  abrió
+* El formulario existe solo dentro del diálogo abierto, y el botón está desactivado hasta que la página se hidrata. Sin JavaScript no se puede terminar un entrenamiento
+* Los conteos llegan con la página. Una serie agregada en otra pestaña después de cargarla no aparece en la confirmación, y se conserva
+* Una lectura fallida de las series muestra el estado de error de la página o de la tarjeta, sin control para terminar
+* Si no se puede terminar, se abre el entrenamiento con su mensaje de error, también cuando se pidió desde Hoy
+
+### En la base de datos
+
 * `finishWorkoutAction` llama a `public.finish_workout(p_log)`. El único argumento es el id. La base de datos lee las líneas, los porcentajes y el 1RM
 * En una transacción, la función comprueba que el entrenamiento es de quien llama y está abierto, reemplaza cualquier fila de copia, inserta una fila por línea de la sesión y pone `ended_at`
   con la hora de la base de datos
@@ -191,6 +210,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * `apps/web/src/components/set-form.test.ts` (jsdom): el formulario de una línea planificada y su desplegable
 * `apps/web/src/components/bar-selector.test.ts` (jsdom): dibuja el formulario de serie y los formularios de máximo
 * `apps/web/src/components/workout/discard-workout.test.ts`, `apps/web/src/lib/prescription.test.ts`, `finished-rest.test.ts`
+* `apps/web/src/components/workout/finish-workout.test.ts` (jsdom) y `apps/web/src/lib/finish-summary.test.ts`: la confirmación para terminar y sus conteos
 * `packages/shared/src/last-weight.test.ts`, `apps/web/src/lib/last-weight.test.ts`, `packages/db/src/last-weight.test.ts`: el último peso registrado
 * De extremo a extremo: `apps/web/e2e/20-routine-and-workout.spec.ts` y `30-history-progress-library.spec.ts`, ver [e2e.md](e2e.md)
 

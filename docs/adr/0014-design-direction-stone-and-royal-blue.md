@@ -4,7 +4,7 @@ Español: [0014-design-direction-stone-and-royal-blue.es.md](0014-design-directi
 
 * Status: accepted on 2026-11-15, the owner reviewed the screens on a real phone and approved them. Screen reader review and a check on more devices stay as ongoing work
 * Date: 2026-11-08
-* Amended by: its own addendum 2026-11-29 (one filled button in the open workout)
+* Amended by: its own addenda 2026-11-29 (one filled button in the open workout, and finishing from the top and from Today)
 
 ## Summary
 
@@ -552,3 +552,10 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * The filled button is the one of the next set in reading order: the current line of a group, or a plain line with planned sets left. Before, a plain line was never filled
 * With no planned set left, and in a free workout, the filled one belongs to the free exercise form. Every other Save, Finish and Discard stay outlined
 * This replaces the "Open workout" line of the section "One filled button per screen". The owner approved the design of this screen
+
+## Addendum 2026-11-29: finishing from the top and from Today (issue 327)
+
+* The open workout offers Finish in its header, under a line with "In progress" and the sets logged, and again at the bottom. Today offers it under Continue, only for the open session of the card
+* Every Finish button is outlined, so the page and Today keep their one filled button. Finishing asks first in a modal dialog, where "Yes, finish" is filled. The dialog is its own surface
+* The status chip of Today now counts the sets of the open workout. It is the only performed data added to the card, apart from the list of prescribed lines, which does not change
+* The sentence with the exercises that have sets stays as it was. The owner approved the design of these screens

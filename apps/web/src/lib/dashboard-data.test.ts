@@ -301,7 +301,7 @@ describe("todayAction", () => {
 });
 
 describe("openLogRowSchema", () => {
-  const row = { id: id(50), workout_id: id(30), performed_on: "2026-11-04", started_at: "2026-11-04T09:15:00Z", workouts: { title: "Strength A" }, set_logs: [{ workout_exercise_id: id(40) }, { workout_exercise_id: null }] };
+  const row = { id: id(50), workout_id: id(30), performed_on: "2026-11-04", started_at: "2026-11-04T09:15:00Z", workouts: { title: "Strength A" }, set_logs: [{ exercise_id: id(7), workout_exercise_id: id(40) }, { exercise_id: id(8), workout_exercise_id: null }] };
 
   it("reads an open log with its sets, a free one with no planned session", () => {
     expect(openLogRowSchema.parse(row).set_logs).toHaveLength(2);
@@ -311,5 +311,7 @@ describe("openLogRowSchema", () => {
   it("refuses a row that is not an open log", () => {
     expect(openLogRowSchema.safeParse({ ...row, performed_on: "tomorrow" }).success).toBe(false);
     expect(openLogRowSchema.safeParse({ ...row, id: "nope" }).success).toBe(false);
+    // A set with no exercise cannot be counted, so the row is refused instead of telling a wrong number
+    expect(openLogRowSchema.safeParse({ ...row, set_logs: [{ workout_exercise_id: null }] }).success).toBe(false);
   });
 });

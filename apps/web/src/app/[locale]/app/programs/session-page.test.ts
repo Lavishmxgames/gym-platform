@@ -159,7 +159,7 @@ describe("session page", () => {
   });
 
   describe("start panel states", () => {
-    const openLog = (workoutId: string | null) => ({ id: "00000000-0000-4000-8000-0000000000b1", workout_id: workoutId, performed_on: "2026-11-09", started_at: "2026-11-09T18:42:00Z", workouts: { title: "Other" }, set_logs: [{ workout_exercise_id: lineId(1) }] });
+    const openLog = (workoutId: string | null) => ({ id: "00000000-0000-4000-8000-0000000000b1", workout_id: workoutId, performed_on: "2026-11-09", started_at: "2026-11-09T18:42:00Z", workouts: { title: "Other" }, set_logs: [{ exercise_id: lineId(1), workout_exercise_id: lineId(1) }] });
 
     it("is Start when nothing is open", async () => {
       setup();

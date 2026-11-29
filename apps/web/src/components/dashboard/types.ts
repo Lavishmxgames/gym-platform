@@ -1,9 +1,10 @@
 import type { CurrentWeek, DayStatus, TodayAction } from "@/lib/dashboard-data";
+import type { FinishSummary } from "@/lib/finish-summary";
 import type { GroupHeading } from "@/lib/group-text";
 
 // What the Today screens receive. The page builds these from the database and from the translations of the data
 // (prescribed text), the components only draw them. Prescribed and performed stay in separate fields: the Today card
-// shows only what the program prescribes, what was performed lives in the log.
+// lists only what the program prescribes, and of an open workout only counts what was performed. The sets live in the log.
 
 /** A block that can fail on its own: the page draws an error state for it and the rest of the screen still works */
 export type Loaded<T> = { ok: true; value: T } | { ok: false };
@@ -45,8 +46,10 @@ export type OpenWorkout = {
   /** Exercises of the open session with sets logged, and how many there are. Only when it is today's session */
   started: number;
   total: number;
-  /** Sets logged in this workout, of any exercise. Decides whether discarding asks for a confirmation */
+  /** Sets logged in this workout, of any exercise. Shown on the card, and decides whether discarding asks for a confirmation */
   sets: number;
+  /** What the confirmation to finish tells. Only for the session of the card, the one that can be finished from Today */
+  finish?: FinishSummary | null;
 };
 
 export type TodayModel = {

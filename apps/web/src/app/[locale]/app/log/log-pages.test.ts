@@ -305,6 +305,28 @@ describe("workout page details", () => {
     expect(buttons.every((button) => button.includes("min-h-11"))).toBe(true);
   });
 
+  it("puts the same finish control at the top and at the bottom, with the counts of this workout, notes left out (issue 327)", async () => {
+    const note = line({ id: id(9), exercise_id: plank, position: 3, sets: null, reps_min: null, reps_max: null, load_type: "bodyweight", percent_1rm: null, prescription_text: "Easy bike" });
+    arrange({ planResult: { data: withLines([line({ id: squatLine, exercise_id: squat }), line({ id: plankLine, exercise_id: plank, position: 2 }), note]) }, sets: [set(1, {}), set(2, {})] });
+    const html = await render();
+    const controls = html.match(/"logId":"[^"]+","summary":\{[^}]*\}?\},"tone":"light"/g) ?? [];
+    expect(controls).toHaveLength(2);
+    expect(controls[0]).toBe(controls[1]);
+    expect(controls[0]).toContain(`"logId":"${log}","summary":{"sets":2,"exercises":1,"planned":{"lines":2,"pending":1}}`);
+    expect(html).toContain('openStatus{\\"count\\":2}');
+  });
+
+  it("gives a free workout with no sets a summary with nothing planned", async () => {
+    arrange({ workoutId: null });
+    expect(await render()).toContain('"summary":{"sets":0,"exercises":0,"planned":null}');
+  });
+
+  it("offers no finish control when the sets cannot be read, so none can say there are no sets", async () => {
+    arrange();
+    mocks.results.set("set_logs", [{ error: { code: "57P01" } }]);
+    await expect(render()).rejects.toThrow(/unavailable/);
+  });
+
   it("does not point aria-labelledby to a heading that is not there", async () => {
     arrange({ workoutId: null });
     const html = await render();

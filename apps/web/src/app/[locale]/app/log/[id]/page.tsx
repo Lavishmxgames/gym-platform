@@ -19,21 +19,22 @@ import {
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { deleteSetAction, finishWorkoutAction } from "@/app/actions/workouts";
+import { deleteSetAction } from "@/app/actions/workouts";
 import { GroupCard, PositionTag } from "@/components/group-card";
 import { SetForm, type PlannedLineOption } from "@/components/set-form";
 import { BackLink } from "@/components/ui/back-link";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/field";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { summaryButtonClass, summaryLinkClass, textButtonClass } from "@/components/ui/text-link";
+import { finishSummary } from "@/lib/finish-summary";
 import { restAfterText } from "@/lib/group-text";
 import { lastWeightKey, readLastWeights, type LastWeight } from "@/lib/last-weight";
 import { isNote } from "@/lib/programs-view";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
+import { FinishWorkout } from "@/components/workout/finish-workout";
 import { renderFinished } from "./finished-screen";
 import { redirect } from "@/i18n/navigation";
 import { formatDay, formatShortDay, weekdayName } from "@/lib/format";
@@ -367,9 +368,14 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   const freeForm = <SetForm workoutLogId={log.data.id} exercises={options} bars={bars} unit={unit} nested={hasCurrentForm} />;
 
+  // For the confirmation to finish: the sets of this workout and the exercise lines of the plan, free text notes left out
+  const exerciseLineIds = plan === null ? null : plan.workout_sections.flatMap((section) => section.workout_exercises.filter((line) => !isNote(line)).map((line) => line.id));
+  // The same control at the top and at the bottom, each with its own confirmation
+  const finish = <FinishWorkout logId={log.data.id} summary={finishSummary(sets, exerciseLineIds)} tone="light" />;
+
   return (
     <Page>
-      <PageHeader title={formatDay(log.data.performed_on, locale)} />
+      <PageHeader title={formatDay(log.data.performed_on, locale)} intro={t("openStatus", { count: sets.length })} action={finish} />
       {errorKey ? (
         <div role="alert">
           <FormMessage tone="error" size="base">
@@ -504,12 +510,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       </section>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
-        <form action={finishWorkoutAction} className="flex flex-col sm:flex-row">
-          <input type="hidden" name="workoutLogId" value={log.data.id} />
-          <Button type="submit" variant="secondary">
-            {t("finish")}
-          </Button>
-        </form>
+        {finish}
         <BackLink href="/app/log">{t("back")}</BackLink>
       </div>
       <DiscardWorkout logId={log.data.id} sets={sets.length} tone="light" />

@@ -6,7 +6,8 @@ import { startTransition, useSyncExternalStore, type FormEvent } from "react";
 // handler a native submit would be a GET with the data in the address, and a disabled default button also stops
 // the implicit submit of the Enter key. Same pattern as the check-in form.
 const subscribeNothing = () => () => undefined;
-const useHydrated = () => useSyncExternalStore(subscribeNothing, () => true, () => false);
+/** True once the page has hydrated: until then a control that needs JavaScript stays disabled */
+export const useHydrated = () => useSyncExternalStore(subscribeNothing, () => true, () => false);
 
 /**
  * Sends a form to a server action by hand instead of through the `action` prop. React resets the fields of a form

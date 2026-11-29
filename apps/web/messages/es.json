@@ -219,7 +219,7 @@
       "startNote": "Se abre un registro nuevo. Lo cierras cuando termines.",
       "continue": "Continuar entrenamiento",
       "continueOther": "Continuar el entrenamiento abierto",
-      "active": "En curso",
+      "activeSets": "En curso · {count, plural, one {# serie} other {# series}}",
       "openedToday": "Abriste este entrenamiento hoy a las {time}. Llevas series registradas en {started} de {total} ejercicios.",
       "openedEarlier": "Abriste este entrenamiento el {day} a las {time}. Llevas series registradas en {started} de {total} ejercicios.",
       "otherOpen": "Tienes otro entrenamiento abierto: {title}. Continúalo o termínalo antes de empezar este.",
@@ -354,6 +354,7 @@
     "delete": "Quitar",
     "deleteSet": "Quitar esta serie",
     "finish": "Terminar entrenamiento",
+    "openStatus": "En curso · {count, plural, one {# serie registrada} other {# series registradas}}",
     "categories": {
       "strength": "Fuerza",
       "plyometric": "Pliometría",
@@ -1290,6 +1291,17 @@
       "message": "No pudimos leer la rutina de este entrenamiento. Se muestran los ejercicios sin sus bloques.",
       "retry": "Reintentar"
     }
+  },
+  "FinishWorkout": {
+    "question": "¿Terminar el entrenamiento?",
+    "summary": "Registraste {sets, plural, one {# serie} other {# series}} en {exercises, plural, one {# ejercicio} other {# ejercicios}}.",
+    "pending": "{count, plural, one {Queda # ejercicio sin series.} other {Quedan # ejercicios sin series.}}",
+    "nonePending": "Todos los ejercicios de la sesión tienen series.",
+    "noSetsSession": "No registraste ninguna serie. La sesión quedará como hecha, sin pesos, y no podrás añadirlos después.",
+    "noSetsFree": "No registraste ninguna serie. El entrenamiento quedará como hecho, sin pesos, y no podrás añadirlos después.",
+    "final": "Después de terminar no se puede editar.",
+    "confirm": "Sí, terminar",
+    "keep": "Seguir registrando"
   },
   "DiscardWorkout": {
     "discard": "Descartar este registro",

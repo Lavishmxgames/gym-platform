@@ -3,7 +3,7 @@
 English: [0014-design-direction-stone-and-royal-blue.md](0014-design-direction-stone-and-royal-blue.md)
 
 * Estado: aceptado el 2026-11-15, el dueño revisó las pantallas en un teléfono real y las aprobó. La revisión con lector de pantalla y en más dispositivos sigue como trabajo continuo
-* Enmendado por: su propia adenda del 2026-11-29 (un solo botón relleno en el entrenamiento abierto)
+* Enmendado por: sus propias adendas del 2026-11-29 (un solo botón relleno en el entrenamiento abierto, y terminar desde arriba y desde Hoy)
 
 ## Resumen
 
@@ -19,3 +19,10 @@ English: [0014-design-direction-stone-and-royal-blue.md](0014-design-direction-s
 * El botón relleno es el de la siguiente serie en orden de lectura: la línea actual de un grupo, o una línea suelta con series previstas pendientes. Antes, una línea suelta nunca iba rellena
 * Sin series previstas pendientes, y en un entrenamiento libre, el relleno es el del formulario de ejercicio libre. Los demás Guardar, Terminar y Descartar siguen de contorno
 * Esto sustituye la regla anterior del entrenamiento abierto sobre el botón relleno. El dueño aprobó el diseño de esta pantalla
+
+## Adenda 2026-11-29: terminar desde arriba y desde Hoy (issue 327)
+
+* El entrenamiento abierto ofrece Terminar en su cabecera, bajo una línea con "En curso" y las series registradas, y otra vez abajo. Hoy lo ofrece bajo Continuar, solo para la sesión abierta de la tarjeta
+* Todo botón Terminar es de contorno, así la página y Hoy conservan su único botón relleno. Terminar pregunta antes en un diálogo modal, donde "Sí, terminar" va relleno. El diálogo es su propia superficie
+* La etiqueta de estado de Hoy cuenta ahora las series del entrenamiento abierto. Es el único dato realizado que se añade a la tarjeta, aparte de la lista prescrita, que no cambia
+* La frase con los ejercicios que tienen series sigue igual. El dueño aprobó el diseño de estas pantallas

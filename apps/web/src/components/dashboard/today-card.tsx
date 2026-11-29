@@ -8,6 +8,7 @@ import { Section } from "@/components/ui/section";
 import { StatusChip, StatusIcon } from "@/components/ui/status-chip";
 import { TextLink } from "@/components/ui/text-link";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
+import { FinishWorkout } from "@/components/workout/finish-workout";
 import { formatShortDay } from "@/lib/format";
 import type { Loaded, OpenWorkout, TodayLine, TodayModel, TodayWorkout } from "./types";
 
@@ -15,7 +16,7 @@ import type { Loaded, OpenWorkout, TodayLine, TodayModel, TodayWorkout } from ".
  * Today's workout, the primary card of the screen and the home of its ONE filled button. Start, or Continue when a log of
  * this session is open, or Continue for another session that is open (then it says so). Never two start buttons.
  * It shows what the program PRESCRIBES, with the prescription as the big number. What was performed lives in the log,
- * the two are never merged (CLAUDE.md).
+ * the two are never merged (CLAUDE.md): of an open workout the card only counts it, and offers to finish it.
  */
 export function TodayCard({ model }: { model: Loaded<TodayModel> }) {
   const t = useTranslations("Dashboard");
@@ -93,7 +94,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
     <Card level="primary">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <p className="text-sm font-semibold uppercase tracking-[0.1em] text-sky">{week.fromStart ? t("eyebrow", { program: program.name, week: week.position }) : t("eyebrowNoWeek", { program: program.name })}</p>
-        {action.kind === "continue" ? <StatusChip state="active" tone="dark">{t("active")}</StatusChip> : null}
+        {action.kind === "continue" && open ? <StatusChip state="active" tone="dark">{t("activeSets", { count: open.sets })}</StatusChip> : null}
         {action.kind === "finished" ? <StatusChip state="done" tone="dark">{t("finished")}</StatusChip> : null}
       </div>
 
@@ -161,6 +162,12 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
           {t("seeSession")}
         </TextLink>
       </div>
+      {/* Only the workout the card is about: finishing another one from here could be taken for finishing this session */}
+      {action.kind === "continue" && open?.finish ? (
+        <div className="flex flex-col sm:self-start">
+          <FinishWorkout logId={open.id} summary={open.finish} tone="dark" />
+        </div>
+      ) : null}
       {(action.kind === "continue" || action.kind === "other") && open ? <DiscardWorkout logId={open.id} sets={open.sets} tone="dark" /> : null}
       {action.kind === "start" ? <p className="text-sm text-tint">{t("startNote")}</p> : null}
       {action.kind === "none" ? <p className="text-sm text-tint">{t("noLogHere")}</p> : null}
