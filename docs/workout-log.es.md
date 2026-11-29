@@ -23,7 +23,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 ## Pantallas y rutas
 
 * `/app/log`: los últimos 20 entrenamientos, del más nuevo al más antiguo, y un botón para empezar uno libre para hoy en la zona horaria de la persona
-* `/app/log/[id]`: un entrenamiento abierto. Series agrupadas por ejercicio, el formulario de serie, un botón para quitar cada serie, terminar y descartar
+* `/app/log/[id]`: un entrenamiento abierto. Las líneas planificadas con sus formularios, las demás series agrupadas por ejercicio, un botón para quitar cada serie, terminar y descartar, ver [El entrenamiento abierto](#el-entrenamiento-abierto)
 * `/app/log/[id]` de un entrenamiento terminado: la prescripción guardada junto a las series registradas. Solo lectura, sin formulario ni botón para quitar
 * `/app/programs/history`: entrenamientos terminados, del más nuevo al más antiguo, agrupados por mes. Filtros por mes y rutina, y páginas. Solo lectura
 * `/app/programs/[id]/sessions/[workoutId]`: el panel para empezar un entrenamiento planificado, ver [programs.es.md](programs.es.md)
@@ -38,6 +38,24 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * Un entrenamiento abierto de la misma sesión se retoma. Otro entrenamiento abierto pide terminarlo primero y enlaza a él
 * Una persona tiene como máximo un entrenamiento abierto. El índice único `workout_logs_one_open` lo exige, así que dos toques a la vez dejan uno
 * El día es `performed_on`, en la zona horaria del perfil, y UTC cuando no tiene una que sirva
+
+## El entrenamiento abierto
+
+### Una sesión planificada
+
+* Cada línea muestra lo prescrito, las series hechas con sus botones para quitarlas y el formulario de la siguiente serie, sin ningún enlace que abrir
+* El formulario muestra la cantidad, el peso con su unidad en la etiqueta y Guardar. Debajo aparecen el total y la barra, y también el último peso registrado cuando lo hay
+* La barra, total o solo discos, la unidad y el esfuerzo están dentro de "Barra, unidad y esfuerzo", un `details` nativo cerrado por defecto. Sus campos se envían con la serie. Su título dice el esfuerzo cuando hay uno escrito. Al guardar una serie el esfuerzo se vacía, y un error de estos campos lo abre
+* El número sobre el formulario es el que tendrá la serie. Fuera de un grupo, al terminar las series previstas el formulario se queda y dice que la siguiente es extra
+* En un grupo, cada ejercicio muestra el formulario de su siguiente serie dentro de su ronda, ver [programs.es.md](programs.es.md)
+* Una línea de texto libre fuera de un grupo mantiene su formulario tras "Añadir serie: nombre". Dentro de un grupo no tiene formulario
+* El formulario para un ejercicio fuera de la rutina está aparte, en una caja con borde discontinuo, tras el botón "Añadir ejercicio fuera de la rutina"
+* Los botones de guardar son de contorno, salvo el de la siguiente serie en orden de lectura, en un grupo o no. Si no queda ninguna serie prevista, el relleno está en el formulario fuera de la rutina ([ADR 0014](adr/0014-design-direction-stone-and-royal-blue.md))
+* Por debajo de 390 px el botón Guardar ocupa su propia fila bajo los dos campos
+
+### Un entrenamiento libre
+
+* El formulario de serie muestra todos los campos, sin desplegable
 
 ## Guardar una serie
 
@@ -56,7 +74,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * Un peso tan pequeño que se redondea a cero kilogramos se rechaza
 * Las restricciones de la base de datos se cumplen incluso con una llamada directa con un token: cantidad de 1 a 200 repeticiones (3600 segundos, 2000 metros), carga de 0 a 2000 kg y nunca
   menor que la barra, barra de 0 a 100 kg, esfuerzo de 1 a 10, valor escrito mayor que cero
-* El selector de ejercicio del formulario de serie es una lista agrupada por categoría. Lee hasta 1000 ejercicios ordenados por slug, y la página los ordena por nombre en código. No tiene búsqueda. La búsqueda está en la biblioteca,
+* El selector de ejercicio del formulario de serie libre es una lista agrupada por categoría. Lee hasta 1000 ejercicios ordenados por slug, y la página los ordena por nombre en código. No tiene búsqueda. La búsqueda está en la biblioteca,
   ver [exercise-library.es.md](exercise-library.es.md)
 * El formulario muestra un mensaje por tipo de error, por ejemplo "Check the details of the set". Marca como inválidos los campos de peso, cantidad y esfuerzo, pero no señala el que falla
 * El formulario parte de la línea: la cantidad de `reps_min` (o `reps_max`), y el peso del 1RM actual o de la carga fija, en la unidad de la persona.
@@ -170,6 +188,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * `packages/db/src/workout-contract.test.ts`, `planned-log.test.ts`, `stable-comparison.test.ts`, `finished-sets-and-rest.test.ts`: políticas, disparadores y funciones en PostgreSQL
 * `apps/web/src/app/actions/workouts.test.ts`: las acciones
 * `apps/web/src/app/[locale]/app/log/log-pages.test.ts`, `finished-page.test.ts`, `log-groups.test.ts`: las pantallas
+* `apps/web/src/components/set-form.test.ts` (jsdom): el formulario de una línea planificada y su desplegable
 * `apps/web/src/components/bar-selector.test.ts` (jsdom): dibuja el formulario de serie y los formularios de máximo
 * `apps/web/src/components/workout/discard-workout.test.ts`, `apps/web/src/lib/prescription.test.ts`, `finished-rest.test.ts`
 * `packages/shared/src/last-weight.test.ts`, `apps/web/src/lib/last-weight.test.ts`, `packages/db/src/last-weight.test.ts`: el último peso registrado

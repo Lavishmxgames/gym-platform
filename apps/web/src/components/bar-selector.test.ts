@@ -246,7 +246,7 @@ describe("the set form with the bar selector", () => {
       "en",
       setForm("kg", {
         exercises: [],
-        line: { id: ids.bench, exerciseId: ids.bench, measure: "reps", suggestedReps: 8, suggestedWeight: null, weightOptional: true, barId: "" },
+        line: { id: ids.bench, exerciseId: ids.bench, name: "Bench press", measure: "reps", suggestedReps: 8, suggestedWeight: null, weightOptional: true, barId: "" },
       }),
     );
     expect(summary()).toBe("");
@@ -257,7 +257,7 @@ describe("the set form with the bar selector", () => {
       "es",
       setForm("kg", {
         exercises: [],
-        line: { id: ids.bench, exerciseId: ids.bench, measure: "reps", suggestedReps: 5, suggestedWeight: 100, weightOptional: false, barId: ids.olympic },
+        line: { id: ids.bench, exerciseId: ids.bench, name: "Bench press", measure: "reps", suggestedReps: 5, suggestedWeight: 100, weightOptional: false, barId: ids.olympic },
       }),
     );
     expect(posted()).toMatchObject({ weightMode: "total", barId: ids.olympic, weightValue: "100" });
@@ -269,7 +269,7 @@ describe("the suggested weight of a prescribed line is a total", () => {
   const prescribed = (suggestedWeight: number, unit: "kg" | "lb" = "kg") =>
     setForm(unit, {
       exercises: [],
-      line: { id: ids.bench, exerciseId: ids.bench, measure: "reps", suggestedReps: 5, suggestedWeight, weightOptional: false, barId: ids.olympic },
+      line: { id: ids.bench, exerciseId: ids.bench, name: "Bench press", measure: "reps", suggestedReps: 5, suggestedWeight, weightOptional: false, barId: ids.olympic },
     });
   const field = () => host.querySelector<HTMLInputElement>('input[name="weightValue"]')!.value;
 
@@ -427,6 +427,7 @@ describe("the set form with the last logged weight (issue 313)", () => {
   const planned = (overrides: Partial<Line> = {}): Line => ({
     id: ids.mine,
     exerciseId: ids.bench,
+    name: "Bench press",
     measure: "reps",
     suggestedReps: 8,
     suggestedWeight: null,

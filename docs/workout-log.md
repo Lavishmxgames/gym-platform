@@ -23,7 +23,7 @@ The workout log records what a person did. It is separate from the program, whic
 ## Screens and routes
 
 * `/app/log`: the last 20 workouts, newest first, and a button to start a free workout for today in the time zone of the person
-* `/app/log/[id]`: an open workout. Sets grouped by exercise, the set form, a remove button for each set, finish, and discard
+* `/app/log/[id]`: an open workout. The planned lines with their forms, other sets grouped by exercise, a remove button for each set, finish, and discard, see [The open workout](#the-open-workout)
 * `/app/log/[id]` for a finished workout: the saved prescription beside the sets as recorded. Read only, with no form and no remove button
 * `/app/programs/history`: finished workouts, newest first, grouped by month. Filters by month and routine, and pages. Read only
 * `/app/programs/[id]/sessions/[workoutId]`: the start panel of a planned workout, see [programs.md](programs.md)
@@ -38,6 +38,24 @@ The workout log records what a person did. It is separate from the program, whic
 * An open workout of the same session is resumed. Another open workout asks the person to finish it first and links to it
 * A person has at most one open workout. The unique index `workout_logs_one_open` enforces it, so two taps at once leave one
 * The day is `performed_on`, in the time zone of the profile, UTC when it has none that works
+
+## The open workout
+
+### A planned session
+
+* Each line shows what is prescribed, the sets done with their remove buttons, and the form of the next set, with no link to open
+* The form shows the amount, the weight with its unit in the label, and Save. The total and the bar show below them, and so does the last logged weight when there is one
+* The bar, total or plates only, the unit and the effort are inside "Bar, unit and effort", a native `details` closed by default. Its fields are sent with the set. Its title says the effort when one is filled in. A saved set clears the effort, and an error about these fields opens it
+* The number over the form is the one the set will get. Outside a group, when the planned sets are done the form stays and says the next one is extra
+* In a group, each exercise shows the form of its next set inside its round, see [programs.md](programs.md)
+* A free text line outside a group keeps its form behind "Add set: name". Inside a group it has no form
+* The form for an exercise outside the routine sits apart, in a dashed box, behind the button "Add an exercise outside the routine"
+* Save buttons are outlined, except the one of the next set in reading order, in a group or not. With no planned set left, the filled one is in the form outside the routine ([ADR 0014](adr/0014-design-direction-stone-and-royal-blue.md))
+* Under 390 px the Save button takes its own row below the two fields
+
+### A free workout
+
+* The set form shows every field, with no disclosure
 
 ## Saving a set
 
@@ -54,7 +72,7 @@ The workout log records what a person did. It is separate from the program, whic
 * A weight so small that it rounds to zero kilograms is rejected
 * Database checks hold even for a direct call with a token: amount 1 to 200 reps (3600 seconds, 2000 meters), load 0 to 2000 kg and never lighter than the bar, bar 0 to 100 kg, effort 1 to
   10, typed value above zero
-* The exercise picker in the set form is a select grouped by category. It reads up to 1000 exercises ordered by slug, and the page sorts them by name in code. It has no search. Search is in the library, see
+* The exercise picker in the free set form is a select grouped by category. It reads up to 1000 exercises ordered by slug, and the page sorts them by name in code. It has no search. Search is in the library, see
   [exercise-library.md](exercise-library.md)
 * The form shows one message per error type, for example "Check the details of the set". It marks the weight, amount and effort fields as invalid but does not point to the one at fault
 * The form starts from the line: the amount from `reps_min` (or `reps_max`), and the weight from the current 1RM or the fixed load, in the unit of the person.
@@ -167,6 +185,7 @@ The workout log records what a person did. It is separate from the program, whic
 * `apps/web/src/app/actions/workouts.test.ts`: the actions
 * `apps/web/src/app/[locale]/app/log/log-pages.test.ts`, `finished-page.test.ts`, `log-groups.test.ts`: the screens
 * `apps/web/src/components/bar-selector.test.ts` (jsdom): renders the set form and the max forms
+* `apps/web/src/components/set-form.test.ts` (jsdom): the form of a planned line and its disclosure
 * `apps/web/src/components/workout/discard-workout.test.ts`, `apps/web/src/lib/prescription.test.ts`, `finished-rest.test.ts`
 * `packages/shared/src/last-weight.test.ts`, `apps/web/src/lib/last-weight.test.ts`, `packages/db/src/last-weight.test.ts`: the last logged weight
 * End to end: `apps/web/e2e/20-routine-and-workout.spec.ts` and `30-history-progress-library.spec.ts`, see [e2e.md](e2e.md)

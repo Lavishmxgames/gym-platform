@@ -4,6 +4,7 @@ Español: [0014-design-direction-stone-and-royal-blue.es.md](0014-design-directi
 
 * Status: accepted on 2026-11-15, the owner reviewed the screens on a real phone and approved them. Screen reader review and a check on more devices stay as ongoing work
 * Date: 2026-11-08
+* Amended by: its own addendum 2026-11-29 (one filled button in the open workout)
 
 ## Summary
 
@@ -544,3 +545,10 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * Sleep and effort use the same four periods as the weight; a moving average and a chart of sleep quality were left out on purpose
 * Only the 6 most recent exercises get a card; the maxes screen lists all of them. The owner can ask for more or for a fold
 * Decimal separator: hours use the language of the page (7,5 h in Spanish) through ICU. The weight still follows the older note ("78.5 kg" in Spanish)
+
+## Addendum 2026-11-29: one filled button in the open workout (issue 326)
+
+* The forms of the planned exercises are open and show their Save button. The form outside the routine is folded. A free text line outside a group keeps its form behind a link
+* The filled button is the one of the next set in reading order: the current line of a group, or a plain line with planned sets left. Before, a plain line was never filled
+* With no planned set left, and in a free workout, the filled one belongs to the free exercise form. Every other Save, Finish and Discard stay outlined
+* This replaces the "Open workout" line of the section "One filled button per screen". The owner approved the design of this screen

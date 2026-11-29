@@ -417,7 +417,22 @@
       "prefilled": "The form starts with that weight. Confirm it or change it",
       "unavailable": "We could not read your last logged weight. You can still add the set"
     },
-    "extraExercise": "Add another exercise",
+    "extraExercise": "Only for something that is not in your routine",
+    "save": "Save",
+    "saveSetOf": "Save set of {name}",
+    "weightIn": "{label} ({unit})",
+    "weightOptionalIn": "{label} ({unit}, optional)",
+    "moreOptions": "Bar, unit and effort",
+    "effortFilled": "effort {value}",
+    "nextSet": "Set {number}",
+    "extraSet": "Extra set {number}, only if you want it",
+    "nextSetOf": "Next set of {name}",
+    "lineMeasures": {
+      "reps": "Reps",
+      "seconds": "Seconds",
+      "meters": "Meters"
+    },
+    "extraExerciseOpen": "Add an exercise outside the routine",
     "deleteSetNamed": "Remove set {number} of {name}",
     "openWorkoutLink": "Go to the workout in progress"
   },

@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import { NextIntlClientProvider } from "next-intl";
+import { act, createElement, type ReactElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "../../messages/en.json";
+import es from "../../messages/es.json";
+
+// The form of a planned line shows the amount, the weight and Save at once, the rest sits behind one named disclosure (issue 326).
+// The free form keeps every field in view.
+
+const mocks = vi.hoisted(() => ({ addSet: vi.fn(async (): Promise<{ saved?: boolean; error?: string }> => ({})) }));
+vi.mock("@/app/actions/workouts", () => ({ addSetAction: mocks.addSet }));
+
+import { SetForm, type PlannedLineOption } from "./set-form";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// Fictitious fixtures
+const ids = { log: "00000000-0000-4000-8000-0000000000a1", line: "00000000-0000-4000-8000-0000000000b1", squat: "00000000-0000-4000-8000-0000000000c2", bar: "00000000-0000-4000-8000-0000000000d1" };
+const bars = [{ id: ids.bar, name: "Olympic bar", weightKg: 20 }];
+const exercises = [{ id: ids.squat, name: "Goblet squat", category: "strength", defaultBarId: null }];
+const line: PlannedLineOption = { id: ids.line, exerciseId: ids.squat, name: "Goblet squat", measure: "reps", suggestedReps: 10, suggestedWeight: 22, weightOptional: false, barId: "" };
+
+let root: Root;
+let host: HTMLElement;
+
+beforeEach(() => {
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+  mocks.addSet.mockClear();
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+function show(locale: "en" | "es", child: ReactElement) {
+  act(() =>
+    root.render(
+      createElement(NextIntlClientProvider, {
+        locale,
+        messages: locale === "en" ? en : es,
+        timeZone: "UTC",
+        onError: (error: Error) => {
+          throw error;
+        },
+        children: child,
+      }),
+    ),
+  );
+}
+const form = (locale: "en" | "es" = "en", overrides: Partial<PlannedLineOption> = {}) =>
+  show(locale, createElement(SetForm, { workoutLogId: ids.log, exercises: [], bars, unit: "kg", nested: true, line: { ...line, ...overrides } }));
+
+const control = (name: string) => host.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+const labelOf = (name: string) => host.querySelector(`label[for="${CSS.escape(control(name).id)}"]`)?.textContent;
+const hidden = (name: string) => control(name).closest("details") !== null;
+const type = (name: string, value: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(control(name), value);
+    control(name).dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+describe("the form of a planned line (issue 326)", () => {
+  for (const [locale, words] of [
+    ["en", { reps: "Reps", weight: "Total weight (kg)", plates: "Weight of the plates (kg)", save: "Save", name: "Save set of Goblet squat", more: "Bar, unit and effort", effort: "effort 8" }],
+    ["es", { reps: "Reps", weight: "Peso total (kg)", plates: "Peso de los discos (kg)", save: "Guardar", name: "Guardar serie de Goblet squat", more: "Barra, unidad y esfuerzo", effort: "esfuerzo 8" }],
+  ] as const) {
+    it(`shows the amount, the weight with its unit and Save, and keeps bar, mode, unit and effort behind one disclosure (${locale})`, () => {
+      form(locale);
+      expect(labelOf("reps")).toBe(words.reps);
+      expect(labelOf("weightValue")).toBe(words.weight);
+      expect(hidden("reps")).toBe(false);
+      expect(hidden("weightValue")).toBe(false);
+      for (const name of ["weightMode", "barId", "weightUnit", "rpe"]) expect(hidden(name), name).toBe(true);
+      expect(host.querySelectorAll("details")).toHaveLength(1);
+      expect(host.querySelector("details")!.open).toBe(false);
+      const summary = host.querySelector("summary")!;
+      expect(summary.textContent).toContain(words.more);
+      // The name says which exercise, for a list of controls read out of context
+      expect(summary.textContent).toContain("Goblet squat");
+      const button = host.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      expect(button.closest("details")).toBeNull();
+      expect(button.textContent).toBe(words.save);
+      expect(button.getAttribute("aria-label")).toBe(words.name);
+      // Save comes right after the fields, before what is folded away
+      expect(button.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it(`says in the closed disclosure that an effort is filled in, so nothing hidden is sent unseen (${locale})`, () => {
+      form(locale);
+      expect(host.querySelector("summary")!.textContent).not.toContain(words.effort);
+      type("rpe", "8");
+      expect(host.querySelector("summary")!.textContent).toContain(words.effort);
+    });
+
+    it(`names the weight in the unit and the mode chosen inside the disclosure (${locale})`, () => {
+      form(locale);
+      act(() => host.querySelector<HTMLInputElement>('input[name="weightMode"][value="plates"]')!.click());
+      expect(labelOf("weightValue")).toBe(words.plates);
+      act(() => {
+        const unit = host.querySelector<HTMLSelectElement>('select[name="weightUnit"]')!;
+        unit.value = "lb";
+        unit.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(labelOf("weightValue")).toContain("(lb)");
+    });
+  }
+
+  it("sends what is folded away with the set", () => {
+    form("en", { barId: ids.bar, suggestedWeight: 60 });
+    const data = new FormData(host.querySelector("form")!);
+    expect(Object.fromEntries(["reps", "weightValue", "weightUnit", "weightMode", "barId", "rpe", "workoutExerciseId", "measure"].map((key) => [key, data.get(key)]))).toEqual({
+      reps: "10",
+      weightValue: "60",
+      weightUnit: "kg",
+      weightMode: "total",
+      barId: ids.bar,
+      rpe: "",
+      workoutExerciseId: ids.line,
+      measure: "reps",
+    });
+    // The total and the bar stay in view (ADR 0026)
+    const total = host.querySelector(".bg-tint[aria-live]")!;
+    expect(total.closest("details")).toBeNull();
+    expect(total.textContent).toContain("Total 60 kg = 40 kg of plates + 20 kg of bar");
+  });
+
+  const submit = () => act(async () => void host.querySelector("form")!.requestSubmit());
+  const details = () => host.querySelector("details")!;
+
+  it("clears the effort once the set is saved, so the next set does not repeat it", async () => {
+    mocks.addSet.mockResolvedValueOnce({ saved: true });
+    form();
+    type("rpe", "8");
+    await submit();
+    expect(mocks.addSet).toHaveBeenCalledTimes(1);
+    expect(control("rpe").value).toBe("");
+    expect(host.querySelector("summary")!.textContent).not.toContain("effort 8");
+    expect(control("weightValue").value).toBe("22");
+    expect(details().open).toBe(false);
+  });
+
+  it("keeps the effort and opens the disclosure when the error is about it", async () => {
+    mocks.addSet.mockResolvedValueOnce({ error: "invalid_input" });
+    form();
+    type("rpe", "15");
+    await submit();
+    expect(control("rpe").value).toBe("15");
+    expect(details().open).toBe(true);
+  });
+
+  it("opens the disclosure when the answer is about the bar", async () => {
+    mocks.addSet.mockResolvedValueOnce({ error: "plates_required" });
+    form();
+    await submit();
+    expect(details().open).toBe(true);
+  });
+
+  it("leaves the disclosure closed for an error about a field in view", async () => {
+    mocks.addSet.mockResolvedValueOnce({ error: "invalid_input" });
+    form();
+    await submit();
+    expect(details().open).toBe(false);
+  });
+
+  for (const [locale, label] of [["en", "Total weight (kg, optional)"], ["es", "Peso total (kg, opcional)"]] as const) {
+    it(`says that the weight is optional on a bodyweight line (${locale})`, () => {
+      form(locale, { weightOptional: true });
+      expect(labelOf("weightValue")).toBe(label);
+    });
+  }
+
+  it("names the amount after the measure of the line", () => {
+    form("en", { measure: "seconds" });
+    expect(labelOf("reps")).toBe("Seconds");
+  });
+
+  it("keeps every field of the free form in view, with its own button text", () => {
+    show("en", createElement(SetForm, { workoutLogId: ids.log, exercises, bars, unit: "kg" }));
+    expect(host.querySelector("details")).toBeNull();
+    expect(labelOf("weightValue")).toBe("Total weight");
+    const button = host.querySelector('button[type="submit"]')!;
+    expect(button.textContent).toBe("Add set");
+    expect(button.getAttribute("aria-label")).toBeNull();
+  });
+});

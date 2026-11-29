@@ -394,7 +394,7 @@
     "bodyweight": "peso corporal",
     "repsOnly": "{value, plural, one {# rep} other {# reps}}",
     "plannedSession": "Sesión planificada: {title}",
-    "plannedNote": "Lo prescrito viene de tu rutina. Lo realizado es lo que registras aquí, y el formulario parte de la prescripcion para que la confirmes",
+    "plannedNote": "Lo prescrito viene de tu rutina. Lo realizado es lo que registras aquí, y el formulario parte de la prescripción para que la confirmes",
     "savedSession": "Sesión planificada, guardada al terminar",
     "savedNote": "Esta es la prescripción tal como estaba cuando terminaste el entrenamiento. Los cambios de la rutina o de tu 1RM después no la mueven",
     "legacyNote": "Este entrenamiento se terminó antes de que se guardara la prescripción, así que se compara con la rutina tal como está ahora. Si la rutina o tu 1RM cambiaron desde entonces, la comparación puede no coincidir con lo prescrito ese día",
@@ -417,7 +417,22 @@
       "prefilled": "El formulario empieza con ese peso. Confírmalo o cámbialo",
       "unavailable": "No pudimos leer tu último peso registrado. Puedes añadir la serie igualmente"
     },
-    "extraExercise": "Añadir otro ejercicio",
+    "extraExercise": "Solo para algo que no está en tu rutina",
+    "save": "Guardar",
+    "saveSetOf": "Guardar serie de {name}",
+    "weightIn": "{label} ({unit})",
+    "weightOptionalIn": "{label} ({unit}, opcional)",
+    "moreOptions": "Barra, unidad y esfuerzo",
+    "effortFilled": "esfuerzo {value}",
+    "nextSet": "Serie {number}",
+    "extraSet": "Serie extra {number}, solo si quieres",
+    "nextSetOf": "Siguiente serie de {name}",
+    "lineMeasures": {
+      "reps": "Reps",
+      "seconds": "Segundos",
+      "meters": "Metros"
+    },
+    "extraExerciseOpen": "Añadir ejercicio fuera de la rutina",
     "deleteSetNamed": "Quitar la serie {number} de {name}",
     "openWorkoutLink": "Ir al entrenamiento en curso"
   },

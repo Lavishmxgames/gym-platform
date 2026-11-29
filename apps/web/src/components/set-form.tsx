@@ -7,6 +7,7 @@ import { addSetAction, type SetState } from "@/app/actions/workouts";
 import { BarSelector, BarSummary } from "@/components/bar-selector";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, helpClass, inputClass, selectClass } from "@/components/ui/field";
+import { summaryLinkClass } from "@/components/ui/text-link";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
 import { measureAfterExerciseChange } from "@/lib/free-measure";
 
@@ -27,6 +28,8 @@ export type BarOption = { id: string; name: string; weightKg: number };
 export type PlannedLineOption = {
   id: string;
   exerciseId: string;
+  /** Name of the exercise, for the controls that have to say which one they belong to */
+  name: string;
   measure: PrescriptionMeasure;
   /** Reps, seconds or meters to start from, in the measure of the line */
   suggestedReps: number | null;
@@ -51,12 +54,16 @@ type Props = {
   unit: WeightUnit;
   line?: PlannedLineOption;
   /**
-   * The form sits inside a line or a group of the open workout, next to other forms. Its save button is outlined, so the page keeps
-   * one filled button: the free exercise form, or the form of the current line, which are left as `false`
+   * The form sits next to other forms of the open workout and is not the next one to use. Its save button is outlined, so the page keeps
+   * one filled button: the form of the next set, or the free exercise form when no planned set is left, which are left as `false`
    */
   nested?: boolean;
 };
 
+/**
+ * The form of one set. The free form shows every field. The form of a planned line (issue 326) shows the amount, the weight and Save, and
+ * keeps the bar, the mode, the unit and the effort in a closed `details`: its fields stay in the form and are sent with the set.
+ */
 export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = false }: Props) {
   const t = useTranslations("Log");
   const barText = useTranslations("BarSelector");
@@ -80,6 +87,19 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
   // A set linked to a line counts what the line prescribes. A free set starts from the default of its exercise, then reps, and the person can change it
   const [freeMeasure, setFreeMeasure] = useState<PrescriptionMeasure>(exercises[0]?.defaultMeasure ?? "reps");
   const [measureTouched, setMeasureTouched] = useState(false);
+  // Held here so the closed disclosure of a planned line can say that an effort is filled in
+  const [rpe, setRpe] = useState("");
+  const [open, setOpen] = useState(false);
+  // Each answer of the action is a new object. A saved set takes its effort with it, so the next set never repeats it unseen. An error
+  // about a field that is folded away opens the disclosure
+  const [seen, setSeen] = useState(state);
+  if (state !== seen) {
+    setSeen(state);
+    if (state.saved && !state.error) setRpe("");
+    const effort = Number(rpe);
+    const badEffort = rpe.trim() !== "" && !(effort >= 1 && effort <= 10 && Number.isInteger(effort * 2));
+    if (state.error === "plates_required" || state.error === "weight_below_bar" || (state.error === "invalid_input" && badEffort)) setOpen(true);
+  }
   const measure: PrescriptionMeasure = line?.measure ?? freeMeasure;
 
   const bar = bars.find((candidate) => candidate.id === barId) ?? null;
@@ -123,139 +143,208 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
     setOwn({ ...shown, barId: exercises.find((exercise) => exercise.id === id)?.defaultBarId ?? "" });
   }
 
+  const barSelector = <BarSelector bars={bars} unit={weightUnit} mode={mode} onModeChange={chooseMode} barId={barId} onBarChange={chooseBar} helpId={modeHelpId} />;
+
+  const lastWeight = last ? (
+    <div id={lastId} className="flex flex-col gap-1">
+      {last.status === "unavailable" ? (
+        <p className={helpClass}>{t("lastWeight.unavailable")}</p>
+      ) : (
+        <>
+          <p className="text-base text-ink">{t(last.barIncluded ? "lastWeight.referenceWithBar" : "lastWeight.reference", { weight: formatWeight(last.weight, unit), date: last.day })}</p>
+          {/* Only while it is true: the field still holds that weight */}
+          {own === null && line?.suggestedWeight == null && last.prefill ? <p className={helpClass}>{t("lastWeight.prefilled")}</p> : null}
+        </>
+      )}
+    </div>
+  ) : null;
+
+  // On a planned line a long word of a label breaks instead of leaving its narrow column
+  const narrow = line ? "[overflow-wrap:anywhere]" : "";
+  const weightName = mode === "plates" ? barText("weightPlates") : t("weight");
+
+  const amountField = (
+    <Field label={line ? t(`lineMeasures.${measure}`) : t(`measures.${measure}`)} describedBy={statusId} className={narrow}>
+      {(control) => (
+        <input
+          {...control}
+          name="reps"
+          aria-invalid={invalid ? true : undefined}
+          autoComplete="off"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MEASURE_CEILING[measure]}
+          step={1}
+          required
+          defaultValue={line?.suggestedReps ?? undefined}
+          className={inputClass}
+        />
+      )}
+    </Field>
+  );
+
+  // On a planned line the unit select is folded away, so the label of the weight says the unit
+  const weightField = (
+    <Field label={line ? t(line.weightOptional ? "weightOptionalIn" : "weightIn", { label: weightName, unit: weightUnit }) : weightName} describedBy={[last ? lastId : "", summaryId, statusId].filter(Boolean).join(" ")} className={narrow}>
+      {(control) => (
+        <input
+          {...control}
+          name="weightValue"
+          aria-invalid={invalid ? true : undefined}
+          autoComplete="off"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={2000}
+          step="any"
+          required={!line?.weightOptional}
+          value={weight}
+          onChange={(event) => setOwn({ ...shown, weight: event.target.value, typed: true })}
+          className={inputClass}
+        />
+      )}
+    </Field>
+  );
+
+  const unitField = (
+    <Field label={t("unit")}>
+      {(control) => (
+        <select {...control} name="weightUnit" value={weightUnit} onChange={(event) => chooseUnit(event.target.value as WeightUnit)} className={selectClass}>
+          <option value="kg">kg</option>
+          <option value="lb">lb</option>
+        </select>
+      )}
+    </Field>
+  );
+
+  const effortField = (
+    <Field label={t("rpe")} describedBy={statusId}>
+      {(control) => (
+        <input
+          {...control}
+          name="rpe"
+          aria-invalid={invalid ? true : undefined}
+          autoComplete="off"
+          type="number"
+          inputMode="decimal"
+          min={1}
+          max={10}
+          step={0.5}
+          value={rpe}
+          onChange={(event) => setRpe(event.target.value)}
+          className={inputClass}
+        />
+      )}
+    </Field>
+  );
+
+  const summary = <BarSummary id={summaryId} typed={weight} unit={weightUnit} mode={mode} bars={bars} barId={barId} emptyAllowed={line?.weightOptional ?? false} perSide />;
+
+  const status = (
+    <div id={statusId} aria-live="polite" className="text-base empty:-mt-4">
+      {state.error ? (
+        <FormMessage tone="error" size="base">
+          {t(`errors.${state.error}`)}
+        </FormMessage>
+      ) : null}
+      {state.saved && !state.error ? (
+        <FormMessage tone="success" size="base">
+          {t("saved")}
+        </FormMessage>
+      ) : null}
+    </div>
+  );
+
+  // On a planned line the button sits beside the fields, as tall as them, and tells assistive technology its exercise
+  const save = (
+    <Button
+      type="submit"
+      size={line ? "md" : "lg"}
+      variant={nested ? "secondary" : "primary"}
+      disabled={pending || !guard.ready}
+      aria-label={line ? t("saveSetOf", { name: line.name }) : undefined}
+      className={`disabled:cursor-not-allowed disabled:opacity-60 ${line ? "col-span-2 min-h-13 px-4! min-[390px]:col-span-1" : "w-full sm:w-auto sm:self-start"}`}>
+      {line ? t("save") : t("addSet")}
+    </Button>
+  );
+
+  if (line) {
+    return (
+      <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-4" noValidate>
+        <input type="hidden" name="workoutLogId" value={workoutLogId} />
+        <input type="hidden" name="exerciseId" value={line.exerciseId} />
+        <input type="hidden" name="workoutExerciseId" value={line.id} />
+        <input type="hidden" name="measure" value={line.measure} />
+        {lastWeight}
+        {/* Under 390 px the button takes its own row, so the two fields keep a usable width down to 320 px */}
+        <div className="grid grid-cols-2 items-end gap-2 min-[390px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:max-w-lg sm:gap-3">
+          {amountField}
+          {weightField}
+          {save}
+        </div>
+        {/* The total and the bar stay in view, so what will be stored is never a surprise (ADR 0026) */}
+        {summary}
+        {status}
+        <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+          <summary className={summaryLinkClass}>
+            <span>
+              {t("moreOptions")}
+              {rpe.trim() === "" ? null : ` · ${t("effortFilled", { value: rpe })}`}
+              <span className="sr-only">: {line.name}</span>
+            </span>
+          </summary>
+          <div className="flex flex-col gap-5 pt-3">
+            {barSelector}
+            {unitField}
+            {effortField}
+          </div>
+        </details>
+      </form>
+    );
+  }
+
   return (
     <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="workoutLogId" value={workoutLogId} />
-      {line ? (
-        <>
-          <input type="hidden" name="exerciseId" value={line.exerciseId} />
-          <input type="hidden" name="workoutExerciseId" value={line.id} />
-          <input type="hidden" name="measure" value={line.measure} />
-        </>
-      ) : null}
-
-      {line ? null : (
-        <Field label={t("exercise")}>
-          {(control) => (
-            <select {...control} name="exerciseId" value={exerciseId} onChange={(event) => chooseExercise(event.target.value)} className={selectClass}>
-              {categories.map((category) => (
-                <optgroup key={category} label={t(`categories.${category}`)}>
-                  {exercises
-                    .filter((exercise) => exercise.category === category)
-                    .map((exercise) => (
-                      <option key={exercise.id} value={exercise.id}>
-                        {exercise.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          )}
-        </Field>
-      )}
-
-      {line ? null : (
-        <Field label={t("measureChoice")}>
-          {(control) => (
-            <select {...control} name="measure" value={freeMeasure} onChange={(event) => { setMeasureTouched(true); setFreeMeasure(prescriptionMeasures.find((value) => value === event.target.value) ?? "reps"); }} className={selectClass}>
-              {prescriptionMeasures.map((value) => (
-                <option key={value} value={value}>
-                  {t(`measures.${value}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-      )}
-
-      <BarSelector bars={bars} unit={weightUnit} mode={mode} onModeChange={chooseMode} barId={barId} onBarChange={chooseBar} helpId={modeHelpId} />
-
-      {last ? (
-        <div id={lastId} className="flex flex-col gap-1">
-          {last.status === "unavailable" ? (
-            <p className={helpClass}>{t("lastWeight.unavailable")}</p>
-          ) : (
-            <>
-              <p className="text-base text-ink">{t(last.barIncluded ? "lastWeight.referenceWithBar" : "lastWeight.reference", { weight: formatWeight(last.weight, unit), date: last.day })}</p>
-              {/* Only while it is true: the field still holds that weight */}
-              {own === null && line?.suggestedWeight == null && last.prefill ? <p className={helpClass}>{t("lastWeight.prefilled")}</p> : null}
-            </>
-          )}
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-3">
-        <Field label={t(`measures.${measure}`)} describedBy={statusId}>
-          {(control) => (
-            <input
-              {...control}
-              name="reps"
-              aria-invalid={invalid ? true : undefined}
-              autoComplete="off"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MEASURE_CEILING[measure]}
-              step={1}
-              required
-              defaultValue={line?.suggestedReps ?? undefined}
-              className={inputClass}
-            />
-          )}
-        </Field>
-        <Field label={mode === "plates" ? barText("weightPlates") : t("weight")} describedBy={[last ? lastId : "", summaryId, statusId].filter(Boolean).join(" ")}>
-          {(control) => (
-            <input
-              {...control}
-              name="weightValue"
-              aria-invalid={invalid ? true : undefined}
-              autoComplete="off"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              max={2000}
-              step="any"
-              required={!line?.weightOptional}
-              value={weight}
-              onChange={(event) => setOwn({ ...shown, weight: event.target.value, typed: true })}
-              className={inputClass}
-            />
-          )}
-        </Field>
-        <Field label={t("unit")}>
-          {(control) => (
-            <select {...control} name="weightUnit" value={weightUnit} onChange={(event) => chooseUnit(event.target.value as WeightUnit)} className={selectClass}>
-              <option value="kg">kg</option>
-              <option value="lb">lb</option>
-            </select>
-          )}
-        </Field>
-      </div>
-
-      <Field label={t("rpe")} describedBy={statusId}>
+      <Field label={t("exercise")}>
         {(control) => (
-          <input {...control} name="rpe" aria-invalid={invalid ? true : undefined} autoComplete="off" type="number" inputMode="decimal" min={1} max={10} step={0.5} className={inputClass} />
+          <select {...control} name="exerciseId" value={exerciseId} onChange={(event) => chooseExercise(event.target.value)} className={selectClass}>
+            {categories.map((category) => (
+              <optgroup key={category} label={t(`categories.${category}`)}>
+                {exercises
+                  .filter((exercise) => exercise.category === category)
+                  .map((exercise) => (
+                    <option key={exercise.id} value={exercise.id}>
+                      {exercise.name}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
         )}
       </Field>
-
-      <BarSummary id={summaryId} typed={weight} unit={weightUnit} mode={mode} bars={bars} barId={barId} emptyAllowed={line?.weightOptional ?? false} perSide />
-
-      <div id={statusId} aria-live="polite" className="text-base empty:-mt-4">
-        {state.error ? (
-          <FormMessage tone="error" size="base">
-            {t(`errors.${state.error}`)}
-          </FormMessage>
-        ) : null}
-        {state.saved && !state.error ? (
-          <FormMessage tone="success" size="base">
-            {t("saved")}
-          </FormMessage>
-        ) : null}
+      <Field label={t("measureChoice")}>
+        {(control) => (
+          <select {...control} name="measure" value={freeMeasure} onChange={(event) => { setMeasureTouched(true); setFreeMeasure(prescriptionMeasures.find((value) => value === event.target.value) ?? "reps"); }} className={selectClass}>
+            {prescriptionMeasures.map((value) => (
+              <option key={value} value={value}>
+                {t(`measures.${value}`)}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {barSelector}
+      <div className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-3">
+        {amountField}
+        {weightField}
+        {unitField}
       </div>
-
-      <Button type="submit" size="lg" variant={nested ? "secondary" : "primary"} disabled={pending || !guard.ready} className="w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:self-start">
-        {t("addSet")}
-      </Button>
+      {effortField}
+      {summary}
+      {status}
+      {save}
     </form>
   );
 }

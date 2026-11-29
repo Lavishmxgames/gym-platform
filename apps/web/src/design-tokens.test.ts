@@ -311,7 +311,8 @@ describe("the set form (issue 200)", () => {
     expect(source).toContain("useGuardedSubmit");
     expect(source).toMatch(/aria-live="polite"/);
     expect(source.match(/aria-live=/g)).toHaveLength(1);
-    expect(source).toContain('size="lg"');
+    // The compact button of a planned line sits beside the fields, as tall as them. The free form keeps the large one
+    expect(source).toContain('size={line ? "md" : "lg"}');
     expect(source).toContain('type="submit"');
     expect(source).toContain("disabled:cursor-not-allowed");
   });
@@ -344,11 +345,12 @@ describe("the open workout pages (issue 202)", () => {
     const source = read(pages[1]!);
     expect(source).not.toMatch(/className="[^"]*\bunderline\b/);
     expect(source.match(/className=\{textButtonClass\}/g)).toHaveLength(3);
-    expect(source.match(/className=\{summaryLinkClass\}/g)).toHaveLength(2);
+    expect(source.match(/className=\{summaryLinkClass\}/g)).toHaveLength(1);
+    expect(source.match(/className=\{summaryButtonClass\}/g)).toHaveLength(1);
     const link = read("components/ui/text-link.tsx");
-    for (const name of ["textButtonClass", "summaryLinkClass"]) {
+    for (const name of ["textButtonClass", "summaryLinkClass", "summaryButtonClass"]) {
       const classes = link.match(new RegExp(`export const ${name} = "([^"]*)"`))?.[1] ?? "";
-      for (const expected of ["min-h-11", "underline", "font-semibold"]) expect(classes, `${name} ${expected}`).toContain(expected);
+      for (const expected of name === "summaryButtonClass" ? ["min-h-12", "border-royal", "font-semibold"] : ["min-h-11", "underline", "font-semibold"]) expect(classes, `${name} ${expected}`).toContain(expected);
       expect(classes, name).not.toMatch(/\btext-xs\b/);
       // The base focus-visible ring of globals.css must reach these controls
       expect(classes, name).not.toMatch(/outline-(?:none|hidden)|focus(?:-visible)?:outline|ring-0|focus:ring/);
@@ -366,11 +368,12 @@ describe("the open workout pages (issue 202)", () => {
     expect(open).toContain('tone="light"');
   });
 
-  it("passes nested to every set form but the free one, which is nested only while a current line form is open (issue 215)", () => {
+  it("passes nested to every set form but the one of the next set, and to the free one while a planned set is left (issues 215 and 326)", () => {
     const open = read(pages[1]!);
     const forms = open.match(/<SetForm\b[^>]*\/>/g) ?? [];
     expect(forms).toHaveLength(3);
     expect(forms.filter((form) => form.includes("line=")).every((form) => /\bnested\b/.test(form))).toBe(true);
+    expect(forms.find((form) => form.includes("nested={item.id !== filledLineId}"))).toBeDefined();
     expect(forms.find((form) => form.includes("nested={!isCurrent || item.id !== filledLineId}"))).toBeDefined();
     expect(forms.find((form) => !form.includes("line="))).toContain("nested={hasCurrentForm}");
   });

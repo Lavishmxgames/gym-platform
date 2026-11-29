@@ -29,7 +29,7 @@ import { FormMessage } from "@/components/ui/field";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
-import { summaryLinkClass, textButtonClass } from "@/components/ui/text-link";
+import { summaryButtonClass, summaryLinkClass, textButtonClass } from "@/components/ui/text-link";
 import { restAfterText } from "@/lib/group-text";
 import { lastWeightKey, readLastWeights, type LastWeight } from "@/lib/last-weight";
 import { isNote } from "@/lib/programs-view";
@@ -187,6 +187,9 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   const exerciseOf = (exerciseId: string) => exercises.find((row) => row.id === exerciseId);
 
+  /** The number the next set of an exercise gets, by the rule of `addSetAction`: the largest one in the workout plus one */
+  const nextNumberOf = (exerciseId: string) => Math.max(0, ...sets.filter((set) => set.exercise_id === exerciseId).map((set) => set.set_number)) + 1;
+
   /** `5`, `45 s` or `20 m`, with the weight when the set has one. A set without load is a bodyweight set, unless its exercise is loaded externally: then only the amount, with its unit */
   function setText(set: SetRow): string {
     const value = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
@@ -210,6 +213,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     return {
       id: line.id,
       exerciseId: line.exercise_id,
+      name: nameOf(line.exercise_id),
       measure: line.measure,
       suggestedReps: line.reps_min ?? line.reps_max,
       suggestedWeight: suggested,
@@ -273,12 +277,14 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   const logId = log.data.id;
   const roundsOf = (entry: ArrangedGroup<PlannedItem>) =>
     planRounds(entry.items, entry.rounds, (item) => plannedSets.get(item.id) ?? [], (item) => item.line !== null && isNote(item.line));
-  // The one filled save button of the page: the form of the first current line of a group when there is one, otherwise the free exercise
-  // form. Every other form is nested and outlined, also the current line of a later group
+  // The one filled save button of the page: the form of the next set in reading order, that is the first current line of a group or the first
+  // plain line with planned sets left. With none left it is the one of the free exercise form. Every other form is outlined (ADR 0014)
+  const pendingLine = (item: PlannedItem) =>
+    item.line !== null && !isNote(item.line) && (item.comparison.remainingSets === null ? item.comparison.performedSets === 0 : item.comparison.remainingSets > 0);
   const filledLineId = blocks
     .flatMap((block) => arrangeGroups(block.items, (candidate) => (candidate.line ? groupOf(candidate.line) : null)))
     .flatMap((entry) => {
-      if (entry.kind !== "group") return [];
+      if (entry.kind !== "group") return pendingLine(entry.item) ? [entry.item.id] : [];
       const rounds = roundsOf(entry);
       const current = rounds.current;
       const cells = current === null ? [] : rounds.rounds.filter((round) => round.number === current.round).flatMap((round) => round.cells);
@@ -341,10 +347,9 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                             ) : null}
                           </div>
                           {cell.state === "next" && item.line !== null ? (
-                            <details open={isCurrent}>
-                              <summary className={summaryLinkClass}>{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
+                            <div role="group" aria-label={t("nextSetOf", { name: nameOf(item.exerciseId) })}>
                               <SetForm workoutLogId={logId} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} nested={!isCurrent || item.id !== filledLineId} />
-                            </details>
+                            </div>
                           ) : null}
                         </li>
                       );
@@ -359,6 +364,8 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       </li>
     );
   }
+
+  const freeForm = <SetForm workoutLogId={log.data.id} exercises={options} bars={bars} unit={unit} nested={hasCurrentForm} />;
 
   return (
     <Page>
@@ -382,6 +389,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                   const item = entry.item;
                   const done = plannedSets.get(item.id) ?? [];
                   const comparison = item.comparison;
+                  const setForm = item.line === null ? null : <SetForm workoutLogId={log.data.id} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} nested={item.id !== filledLineId} />;
                   return (
                     <Card key={item.id} as="li" level="secondary">
                       <h4 className="text-row font-semibold text-ink [overflow-wrap:anywhere]">{nameOf(item.exerciseId)}</h4>
@@ -424,11 +432,20 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                           </dd>
                         </div>
                       </dl>
-                      {item.line === null ? null : (
+                      {item.line === null ? null : isNote(item.line) ? (
+                        // A free text line is an instruction more than a set to log: its form stays behind the link
                         <details>
                           <summary className={summaryLinkClass}>{t("addSetTo", { name: nameOf(item.exerciseId) })}</summary>
-                          <SetForm workoutLogId={log.data.id} exercises={[]} bars={bars} unit={unit} line={lineOption(item.line)} nested />
+                          {setForm}
                         </details>
+                      ) : (
+                        <div role="group" aria-labelledby={`next-set-${item.id}`} className="flex flex-col gap-3 border-t border-gray/25 pt-4">
+                          <p id={`next-set-${item.id}`} className="text-base font-semibold">
+                            {t(comparison.remainingSets === 0 ? "extraSet" : "nextSet", { number: nextNumberOf(item.exerciseId) })}
+                            <span className="sr-only">: {nameOf(item.exerciseId)}</span>
+                          </p>
+                          {setForm}
+                        </div>
                       )}
                     </Card>
                   );
@@ -469,13 +486,21 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      <section aria-labelledby={hasPlan ? "free-title" : undefined} className="flex flex-col gap-3">
+      {/* With a plan, an exercise outside it is set apart and folded, so it is not taken for the way to log a set of the routine (issue 326) */}
+      <section aria-labelledby={hasPlan ? "free-title" : undefined} className={hasPlan ? "flex flex-col gap-3 rounded-3xl border-2 border-dashed border-gray p-5" : "flex flex-col gap-3"}>
         {hasPlan ? (
-          <h2 id="free-title" className="text-section font-semibold tracking-tight text-ink">
-            {t("extraExercise")}
-          </h2>
-        ) : null}
-        <SetForm workoutLogId={log.data.id} exercises={options} bars={bars} unit={unit} nested={hasCurrentForm} />
+          <>
+            <h2 id="free-title" className="font-sans text-base text-gray">
+              {t("extraExercise")}
+            </h2>
+            <details>
+              <summary className={summaryButtonClass}>{t("extraExerciseOpen")}</summary>
+              <div className="pt-5">{freeForm}</div>
+            </details>
+          </>
+        ) : (
+          freeForm
+        )}
       </section>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">

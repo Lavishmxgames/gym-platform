@@ -142,8 +142,9 @@ export function BarSummary({ id, typed, unit, mode, bars, barId, emptyAllowed = 
     content = <p className={helpClass}>{t("summaryEmpty")}</p>;
   }
 
+  // With nothing to say (an optional weight left empty) it takes no room, and stays in the page to announce the next total
   return (
-    <div id={id} aria-live="polite" className="flex min-h-6 flex-col gap-1 rounded-2xl bg-tint px-4 py-3">
+    <div id={id} aria-live="polite" className="flex min-h-6 flex-col gap-1 rounded-2xl bg-tint px-4 py-3 empty:-mt-4 empty:min-h-0 empty:bg-transparent empty:p-0">
       {content}
     </div>
   );

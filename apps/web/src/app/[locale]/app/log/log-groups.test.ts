@@ -124,6 +124,9 @@ function arrange(plan: unknown, sets: unknown[] = []) {
   mocks.results.set("one_rep_maxes", [{ data: [] }]);
 }
 
+// The four sets of the plain line that comes before the groups: with them done, the next set is the one of group A
+const squatDone = () => [1, 2, 3, 4].map((n) => set(n, lSquat, xSquat));
+
 const draw = async (locale: "es" | "en" = "en") => {
   mocks.locale = locale;
   mocks.forms.length = 0;
@@ -187,30 +190,29 @@ describe("the open workout with groups", () => {
     expect(plain(frame).match(/Then rest 90 s/g)).toHaveLength(3);
   });
 
-  it("opens the form of the first exercise of the first round only, and offers the next set of each exercise once", async () => {
-    arrange(groupedPlan);
+  it("shows the next set of each exercise at once, with no link to open, and one filled button on the first exercise of the first round", async () => {
+    arrange(groupedPlan, squatDone());
     const html = await draw();
     const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
-    // Round 1 offers both, as an own set each; the current one (A1) is the open one
-    const opened = [...frame.matchAll(/<details([^>]*)>/g)].map((match) => /\bopen\b/.test(match[1]!));
-    expect(opened.filter(Boolean)).toHaveLength(1);
-    expect(frame.indexOf('<details open')).toBeLessThan(frame.indexOf(`data-form="${lPush}"`));
-    expect(frame).toContain(`data-form="${lRow}"`);
-    expect(frame).toContain(`data-form="${lPush}"`);
+    expect(frame).not.toContain("<details");
+    expect(frame).not.toContain("<summary");
+    expect(frame.match(/data-form=/g)).toHaveLength(2);
+    expect(frame).toContain(`data-form="${lRow}" data-nested="false"`);
+    expect(frame).toContain(`data-form="${lPush}" data-nested="true"`);
+    expect(frame).toContain('role="group" aria-label="Next set of Dumbbell row"');
   });
 
-  it("moves the open form on after a set: with A1 done in round 1 the current set is A2", async () => {
-    arrange(groupedPlan, [set(1, lRow, xRow)]);
+  it("moves the form on after a set: with A1 done in round 1 the current set is A2", async () => {
+    arrange(groupedPlan, [...squatDone(), set(1, lRow, xRow)]);
     const html = await draw();
     const frame = html.slice(html.indexOf('aria-label="Superset A'), html.indexOf('aria-label="Superset B'));
     const first = frame.slice(frame.indexOf("Round 1"), frame.indexOf("Round 2"));
     expect(plain(first)).toMatch(/1 ?. 10 ×/);
     expect(first).not.toContain(`data-form="${lRow}"`);
-    expect(first.indexOf("<details open")).toBeGreaterThan(first.indexOf("Push-up"));
-    // The next set of the first exercise is in round 2, not open
+    expect(first).toContain(`data-form="${lPush}" data-nested="false"`);
+    // The next set of the first exercise is in round 2, outlined
     const second = frame.slice(frame.indexOf("Round 2"), frame.indexOf("Round 3"));
-    expect(second).toContain(`data-form="${lRow}"`);
-    expect(second).not.toContain("<details open");
+    expect(second).toContain(`data-form="${lRow}" data-nested="true"`);
   });
 
   it("shows a performed set in its round with its delete control, named with the exercise and the number", async () => {
@@ -342,15 +344,72 @@ describe("the open workout with groups", () => {
   });
 });
 
+describe("the weight of each planned exercise is in view (issue 326)", () => {
+  /** Whether a `details` is still open around that position of the page */
+  const insideDetails = (html: string, at: number) => {
+    const before = html.slice(0, at);
+    return (before.match(/<details/g)?.length ?? 0) > (before.match(/<\/details>/g)?.length ?? 0);
+  };
+  const markerOf = (lineId: string) => `data-form="${lineId}"`;
+
+  for (const [locale, words] of [
+    ["en", { next: "Set 1", extra: "Extra set 4, only if you want it", outside: "Only for something that is not in your routine", open: "Add an exercise outside the routine" }],
+    ["es", { next: "Serie 1", extra: "Serie extra 4, solo si quieres", outside: "Solo para algo que no está en tu rutina", open: "Añadir ejercicio fuera de la rutina" }],
+  ] as const) {
+    it(`shows the form of a plain line with no link to open, headed by the number of the next set (${locale})`, async () => {
+      arrange(planOf([line({ id: lSquat, exercise_id: xSquat })]));
+      const html = await draw(locale);
+      expect(insideDetails(html, html.indexOf(markerOf(lSquat)))).toBe(false);
+      expect(plain(html)).toContain(words.next);
+      expect(html).toMatch(/role="group" aria-labelledby="next-set-/);
+    });
+
+    it(`says that a set beyond the plan is an extra one, and numbers it after the last stored one (${locale})`, async () => {
+      // Set 1 was removed: the server gives the next one the largest number plus one
+      arrange(planOf([line({ id: lSquat, exercise_id: xSquat, sets: 2 })]), [set(2, lSquat, xSquat), set(3, lSquat, xSquat)]);
+      const html = await draw(locale);
+      expect(plain(html)).toContain(words.extra);
+      expect(insideDetails(html, html.indexOf(markerOf(lSquat)))).toBe(false);
+    });
+
+    it(`keeps the exercise outside the routine apart, folded behind its own button (${locale})`, async () => {
+      arrange(planOf([line({ id: lSquat, exercise_id: xSquat })]));
+      const html = await draw(locale);
+      const section = html.slice(html.indexOf('<section aria-labelledby="free-title"'));
+      expect(section).toMatch(/^<section[^>]*border-dashed/);
+      expect(plain(section)).toContain(words.outside);
+      expect(section).toMatch(new RegExp(`<summary[^>]*min-h-12[^>]*>${words.open}</summary>`));
+      expect(section).not.toMatch(/<details[^>]*\bopen\b/);
+      expect(insideDetails(html, html.indexOf("data-free"))).toBe(true);
+    });
+  }
+
+  it("keeps the form of a free text line behind its link, it is an instruction more than a set to log", async () => {
+    arrange(planOf([line({ id: lSquat, exercise_id: xSquat, sets: null, reps_min: null, reps_max: null, prescription_text: "10 min easy bike" })]));
+    const html = await draw();
+    expect(insideDetails(html, html.indexOf(markerOf(lSquat)))).toBe(true);
+    expect(plain(html)).toContain("Add set: Squat");
+    expect(html).not.toContain('role="group"');
+  });
+
+  it("leaves the free workout as it was: the form in view, with no disclosure around it", async () => {
+    arrange(planOf([]));
+    mocks.results.set("workout_logs", [{ data: { id: log, workout_id: null, performed_on: "2026-11-04", started_at: "2026-11-04T10:00:00Z", ended_at: null } }]);
+    const html = await draw();
+    expect(insideDetails(html, html.indexOf("data-free"))).toBe(false);
+    expect(plain(html)).not.toContain("Only for something that is not in your routine");
+  });
+});
+
 describe("one filled save button per screen (issue 215)", () => {
   const nestedOf = (html: string, marker: string) => html.match(new RegExp(`${marker}[^>]*data-nested="(true|false)"`))?.[1];
   const filled = (html: string) => [...html.matchAll(/data-nested="false"/g)].length;
 
   for (const locale of ["es", "en"] as const) {
     it(`keeps the current group line form and nests every other form (${locale})`, async () => {
-      arrange(groupedPlan);
+      arrange(groupedPlan, squatDone());
       const html = await draw(locale);
-      // The current line of the first group is filled, the next lines, the other group, the plain line and the free form are outlined
+      // The plain line is done, so the current line of the first group is filled. The next lines, the other group, the plain line and the free form are outlined
       expect(nestedOf(html, `data-form="${lRow}"`)).toBe("false");
       expect(nestedOf(html, `data-form="${lPush}"`)).toBe("true");
       expect(nestedOf(html, `data-form="${lSquat}"`)).toBe("true");
@@ -358,8 +417,24 @@ describe("one filled save button per screen (issue 215)", () => {
       expect(filled(html)).toBe(1);
     });
 
-    it(`keeps the free form filled when no group has a current form (${locale})`, async () => {
+    it(`fills the plain line that comes before the groups while it has sets left (${locale})`, async () => {
+      arrange(groupedPlan);
+      const html = await draw(locale);
+      expect(nestedOf(html, `data-form="${lSquat}"`)).toBe("false");
+      expect(nestedOf(html, `data-form="${lRow}"`)).toBe("true");
+      expect(filled(html)).toBe(1);
+    });
+
+    it(`fills the form of a plain line with planned sets left (${locale})`, async () => {
       arrange(planOf([line({ id: lSquat, exercise_id: xSquat })]));
+      const html = await draw(locale);
+      expect(nestedOf(html, `data-form="${lSquat}"`)).toBe("false");
+      expect(nestedOf(html, "data-free")).toBe("true");
+      expect(filled(html)).toBe(1);
+    });
+
+    it(`keeps the free form filled when no planned set is left (${locale})`, async () => {
+      arrange(planOf([line({ id: lSquat, exercise_id: xSquat, sets: 1 })]), [set(1, lSquat, xSquat)]);
       const html = await draw(locale);
       expect(nestedOf(html, `data-form="${lSquat}"`)).toBe("true");
       expect(nestedOf(html, "data-free")).toBe("false");

@@ -64,7 +64,8 @@ test("starts the workout, adds a set in total and in plates mode and finishes it
   await expect(page).toHaveURL(new RegExp(`/en/app/log/${UUID}$`));
   await expectNoHorizontalScroll(page);
 
-  // The free form (an extra exercise) is always on the page. The squat is the library exercise the example routine uses first
+  // The free form (an exercise outside the routine) is folded behind its button. The squat is the library exercise the example routine uses first
+  await page.locator("summary", { hasText: msg("Log.extraExerciseOpen") }).click();
   const form = page.locator("form", { has: page.locator("select[name=exerciseId]") });
   const removeButtons = page.getByRole("button", { name: pattern(msg("Log.deleteSetNamed")) });
   const olympicBar = new RegExp(`${msg("BarSelector.names.olympic")}\\s+20\\s*kg`);
