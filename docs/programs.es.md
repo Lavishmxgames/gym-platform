@@ -187,8 +187,10 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 ## Objetos de la base de datos
 
 * Tablas: `programs`, `program_phases`, `program_weeks`, `workouts`, `workout_sections`, `workout_exercises`. Ver [Prescribed](data-model.md#prescribed)
-* Funciones: `public.create_program`, `public.activate_program(p_program, p_starts_on)`, `public.finish_program(p_program)`. Todas son `SECURITY INVOKER` con ruta de búsqueda vacía,
-  ejecutables por `authenticated`, sin argumento de persona dueña
+* Funciones: `public.create_program`, `public.activate_program(p_program, p_starts_on)`, `public.finish_program(p_program)`. Todas tienen ruta de búsqueda vacía y ningún argumento de dueño,
+  y solo `authenticated` puede ejecutarlas
+* `create_program` es `SECURITY INVOKER`. Las otras dos son `SECURITY DEFINER` y actúan solo sobre los programas de `auth.uid()` (migración 0045, [ADR 0036](adr/0036-program-status-only-through-functions.md))
+* Una llamada directa no puede actualizar `status`, `starts_on` ni `ends_on`, y solo puede insertar un borrador sin fechas. `name` y `goal` siguen actualizables
 * Índice: `programs_one_active_per_user`, un índice único parcial sobre `user_id` donde `status = 'active'`
 * `activate_program` rechaza un programa terminado (`program_finished`), un programa que no es de quien llama (`program_not_found`) y una fecha fuera de la ventana (`start_out_of_window`)
 * `activate_program` devuelve el id del programa que terminó, o nulo

@@ -5,6 +5,7 @@ Español: [0034-program-start-window-follows-weeks.es.md](0034-program-start-win
 * Status: accepted, merged on 2026-11-28 (PR #317). The owner confirmed the 14 day floor the same day
 * Date: 2026-11-28
 * Amends: [ADR 0015](0015-one-active-program-per-person.md), only the date window of a program
+* Amended by: [ADR 0036](0036-program-status-only-through-functions.md), how the window is enforced
 
 ## Context
 

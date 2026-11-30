@@ -114,7 +114,8 @@ English: [security.md](security.md)
   * Es la experiencia y no la autoridad. La seguridad por filas decide el acceso
   * Las acciones del servidor que escriben se niegan sin consentimiento (`assertConsent`), así que una pestaña vieja o un POST hecho a mano no guarda nada
   * El consentimiento lo registra `public.record_privacy_consent`, que actúa solo por `auth.uid()`, donde el consentimiento es NULL, y está cerrada a anon
-* Un programa activo por persona es un índice único parcial. `activate_program` y `finish_program` (migración 0026, ADR 0015) corren como quien llama
+* Un programa activo por persona es un índice único parcial. `activate_program` y `finish_program` (ADR 0015, migración 0045) son SECURITY DEFINER y filtran por `auth.uid()`
+  * Son la única vía por la que un rol de la API escribe `status`, `starts_on` y `ends_on` de un programa. Un programa nuevo se inserta como borrador sin fechas (ADR 0036)
 * Las pruebas cubren:
   * Dueños, entrenadores con y sin consentimiento, revocación y entrenadores degradados
   * Admins y visitantes anónimos

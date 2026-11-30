@@ -216,7 +216,7 @@ describe("what was already logged does not change", () => {
 });
 
 describe("the security of the function", () => {
-  it("runs as the caller with an empty search path, for authenticated only, and keeps both locks", async () => {
+  it("is definer since 0045, with an empty search path, for authenticated only, and keeps both locks", async () => {
     const fn = await one<{ prosecdef: boolean; proconfig: string[]; anon: boolean; authenticated: boolean; public_can: boolean; src: string }>(
       `SELECT p.prosecdef, p.proconfig, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon,
               has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated,
@@ -224,7 +224,7 @@ describe("the security of the function", () => {
               pg_get_functiondef(p.oid) AS src
          FROM pg_proc p WHERE p.oid = 'public.activate_program(uuid, date)'::regprocedure`,
     );
-    expect(fn).toMatchObject({ prosecdef: false, proconfig: ['search_path=""'], anon: false, authenticated: true, public_can: false });
+    expect(fn).toMatchObject({ prosecdef: true, proconfig: ['search_path=""'], anon: false, authenticated: true, public_can: false });
     expect(fn.src).toContain("v_today := app.profile_today(v_user)");
     expect(fn.src).toContain("pg_advisory_xact_lock(pg_catalog.hashtextextended('programs:active:' || v_user::text, 0))");
     expect(fn.src).toContain("p.user_id = v_user FOR UPDATE");

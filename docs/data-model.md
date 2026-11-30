@@ -195,6 +195,7 @@ erDiagram
 * `programs`, `program_phases`, `program_weeks`, `workouts`, `workout_sections`, `workout_exercises`, `run_plans`
   * Owner reads and writes
   * Coach with scope `training` reads. A coach writes only programs the coach created for that client, with origin `coach`
+  * On `programs` only `name` and `goal` can be updated, and a new program is a draft with no dates (migration 0045)
   * Admin: no access
 * `plan_revisions`: owner of the program writes. Owner and coach with `training` read
 * `goals`, `test_results`, `one_rep_maxes`, `workout_logs`, `set_logs`, `run_logs`
@@ -232,8 +233,8 @@ erDiagram
 ### Public functions (the app calls these)
 
 * `create_program(p_name, p_goal, p_plan)`: invoker. Creates a program with its tree in one transaction. Caps in the limits section
-* `activate_program(p_program, p_starts_on)`: invoker. Makes a program active and finishes the previous one
-* `finish_program(p_program)`: invoker
+* `activate_program(p_program, p_starts_on)`: definer. Makes a program active and finishes the previous one (migration 0045, ADR 0036)
+* `finish_program(p_program)`: definer. These two are the only way an API role writes `status`, `starts_on` and `ends_on` of a program
 * `finish_workout(p_log)`: invoker. Finishes an open workout and saves the prescription copy
 * `save_check_in(...)`: invoker. Saves a check-in with its discomforts, for a day inside the window
 * `delete_own_exercise(p_exercise)` and `merge_own_exercise(p_own, p_public)`: invoker. Atomic, with the policies of the caller (ADR 0023)

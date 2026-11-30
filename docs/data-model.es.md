@@ -197,6 +197,7 @@ erDiagram
   * El dueño lee y escribe
   * El coach con alcance `training` lee. Un coach escribe solo los programas que él creó para esa persona, con origen `coach`
   * Admin: sin acceso
+  * En `programs` solo se actualizan `name` y `goal`, y un programa nuevo es un borrador sin fechas (migración 0045)
 * `plan_revisions`: escribe el dueño del programa. Leen el dueño y el coach con `training`
 * `goals`, `test_results`, `one_rep_maxes`, `workout_logs`, `set_logs`, `run_logs`
   * El dueño lee y escribe
@@ -233,8 +234,8 @@ erDiagram
 ### Funciones públicas (las llama la app)
 
 * `create_program(p_name, p_goal, p_plan)`: invoker. Crea un programa con su árbol en una transacción. Los topes están en la sección de límites
-* `activate_program(p_program, p_starts_on)`: invoker. Activa un programa y termina el anterior
-* `finish_program(p_program)`: invoker
+* `activate_program(p_program, p_starts_on)`: definer. Activa un programa y termina el anterior (migración 0045, ADR 0036)
+* `finish_program(p_program)`: definer. Estas dos son la única vía por la que un rol de la API escribe `status`, `starts_on` y `ends_on` de un programa
 * `finish_workout(p_log)`: invoker. Termina un entrenamiento abierto y guarda la copia de la prescripción
 * `save_check_in(...)`: invoker. Guarda un check-in con sus molestias, para un día dentro de la ventana
 * `delete_own_exercise(p_exercise)` y `merge_own_exercise(p_own, p_public)`: invoker. Atómicas, con las políticas de quien llama (ADR 0023)

@@ -203,7 +203,8 @@ describe("rows that already exist", () => {
     const done = await insert(who, r.workout, await ago(18));
     await finish(who, done);
     const open = await insert(who, r.workout, await ago(15));
-    await q(who, "UPDATE public.programs SET starts_on = $2 WHERE id = $1", [r.program, await ago(0)]);
+    // Written as the owner of the database: a person moves a start only through activate_program (0045)
+    await db.query("UPDATE public.programs SET starts_on = $2 WHERE id = $1", [r.program, await ago(0)]);
     await finish(who, open);
     expect((await row(done)).performed_on).toBe(await ago(18));
     expect(await row(open)).toMatchObject({ performed_on: await ago(15), ended: true });

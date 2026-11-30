@@ -182,8 +182,10 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 ## Database objects
 
 * Tables: `programs`, `program_phases`, `program_weeks`, `workouts`, `workout_sections`, `workout_exercises`. See [Prescribed](data-model.md#prescribed)
-* Functions: `public.create_program`, `public.activate_program(p_program, p_starts_on)`, `public.finish_program(p_program)`. All are `SECURITY INVOKER` with an empty search path, executable
-  by `authenticated`, with no owner argument
+* Functions: `public.create_program`, `public.activate_program(p_program, p_starts_on)`, `public.finish_program(p_program)`. All have an empty search path and no owner argument,
+  and only `authenticated` can run them
+* `create_program` is `SECURITY INVOKER`. The other two are `SECURITY DEFINER` and act on the programs of `auth.uid()` only (migration 0045, [ADR 0036](adr/0036-program-status-only-through-functions.md))
+* A direct call cannot update `status`, `starts_on` or `ends_on`, and can only insert a draft with no dates. `name` and `goal` stay updatable
 * Index: `programs_one_active_per_user`, a partial unique index on `user_id` where `status = 'active'`
 * `activate_program` refuses a finished program (`program_finished`), a program that is not the caller's (`program_not_found`) and a date outside the window (`start_out_of_window`)
 * `activate_program` returns the id of the program it finished, or null

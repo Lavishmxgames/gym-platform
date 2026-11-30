@@ -114,7 +114,8 @@ Español: [security.es.md](security.es.md)
   * It is the experience and not the authority. Row level security decides access
   * Server actions that write refuse without a consent (`assertConsent`), so a stale tab or a hand made POST stores nothing
   * The consent is recorded by `public.record_privacy_consent`, which acts on `auth.uid()` only, where the consent is NULL, and is closed to anon
-* One active program per person is a partial unique index. `activate_program` and `finish_program` (migration 0026, ADR 0015) run as the caller
+* One active program per person is a partial unique index. `activate_program` and `finish_program` (ADR 0015, migration 0045) are SECURITY DEFINER and filter by `auth.uid()`
+  * They are the only way an API role writes `status`, `starts_on` and `ends_on` of a program. A new program is inserted as a draft with no dates (ADR 0036)
 * Tests cover owners, coaches with and without consent, revocation, demoted coaches, admins, anonymous visitors, references to rows of others, forged provenance and account deletion
 * `packages/db/src/review-findings.test.ts` pins the findings of the independent review of the first migration
 * See [data-model.md](data-model.md) for how access works

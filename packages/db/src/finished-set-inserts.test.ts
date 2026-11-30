@@ -486,7 +486,7 @@ describe("issue 199: activate_program and finish_program read today from app.pro
     expect((await one<{ ends_on: string }>("SELECT ends_on::text FROM public.programs WHERE id = $1", [mine])).ends_on).toBe(today);
   });
 
-  it("keeps the signature, SECURITY INVOKER, the empty search path and the grants: anon and PUBLIC no, authenticated yes", async () => {
+  it("keeps the signature, SECURITY DEFINER since 0045, the empty search path and the grants: anon and PUBLIC no, authenticated yes", async () => {
     const rows = (
       await db.query<{ fn: string; prosecdef: boolean; proconfig: string[]; anon: boolean; authenticated: boolean; public_can: boolean; src: string }>(
         `SELECT p.proname AS fn, p.prosecdef, p.proconfig, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon,
@@ -497,8 +497,8 @@ describe("issue 199: activate_program and finish_program read today from app.pro
       )
     ).rows;
     expect(rows.map((row) => ({ fn: row.fn, prosecdef: row.prosecdef, proconfig: row.proconfig, anon: row.anon, authenticated: row.authenticated, public_can: row.public_can }))).toEqual([
-      { fn: "activate_program", prosecdef: false, proconfig: ['search_path=""'], anon: false, authenticated: true, public_can: false },
-      { fn: "finish_program", prosecdef: false, proconfig: ['search_path=""'], anon: false, authenticated: true, public_can: false },
+      { fn: "activate_program", prosecdef: true, proconfig: ['search_path=""'], anon: false, authenticated: true, public_can: false },
+      { fn: "finish_program", prosecdef: true, proconfig: ['search_path=""'], anon: false, authenticated: true, public_can: false },
     ]);
     for (const row of rows) {
       expect(row.src, row.fn).toContain("v_today := app.profile_today(v_user)");

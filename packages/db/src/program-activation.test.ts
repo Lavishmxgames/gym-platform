@@ -57,9 +57,9 @@ describe("the unique index", () => {
     await program(alice, "old", "finished");
     await program(bob, "bobs", "active");
     expect(await activeCount(alice)).toBe(1);
-    // Updating a draft to active through the table is blocked as well, whoever does it
+    // The index holds for any writer, also the owner of the database. A person cannot write the status at all (0045)
     const draft = await program(alice, "another draft");
-    await expect(asUser(db, alice, () => db.query("UPDATE public.programs SET status = 'active' WHERE id = $1", [draft]))).rejects.toThrow(/unique/i);
+    await expect(db.query("UPDATE public.programs SET status = 'active' WHERE id = $1", [draft])).rejects.toThrow(/unique/i);
     await db.query("UPDATE public.programs SET status = 'finished' WHERE id = $1", [first]);
     await db.query("UPDATE public.programs SET status = 'active' WHERE id = $1", [draft]);
     expect(await activeCount(alice)).toBe(1);
@@ -175,8 +175,8 @@ describe("activate_program", () => {
     expect(await row(own)).toMatchObject({ status: "active" });
     expect(await row(made)).toMatchObject({ status: "draft", starts_on: null });
 
-    // A direct update through the table is allowed by the policy, but the index still holds one active program
-    await expect(asUser(db, coach, () => db.query("UPDATE public.programs SET status = 'active' WHERE id = $1", [made]))).rejects.toMatchObject({ code: "23505" });
+    // Nor through the table: the status has no UPDATE grant (0045)
+    await expect(asUser(db, coach, () => db.query("UPDATE public.programs SET status = 'active' WHERE id = $1", [made]))).rejects.toMatchObject({ code: "42501" });
     expect(await activeCount(client)).toBe(1);
   });
 
@@ -226,15 +226,15 @@ describe("activate_program", () => {
     expect(await activeCount(person)).toBe(1);
   });
 
-  it("is not executable by anon, and the functions run as the caller with an empty search path", async () => {
+  it("is not executable by anon, and the functions are definer (0045) with an empty search path", async () => {
     await expect(asUser(db, alice, () => db.query("SELECT public.activate_program($1::uuid, current_date)", [id(1)]), "anon")).rejects.toThrow(denied);
     await expect(asUser(db, alice, () => db.query("SELECT public.finish_program($1::uuid)", [id(1)]), "anon")).rejects.toThrow(denied);
     const { rows } = await db.query<{ fn: string; definer: boolean; config: string[] | null }>(
       "SELECT p.proname AS fn, p.prosecdef AS definer, p.proconfig AS config FROM pg_proc p WHERE p.proname IN ('activate_program', 'finish_program') ORDER BY 1",
     );
     expect(rows).toEqual([
-      { fn: "activate_program", definer: false, config: ["search_path=\"\""] },
-      { fn: "finish_program", definer: false, config: ["search_path=\"\""] },
+      { fn: "activate_program", definer: true, config: ["search_path=\"\""] },
+      { fn: "finish_program", definer: true, config: ["search_path=\"\""] },
     ]);
   });
 });
