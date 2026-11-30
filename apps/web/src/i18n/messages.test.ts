@@ -34,6 +34,8 @@ describe("translation files", () => {
       expect(messages.Privacy.whoController).toContain("{controller}");
       expect(messages.Privacy.whoContact).toContain("{contact}");
       expect(messages.Privacy.share1).toContain("{emailProvider}");
+      // The provider tracks the links of the emails it sends, and the notice says who does it (issue 347)
+      expect(messages.Privacy.share3).toContain("{emailProvider}");
     }
   });
 });

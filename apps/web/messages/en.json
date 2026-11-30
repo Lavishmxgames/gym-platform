@@ -1814,6 +1814,7 @@
     "shareTitle": "Who we share it with",
     "share1": "We do not sell your data and we do not share it with third parties, except the providers that make the service run: web hosting (Vercel), database and sign in (Supabase) and email delivery ({emailProvider})",
     "share2": "Those providers handle the data on our behalf. The region where they store the data is not stated in this version",
+    "share3": "The email provider ({emailProvider}) records when a link in the emails it sends is clicked, and it may record whether an email is opened",
     "cookiesTitle": "Cookies",
     "cookies1": "We use cookies only to keep you signed in and to remember your language. We do not use advertising or analytics cookies",
     "retentionTitle": "How long we keep it, export and erase",

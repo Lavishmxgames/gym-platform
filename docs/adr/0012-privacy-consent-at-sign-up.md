@@ -39,3 +39,11 @@ Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-u
 * Harder: a person who calls the sign up API directly, skipping the web page, ends with NULL (no consent recorded) and the database does not stop that account from existing. A person can also send any well formed past version date for their own account. The two old accounts have NULL, which the account page says
 * Changing the notice in a way that matters needs a new version constant and a decision about asking again, with no mechanism yet. That is the moment for option B
 * Reverse it if consent must be a condition for the database to create the account: then the trigger raises and every other way of creating accounts (invitations from the dashboard) needs the metadata
+
+## Addendum 2026-11-30: version 2026-11-30 of the notice
+
+* The notice names Brevo as the provider that sends the email (issue 347). It named the built in sender of Supabase
+* The owner decided to raise `PRIVACY_NOTICE_VERSION` to `2026-11-30` and not to ask again
+* The notice also says that the email provider records clicks on the links of its emails and may record opens. Click tracking was seen on a real email on 2026-11-30, opens were not checked
+* A consent already recorded keeps its date and its old version. A consent recorded once this is deployed stores the new version
+* No history table yet. No row is overwritten, and the earlier text stays in the git history. Option B stays for the day the app asks again

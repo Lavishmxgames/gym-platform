@@ -19,7 +19,7 @@ const range = (prefix: string, count: number) => Array.from({ length: count }, (
 const LISTS = {
   data: range("data", 7),
   see: range("see", 4),
-  share: range("share", 2),
+  share: range("share", 3),
   cookies: range("cookies", 1),
   retention: [...range("retention", 4), "backups"],
   outside: range("outside", 4),

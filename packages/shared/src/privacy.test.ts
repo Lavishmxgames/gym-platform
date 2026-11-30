@@ -5,6 +5,7 @@ import {
   PRIVACY_CONTACT,
   PRIVACY_CONTROLLER,
   PRIVACY_EMAIL_PROVIDER,
+  PRIVACY_FACTS,
   PRIVACY_NOTICE_UPDATED,
   PRIVACY_NOTICE_VERSION,
   privacyConsentSchema,
@@ -18,6 +19,14 @@ describe("the version of the notice", () => {
       expect(new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10)).toBe(value);
     }
     expect(PRIVACY_NOTICE_UPDATED >= PRIVACY_NOTICE_VERSION).toBe(true);
+  });
+});
+
+describe("the email provider", () => {
+  // The notice names who receives data. The same value goes into the Spanish and the English text, so it is a bare name
+  it("is Brevo, the SMTP provider that sends the authentication emails", () => {
+    expect(PRIVACY_EMAIL_PROVIDER).toBe("Brevo");
+    expect(PRIVACY_FACTS.emailProvider).toBe(PRIVACY_EMAIL_PROVIDER);
   });
 });
 
