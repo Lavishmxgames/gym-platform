@@ -84,6 +84,7 @@ English: [nutrition.md](nutrition.md)
 
 * Mi cuenta tiene un bloque de nutrición. Es la única puerta a la nutrición mientras está apagada. No se dibuja cuando el interruptor está apagado
 * La navegación tiene una quinta entrada solo cuando el interruptor está encendido y la nutrición también
+* Al activar o apagar la nutrición se actualiza el marco de la app, así la entrada cambia sin recargar
 * El control de secciones de la nutrición tiene cuatro secciones: registro, menús, alimentos y objetivos
 * La página de inicio (Hoy) tiene un bloque opcional con el menú de hoy, ver "Menús"
 * Una preferencia ilegible se trata como apagada, con calorías, macronutrientes y agua ocultos. En una bandera para ocultar, no saber debe ocultar

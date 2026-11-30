@@ -91,6 +91,14 @@ describe("activateNutritionAction", () => {
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/nutrition/targets?activated=1", locale: "es" });
   });
 
+  // A redirect alone keeps the layout the browser already has, and the navigation lives there (issue 346)
+  it("refreshes the layout before it leaves, so the menu entry shows without a reload", async () => {
+    setup();
+    await activateNutritionAction({}, form({ showCalories: "no" }));
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(mocks.revalidatePath.mock.invocationCallOrder[0]!).toBeLessThan(mocks.redirect.mock.invocationCallOrder[0]!);
+  });
+
   it("inserts the first row when there is none, with the owner from the session, and never an upsert", async () => {
     const supabase = setup({ "nutrition_preferences.update": { data: [] }, "nutrition_preferences.insert": { error: null } });
     await activateNutritionAction({}, form({ showCalories: "no" }));
@@ -113,6 +121,7 @@ describe("activateNutritionAction", () => {
     setup({ "nutrition_preferences.update": { data: [] }, "nutrition_preferences.insert": { error: { code: "42501" } } });
     expect(await activateNutritionAction({}, form({}))).toEqual({ error: "save_failed" });
     expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("sends a person without a session to log in and writes nothing", async () => {

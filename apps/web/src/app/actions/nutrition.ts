@@ -60,6 +60,8 @@ export async function activateNutritionAction(_previous: NutritionState, formDat
   const outcome = await writePreferences(userId, { nutrition_enabled: true, ...activationFlags(formData.get("showCalories")) });
   if (outcome !== "ok") return { error: outcome };
 
+  // The navigation lives in the layout, which a redirect alone does not draw again: refresh it so the new entry shows (issue 346)
+  revalidatePath("/", "layout");
   redirect({ href: "/app/nutrition/targets?activated=1", locale: await getLocale() });
   return {};
 }

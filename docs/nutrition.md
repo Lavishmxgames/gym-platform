@@ -84,6 +84,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 
 * My account has a nutrition block. It is the only door to nutrition while it is off. It is not drawn when the switch is off
 * The navigation has a fifth entry only when the switch is on and nutrition is on
+* Turning nutrition on or off refreshes the layout, so the entry changes without a reload
 * The section control of nutrition has four sections: log, menus, foods and targets
 * The home page (Today) has an optional block with the menu of today, see "Menus"
 * An unreadable preference is treated as off, with calories, macros and water hidden. For a hide flag, not knowing must hide
