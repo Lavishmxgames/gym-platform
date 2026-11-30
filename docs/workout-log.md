@@ -134,11 +134,13 @@ The workout log records what a person did. It is separate from the program, whic
 * While the person has not touched the weight, the bar, the mode or the unit, the field and the bar follow the last weight after each save or removal, also back to empty
 * The text that says the form starts with that weight shows only during that time. A touched form is never moved by a refresh
 * In plates only mode the field subtracts the bar, while the person has not typed in it
-* A change of the unit of the form converts that starting weight, while the person has not typed in the field. A typed number is never changed (ADR 0026)
+* A change of the unit of the form changes that starting weight, while the person has not typed in the field. The last weight is read from the stored load in each unit, so 45 lb comes back as 45 lb. A prescribed weight is converted. A typed number is never changed (ADR 0026)
+* The untouched form follows the unit of the profile. A touched form keeps its unit and its starting weight when the profile unit changes in another tab
 * With no history there is no message and the field is empty. A failed read says so in the form, and the set can still be added
 * The query filters by the own id (`workout_logs.user_id`), because row level security also lets a coach with consent read a client
 * Nothing is stored until the person sends the set. The prescription does not change. There is no migration
 * The free set form has no suggestion
+* A free set is stored with both sides, so it never feeds the last weight of a per side line
 * Code: `apps/web/src/lib/last-weight.ts` and `packages/shared/src/last-weight.ts`
 
 ## Comparing against the prescription

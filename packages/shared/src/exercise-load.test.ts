@@ -47,6 +47,9 @@ describe("work with no load (issue 338)", () => {
     expect(takesNoLoad({ equipment: "bodyweight" }, "total")).toBe(false);
     expect(takesNoLoad(undefined, "total")).toBe(false);
     expect(takesNoLoad({ equipment: "bike" }, "added_to_bodyweight")).toBe(false);
+    // A set of the history with no stored rule names neither a weight nor the body (issue 344)
+    expect(takesNoLoad({ equipment: "bike" }, "unknown")).toBe(true);
+    expect(takesNoLoad({ equipment: "bodyweight" }, "unknown")).toBe(false);
     expect(takesNoLoad({ equipment: "bike", default_load_rule: "sled" }, null)).toBe(false);
     expect(takesNoLoad({ equipment: "jump_rope", default_bar_id: "x" }, "total")).toBe(false);
   });

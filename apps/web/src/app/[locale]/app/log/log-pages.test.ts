@@ -503,6 +503,21 @@ describe("workout page and the last logged weight (issue 313)", () => {
     expect(result.lastWeight!.day).toContain("2026");
   });
 
+  it("sends the last weight in both units, each read from the stored load (issue 344)", async () => {
+    arrangeLast(goblet, { data: [lastRow({ load_kg: "20.412", entered_value: "45", entered_unit: "lb" })] });
+    expect((await option()).lastWeight).toMatchObject({ weight: 20.5, otherUnitWeight: 45 });
+  });
+
+  for (const equipment of ["bike", "jump_rope"]) {
+    it(`words neither a weight nor bodyweight on a ${equipment} line and its set (issues 338 and 344)`, async () => {
+      arrange({ planResult: { data: { ...plan, workout_sections: [{ ...plan.workout_sections[0]!, workout_exercises: [{ ...goblet, measure: "seconds" }] }] } }, sets: [set(1, { measure: "seconds", reps: 45, load_kg: null, bar_kg: null, entered_value: null, entered_unit: null, load_rule: "total" })] });
+      mocks.results.set("exercises", [{ data: [{ ...exercise(squat, equipment), equipment }] }]);
+      const html = await render();
+      expect(html).toContain("measureValue.seconds");
+      expect(html).not.toContain("bodyweight");
+    });
+  }
+
   it("starts that line with the bar of the last set", async () => {
     arrangeLast(line({ id: squatLine, exercise_id: squat, load_type: "rpe", percent_1rm: null, target_rpe: 8 }), { data: [lastRow({ bar_id: bar, bar_kg: "15.000" })] });
     mocks.results.set("bars", [{ data: [womenBar] }]);

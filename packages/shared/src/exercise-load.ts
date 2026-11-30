@@ -36,9 +36,10 @@ const unloadedEquipment: ReadonlySet<string> = new Set<ExerciseEquipmentId>(["bi
 
 /**
  * True when the screens must say neither a weight nor "bodyweight": a bike or a rope. A rule of the line or of the exercise that names a
- * weight or the body goes first, and so does a usual bar. It only decides what is worded, nothing is stored.
+ * weight or the body goes first, and so does a usual bar. `unknown` is how the history reads a set with no stored rule, and names
+ * neither (issue 344). It only decides what is worded, nothing is stored.
  */
 export function takesNoLoad(exercise: ExerciseLoadSource | undefined, loadRule?: string | null): boolean {
   if (!exercise || !unloadedEquipment.has(exercise.equipment ?? "") || exercise.default_bar_id) return false;
-  return [loadRule, exercise.default_load_rule].every((rule) => !rule || rule === "total");
+  return [loadRule, exercise.default_load_rule].every((rule) => !rule || rule === "total" || rule === "unknown");
 }

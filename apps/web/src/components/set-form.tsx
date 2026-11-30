@@ -1,6 +1,6 @@
 "use client";
 
-import { barInUnit, convertTypedWeight, formatWeight, MEASURE_CEILING, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
+import { barInUnit, convertTypedWeight, formatWeight, MAX_TYPED_WEIGHT, MEASURE_CEILING, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
@@ -44,8 +44,25 @@ export type PlannedLineOption = {
    * weight only when the line prescribes none and `prefill` is true (false on a bodyweight line), else a reference. Missing means
    * there is none, `unavailable` that it could not be read
    */
-  lastWeight?: { status: "found"; weight: number; barIncluded: boolean; day: string; prefill: boolean } | { status: "unavailable" } | undefined;
+  lastWeight?: { status: "found"; weight: number; otherUnitWeight: number; barIncluded: boolean; day: string; prefill: boolean } | { status: "unavailable" } | undefined;
 };
+
+/** The starting total of a form, in each unit. `unit` is the one of the person when it was built */
+type Start = { unit: WeightUnit; weights: Record<WeightUnit, number | null> };
+
+/**
+ * The prescribed weight, else the last logged one when the line may start from it. A prescription is converted to the other unit. The last
+ * weight comes from the page in both units, each read from the stored load, so it is never rounded twice (issue 344)
+ */
+function startOf(line: PlannedLineOption | undefined, unit: WeightUnit): Start | null {
+  const other: WeightUnit = unit === "kg" ? "lb" : "kg";
+  const make = (here: number, there: number | null): Start => ({ unit, weights: unit === "kg" ? { kg: here, lb: there } : { kg: there, lb: here } });
+  const prescribed = line?.suggestedWeight;
+  if (prescribed != null) return make(prescribed, convertTypedWeight(prescribed, unit, other));
+  const last = line?.lastWeight;
+  if (last?.status !== "found" || !last.prefill) return null;
+  return make(last.weight, last.otherUnitWeight <= MAX_TYPED_WEIGHT ? last.otherUnitWeight : null);
+}
 
 type Props = {
   workoutLogId: string;
@@ -75,15 +92,14 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
   const lastId = useId();
   const [exerciseId, setExerciseId] = useState(line?.exerciseId ?? exercises[0]?.id ?? "");
   const [mode, setMode] = useState<WeightMode>("total");
-  const [weightUnit, setWeightUnit] = useState<WeightUnit>(unit);
   const last = line?.lastWeight;
-  // The prescribed weight, else the last logged one when the line may start from it
-  const startNow = line?.suggestedWeight ?? (last?.status === "found" && last.prefill ? last.weight : null);
-  // Null while the person has not touched the weight, the bar, the mode or the unit: the field and the bar then follow what the page
-  // sends now, so a set saved or removed on another line is reflected. Once touched, a refreshed page moves nothing
-  const [own, setOwn] = useState<{ weight: string; barId: string; start: number | null; typed: boolean } | null>(null);
-  const shown = own ?? { weight: startNow != null ? String(startNow) : "", barId: line ? line.barId : (exercises[0]?.defaultBarId ?? ""), start: startNow, typed: false };
-  const { weight, barId } = shown;
+  const startNow = startOf(line, unit);
+  // Null while the person has not touched the weight, the bar, the mode or the unit: the field, the bar and the unit then follow what the
+  // page sends now, so a set saved or removed on another line is reflected. Once touched, a refreshed page moves nothing, the unit included
+  const [own, setOwn] = useState<{ weight: string; barId: string; unit: WeightUnit; start: Start | null; typed: boolean } | null>(null);
+  const startWeight = startNow?.weights[unit];
+  const shown = own ?? { weight: startWeight != null ? String(startWeight) : "", barId: line ? line.barId : (exercises[0]?.defaultBarId ?? ""), unit, start: startNow, typed: false };
+  const { weight, barId, unit: weightUnit } = shown;
   // A set linked to a line counts what the line prescribes. A free set starts from the default of its exercise, then reps, and the person can change it
   const [freeMeasure, setFreeMeasure] = useState<PrescriptionMeasure>(exercises[0]?.defaultMeasure ?? "reps");
   const [measureTouched, setMeasureTouched] = useState(false);
@@ -111,22 +127,26 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
   const invalid = Boolean(state.error) || refused;
 
   /**
-   * A change of mode, bar or unit. The starting weight is a total in the unit of the person, so while they have not typed a number the
+   * A change of mode, bar or unit. The starting weight is a total, so while the person has not typed a number the
    * field follows it: converted to the unit of the form, and without the bar in plates only. A typed number is theirs and is never changed
    */
   function follow(nextMode: WeightMode, nextBarId: string, nextUnit: WeightUnit) {
     const nextBar = bars.find((candidate) => candidate.id === nextBarId) ?? null;
     let nextWeight = shown.weight;
-    if (!shown.typed && shown.start != null) {
-      let total = nextUnit === unit ? shown.start : convertTypedWeight(shown.start, unit, nextUnit);
+    const { start } = shown;
+    if (!shown.typed && start) {
+      let total = start.weights[nextUnit];
+      const base = start.weights[start.unit];
       // A bar is worded with a nominal weight in pounds (ADR 0026), so a total that covered it could fall just under it once converted
-      if (total !== null && nextUnit !== unit && nextBar && shown.start >= barInUnit(nextBar.weightKg, unit)) {
-        total = Math.max(total, Math.ceil(barInUnit(nextBar.weightKg, nextUnit) * 10) / 10);
+      if (total !== null && base !== null && nextUnit !== start.unit && nextBar && base >= barInUnit(nextBar.weightKg, start.unit)) {
+        // Raised only when it does fall under, so a total that already covers the bar keeps its decimals (issue 344)
+        const floor = barInUnit(nextBar.weightKg, nextUnit);
+        if (total < floor) total = Math.ceil(floor * 10) / 10;
       }
       // A starting weight that cannot be written in the other unit leaves the field empty, never a number of the wrong unit
       nextWeight = total === null ? "" : String(suggestionForMode({ suggested: total, unit: nextUnit, mode: nextMode, barKg: nextBar ? nextBar.weightKg : null }));
     }
-    setOwn({ ...shown, barId: nextBarId, weight: nextWeight });
+    setOwn({ ...shown, barId: nextBarId, unit: nextUnit, weight: nextWeight });
   }
 
   function chooseMode(next: WeightMode) {
@@ -140,7 +160,6 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
 
   function chooseUnit(next: WeightUnit) {
     follow(mode, barId, next);
-    setWeightUnit(next);
   }
 
   function chooseExercise(id: string) {

@@ -33,7 +33,7 @@ El historial muestra lo que una persona realizó, ejercicio por ejercicio. Lee s
 * Un `details` cerrado con todas las series, de la más nueva a la más antigua, hasta 200 filas (`MAX_SET_ROWS`): fecha, número de serie, lo realizado, RPE y la estimación de la serie
 * Los pesos están en la unidad del perfil. Una serie escrita en esa unidad muestra el valor escrito (135 lb se queda en 135 lb). En la otra unidad se convierte. Los valores derivados
   (estimación, volumen) se redondean a un decimal
-* Una serie con repeticiones y sin carga se lee `bodyweight × 12`, o `12 reps` en un ejercicio con carga externa, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
+* Una serie con repeticiones y sin carga se lee `bodyweight × 12`, o `12 reps` en un ejercicio con carga externa, una bicicleta o una cuerda, también cuando la serie no tiene regla de carga guardada, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
 * Las distancias están en metros tal como se guardan. No se aplica `distance_unit` del perfil
 
 ## Reglas de los números

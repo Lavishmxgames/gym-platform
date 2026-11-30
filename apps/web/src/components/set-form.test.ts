@@ -237,3 +237,88 @@ describe("the unit of the form (issue 338)", () => {
     expect(control("weightValue").value).toBe("30");
   });
 });
+
+describe("a starting weight keeps its unit (issue 344)", () => {
+  const choose = (value: string) =>
+    act(() => {
+      const unit = host.querySelector<HTMLSelectElement>('select[name="weightUnit"]')!;
+      unit.value = value;
+      unit.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  const plates = () => act(() => host.querySelector<HTMLInputElement>('input[name="weightMode"][value="plates"]')!.click());
+  const total = () => act(() => host.querySelector<HTMLInputElement>('input[name="weightMode"][value="total"]')!.click());
+  const unitSelect = () => host.querySelector<HTMLSelectElement>('select[name="weightUnit"]')!.value;
+  const page = (unit: "kg" | "lb", overrides: Partial<PlannedLineOption>) =>
+    show("en", createElement(SetForm, { workoutLogId: ids.log, exercises: [], bars, unit, nested: true, line: { ...line, ...overrides } }));
+  // 45 lb typed once, read by a person who works in kilograms: 20.5 kg
+  const inKg: Partial<PlannedLineOption> = { suggestedWeight: null, lastWeight: { status: "found", weight: 20.5, otherUnitWeight: 45, barIncluded: false, day: "Nov 1, 2026", prefill: true } };
+  const inLb: Partial<PlannedLineOption> = { suggestedWeight: null, lastWeight: { status: "found", weight: 45, otherUnitWeight: 20.5, barIncluded: false, day: "Nov 1, 2026", prefill: true } };
+
+  it("gives a last weight back as it was logged, without rounding it twice", () => {
+    page("kg", inKg);
+    expect(control("weightValue").value).toBe("20.5");
+    choose("lb");
+    expect(control("weightValue").value).toBe("45");
+    choose("kg");
+    expect(control("weightValue").value).toBe("20.5");
+  });
+
+  it("keeps the decimals of a last weight that already covers its bar, in total and in plates only", () => {
+    // A 7 kg bar is 15.43 lb, and 15.45 lb on it was logged once
+    const technique = [{ id: ids.bar, name: "Technique bar", weightKg: 7 }];
+    show("en", createElement(SetForm, { workoutLogId: ids.log, exercises: [], bars: technique, unit: "kg", nested: true, line: { ...line, barId: ids.bar, suggestedWeight: null, lastWeight: { status: "found", weight: 7.008, otherUnitWeight: 15.45, barIncluded: true, day: "Nov 1, 2026", prefill: true } } }));
+    choose("lb");
+    expect(control("weightValue").value).toBe("15.45");
+    plates();
+    expect(Number(control("weightValue").value)).toBeCloseTo(0.018, 3);
+  });
+
+  it("raises a last weight to the bar when the other unit falls under it", () => {
+    page("kg", { barId: ids.bar, suggestedWeight: null, lastWeight: { status: "found", weight: 20, otherUnitWeight: 44, barIncluded: false, day: "Nov 1, 2026", prefill: true } });
+    choose("lb");
+    expect(control("weightValue").value).toBe("45");
+  });
+
+  it("follows the unit of the person while nothing was touched", () => {
+    page("kg", inKg);
+    page("lb", inLb);
+    expect(unitSelect()).toBe("lb");
+    expect(control("weightValue").value).toBe("45");
+  });
+
+  it("keeps its unit in a touched form when the unit of the person changes, and reads the next change right", () => {
+    page("kg", inKg);
+    plates();
+    page("lb", inLb);
+    expect(unitSelect()).toBe("kg");
+    expect(control("weightValue").value).toBe("20.5");
+    total();
+    expect(control("weightValue").value).toBe("20.5");
+    choose("lb");
+    expect(control("weightValue").value).toBe("45");
+  });
+
+  it("reads a prescribed starting weight right after the unit of the person changed", () => {
+    page("kg", { suggestedWeight: 100 });
+    plates();
+    page("lb", { suggestedWeight: 220 });
+    total();
+    expect(control("weightValue").value).toBe("100");
+    choose("lb");
+    expect(control("weightValue").value).toBe("220.5");
+  });
+
+  it("keeps the unit of a number the person typed", () => {
+    page("kg", inKg);
+    type("weightValue", "30");
+    page("lb", inLb);
+    expect(unitSelect()).toBe("kg");
+    expect(control("weightValue").value).toBe("30");
+  });
+
+  it("leaves the field empty when the other unit cannot hold the number", () => {
+    page("kg", { suggestedWeight: null, lastWeight: { status: "found", weight: 1500, otherUnitWeight: 3307, barIncluded: false, day: "Nov 1, 2026", prefill: true } });
+    choose("lb");
+    expect(control("weightValue").value).toBe("");
+  });
+});

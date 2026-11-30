@@ -136,11 +136,13 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * Mientras la persona no toque el peso, la barra, el modo o la unidad, el campo y la barra siguen al último peso tras cada serie guardada o quitada, también hasta quedar vacíos
 * El texto que dice que el formulario empieza con ese peso solo aparece durante ese tiempo. Un formulario tocado nunca se mueve al refrescar
 * En el modo solo discos el campo resta la barra, mientras la persona no haya escrito en él
-* Un cambio de la unidad del formulario convierte ese peso inicial, mientras la persona no haya escrito en el campo. Un número escrito nunca se cambia (ADR 0026)
+* Un cambio de la unidad del formulario cambia ese peso inicial, mientras la persona no haya escrito en el campo. El último peso se lee de la carga guardada en cada unidad, así que 45 lb vuelve como 45 lb. Un peso prescrito se convierte. Un número escrito nunca se cambia (ADR 0026)
+* El formulario sin tocar sigue la unidad del perfil. Un formulario tocado conserva su unidad y su peso inicial cuando la unidad del perfil cambia en otra pestaña
 * Sin historial no hay mensaje y el campo queda vacío. Una lectura que falla se dice en el formulario, y la serie se puede añadir igualmente
 * La consulta filtra por el id propio (`workout_logs.user_id`), porque row level security también deja a un entrenador con consentimiento leer a su cliente
 * Nada se guarda hasta que la persona envía la serie. Lo prescrito no cambia. No hay migración
 * El formulario de una serie libre no tiene sugerencia
+* Una serie libre se guarda con ambos lados, así que nunca alimenta el último peso de una línea por lado
 * Código: `apps/web/src/lib/last-weight.ts` y `packages/shared/src/last-weight.ts`
 
 ## Comparar con la prescripción

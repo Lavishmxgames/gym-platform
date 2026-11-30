@@ -423,7 +423,7 @@ describe("the save button of the set form (issue 215)", () => {
 
 describe("the set form with the last logged weight (issue 313)", () => {
   type Line = NonNullable<Parameters<typeof SetForm>[0]["line"]>;
-  const found = { status: "found", weight: 100, barIncluded: true, day: "1 nov 2026", prefill: true } as const;
+  const found = { status: "found", weight: 100, otherUnitWeight: 220.5, barIncluded: true, day: "1 nov 2026", prefill: true } as const;
   const planned = (overrides: Partial<Line> = {}): Line => ({
     id: ids.mine,
     exerciseId: ids.bench,

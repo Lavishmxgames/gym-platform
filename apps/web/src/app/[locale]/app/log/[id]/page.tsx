@@ -216,7 +216,17 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
     const exercise = exerciseOf(line.exercise_id);
     const usualBarId = line.load_rule === "total" && line.load_type !== "bodyweight" ? (exercise?.default_bar_id ?? "") : "";
     const last: LastWeight = lastWeights.get(lastWeightKey(lastKeyOf(line))) ?? { status: "unavailable" };
-    const start = last.status === "found" ? { ...startFromLoggedLoad(last.load, unit, bars, usualBarId), barIncluded: (last.load.barKg ?? 0) > 0, day: formatShortDay(last.day, locale) } : null;
+    const otherUnit = unit === "kg" ? "lb" : "kg";
+    const start =
+      last.status === "found"
+        ? {
+            ...startFromLoggedLoad(last.load, unit, bars, usualBarId),
+            // Read from the stored load too, so a change of unit in the form never rounds a rounded number (issue 344)
+            otherUnitWeight: startFromLoggedLoad(last.load, otherUnit, bars, usualBarId).weight,
+            barIncluded: (last.load.barKg ?? 0) > 0,
+            day: formatShortDay(last.day, locale),
+          }
+        : null;
     const weightOptional = line.load_type === "bodyweight" || line.load_rule === "added_to_bodyweight";
     // A bodyweight line starts empty: an added weight of another day is only a reference. A line with no weight given on an external
     // load is stored as bodyweight too, and that one does start from the last weight (issue 315)
@@ -232,7 +242,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       // A form that starts from the last weight starts with the bar of that set too
       barId: suggested === null && prefill && start ? start.barId : usualBarId,
       lastWeight: start
-        ? { status: "found", weight: start.weight, barIncluded: start.barIncluded, day: start.day, prefill }
+        ? { status: "found", weight: start.weight, otherUnitWeight: start.otherUnitWeight, barIncluded: start.barIncluded, day: start.day, prefill }
         : last.status === "unavailable"
           ? { status: "unavailable" }
           : undefined,

@@ -118,6 +118,22 @@ describe("HistoryVariant", () => {
     }
   });
 
+  for (const loadRule of ["total", "unknown"] as const) {
+    it(`words neither a weight nor bodyweight on a bike or a rope, with the load rule ${loadRule} (issues 338 and 344)`, () => {
+      const none = { loadKg: null, enteredValue: null, enteredUnit: null, loadRule };
+      for (const equipment of ["bike", "jump_rope", "battle_rope"]) {
+        for (const [locale, wrong] of [["en", "bodyweight"], ["es", "peso corporal"]] as const) {
+          const reps = render([set({ ...none, reps: 12 })], "kg", locale, { equipment });
+          expect(reps).not.toContain(wrong);
+          expect(reps).toContain(">12 reps<");
+          const timed = render([set({ ...none, measure: "seconds", reps: 45 })], "kg", locale, { equipment });
+          expect(timed).not.toContain(wrong);
+          expect(timed).toContain(">45 s<");
+        }
+      }
+    });
+  }
+
   it("makes the tables reachable by keyboard and readable by screen readers", () => {
     const html = render(weighted);
     expect(html).toMatch(/role="region"[^>]*tabindex="0"/);

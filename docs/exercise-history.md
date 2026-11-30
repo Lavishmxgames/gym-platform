@@ -33,7 +33,7 @@ The history shows what a person performed, exercise by exercise. It reads perfor
 * A closed `details` with every set, newest first, up to 200 rows (`MAX_SET_ROWS`): date, set number, what was performed, RPE and the estimate of the set
 * Weights are in the unit of the profile. A set typed in that unit shows the value typed (135 lb stays 135 lb). In the other unit it is converted. Derived values (estimate, volume) are
   rounded to one decimal
-* A set with repetitions and no load reads `bodyweight × 12`, or `12 reps` on an externally loaded exercise, see [programs.md](programs.md#lines-with-no-weight-given)
+* A set with repetitions and no load reads `bodyweight × 12`, or `12 reps` on an externally loaded exercise, a bike or a rope, also when the set has no stored load rule, see [programs.md](programs.md#lines-with-no-weight-given)
 * Distances are in meters as stored. `distance_unit` of the profile is not applied
 
 ## Rules of the numbers
