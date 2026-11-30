@@ -226,9 +226,9 @@ erDiagram
 
 ## Funciones
 
-* En la migración 0041 hay 68 funciones: 49 en `app` y 19 en `public`. 44 se pueden llamar y 24 son funciones de disparador
+* En la migración 0046 hay 70 funciones: 51 en `app` y 19 en `public`. 44 se pueden llamar y 26 son funciones de disparador
 * Toda función tiene un `search_path` vacío. `anon` y `PUBLIC` no pueden ejecutar ninguna (migración 0020, revisado por `function-grants.test.ts`)
-* `authenticated` puede ejecutar las 44 funciones llamables. No puede ejecutar ninguna de las 24 funciones de disparador
+* `authenticated` puede ejecutar las 44 funciones llamables. No puede ejecutar ninguna de las 26 funciones de disparador
 * Las funciones de `public` no reciben el dueño como argumento. La persona siempre es `auth.uid()`
 
 ### Funciones públicas (las llama la app)
@@ -263,7 +263,7 @@ erDiagram
 ### Funciones de disparador
 
 * Definer: `handle_new_user`, `erase_user_data`, `audit_role_change`, `limit_program_rows`, `limit_pending_coach_requests`, `enforce_rls`
-* Invoker: `check_exercise_group`, `fill_log_prescription`, `keep_program_parent`, `no_reopen_log`, `normalize_profile_time_zone`, `one_rep_max_corrects_frozen`
+* Invoker: `check_exercise_group`, `fill_log_prescription`, `keep_program_parent`, `no_reopen_log`, `check_finished_workout_times`, `check_workout_log_day`, `normalize_profile_time_zone`, `one_rep_max_corrects_frozen`
 * Invoker: `refuse_finished_set_delete`, `refuse_finished_set_insert`, `role_audit_guard`, `set_log_snapshot`, `touch_nutrition_preferences`
 * Invoker: `limit_foods`, `limit_food_portions`, `limit_food_logs`, `limit_water_logs`, `limit_nutrition_targets`, `limit_meal_plans`, `limit_meal_plan_items`
 

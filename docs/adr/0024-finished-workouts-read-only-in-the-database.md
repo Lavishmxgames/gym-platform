@@ -4,7 +4,7 @@ Español: [0024-finished-workouts-read-only-in-the-database.es.md](0024-finished
 
 * Status: accepted, merged on 2026-11-14 (PR #192)
 * Date: 2026-11-14
-* Amended by: [ADR 0035](0035-log-a-past-session-with-its-date.md), the day of a finished workout is frozen too
+* Amended by: [ADR 0035](0035-log-a-past-session-with-its-date.md), the day of a finished workout is frozen too. The addendum on its times is below
 * Number: 0023 is the atomic delete and merge ADR, so this one is 0024
 
 ## Summary
@@ -82,3 +82,15 @@ The rest in the copy
 * Out of scope, unchanged: freezing UPDATE of reps and load of the sets in a finished log
 * In the tests, fixtures that created a finished log and then its sets now finish the log after adding the sets
 * Theoretical limit: the share lock taken by the insert trigger and the later update of `finish_workout` could deadlock if two transactions of the same log interleave. It is not reachable from the app, because each PostgREST call is its own transaction and takes the lock and releases it by itself
+
+## Addendum: the times of a finished workout (issue 337, migration 0046)
+
+* Status: accepted on 2026-11-30 (PR #341), approved by the owner
+* Before: `workout_logs_no_reopen` stopped `ended_at` going back to null and ADR 0035 fixed the day. A direct API call could still rewrite `started_at`, or move `ended_at`
+* Fixed once the log is finished: `performed_on` and the link to the session (ADR 0035), `started_at` and `ended_at`
+* Stay writable: `notes` and `perceived_effort`, the words of the person about the session. Clearing the link stays too, so a routine can be deleted
+* How: `app.check_finished_workout_times()`, SECURITY INVOKER, and the trigger `workout_logs_times_fixed BEFORE UPDATE OF started_at, ended_at`. It raises 55000 `times_of_finished_workout`
+* Writing the same value passes. As in ADR 0035 it binds the callers that row level security binds, not the owner of the database. `workout_logs_no_reopen` keeps binding everybody and runs first
+* A separate function and not a change of `app.no_reopen_log`: one function per rule is easier to read and to roll back
+* Not covered: the times of an open workout stay writable, and a direct update can still finish it with a chosen `ended_at` and no copy
+* Rows already stored are not checked. Rollback in the header of migration 0046. The deploy order does not matter

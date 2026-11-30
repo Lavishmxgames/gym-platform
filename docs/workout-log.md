@@ -181,6 +181,7 @@ The workout log records what a person did. It is separate from the program, whic
 * Each set keeps `load_rule` and `per_side` from its line when logged (trigger `set_logs_snapshot`). A free set gets `total` and both sides. Only sets from before the copy existed can have them null
 * `set_logs.planned_line_id` is a copy of the line id with no foreign key, so a finished workout still matches its sets to the copy after the line is deleted
 * A finished workout cannot be reopened: the trigger `workout_logs_no_reopen` refuses `ended_at` going back to null (55000)
+* The trigger `workout_logs_times_fixed` (migration 0046) refuses changing `started_at` or `ended_at` of a finished workout (55000, message prefix `times_of_finished_workout`). Notes and effort stay writable
 * `ended_at` can still be set by a direct update, which skips the copy. That workout is read as an older one (live comparison with a note)
 
 ### Which comparison a finished workout shows
@@ -223,7 +224,7 @@ The workout log records what a person did. It is separate from the program, whic
 
 * Tables: `workout_logs`, `set_logs`, `workout_log_prescriptions`, `bars`
 * Functions: `public.finish_workout`, `app.fill_log_prescription`, `app.percent_load_kg`, `app.set_log_snapshot`, `app.line_fits_log`, `app.log_links_ok`, `app.refuse_finished_set_delete`,
-  `app.refuse_finished_set_insert`, `app.check_workout_log_day`
+  `app.refuse_finished_set_insert`, `app.check_workout_log_day`, `app.check_finished_workout_times`
 * A set linked to a line must belong to a log of the same session, repeat the exercise of the line and use its measure (restrictive policies on `set_logs`). A line of another session or
   person is refused
 * A coach with consent can read a client program but cannot start a log on it or log for the client

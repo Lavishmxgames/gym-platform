@@ -187,6 +187,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
   existiera la copia pueden tenerlos en nulo
 * `set_logs.planned_line_id` es una copia del id de la línea sin llave foránea, así que un entrenamiento terminado sigue emparejando sus series con la copia después de borrar la línea
 * Un entrenamiento terminado no se puede reabrir: el disparador `workout_logs_no_reopen` rechaza que `ended_at` vuelva a nulo (55000)
+* El disparador `workout_logs_times_fixed` (migración 0046) rechaza cambiar `started_at` o `ended_at` de un entrenamiento terminado (55000, prefijo `times_of_finished_workout`). Notas y esfuerzo siguen editables
 * `ended_at` todavía se puede fijar con una actualización directa, que se salta la copia. Ese entrenamiento se lee como uno antiguo (comparación en vivo con una nota)
 
 ### Qué comparación muestra un entrenamiento terminado
@@ -229,7 +230,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 
 * Tablas: `workout_logs`, `set_logs`, `workout_log_prescriptions`, `bars`
 * Funciones: `public.finish_workout`, `app.fill_log_prescription`, `app.percent_load_kg`, `app.set_log_snapshot`, `app.line_fits_log`, `app.log_links_ok`, `app.refuse_finished_set_delete`,
-  `app.refuse_finished_set_insert`, `app.check_workout_log_day`
+  `app.refuse_finished_set_insert`, `app.check_workout_log_day`, `app.check_finished_workout_times`
 * Una serie vinculada a una línea debe pertenecer a un registro de la misma sesión, repetir el ejercicio de la línea y usar su medida (políticas restrictivas en `set_logs`). Una línea de
   otra sesión o de otra persona se rechaza
 * Un entrenador con consentimiento puede leer el programa de un cliente, pero no puede iniciar un registro sobre él ni registrar por el cliente

@@ -225,9 +225,9 @@ erDiagram
 
 ## Functions
 
-* At migration 0041 there are 68 functions: 49 in `app` and 19 in `public`. 44 are callable and 24 are trigger functions
+* At migration 0046 there are 70 functions: 51 in `app` and 19 in `public`. 44 are callable and 26 are trigger functions
 * Every function has an empty `search_path`. `anon` and `PUBLIC` can run none (migration 0020, checked by `function-grants.test.ts`)
-* `authenticated` can run the 44 callable functions. It can run none of the 24 trigger functions
+* `authenticated` can run the 44 callable functions. It can run none of the 26 trigger functions
 * Functions in `public` take no owner argument. The person is always `auth.uid()`
 
 ### Public functions (the app calls these)
@@ -262,7 +262,7 @@ erDiagram
 ### Trigger functions
 
 * Definer: `handle_new_user`, `erase_user_data`, `audit_role_change`, `limit_program_rows`, `limit_pending_coach_requests`, `enforce_rls`
-* Invoker: `check_exercise_group`, `fill_log_prescription`, `keep_program_parent`, `no_reopen_log`, `normalize_profile_time_zone`, `one_rep_max_corrects_frozen`
+* Invoker: `check_exercise_group`, `fill_log_prescription`, `keep_program_parent`, `no_reopen_log`, `check_finished_workout_times`, `check_workout_log_day`, `normalize_profile_time_zone`, `one_rep_max_corrects_frozen`
 * Invoker: `refuse_finished_set_delete`, `refuse_finished_set_insert`, `role_audit_guard`, `set_log_snapshot`, `touch_nutrition_preferences`
 * Invoker: `limit_foods`, `limit_food_portions`, `limit_food_logs`, `limit_water_logs`, `limit_nutrition_targets`, `limit_meal_plans`, `limit_meal_plan_items`
 
