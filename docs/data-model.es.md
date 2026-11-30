@@ -163,6 +163,7 @@ erDiagram
 * `workout_log_prescriptions` guarda la línea, el 1RM del día y la carga prescrita en kilogramos
 * El contenido lo llena solo el disparador `fill_log_prescription`. El dueño solo puede nombrar la línea, y solo mientras el registro está abierto. `public.finish_workout` borra y recrea las filas
 * En un entrenamiento terminado no se puede insertar, mover ni borrar una serie, y el entrenamiento no se puede reabrir (migraciones 0034 y 0036, ADR 0024)
+* Un entrenamiento terminado también conserva sus horas y su `id` (migraciones 0046 y 0047)
 * El día de un registro se limita desde el inicio de su rutina hasta hoy, y un registro terminado lo conserva (migración 0044, ADR 0035, ver [workout-log.es.md](workout-log.es.md#registrar-una-sesión-pasada))
 * Las repeticiones, la carga y el RPE de las series existentes, y las notas y el esfuerzo del registro, todavía se pueden editar. El ADR 0024 acepta este límite
 * Solo un entrenamiento abierto puede ser borrado por su dueño
@@ -226,9 +227,9 @@ erDiagram
 
 ## Funciones
 
-* En la migración 0046 hay 70 funciones: 51 en `app` y 19 en `public`. 44 se pueden llamar y 26 son funciones de disparador
+* En la migración 0047 hay 71 funciones: 52 en `app` y 19 en `public`. 44 se pueden llamar y 27 son funciones de disparador
 * Toda función tiene un `search_path` vacío. `anon` y `PUBLIC` no pueden ejecutar ninguna (migración 0020, revisado por `function-grants.test.ts`)
-* `authenticated` puede ejecutar las 44 funciones llamables. No puede ejecutar ninguna de las 26 funciones de disparador
+* `authenticated` puede ejecutar las 44 funciones llamables. No puede ejecutar ninguna de las 27 funciones de disparador
 * Las funciones de `public` no reciben el dueño como argumento. La persona siempre es `auth.uid()`
 
 ### Funciones públicas (las llama la app)
@@ -263,7 +264,7 @@ erDiagram
 ### Funciones de disparador
 
 * Definer: `handle_new_user`, `erase_user_data`, `audit_role_change`, `limit_program_rows`, `limit_pending_coach_requests`, `enforce_rls`
-* Invoker: `check_exercise_group`, `fill_log_prescription`, `keep_program_parent`, `no_reopen_log`, `check_finished_workout_times`, `check_workout_log_day`, `normalize_profile_time_zone`, `one_rep_max_corrects_frozen`
+* Invoker: `check_exercise_group`, `fill_log_prescription`, `keep_program_parent`, `no_reopen_log`, `check_finished_workout_times`, `check_finished_workout_id`, `check_workout_log_day`, `normalize_profile_time_zone`, `one_rep_max_corrects_frozen`
 * Invoker: `refuse_finished_set_delete`, `refuse_finished_set_insert`, `role_audit_guard`, `set_log_snapshot`, `touch_nutrition_preferences`
 * Invoker: `limit_foods`, `limit_food_portions`, `limit_food_logs`, `limit_water_logs`, `limit_nutrition_targets`, `limit_meal_plans`, `limit_meal_plan_items`
 

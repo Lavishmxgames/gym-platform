@@ -4,7 +4,7 @@ Español: [0024-finished-workouts-read-only-in-the-database.es.md](0024-finished
 
 * Status: accepted, merged on 2026-11-14 (PR #192)
 * Date: 2026-11-14
-* Amended by: [ADR 0035](0035-log-a-past-session-with-its-date.md), the day of a finished workout is frozen too. The addendum on its times is below
+* Amended by: [ADR 0035](0035-log-a-past-session-with-its-date.md), the day of a finished workout is frozen too. The addenda on its times and its id are below
 * Number: 0023 is the atomic delete and merge ADR, so this one is 0024
 
 ## Summary
@@ -94,3 +94,12 @@ The rest in the copy
 * A separate function and not a change of `app.no_reopen_log`: one function per rule is easier to read and to roll back
 * Not covered: the times of an open workout stay writable, and a direct update can still finish it with a chosen `ended_at` and no copy
 * Rows already stored are not checked. Rollback in the header of migration 0046. The deploy order does not matter
+
+## Addendum: the id of a finished workout (issue 342, migration 0047)
+
+* Status: accepted on 2026-11-30 (PR #350), approved by the owner
+* Before: sets and the prescription copy kept the id through their foreign keys. A finished log with neither could get another id with a direct API call
+* How: `app.check_finished_workout_id()`, SECURITY INVOKER, and the trigger `workout_logs_id_fixed BEFORE UPDATE OF id`. It raises 55000 `id_of_finished_workout`
+* As in the times addendum, it binds the callers that row level security binds. Writing the same value passes
+* Not covered: the id of an open workout with no sets and no copy stays writable. A new log can still be inserted already finished, with an unused id. It cannot replace a stored one
+* Rows already stored are not checked. Rollback in the header of migration 0047. The deploy order does not matter

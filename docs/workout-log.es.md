@@ -189,6 +189,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * `set_logs.planned_line_id` es una copia del id de la línea sin llave foránea, así que un entrenamiento terminado sigue emparejando sus series con la copia después de borrar la línea
 * Un entrenamiento terminado no se puede reabrir: el disparador `workout_logs_no_reopen` rechaza que `ended_at` vuelva a nulo (55000)
 * El disparador `workout_logs_times_fixed` (migración 0046) rechaza cambiar `started_at` o `ended_at` de un entrenamiento terminado (55000, prefijo `times_of_finished_workout`). Notas y esfuerzo siguen editables
+* El disparador `workout_logs_id_fixed` (migración 0047) rechaza cambiar el `id` de un entrenamiento terminado (55000, prefijo `id_of_finished_workout`)
 * `ended_at` todavía se puede fijar con una actualización directa, que se salta la copia. Ese entrenamiento se lee como uno antiguo (comparación en vivo con una nota)
 
 ### Qué comparación muestra un entrenamiento terminado

@@ -330,6 +330,13 @@
       "when": 1795988287161,
       "tag": "0046_finished_workout_times",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796018784457,
+      "tag": "0047_finished_workout_id",
+      "breakpoints": true
     }
   ]
 }

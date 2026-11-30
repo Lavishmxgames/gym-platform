@@ -183,6 +183,7 @@ The workout log records what a person did. It is separate from the program, whic
 * `set_logs.planned_line_id` is a copy of the line id with no foreign key, so a finished workout still matches its sets to the copy after the line is deleted
 * A finished workout cannot be reopened: the trigger `workout_logs_no_reopen` refuses `ended_at` going back to null (55000)
 * The trigger `workout_logs_times_fixed` (migration 0046) refuses changing `started_at` or `ended_at` of a finished workout (55000, message prefix `times_of_finished_workout`). Notes and effort stay writable
+* The trigger `workout_logs_id_fixed` (migration 0047) refuses changing the `id` of a finished workout (55000, message prefix `id_of_finished_workout`)
 * `ended_at` can still be set by a direct update, which skips the copy. That workout is read as an older one (live comparison with a note)
 
 ### Which comparison a finished workout shows
