@@ -6,7 +6,7 @@ English: [nutrition.md](nutrition.md)
 * Toda la función está detrás del interruptor de lanzamiento `NUTRITION_ENABLED`, ver [release-switch.es.md](release-switch.es.md)
 * El interruptor está encendido en Production desde el 2026-11-30 y apagado en Preview, ver [release-switch.es.md](release-switch.es.md)
 * La persona revisora de salud aprobó las opciones propuestas de las 8 preguntas abiertas, según informó la persona dueña del proyecto el 2026-11-27. Están DECIDIDAS, ver [nutrition-design-note.es.md](nutrition-design-note.es.md)
-* Ese aviso no es una firma en papel. El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La aprobación por escrito no está archivada y la revisión manual de accesibilidad no se ha hecho, issue 221
+* Ese aviso no es una firma en papel. El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La persona dueña informó que tiene la aprobación por escrito, guardada en privado y no en el repositorio, y falta anotar su fecha. La revisión manual de accesibilidad no se ha hecho, issue 221
 * Decisiones: ADR 0029 (seguridad y lenguaje) y ADR 0030 (forma de los datos). Migraciones 0038 a 0042. Issue general 61
 * Los textos para la persona revisora están en [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 
@@ -19,7 +19,7 @@ English: [nutrition.md](nutrition.md)
 * No hay calculadora ni sugerencias automáticas. No hay base de datos externa de alimentos
 * Las pantallas no usan rachas, puntos, "meta cumplida", colores de bueno o malo, "lo que falta", porcentajes ni recordatorios
 * Un total y un objetivo, cuando los dos se ven, son dos datos separados. Nunca se comparan
-* Un aviso neutral remite a ayuda profesional. El texto es una propuesta que la persona revisora debe aprobar
+* Un aviso neutral remite a ayuda profesional. La persona dueña informó el 2026-11-30 que la persona revisora aprobó el texto
 * Solo la persona ve sus datos de nutrición. Un entrenador o un admin no tiene acceso
 * Los datos prescritos (objetivos y menús) y los realizados (registro y agua) viven en tablas separadas
 * Las preferencias viven en una tabla que solo lee su dueño, no en la fila del perfil que puede leer un entrenador
@@ -102,6 +102,7 @@ English: [nutrition.md](nutrition.md)
   * `saveImportedTargetsAction` revisa la casilla "usar estos objetivos" entre el interruptor y la sesión (`nutrition-import.ts` línea 171)
 * Encender la nutrición es una sola acción, `activateNutritionAction`. No lee antes la preferencia
 * `saveNutritionPreferencesAction` nunca enciende la nutrición. Lee la preferencia antes que la sesión
+  * Cuando la nutrición se apagó en otro lugar no escribe nada, responde `nutrition_off` y actualiza el diseño común, así el menú y el bloque de Mi cuenta la muestran apagada
 * Las acciones de borrar (menú, alimento, anotación, agua, objetivo) siguen el mismo orden y después aceptan la nutrición encendida o apagada. Una preferencia ilegible no borra nada
 * Con el interruptor apagado, una acción de borrar no borra nada
   * Las acciones de borrar alimentos, anotaciones, agua y objetivos redirigen a `/app`
@@ -239,7 +240,7 @@ English: [nutrition.md](nutrition.md)
 
 ## Lo que falta
 
-* La aprobación por escrito de la persona revisora de salud y la revisión manual de accesibilidad (issue 221)
+* La fecha de la aprobación por escrito de la persona revisora de salud, y la revisión manual de accesibilidad (issue 221)
 * Acceso del entrenador. Necesita su propio ADR con alcances más estrechos y una lectura limitada por columnas
 * Editar objetivos pasados. Solo se puede reemplazar desde un día nuevo
 * Editar las líneas de un menú en la app. Un menú entra por la importación

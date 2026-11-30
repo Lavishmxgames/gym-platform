@@ -62,7 +62,7 @@ English: [release-switch.md](release-switch.md)
 * La puerta es la firma de la persona revisora de salud sobre los textos, issue 221
 * Los textos están en [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 * Las 8 preguntas abiertas están decididas (la persona dueña informó la aprobación de la persona revisora el 2026-11-27): sin nota de kcal bajo, una bandera para ocultar el agua, macronutrientes ocultos por defecto, las filas ocultas de la importación deben verse primero, una frase para la fecha futura de un menú, y el menú del día oculto con calorías y macronutrientes ocultos
-* 2026-11-30: la persona dueña informó que la persona revisora aprobó todos los textos, y el interruptor se encendió en Production antes de archivar una aprobación por escrito. No constan la fecha de la revisión ni el perfil de la persona revisora. La revisión manual de accesibilidad no se ha hecho, issue 221
+* 2026-11-30: la persona dueña informó que la persona revisora aprobó todos los textos, y el interruptor se encendió en Production antes de archivar una aprobación por escrito. Más tarde ese día la persona dueña informó que la tiene por escrito, guardada en privado y no en el repositorio. Faltan por anotar su fecha, la fecha de la revisión y el perfil de la persona revisora. La revisión manual de accesibilidad no se ha hecho, issue 221
 
 ## Plan para quitarlo
 

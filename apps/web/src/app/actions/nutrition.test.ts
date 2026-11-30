@@ -164,7 +164,10 @@ describe("saveNutritionPreferencesAction", () => {
       const result = await saveNutritionPreferencesAction({}, form({ nutritionEnabled: "on", hideCalories: "on", hideMacros: "on" }));
       expect(result).toEqual({ error: status === "off" ? "nutrition_off" : "unavailable" });
       expect(supabase.calls).toEqual([]);
-      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+      // Only a state that is known to be off draws the layout again, an unreadable one changes nothing
+      if (status === "off") expect(mocks.revalidatePath).toHaveBeenCalledWith("/", "layout");
+      else expect(mocks.revalidatePath).not.toHaveBeenCalled();
+      mocks.revalidatePath.mockClear();
     }
   });
 

@@ -86,7 +86,11 @@ export async function saveNutritionPreferencesAction(_previous: NutritionState, 
   // Only a person who has nutrition on can use this form. A state that cannot be read fails closed, and off means the welcome screen is the way in
   const current = await loadNutritionPreferences();
   if (current.status === "error") return { error: "unavailable" };
-  if (current.status !== "on") return { error: "nutrition_off" };
+  if (current.status !== "on") {
+    // It was turned off somewhere else, such as another tab: this page still shows the entry in the menu, so draw it again (issue 352)
+    revalidatePath("/", "layout");
+    return { error: "nutrition_off" };
+  }
   const userId = await signedInUserId();
   if (userId === null) return {};
 

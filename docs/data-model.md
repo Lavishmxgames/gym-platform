@@ -3,7 +3,7 @@ Español: [data-model.es.md](data-model.es.md)
 # Data model and row level security
 
 * Reference for the database in `packages/db`: tables, access rules, functions, limits and how to extend them
-* Sources of truth: `packages/db/src/schema.ts`, the SQL files in `packages/db/drizzle` (migrations 0000 to 0044) and the tests in `packages/db/src`
+* Sources of truth: `packages/db/src/schema.ts`, the SQL files in `packages/db/drizzle` (migrations 0000 to 0047) and the tests in `packages/db/src`
 * The database is PostgreSQL on Supabase, accessed with Drizzle for the schema. See ADR 0004, ADR 0005 and ADR 0006
 * Package guide: [packages/db/README.md](../packages/db/README.md)
 

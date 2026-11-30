@@ -3,7 +3,7 @@ English: [nutrition-copy-review.md](nutrition-copy-review.md)
 # Revisión de textos de nutrición
 
 * Esta lista es para la persona revisora de salud. Tiene todos los textos del espacio `Nutrition` en español e inglés
-* Las 8 preguntas abiertas están respondidas, ver abajo. El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La aprobación por escrito no está archivada y la revisión manual de accesibilidad no se ha hecho, issue 221, ver [release-switch.es.md](release-switch.es.md)
+* Las 8 preguntas abiertas están respondidas, ver abajo. El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La persona dueña informó que tiene la aprobación por escrito, guardada en privado y no en el repositorio, y falta anotar su fecha. La revisión manual de accesibilidad no se ha hecho, issue 221, ver [release-switch.es.md](release-switch.es.md)
 * Los textos de abajo son la propuesta. Se copian de `apps/web/messages/es.json` y `en.json`
 * Contexto: ADR 0029, sección "Copy review before the pilot", y [nutrition.es.md](nutrition.es.md)
 
@@ -11,7 +11,7 @@ English: [nutrition-copy-review.md](nutrition-copy-review.md)
 
 * La persona revisora es alguien con conocimiento de salud, por ejemplo una dietista titulada o un psicólogo que conozca los trastornos de la conducta alimentaria
 * Por cada fila responde una de tres cosas: aprobar, cambiar el texto o quitarlo
-* `Nutrition.professionalNotice` es el texto propuesto del ADR 0029 tal cual. Necesita a la persona revisora
+* `Nutrition.professionalNotice` es el texto propuesto del ADR 0029 tal cual. La persona dueña informó el 2026-11-30 que la persona revisora lo aprobó
 * Una prueba (`apps/web/src/i18n/nutrition-copy.test.ts`) busca palabras prohibidas en cada clave. Ayuda y no reemplaza esta revisión
 * Otra prueba exige que cada clave del espacio aparezca en esta lista, una sola vez, y que ninguna clave listada falte en la app
 

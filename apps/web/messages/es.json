@@ -1814,7 +1814,7 @@
     "shareTitle": "Con quién los compartimos",
     "share1": "No vendemos tus datos y no los compartimos con terceros, salvo los proveedores que hacen funcionar el servicio: alojamiento web (Vercel), base de datos y acceso (Supabase) y envío de correo ({emailProvider})",
     "share2": "Esos proveedores tratan los datos por encargo nuestro. La región donde guardan los datos no está indicada en esta versión",
-    "share3": "El proveedor de correo ({emailProvider}) registra cuando se pulsa un enlace de los correos que envía, y puede registrar si un correo se abre",
+    "share3": "El proveedor de correo ({emailProvider}) registra los clics en los enlaces de los correos que envía, y puede registrar si un correo se abre",
     "cookiesTitle": "Cookies",
     "cookies1": "Usamos cookies solo para mantener tu sesión iniciada y recordar tu idioma. No usamos cookies de publicidad ni de analítica",
     "retentionTitle": "Cuánto tiempo los conservamos, exportar y borrar",

@@ -62,7 +62,7 @@ Español: [release-switch.es.md](release-switch.es.md)
 * The gate is the sign off of the health reviewer on the strings, issue 221
 * The strings are in [nutrition-copy-review.md](nutrition-copy-review.md)
 * The 8 open questions are decided (the owner reported the approval of the reviewer on 2026-11-27): no low kcal note, a water hide flag, macros hidden by default, hidden import rows must be shown first, one sentence for a future menu date, the menu of the day hidden with calories and macros hidden
-* 2026-11-30: the owner reported that the reviewer approved every text, and the switch was turned on in Production before a written approval was filed. The date of the review and the profile of the reviewer are not on file. The manual accessibility pass is not done, issue 221
+* 2026-11-30: the owner reported that the reviewer approved every text, and the switch was turned on in Production before a written approval was filed. Later that day the owner reported having it in writing, kept in private and not in the repository. Its date, the date of the review and the profile of the reviewer are still to be recorded. The manual accessibility pass is not done, issue 221
 
 ## Removal plan
 

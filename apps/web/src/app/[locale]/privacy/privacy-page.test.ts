@@ -27,8 +27,8 @@ const html = async (locale: "es" | "en") => {
 };
 
 const cases = [
-  ["es", { mx: "México: LFPDPPP", eu: "Unión Europea: RGPD", notLegal: "no es asesoría legal", backups: "no mantiene copias automáticas", pro: "7 días en el plan Pro" }],
-  ["en", { mx: "Mexico: LFPDPPP", eu: "European Union: GDPR", notLegal: "not legal advice", backups: "does not keep automatic backups", pro: "7 days on the Pro plan" }],
+  ["es", { tracking: "registra los clics en los enlaces de los correos que envía", mx: "México: LFPDPPP", eu: "Unión Europea: RGPD", notLegal: "no es asesoría legal", backups: "no mantiene copias automáticas", pro: "7 días en el plan Pro" }],
+  ["en", { tracking: "records when a link in the emails it sends is clicked", mx: "Mexico: LFPDPPP", eu: "European Union: GDPR", notLegal: "not legal advice", backups: "does not keep automatic backups", pro: "7 days on the Pro plan" }],
 ] as const;
 
 beforeEach(() => {
@@ -48,6 +48,14 @@ describe("the public privacy notice", () => {
       expect(page).toContain(text.pro);
       expect(page).toMatch(/<main id="main-content"/);
       expect(page).not.toContain("[PLAZO COPIAS]");
+    });
+
+    it(`says that the email provider records the clicks on its links (${locale})`, async () => {
+      const page = await html(locale);
+      // Inside the section about sharing, with the provider named from the constant
+      const share = page.slice(page.indexOf('id="share-title"'), page.indexOf('id="cookies-title"'));
+      // The provider and the sentence together: the first line of the section names the provider too
+      expect(share).toMatch(new RegExp(`\\(${PRIVACY_EMAIL_PROVIDER}\\) (<!-- -->)?${text.tracking}`));
     });
 
     it(`always shows both legal sections, each saying who it applies to (${locale})`, async () => {

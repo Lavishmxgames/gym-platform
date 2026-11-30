@@ -2,7 +2,7 @@
 
 English: [0029-nutrition-safety-and-language-rules.md](0029-nutrition-safety-and-language-rules.md)
 
-* Estado: aceptado, fusionado el 2026-11-14 (PR #217). El interruptor se encendió el 2026-11-30, ver la última adenda. Siguen abiertas la aprobación por escrito de la persona revisora de salud y la revisión manual de accesibilidad. La decisión 2 la enmienda su propia adenda
+* Estado: aceptado, fusionado el 2026-11-14 (PR #217). El interruptor se encendió el 2026-11-30, ver la última adenda. Siguen abiertas la fecha de la aprobación por escrito de la persona revisora de salud (la persona dueña informó que se guarda en privado) y la revisión manual de accesibilidad. La decisión 2 la enmienda su propia adenda
 * Amended by: la adenda del 2026-11-30, el interruptor está encendido en Production
 
 ## Resumen

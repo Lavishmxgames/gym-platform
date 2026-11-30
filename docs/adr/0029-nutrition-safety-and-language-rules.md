@@ -2,7 +2,7 @@
 
 Español: [0029-nutrition-safety-and-language-rules.es.md](0029-nutrition-safety-and-language-rules.es.md)
 
-* Status: accepted, merged on 2026-11-14 (PR #217). The switch was turned on on 2026-11-30, see the last addendum. Still open: the written approval of the health reviewer and the manual accessibility pass
+* Status: accepted, merged on 2026-11-14 (PR #217). The switch was turned on on 2026-11-30, see the last addendum. Still open: the date of the written approval of the health reviewer (reported by the owner as kept in private) and the manual accessibility pass
 * Date: 2026-11-15
 * Amended by: its own addendum "review of PR 220" (decision 2); the addendum of 2026-11-30 below, the switch is on in Production
 * Issue: 206 (part of 61, phase 2). The data shape is ADR 0030. Numbering: 0021 and 0022 already exist, 0028 is the exercise defaults one

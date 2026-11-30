@@ -6,7 +6,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 * The whole feature sits behind the release switch `NUTRITION_ENABLED`, see [release-switch.md](release-switch.md)
 * The switch is on in Production since 2026-11-30 and off in Preview, see [release-switch.md](release-switch.md)
 * The health reviewer approved the proposed options of the 8 open questions, as reported by the owner on 2026-11-27. They are DECIDED, see [nutrition-design-note.md](nutrition-design-note.md)
-* That report is not a signature on paper. On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The written approval is not on file and the manual accessibility pass is not done, issue 221
+* That report is not a signature on paper. On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The owner reported having the approval in writing, kept in private and not in the repository, and its date is still to be recorded. The manual accessibility pass is not done, issue 221
 * Decisions: ADR 0029 (safety and language) and ADR 0030 (data shape). Migrations 0038 to 0042. Umbrella issue 61
 * The strings for the reviewer are in [nutrition-copy-review.md](nutrition-copy-review.md)
 
@@ -19,7 +19,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 * There is no calculator and no automatic suggestion. There is no external food database
 * The screens use no streaks, points, "goal met", good or bad colours, "what is left", percentages or reminders
 * A total and a target, when both are visible, are two separate facts. They are never compared
-* A neutral notice points to professional help. The text is a proposal that the reviewer must approve
+* A neutral notice points to professional help. The owner reported on 2026-11-30 that the reviewer approved the text
 * Only the person sees their nutrition data. A coach or an admin has no access
 * Prescribed data (targets and menus) and performed data (log and water) live in separate tables
 * The preferences live in a table that only the owner can read, not in the profile row that a coach can read
@@ -102,6 +102,7 @@ Español: [nutrition.es.md](nutrition.es.md)
   * `saveImportedTargetsAction` checks the box "use these targets" between the switch and the session (`nutrition-import.ts` line 171)
 * Turning nutrition on is a single action, `activateNutritionAction`. It does not read the preference first
 * `saveNutritionPreferencesAction` never turns nutrition on. It reads the preference before the session
+  * When nutrition was turned off somewhere else it writes nothing, answers `nutrition_off` and refreshes the layout, so the menu and the block of My account show it off
 * The delete actions (menu, food, entry, water, target) follow the same order and then accept nutrition on or off. An unreadable preference deletes nothing
 * With the switch off, a delete action deletes nothing
   * The delete actions for foods, entries, water and targets redirect to `/app`
@@ -239,7 +240,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 
 ## Not done yet
 
-* The written approval of the health reviewer and the manual accessibility pass (issue 221)
+* The date of the written approval of the health reviewer, and the manual accessibility pass (issue 221)
 * Coach access. It needs its own ADR with narrower scopes and a column limited read
 * Editing past targets. Only replacing from a new day is possible
 * Editing the lines of a menu in the app. A menu enters through the import

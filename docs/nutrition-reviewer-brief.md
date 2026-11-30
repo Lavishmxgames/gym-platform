@@ -6,7 +6,7 @@ Español: [nutrition-reviewer-brief.es.md](nutrition-reviewer-brief.es.md)
 * The rule was that nothing of nutrition reaches the five pilot people until this review is signed off, see [release-switch.md](release-switch.md) and issue 221
 * The owner approved the design on 2026-11-27. That approval does not replace this review
 * The owner reported on 2026-11-27 that the reviewer approved the first option of each row of the table below. Those are the decisions now, see [nutrition-design-note.md](nutrition-design-note.md)
-* On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The written approval is not on file and the manual accessibility pass is not done, issue 221
+* On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The owner reported having the approval in writing, kept in private and not in the repository, and its date is still to be recorded. The manual accessibility pass is not done, issue 221
 
 ## Who and how long
 

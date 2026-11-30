@@ -4,7 +4,7 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 
 * Esta nota deja por escrito el diseño de la nutrición tal como está construido, para las issues 209 y 210
 * La persona dueña aprobó el diseño por escrito el 2026-11-27. La aprobación cubre solo el diseño
-* No cubre la firma de la lista completa de textos por la persona revisora de salud. El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La aprobación por escrito no está archivada y la revisión manual de accesibilidad no se ha hecho, issue 221, ver [release-switch.es.md](release-switch.es.md)
+* No cubre la firma de la lista completa de textos por la persona revisora de salud. El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La persona dueña informó que tiene la aprobación por escrito, guardada en privado y no en el repositorio, y falta anotar su fecha. La revisión manual de accesibilidad no se ha hecho, issue 221, ver [release-switch.es.md](release-switch.es.md)
 * Las 8 preguntas abiertas están DECIDIDAS, con base en la aprobación de la persona revisora de salud que informó la persona dueña el 2026-11-27. No es una firma en papel
 * Los detalles están en [nutrition.es.md](nutrition.es.md), el ADR 0029 (seguridad y lenguaje) y el ADR 0030 (forma de los datos)
 
@@ -43,7 +43,7 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 * Sin rachas, puntos, "meta cumplida", colores de bueno o malo, "lo que queda", porcentajes ni recordatorios
 * Sin palabras de juicio, sin signos de exclamación, sin emojis y sin rayas como puntuación
 * Un total y un objetivo son dos datos separados y nunca se comparan
-* Un aviso neutro apunta a la ayuda profesional. El texto es una propuesta hasta que la persona revisora de salud lo apruebe
+* Un aviso neutro apunta a la ayuda profesional. La persona dueña informó el 2026-11-30 que la persona revisora de salud aprobó el texto
 
 ## Criterios de aceptación
 
@@ -77,12 +77,12 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 ### Lo que la auditoría no pudo comprobar
 
 * No se hizo una revisión manual con lector de pantalla, teclado y una herramienta de contraste en cada pantalla de nutrición
-* Los textos tienen el escaneo del código. La persona dueña informó el 2026-11-30 que la persona con conocimiento de salud los aprobó. La aprobación por escrito no está archivada
+* Los textos tienen el escaneo del código. La persona dueña informó el 2026-11-30 que la persona con conocimiento de salud los aprobó. Después informó que tiene la aprobación por escrito, guardada en privado, y falta anotar su fecha
 
 ## Decisiones (issue 221)
 
 * Estas 8 preguntas están DECIDIDAS. La base es la aprobación de la persona revisora de salud, que informó la persona dueña el 2026-11-27, de la primera opción de cada fila del resumen
-* No es una firma en papel. La persona dueña informó el 2026-11-30 la aprobación de la lista completa de textos en [nutrition-copy-review.es.md](nutrition-copy-review.es.md), sin aprobación por escrito archivada
+* No es una firma en papel. La persona dueña informó el 2026-11-30 la aprobación de la lista completa de textos en [nutrition-copy-review.es.md](nutrition-copy-review.es.md). Después informó que la tiene por escrito, guardada en privado, y falta anotar su fecha
 
 | Decisión | Estado | En el código |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ English: [nutrition-design-note.md](nutrition-design-note.md)
 
 | Punto | Estado | Hoy en el código |
 | --- | --- | --- |
-| Revisión de la lista completa de textos en [nutrition-copy-review.es.md](nutrition-copy-review.es.md) | OPEN | La persona dueña informó la aprobación el 2026-11-30, la aprobación por escrito no está archivada |
+| Revisión de la lista completa de textos en [nutrition-copy-review.es.md](nutrition-copy-review.es.md) | OPEN | La persona dueña informó la aprobación el 2026-11-30, consta por escrito en privado y falta anotar su fecha |
 | Quitar el interruptor `NUTRITION_ENABLED` | OPEN | No antes de cumplir la lista de la issue 221 |
 | Ensayar y aplicar la migración 0042 | DONE | Aplicada en gym-QAE y gym-dev, ver la issue 221 |
 

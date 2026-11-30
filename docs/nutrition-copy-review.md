@@ -3,7 +3,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 # Nutrition copy review
 
 * This list is for the health reviewer. It holds every string of the `Nutrition` namespace in Spanish and English
-* The 8 open questions are answered, see below. On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The written approval is not on file and the manual accessibility pass is not done, issue 221, see [release-switch.md](release-switch.md)
+* The 8 open questions are answered, see below. On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The owner reported having the approval in writing, kept in private and not in the repository, and its date is still to be recorded. The manual accessibility pass is not done, issue 221, see [release-switch.md](release-switch.md)
 * The strings below are the proposal. They are copied from `apps/web/messages/es.json` and `en.json`
 * Background: ADR 0029, section "Copy review before the pilot", and [nutrition.md](nutrition.md)
 
@@ -11,7 +11,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 
 * The reviewer is a person with health knowledge, for example a registered dietitian or a psychologist who knows eating disorders
 * For each row the reviewer answers one of three things: approve, change the text, or remove it
-* `Nutrition.professionalNotice` is the proposed text of ADR 0029 word for word. It needs the reviewer
+* `Nutrition.professionalNotice` is the proposed text of ADR 0029 word for word. The owner reported on 2026-11-30 that the reviewer approved it
 * A test (`apps/web/src/i18n/nutrition-copy.test.ts`) looks for forbidden words in every key. It helps and does not replace this review
 * Another test requires that every key of the namespace appears in this list, once, and that no listed key is missing from the app
 
