@@ -171,6 +171,7 @@
     "leaveBody": "No pasa nada. Puedes cerrar sesión, descargar una copia de tus datos o eliminar tu cuenta.",
     "signOut": "Cerrar sesión",
     "leaveManage": "Descargar mis datos o eliminar mi cuenta",
+    "open": "Abrir la pantalla de consentimiento",
     "unavailableTitle": "No pudimos comprobar tu consentimiento",
     "unavailableBody": "Puede ser un problema temporal del servicio. No mostramos la app hasta poder comprobarlo. Tus datos no se han perdido.",
     "retry": "Intentar de nuevo"

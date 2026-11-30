@@ -64,9 +64,9 @@ export async function signInAction(_previous: AuthState, formData: FormData): Pr
   if (error) return { error: isCaptchaRefusal(error) ? captchaRefusalAnswer() : classify(error, "invalid_credentials") };
 
   // An account without a privacy consent goes straight to the consent screen, which avoids a chained redirect (action to /app, then the
-  // layout to /app/consent). In `next dev` that chain left the browser requesting the consent page nonstop (issue 56). The root cause of
-  // that loop is NOT isolated and it was NOT tested on a production build: this only removes the chain. Only the destination is chosen
-  // here, the gate in the layout and in every page still decides, and a read that fails falls back to /app
+  // layout to /app/consent). That chain left the browser requesting the consent page nonstop (issue 56). A loop with the same symptom was
+  // reproduced on a production build and fixed in the layout (issue 231). This avoids the extra step. Only the destination is chosen here, the gate in the layout
+  // and in every page still decides, and a read that fails falls back to /app
   const locale = await getLocale();
   redirect({ href: (await consentMissing(supabase, data?.user?.id)) ? "/app/consent" : "/app", locale });
   return {};

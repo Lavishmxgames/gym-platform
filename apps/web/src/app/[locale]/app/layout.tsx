@@ -1,12 +1,17 @@
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
+import { ConsentRedirect } from "@/components/consent-redirect";
 import { ConsentUnavailable } from "@/components/consent-unavailable";
-import { redirect } from "@/i18n/navigation";
+import { getPathname, redirect } from "@/i18n/navigation";
 import { CONSENT_PATH, isConsentPath, PATHNAME_HEADER } from "@/lib/consent-gate";
 import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
 import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
 import { loadShellState } from "@/lib/shell-person";
+
+/** What the browser says it is asking for. `document` is a full page load, anything else is read by the router of the app */
+const FETCH_DESTINATION_HEADER = "sec-fetch-dest";
 
 /**
  * Frame of every page under /app. It draws navigation and reads the display name, the email for the avatar of the top bar and the date of the
@@ -25,10 +30,17 @@ export default async function AppLayout({ children, params }: { children: ReactN
   if (consent === "unknown") return <ConsentUnavailable />;
 
   if (consent === "missing") {
-    const pathname = (await headers()).get(PATHNAME_HEADER);
+    const request = await headers();
+    const pathname = request.get(PATHNAME_HEADER);
     // Without the path (the proxy always sets it) the layout cannot tell the consent screen from another page: closed, not a loop
     if (pathname === null) return <ConsentUnavailable />;
     if (!isConsentPath(pathname)) {
+      // Only a full page load may redirect from here. In an answer for the router, such as the one after a server action redirects into
+      // /app, the browser keeps the redirect as the content of this layout and asks for the consent screen without end (issue 231)
+      if (request.get(FETCH_DESTINATION_HEADER) !== "document") {
+        const t = await getTranslations({ locale, namespace: "Consent" });
+        return <ConsentRedirect href={getPathname({ href: CONSENT_PATH, locale })} title={t("title")} label={t("open")} />;
+      }
       redirect({ href: CONSENT_PATH, locale });
       return null;
     }

@@ -99,7 +99,7 @@ Notas:
 * Redirige a quien no tiene consentimiento directo a `/app/consent` después de iniciar sesión
 * Una cadena de dos redirecciones (`/app`, y luego el layout a `/app/consent`) hacía que `next dev` pidiera la misma página una y otra vez sin dibujarla
 * `signInAction` sigue esta regla. Si no se puede leer el perfil, va a `/app` y la puerta de la app decide
-* La causa raíz de ese bucle en desarrollo no está aislada y no se probó en una compilación de producción
+* Un bucle con el mismo síntoma se reprodujo en una compilación de producción y se corrigió en el layout, ver la adenda del ADR 0021 (issue 231). El servidor de desarrollo no se volvió a comprobar
 * "Routine activated" no es un toast. Es un estado dentro del formulario de activación, que queda en la sección cerrada "Change start date" cuando la página se recarga como activa
 * Las pruebas comprueban en cambio el resultado durable: el título "Start date", el texto "Started on ..." y que el botón de activar ya no existe
 

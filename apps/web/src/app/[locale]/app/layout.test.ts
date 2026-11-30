@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   state: { person: { name: "Alex", email: "a@x.test" }, consent: "granted" } as { person: unknown; consent: string },
   pathname: "/es/app" as string | null,
+  destination: "document" as string | null,
   redirect: vi.fn(),
   reads: vi.fn(),
   nutrition: vi.fn(async () => ({ status: "off", hideCalories: true, hideMacros: true }) as { status: string }),
@@ -19,8 +20,10 @@ vi.mock("@/lib/shell-person", () => ({
     return mocks.state;
   },
 }));
-vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("next/headers", () => ({ headers: async () => ({ get: (name: string) => (name === "x-gym-pathname" ? mocks.pathname : null) }) }));
+vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect, getPathname: ({ href, locale }: { href: string; locale: string }) => `/${locale}${href}` }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+vi.mock("@/components/consent-redirect", () => ({ ConsentRedirect: "consent-redirect" }));
+vi.mock("next/headers", () => ({ headers: async () => ({ get: (name: string) => (name === "x-gym-pathname" ? mocks.pathname : name === "sec-fetch-dest" ? mocks.destination : null) }) }));
 vi.mock("@/components/app-shell", () => ({ AppShell: "app-shell" }));
 vi.mock("@/components/consent-unavailable", () => ({ ConsentUnavailable: "consent-unavailable" }));
 
@@ -38,6 +41,7 @@ beforeEach(() => {
   mocks.nutrition.mockReset().mockResolvedValue({ status: "off" });
   mocks.state = { person: { name: "Alex", email: "a@x.test" }, consent: "granted" };
   mocks.pathname = "/es/app";
+  mocks.destination = "document";
 });
 
 describe("a person with the consent", () => {
@@ -142,5 +146,37 @@ describe("a request without a session", () => {
     mocks.state = { person: null, consent: "signed_out" };
     expect(typeOf(await run())).toBe("app-shell");
     expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("an answer read by the router of the app, such as after a server action redirects into /app (issue 231)", () => {
+  beforeEach(() => {
+    mocks.state = { person: null, consent: "missing" };
+    mocks.destination = "empty";
+  });
+
+  for (const destination of ["empty", null]) {
+    it.each(["es", "en"])(`opens the consent screen with a new document and no redirect, drawing nothing of the app (%s, destination ${destination})`, async (locale) => {
+      mocks.destination = destination;
+      mocks.pathname = `/${locale}/app`;
+      const node = await run(locale);
+      expect(typeOf(node)).toBe("consent-redirect");
+      expect(node?.props).toEqual({ href: `/${locale}/app/consent`, title: "title", label: "open" });
+      expect(mocks.redirect).not.toHaveBeenCalled();
+      expect(JSON.stringify(node)).not.toContain("health data");
+    });
+  }
+
+  it("draws the consent screen itself", async () => {
+    mocks.pathname = "/es/app/consent";
+    expect(typeOf(await run())).toBe("fragment");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing for a person with the consent, and stays closed when the state is unknown", async () => {
+    mocks.state = { person: null, consent: "granted" };
+    expect(typeOf(await run())).toBe("app-shell");
+    mocks.state = { person: null, consent: "unknown" };
+    expect(typeOf(await run())).toBe("consent-unavailable");
   });
 });

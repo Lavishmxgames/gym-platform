@@ -99,7 +99,7 @@ Notes:
 * Redirect people without consent straight to `/app/consent` after sign in
 * A chain of two redirects (`/app`, then the layout to `/app/consent`) made `next dev` request the same page again and again without drawing it
 * `signInAction` follows this rule. If the profile cannot be read, it goes to `/app` and the gate of the app decides
-* The root cause of that loop in dev is not isolated, and it was not tested on a production build
+* A loop with the same symptom was reproduced on a production build and fixed in the layout, see the addendum of ADR 0021 (issue 231). The dev server was not checked again
 * "Routine activated" is not a toast. It is a status inside the activation form, which sits in the closed "Change start date" section after the page refreshes as active
 * Tests check the durable result instead: the "Start date" heading, the "Started on ..." text, and that the activate button is gone
 

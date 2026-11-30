@@ -171,6 +171,7 @@
     "leaveBody": "That is fine. You can sign out, download a copy of your data or delete your account.",
     "signOut": "Sign out",
     "leaveManage": "Download my data or delete my account",
+    "open": "Open the consent screen",
     "unavailableTitle": "We could not check your consent",
     "unavailableBody": "It may be a temporary problem with the service. We do not show the app until we can check it. Your data has not been lost.",
     "retry": "Try again"

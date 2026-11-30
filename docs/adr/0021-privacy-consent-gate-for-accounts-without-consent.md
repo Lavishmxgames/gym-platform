@@ -44,3 +44,12 @@ Español: [0021-privacy-consent-gate-for-accounts-without-consent.es.md](0021-pr
 * Still not a database rule: a client that talks to the API directly is stopped by row level security only. Option B stays open as described above
 * The database accepts any well formed past version date for the own account (as in 0023), it cannot know which versions of the notice were published
 * Rollback: roll the app back first, then `DROP FUNCTION public.record_privacy_consent(text)`. Recorded consents stay
+
+## Addendum: the redirect of the layout looped (issue 231)
+
+* Reproduced on a production build (`next build` and `next start`) with a synthetic Supabase on the local machine: sign in where the first profile read fails sends the person to `/app`, and the redirect of the layout then made the browser ask for `/app/consent` about 460 times in 8 seconds, with nothing drawn
+* Observed: of the paths tried, only that one looped. A direct page load, a stale tab that navigates and a stale tab that sends an action did not
+* The likely cause, not confirmed in the code of Next.js: the router keeps the redirect as the content of the layout, which a navigation to the consent screen does not render again
+* Now the layout calls `redirect` only for a full page load (`sec-fetch-dest: document`). For any other answer it draws a component that opens `/app/consent` with a new document, with a link as a fallback, and nothing of the app
+* A browser that does not send the header gets the component too (covered by a unit test, not exercised on the production build). The header only chooses how the person is moved: the layout never draws the app without the consent, and the pages and the database keep their own checks
+* After the change the same path asks for the consent screen once
