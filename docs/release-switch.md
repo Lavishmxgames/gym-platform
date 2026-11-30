@@ -3,7 +3,7 @@ Español: [release-switch.es.md](release-switch.es.md)
 # Release switch for nutrition
 
 * The release switch is the environment variable `NUTRITION_ENABLED`
-* It keeps the whole nutrition feature off until the health reviewer signs off
+* It was made to keep the whole nutrition feature off until the health reviewer signs off. It is on in Production since 2026-11-30, see the gate below
 * Decision: ADR 0029, addendum of the review of PR 220. Feature reference: [nutrition.md](nutrition.md)
 
 ## What it is
@@ -12,7 +12,7 @@ Español: [release-switch.es.md](release-switch.es.md)
 * Nutrition is on only when the value is exactly `true`
 * A missing variable, an empty value and any other text are off. The value is not trimmed and the case is not folded, so `True` and `true ` are off
 * The value is a flag and not a secret
-* State today: it is not set in any Vercel environment (as of 2026-11-16). Nutrition is off in Production and Preview
+* State today: `true` in Production only, since 2026-11-30. Preview does not set it, so nutrition is off there
 
 ## What it turns on or off
 
@@ -61,8 +61,8 @@ Español: [release-switch.es.md](release-switch.es.md)
 
 * The gate is the sign off of the health reviewer on the strings, issue 221
 * The strings are in [nutrition-copy-review.md](nutrition-copy-review.md)
-* The 8 open questions are decided (the owner reported the approval of the reviewer on 2026-11-27): no low kcal note, a water hide flag, macros hidden by default, hidden import rows must be shown first, one sentence for a future menu date, the menu of the day hidden with calories and macros hidden. The review of the full list of strings stays pending
-* Until the sign off, the variable stays unset in every Vercel environment
+* The 8 open questions are decided (the owner reported the approval of the reviewer on 2026-11-27): no low kcal note, a water hide flag, macros hidden by default, hidden import rows must be shown first, one sentence for a future menu date, the menu of the day hidden with calories and macros hidden
+* 2026-11-30: the owner reported that the reviewer approved every text, and the switch was turned on in Production before a written approval was filed. The date of the review and the profile of the reviewer are not on file. The manual accessibility pass is not done, issue 221
 
 ## Removal plan
 

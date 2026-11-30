@@ -4,9 +4,9 @@ Español: [nutrition.es.md](nutrition.es.md)
 
 * Nutrition is a food diary with targets and menus. It is optional and off by default
 * The whole feature sits behind the release switch `NUTRITION_ENABLED`, see [release-switch.md](release-switch.md)
-* The switch is not set in any Vercel environment, so nutrition is off in Production and Preview (checked on 2026-11-16)
+* The switch is on in Production since 2026-11-30 and off in Preview, see [release-switch.md](release-switch.md)
 * The health reviewer approved the proposed options of the 8 open questions, as reported by the owner on 2026-11-27. They are DECIDED, see [nutrition-design-note.md](nutrition-design-note.md)
-* That report is not a signature on paper. The sign off of the full list of strings stays pending, issue 221
+* That report is not a signature on paper. On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The written approval is not on file and the manual accessibility pass is not done, issue 221
 * Decisions: ADR 0029 (safety and language) and ADR 0030 (data shape). Migrations 0038 to 0042. Umbrella issue 61
 * The strings for the reviewer are in [nutrition-copy-review.md](nutrition-copy-review.md)
 
@@ -238,7 +238,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 
 ## Not done yet
 
-* The sign off of the health reviewer (issue 221). Until then the switch stays off
+* The written approval of the health reviewer and the manual accessibility pass (issue 221)
 * Coach access. It needs its own ADR with narrower scopes and a column limited read
 * Editing past targets. Only replacing from a new day is possible
 * Editing the lines of a menu in the app. A menu enters through the import

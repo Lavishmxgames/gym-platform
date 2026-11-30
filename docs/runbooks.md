@@ -110,7 +110,7 @@ The secret key goes only in the Supabase dashboard. Never in the repository or i
 
 ## Turn the release switch on
 
-The switch is `NUTRITION_ENABLED`. Decision: ADR 0029, addendum. Code: `apps/web/src/lib/nutrition-switch.ts`.
+The switch is `NUTRITION_ENABLED`. Decision: ADR 0029, addendum. Code: `apps/web/src/lib/nutrition-switch.ts`. It is on in Production since 2026-11-30, see [release-switch.md](release-switch.md).
 
 1. Wait for the written sign off of the health reviewer. See [nutrition-copy-review.md](nutrition-copy-review.md)
 2. In Vercel, add `NUTRITION_ENABLED` for Production with the exact text `true`

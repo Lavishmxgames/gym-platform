@@ -2,9 +2,9 @@
 
 Español: [0029-nutrition-safety-and-language-rules.es.md](0029-nutrition-safety-and-language-rules.es.md)
 
-* Status: accepted, merged on 2026-11-14 (PR #217). The sign off of the health reviewer is still open, see `docs/nutrition.md`
+* Status: accepted, merged on 2026-11-14 (PR #217). The switch was turned on on 2026-11-30, see the last addendum. Still open: the written approval of the health reviewer and the manual accessibility pass
 * Date: 2026-11-15
-* Amended by: its own addendum "review of PR 220" (decision 2)
+* Amended by: its own addendum "review of PR 220" (decision 2); the addendum of 2026-11-30 below, the switch is on in Production
 * Issue: 206 (part of 61, phase 2). The data shape is ADR 0030. Numbering: 0021 and 0022 already exist, 0028 is the exercise defaults one
 * Owner decisions of 2026-11-15 are recorded in the issue and are binding
 
@@ -229,3 +229,10 @@ Progress display
 * 6. With calories and macros both hidden, the menu of the day is hidden entirely, names and amounts included, on the log and on Today
 * 7. `Nutrition.account.savedHelp` is approved as written
 * 8. The saved data page with nutrition off keeps the list of names and dates
+
+### Addendum, 2026-11-30: the switch is on in Production
+
+* The owner reported that the health reviewer approved every nutrition text
+* The owner then set `NUTRITION_ENABLED` to `true` in Production, before a written approval was filed. This changes the gate of the addendum on the switch
+* It is the report of the owner. The date of the review, the profile of the reviewer and the written approval are not on file here
+* The manual accessibility pass is not done. The switch stays in the code until the whole list of issue 221 is done

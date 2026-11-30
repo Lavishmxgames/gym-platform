@@ -3,10 +3,10 @@ English: [nutrition-reviewer-brief.md](nutrition-reviewer-brief.md)
 # Guía breve para la persona revisora de salud
 
 * Esta página es la entrada corta para la persona que revisa el texto de nutrición antes del piloto
-* Nada de nutrición llega a las cinco personas del piloto hasta que esta revisión esté firmada, ver [release-switch.es.md](release-switch.es.md) y la issue 221
+* La regla era que nada de nutrición llega a las cinco personas del piloto hasta que esta revisión esté firmada, ver [release-switch.es.md](release-switch.es.md) y la issue 221
 * La persona dueña aprobó el diseño el 2026-11-27. Esa aprobación no reemplaza esta revisión
 * La persona dueña informó el 2026-11-27 que la persona revisora aprobó la primera opción de cada fila de la tabla de abajo. Esas son las decisiones ahora, ver [nutrition-design-note.es.md](nutrition-design-note.es.md)
-* La revisión de la lista completa de textos sigue pendiente
+* El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La aprobación por escrito no está archivada y la revisión manual de accesibilidad no se ha hecho, issue 221
 
 ## Quién y cuánto tiempo
 

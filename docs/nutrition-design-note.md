@@ -4,7 +4,7 @@ Español: [nutrition-design-note.es.md](nutrition-design-note.es.md)
 
 * This note records the design of nutrition as it is built, for issues 209 and 210
 * The owner approved the design in writing on 2026-11-27. The approval covers the design only
-* It does not cover the sign off of the full list of strings by the health reviewer. The switch `NUTRITION_ENABLED` stays off, see [release-switch.md](release-switch.md)
+* It does not cover the sign off of the full list of strings by the health reviewer. On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The written approval is not on file and the manual accessibility pass is not done, issue 221, see [release-switch.md](release-switch.md)
 * The 8 open questions are DECIDED, on the basis of the approval of the health reviewer reported by the owner on 2026-11-27. It is not a sign off on paper
 * Details live in [nutrition.md](nutrition.md), ADR 0029 (safety and language) and ADR 0030 (data shape)
 
@@ -77,12 +77,12 @@ Español: [nutrition-design-note.es.md](nutrition-design-note.es.md)
 ### What the audit could not prove
 
 * A manual pass with a screen reader, a keyboard and a contrast tool on each nutrition screen has not been done
-* The copy has the scan of the code. The review by a person with health knowledge is still pending
+* The copy has the scan of the code. The owner reported on 2026-11-30 that the person with health knowledge approved it. The written approval is not on file
 
 ## Decisions (issue 221)
 
 * These 8 questions are DECIDED. The basis is the approval of the health reviewer, reported by the owner on 2026-11-27, of the first option of each row of the brief
-* It is not a sign off on paper. The review of the full list of strings in [nutrition-copy-review.md](nutrition-copy-review.md) is still pending
+* It is not a sign off on paper. The approval of the full list of strings in [nutrition-copy-review.md](nutrition-copy-review.md) was reported by the owner on 2026-11-30, with no written approval on file
 
 | Decision | Status | In code |
 | --- | --- | --- |
@@ -99,9 +99,9 @@ Español: [nutrition-design-note.es.md](nutrition-design-note.es.md)
 
 | Item | Status | Today in code |
 | --- | --- | --- |
-| Review of the full list of strings in [nutrition-copy-review.md](nutrition-copy-review.md) | OPEN | Pending |
-| Remove the `NUTRITION_ENABLED` switch | OPEN | Not before the review above |
-| Rehearse and apply migration 0042 | OPEN | The owner flow of [migrations.md](migrations.md): gym-QAE, then gym-dev, before the merge |
+| Review of the full list of strings in [nutrition-copy-review.md](nutrition-copy-review.md) | OPEN | Approval reported by the owner on 2026-11-30, the written approval is not on file |
+| Remove the `NUTRITION_ENABLED` switch | OPEN | Not before the whole list of issue 221 |
+| Rehearse and apply migration 0042 | DONE | Applied on gym-QAE and gym-dev, see issue 221 |
 
 ## Out of scope
 

@@ -16,10 +16,10 @@ English: [environments.md](environments.md)
 * Supabase envía los correos de autenticación con un SMTP propio, Brevo
 * El plan de Supabase es Free y no tiene respaldos automáticos. Se usan respaldos locales cifrados, ver [backups.md](backups.md) y el ADR 0031
 
-Estado al 2026-11-16, configurado a mano en el panel de Vercel:
+Estado configurado a mano en el panel de Vercel:
 
-* Production y Preview tienen cada uno solo `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-* `NUTRITION_ENABLED`, `CSP_ENFORCE` y `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no están definidas en ningún entorno de Vercel
+* Revisado el 2026-11-16: Production y Preview tenían cada uno `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, y ninguna otra variable
+* `NUTRITION_ENABLED` vale `true` solo en Production, desde el 2026-11-30. `CSP_ENFORCE` y `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no están definidas en ningún entorno de Vercel
 
 ## Variables
 

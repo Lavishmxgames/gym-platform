@@ -16,10 +16,10 @@ Español: [environments.es.md](environments.es.md)
 * Supabase sends authentication emails through a custom SMTP provider, Brevo
 * The Supabase plan is Free and has no automatic backups. Encrypted local backups are used, see [backups.md](backups.md) and ADR 0031
 
-State on 2026-11-16, set by hand in the Vercel dashboard:
+State set by hand in the Vercel dashboard:
 
-* Production and Preview each have only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-* `NUTRITION_ENABLED`, `CSP_ENFORCE` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` are not set in any Vercel environment
+* Checked on 2026-11-16: Production and Preview each had `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and no other variable
+* `NUTRITION_ENABLED` is `true` in Production only, since 2026-11-30. `CSP_ENFORCE` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` are not set in any Vercel environment
 
 ## Variables
 

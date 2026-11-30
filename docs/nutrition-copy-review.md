@@ -3,7 +3,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 # Nutrition copy review
 
 * This list is for the health reviewer. It holds every string of the `Nutrition` namespace in Spanish and English
-* The 8 open questions are answered, see below. The sign off of the full list of strings is pending, issue 221. Nutrition stays off until then, see [release-switch.md](release-switch.md)
+* The 8 open questions are answered, see below. On 2026-11-30 the owner reported that the reviewer approved every text, and nutrition was turned on in Production. The written approval is not on file and the manual accessibility pass is not done, issue 221, see [release-switch.md](release-switch.md)
 * The strings below are the proposal. They are copied from `apps/web/messages/es.json` and `en.json`
 * Background: ADR 0029, section "Copy review before the pilot", and [nutrition.md](nutrition.md)
 
@@ -31,7 +31,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 ## Open questions for the reviewer
 
 * All 8 questions are ANSWERED. The owner reported on 2026-11-27 that the health reviewer approved the first option of each row of [nutrition-reviewer-brief.md](nutrition-reviewer-brief.md)
-* This is the report of the owner. It is not a signature on paper, and the review of the full list of strings below is still pending
+* This is the report of the owner. It is not a signature on paper, see the top of this page for the full list of strings
 
 | Question | Answer | What the code does |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ Español: [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 | Low target note | Decided: off. The slot stays in the code behind `LOW_TARGET_NOTE_ENABLED` and `LOW_TARGET_KCAL_THRESHOLD`. No threshold and no text | Under the targets form |
 | Water hide flag | Decided and built: `hide_water`, visible by default. The migration 0042 will be rehearsed and applied by the owner before the merge | My account |
 | Macros hidden by default | Decided and built: macros start hidden, each flag changes alone | Welcome screen |
-| Release switch | The whole feature is behind the server variable `NUTRITION_ENABLED`, off unless it is exactly `true`, until the review of the full list is signed off | Everywhere |
+| Release switch | The whole feature is behind the server variable `NUTRITION_ENABLED`, off unless it is exactly `true`. On in Production since 2026-11-30 | Everywhere |
 
 ## Strings
 

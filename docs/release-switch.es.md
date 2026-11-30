@@ -3,7 +3,7 @@ English: [release-switch.md](release-switch.md)
 # Interruptor de lanzamiento de la nutrición
 
 * El interruptor de lanzamiento es la variable de entorno `NUTRITION_ENABLED`
-* Mantiene apagada toda la función de nutrición hasta que la persona revisora de salud la firme
+* Se creó para mantener apagada toda la función de nutrición hasta que la persona revisora de salud la firme. Está encendido en Production desde el 2026-11-30, ver la puerta más abajo
 * Decisión: ADR 0029, adenda de la revisión del PR 220. Referencia de la función: [nutrition.es.md](nutrition.es.md)
 
 ## Qué es
@@ -12,7 +12,7 @@ English: [release-switch.md](release-switch.md)
 * La nutrición está encendida solo cuando el valor es exactamente `true`
 * Una variable que falta, un valor vacío y cualquier otro texto son apagado. El valor no se recorta y no se ignoran las mayúsculas, así que `True` y `true ` son apagado
 * El valor es una bandera y no un secreto
-* Estado hoy: no está definida en ningún entorno de Vercel (al 2026-11-16). La nutrición está apagada en Production y en Preview
+* Estado hoy: `true` solo en Production, desde el 2026-11-30. Preview no la define, así que allí la nutrición está apagada
 
 ## Qué enciende o apaga
 
@@ -61,8 +61,8 @@ English: [release-switch.md](release-switch.md)
 
 * La puerta es la firma de la persona revisora de salud sobre los textos, issue 221
 * Los textos están en [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
-* Las 8 preguntas abiertas están decididas (la persona dueña informó la aprobación de la persona revisora el 2026-11-27): sin nota de kcal bajo, una bandera para ocultar el agua, macronutrientes ocultos por defecto, las filas ocultas de la importación deben verse primero, una frase para la fecha futura de un menú, y el menú del día oculto con calorías y macronutrientes ocultos. La revisión de la lista completa de textos sigue pendiente
-* Hasta la firma, la variable sigue sin definir en todos los entornos de Vercel
+* Las 8 preguntas abiertas están decididas (la persona dueña informó la aprobación de la persona revisora el 2026-11-27): sin nota de kcal bajo, una bandera para ocultar el agua, macronutrientes ocultos por defecto, las filas ocultas de la importación deben verse primero, una frase para la fecha futura de un menú, y el menú del día oculto con calorías y macronutrientes ocultos
+* 2026-11-30: la persona dueña informó que la persona revisora aprobó todos los textos, y el interruptor se encendió en Production antes de archivar una aprobación por escrito. No constan la fecha de la revisión ni el perfil de la persona revisora. La revisión manual de accesibilidad no se ha hecho, issue 221
 
 ## Plan para quitarlo
 

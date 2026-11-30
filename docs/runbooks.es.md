@@ -110,7 +110,7 @@ La clave secreta va solo en el panel de Supabase. Nunca en el repositorio ni en 
 
 ## Encender el interruptor de lanzamiento
 
-El interruptor es `NUTRITION_ENABLED`. Decisión: ADR 0029, adenda. Código: `apps/web/src/lib/nutrition-switch.ts`.
+El interruptor es `NUTRITION_ENABLED`. Decisión: ADR 0029, adenda. Código: `apps/web/src/lib/nutrition-switch.ts`. Está encendido en Production desde el 2026-11-30, ver [release-switch.es.md](release-switch.es.md).
 
 1. Espera la aprobación por escrito de la persona revisora de salud. Ver [nutrition-copy-review.md](nutrition-copy-review.md)
 2. En Vercel, agrega `NUTRITION_ENABLED` para Production con el texto exacto `true`

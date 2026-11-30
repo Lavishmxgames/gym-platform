@@ -3,7 +3,7 @@ English: [nutrition-copy-review.md](nutrition-copy-review.md)
 # Revisión de textos de nutrición
 
 * Esta lista es para la persona revisora de salud. Tiene todos los textos del espacio `Nutrition` en español e inglés
-* Las 8 preguntas abiertas están respondidas, ver abajo. La firma de la lista completa de textos sigue pendiente, issue 221. La nutrición sigue apagada hasta entonces, ver [release-switch.es.md](release-switch.es.md)
+* Las 8 preguntas abiertas están respondidas, ver abajo. El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La aprobación por escrito no está archivada y la revisión manual de accesibilidad no se ha hecho, issue 221, ver [release-switch.es.md](release-switch.es.md)
 * Los textos de abajo son la propuesta. Se copian de `apps/web/messages/es.json` y `en.json`
 * Contexto: ADR 0029, sección "Copy review before the pilot", y [nutrition.es.md](nutrition.es.md)
 
@@ -31,7 +31,7 @@ English: [nutrition-copy-review.md](nutrition-copy-review.md)
 ## Preguntas abiertas para la persona revisora
 
 * Las 8 preguntas están RESPONDIDAS. La persona dueña del proyecto informó el 2026-11-27 que la persona revisora de salud aprobó la primera opción de cada fila de [nutrition-reviewer-brief.es.md](nutrition-reviewer-brief.es.md)
-* Es el aviso de la persona dueña. No es una firma en papel, y la revisión de la lista completa de textos de abajo sigue pendiente
+* Es el aviso de la persona dueña. No es una firma en papel, ver arriba el estado de la lista completa de textos
 
 | Pregunta | Respuesta | Qué hace el código |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ English: [nutrition-copy-review.md](nutrition-copy-review.md)
 | Nota de objetivo bajo | Decidido: apagada. El lugar queda en el código tras `LOW_TARGET_NOTE_ENABLED` y `LOW_TARGET_KCAL_THRESHOLD`. Sin umbral y sin texto | Bajo el formulario de objetivos |
 | Bandera para ocultar el agua | Decidida y construida: `hide_water`, visible por defecto. La migración 0042 la ensayará y la aplicará la persona dueña antes de fusionar | Mi cuenta |
 | Macronutrientes ocultos por defecto | Decidido y construido: los macronutrientes empiezan ocultos, cada bandera se cambia por separado | Pantalla de bienvenida |
-| Interruptor de lanzamiento | Toda la función está detrás de la variable de servidor `NUTRITION_ENABLED`, apagada salvo que valga exactamente `true`, hasta que se firme la revisión de la lista completa | En todas partes |
+| Interruptor de lanzamiento | Toda la función está detrás de la variable de servidor `NUTRITION_ENABLED`, apagada salvo que valga exactamente `true`. Encendida en Production desde el 2026-11-30 | En todas partes |
 
 ## Textos
 

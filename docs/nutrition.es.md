@@ -4,9 +4,9 @@ English: [nutrition.md](nutrition.md)
 
 * La nutrición es un diario de comida con objetivos y menús. Es opcional y está apagada por defecto
 * Toda la función está detrás del interruptor de lanzamiento `NUTRITION_ENABLED`, ver [release-switch.es.md](release-switch.es.md)
-* El interruptor no está definido en ningún entorno de Vercel, así que la nutrición está apagada en Production y en Preview (revisado el 2026-11-16)
+* El interruptor está encendido en Production desde el 2026-11-30 y apagado en Preview, ver [release-switch.es.md](release-switch.es.md)
 * La persona revisora de salud aprobó las opciones propuestas de las 8 preguntas abiertas, según informó la persona dueña del proyecto el 2026-11-27. Están DECIDIDAS, ver [nutrition-design-note.es.md](nutrition-design-note.es.md)
-* Ese aviso no es una firma en papel. La firma de la lista completa de textos sigue pendiente, issue 221
+* Ese aviso no es una firma en papel. El 2026-11-30 la persona dueña informó que la persona revisora aprobó todos los textos, y la nutrición se encendió en Production. La aprobación por escrito no está archivada y la revisión manual de accesibilidad no se ha hecho, issue 221
 * Decisiones: ADR 0029 (seguridad y lenguaje) y ADR 0030 (forma de los datos). Migraciones 0038 a 0042. Issue general 61
 * Los textos para la persona revisora están en [nutrition-copy-review.es.md](nutrition-copy-review.es.md)
 
@@ -238,7 +238,7 @@ English: [nutrition.md](nutrition.md)
 
 ## Lo que falta
 
-* La firma de la persona revisora de salud (issue 221). Hasta entonces el interruptor sigue apagado
+* La aprobación por escrito de la persona revisora de salud y la revisión manual de accesibilidad (issue 221)
 * Acceso del entrenador. Necesita su propio ADR con alcances más estrechos y una lectura limitada por columnas
 * Editar objetivos pasados. Solo se puede reemplazar desde un día nuevo
 * Editar las líneas de un menú en la app. Un menú entra por la importación
