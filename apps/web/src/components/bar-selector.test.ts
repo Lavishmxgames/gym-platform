@@ -521,7 +521,8 @@ describe("the set form with the last logged weight (issue 313)", () => {
           select.dispatchEvent(new Event("change", { bubbles: true }));
         });
       },
-      "100",
+      // 100 kg, converted once when the unit is chosen (issue 338)
+      "220.5",
     ],
   ] as const) {
     it(`never overwrites ${name} with a new, found or removed last weight, and drops the claim that the form starts with it`, () => {

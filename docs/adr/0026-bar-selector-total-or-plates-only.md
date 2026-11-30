@@ -3,6 +3,7 @@
 Español: [0026-bar-selector-total-or-plates-only.es.md](0026-bar-selector-total-or-plates-only.es.md)
 
 * Status: accepted, merged on 2026-11-14 (PR #198)
+* Amended by: the addendum below on the unit and a suggested weight (issue 338)
 * Date: 2026-11-14
 * Issue: 195 (split from 133 and 134, part of 84)
 
@@ -34,3 +35,12 @@ Español: [0026-bar-selector-total-or-plates-only.es.md](0026-bar-selector-total
 * Plates only with zero plates and a bar is refused with a clear message (`plates_required`): for the bare bar choose Total on the bar. A plates value so small that the total equals the bar is refused too
 * The prefilled suggested weight of a prescribed line is a total. If the person switches the mode without editing the field, the number is converted (plates: suggested minus bar, total: plus bar, never below zero). A number the person typed is kept as it is
 * Prescribed bar weights on program screens still use the old rounding, outside this change
+
+## Addendum: the unit and a suggested weight (issue 338)
+
+* Status: accepted on 2026-11-30 (PR #343), approved by the owner
+* Before: a change of unit kept every number, so an untouched suggestion of 100 kg became 100 lb
+* Change: while the person has not typed in the field, a change of unit converts the suggested total, to one decimal, and takes the bar out in plates only. Back in the first unit it is the same number again
+* A suggestion that covered the bar is never converted to less than the bar in the new unit
+* A number the person typed is never changed, by the mode, the bar or the unit
+* Nothing stored changes. What is saved is still the number in view, in the unit in view

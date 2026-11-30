@@ -25,6 +25,31 @@ const line = (overrides: Partial<LineRow> = {}): LineRow => ({
   ...overrides,
 });
 
+describe("a bike or a rope, and the load rule of a text line (issue 338)", () => {
+  const free = { load_type: "bodyweight", percent_1rm: null } as const;
+
+  it("says no word about a load on a bike or a rope with no weight", () => {
+    for (const equipment of ["bike", "jump_rope", "battle_rope"]) {
+      expect(loadText(line(free), { equipment }, null, "kg", t)).toBeNull();
+    }
+    expect(loadText(line(free), { equipment: "bodyweight" }, null, "kg", t)).toBe("bodyweight");
+  });
+
+  it("keeps a weight or a rule that was written on such a line", () => {
+    expect(loadText(line({ load_type: "fixed_kg", percent_1rm: null, fixed_kg: 5 }), { equipment: "battle_rope" }, null, "kg", t)).toBe("5 kg");
+    expect(loadText(line({ ...free, load_rule: "added_to_bodyweight" }), { equipment: "jump_rope" }, null, "kg", t)).toBe("bodyweight (loadRules.added_to_bodyweight)");
+  });
+
+  it("shows how a weight is read next to a text, without the word bodyweight", () => {
+    for (const load_rule of ["per_dumbbell", "added_to_bodyweight"] as const) {
+      const text = prescriptionText(line({ ...free, load_rule, prescription_text: "heavy" }), { equipment: "dumbbell" }, null, "kg", t);
+      expect(text).toContain(`loadRules.${load_rule}`);
+      expect(text).not.toContain("bodyweight ");
+    }
+    expect(prescriptionText(line({ ...free, prescription_text: "heavy" }), { equipment: "dumbbell" }, null, "kg", t)).not.toContain("loadRules");
+  });
+});
+
 describe("a line with a free text (issue 140)", () => {
   it("shows the sets and the text together, and the unit after the load", () => {
     expect(prescriptionText(line({ prescription_text: "heavy single at the end", unit_text: "per leg", rest_seconds: 90 }), undefined, 100, "kg", t)).toBe(

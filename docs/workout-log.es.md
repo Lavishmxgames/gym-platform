@@ -105,7 +105,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * La medida siempre se escribe. Una serie contada en segundos nunca se lee como repeticiones
 * Una línea de peso corporal, o una línea cuya regla de carga es añadido al peso corporal, se puede guardar con el peso vacío o en cero. La serie no guarda carga ni barra. Cualquier otra
   serie necesita un peso mayor que cero
-* Una serie guardada sin peso se lee "peso corporal", salvo en un ejercicio con carga externa, donde se lee solo la cantidad, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
+* Una serie guardada sin peso se lee "peso corporal", salvo en un ejercicio con carga externa, una bicicleta o una cuerda, donde se lee solo la cantidad, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
 * Un peso tan pequeño que se redondea a cero kilogramos se rechaza
 * Las restricciones de la base de datos se cumplen incluso con una llamada directa con un token: cantidad de 1 a 200 repeticiones (3600 segundos, 2000 metros), carga de 0 a 2000 kg y nunca
   menor que la barra, barra de 0 a 100 kg, esfuerzo de 1 a 10, valor escrito mayor que cero
@@ -125,7 +125,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 
 ### Último peso registrado
 
-* Cada línea del programa con formulario de serie en un entrenamiento abierto lee el último peso que la persona registró del mismo ejercicio, medida y regla de carga
+* Cada línea del programa con formulario de serie en un entrenamiento abierto lee el último peso que la persona registró del mismo ejercicio, medida, regla de carga y lado (por lado o ambos)
 * Una línea sin peso prescrito parte de él. Incluye una línea por porcentaje sin 1RM, una por esfuerzo (RPE) y una sin peso indicado con carga externa, como la sentadilla goblet
 * Una línea de peso corporal no parte de él: una línea guardada como peso corporal, o añadida al peso corporal, en un ejercicio que `usesExternalLoad` no lee con carga externa.
   El campo queda vacío con la barra habitual y el último peso es solo una referencia. Un ejercicio propio sin equipo, barra ni regla por defecto se lee así
@@ -136,6 +136,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * Mientras la persona no toque el peso, la barra, el modo o la unidad, el campo y la barra siguen al último peso tras cada serie guardada o quitada, también hasta quedar vacíos
 * El texto que dice que el formulario empieza con ese peso solo aparece durante ese tiempo. Un formulario tocado nunca se mueve al refrescar
 * En el modo solo discos el campo resta la barra, mientras la persona no haya escrito en él
+* Un cambio de la unidad del formulario convierte ese peso inicial, mientras la persona no haya escrito en el campo. Un número escrito nunca se cambia (ADR 0026)
 * Sin historial no hay mensaje y el campo queda vacío. Una lectura que falla se dice en el formulario, y la serie se puede añadir igualmente
 * La consulta filtra por el id propio (`workout_logs.user_id`), porque row level security también deja a un entrenador con consentimiento leer a su cliente
 * Nada se guarda hasta que la persona envía la serie. Lo prescrito no cambia. No hay migración

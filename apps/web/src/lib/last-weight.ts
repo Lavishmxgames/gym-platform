@@ -2,7 +2,7 @@ import { weightUnitSchema, type LoadRule, type LoggedLoad, type PrescriptionMeas
 import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
 
-// The last weight the person logged for an exercise, with the same measure and load rule (issue 313). Performed sets only,
+// The last weight the person logged for an exercise, with the same measure, load rule and side (issue 313, issue 338). Performed sets only,
 // nothing of a program is read here and nothing is written. "Last" follows the day of the workout log, not the moment a set
 // was saved, so a past session counts on its own day (issue 325).
 
@@ -17,13 +17,13 @@ const rowSchema = z.object({
   workout_logs: z.object({ performed_on: z.string() }),
 });
 
-export type LastWeightKey = { exerciseId: string; measure: PrescriptionMeasure; loadRule: LoadRule };
+export type LastWeightKey = { exerciseId: string; measure: PrescriptionMeasure; loadRule: LoadRule; perSide: boolean };
 
 /** `none` is a read that worked and found nothing. `unavailable` is a read that failed, which must never pass as no history */
 export type LastWeight = { status: "found"; day: string; load: LoggedLoad } | { status: "none" } | { status: "unavailable" };
 
-export function lastWeightKey({ exerciseId, measure, loadRule }: LastWeightKey): string {
-  return `${exerciseId}:${measure}:${loadRule}`;
+export function lastWeightKey({ exerciseId, measure, loadRule, perSide }: LastWeightKey): string {
+  return `${exerciseId}:${measure}:${loadRule}:${perSide ? "side" : "both"}`;
 }
 
 async function readOne(supabase: Client, userId: string, key: LastWeightKey, upTo: string): Promise<LastWeight> {
@@ -36,6 +36,8 @@ async function readOne(supabase: Client, userId: string, key: LastWeightKey, upT
     .eq("exercise_id", key.exerciseId)
     .eq("measure", key.measure)
     .eq("load_rule", key.loadRule)
+    // A set done one side at a time is another weight than the same exercise with both sides
+    .eq("per_side", key.perSide)
     .eq("completed", true)
     .gt("load_kg", 0)
     // The newest day first (the log of a set is one row, so the sets can be ordered by it), then the set saved last
@@ -56,7 +58,7 @@ async function readOne(supabase: Client, userId: string, key: LastWeightKey, upT
 }
 
 /**
- * One read of one row for each different exercise, measure and load rule, so a long history never hides an exercise. The result is
+ * One read of one row for each different exercise, measure, load rule and side, so a long history never hides an exercise. The result is
  * keyed by `lastWeightKey`. A failed read only marks its own key: the person can still log the set. `upTo` is the day of the
  * workout being filled: nothing dated after it counts, so a past session starts from what was known on its day.
  */

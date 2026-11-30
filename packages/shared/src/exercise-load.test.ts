@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { usesExternalLoad } from "./exercise-load";
+import { takesNoLoad, usesExternalLoad } from "./exercise-load";
 import { exerciseEquipmentIds } from "./exercise-library";
 
 const bar = "00000000-0000-4000-8000-000000000001";
@@ -38,5 +38,16 @@ describe("usesExternalLoad (issue 315)", () => {
     expect(usesExternalLoad(undefined)).toBe(false);
     expect(usesExternalLoad({ equipment: null, default_bar_id: null, default_load_rule: null })).toBe(false);
     expect(usesExternalLoad({ equipment: "a big rock" })).toBe(false);
+  });
+});
+
+describe("work with no load (issue 338)", () => {
+  it("is a bike or a rope with no rule or bar that names a load", () => {
+    for (const equipment of ["bike", "jump_rope", "battle_rope"]) expect(takesNoLoad({ equipment }, "total")).toBe(true);
+    expect(takesNoLoad({ equipment: "bodyweight" }, "total")).toBe(false);
+    expect(takesNoLoad(undefined, "total")).toBe(false);
+    expect(takesNoLoad({ equipment: "bike" }, "added_to_bodyweight")).toBe(false);
+    expect(takesNoLoad({ equipment: "bike", default_load_rule: "sled" }, null)).toBe(false);
+    expect(takesNoLoad({ equipment: "jump_rope", default_bar_id: "x" }, "total")).toBe(false);
   });
 });

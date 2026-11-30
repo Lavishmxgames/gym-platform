@@ -103,7 +103,7 @@ The workout log records what a person did. It is separate from the program, whic
 * The workout must be the own one and still open
 * The measure is always written. A set counted in seconds is never read as repetitions
 * A bodyweight line, or a line whose load rule is added to body weight, can be saved with the weight blank or zero. The set then stores no load and no bar. Any other set needs a weight above zero
-* A set saved with no weight reads "bodyweight", except on an externally loaded exercise, where it reads only the amount, see [programs.md](programs.md#lines-with-no-weight-given)
+* A set saved with no weight reads "bodyweight", except on an externally loaded exercise, a bike or a rope, where it reads only the amount, see [programs.md](programs.md#lines-with-no-weight-given)
 * A weight so small that it rounds to zero kilograms is rejected
 * Database checks hold even for a direct call with a token: amount 1 to 200 reps (3600 seconds, 2000 meters), load 0 to 2000 kg and never lighter than the bar, bar 0 to 100 kg, effort 1 to
   10, typed value above zero
@@ -123,7 +123,7 @@ The workout log records what a person did. It is separate from the program, whic
 
 ### Last logged weight
 
-* Each line of the program with a set form in an open workout reads the last weight the person logged for the same exercise, measure and load rule
+* Each line of the program with a set form in an open workout reads the last weight the person logged for the same exercise, measure, load rule and side (per side or both)
 * A line with no prescribed weight starts from it. This includes a percent line with no 1RM, an effort (RPE) line and a line with no weight given on an external load, such as a goblet squat
 * A bodyweight line does not start from it: a line stored as bodyweight, or added to body weight, on an exercise that `usesExternalLoad` does not read as externally loaded.
   The field stays empty with the usual bar, and the last weight is only a reference. An own exercise with no equipment, bar or default rule is read this way
@@ -134,6 +134,7 @@ The workout log records what a person did. It is separate from the program, whic
 * While the person has not touched the weight, the bar, the mode or the unit, the field and the bar follow the last weight after each save or removal, also back to empty
 * The text that says the form starts with that weight shows only during that time. A touched form is never moved by a refresh
 * In plates only mode the field subtracts the bar, while the person has not typed in it
+* A change of the unit of the form converts that starting weight, while the person has not typed in the field. A typed number is never changed (ADR 0026)
 * With no history there is no message and the field is empty. A failed read says so in the form, and the set can still be added
 * The query filters by the own id (`workout_logs.user_id`), because row level security also lets a coach with consent read a client
 * Nothing is stored until the person sends the set. The prescription does not change. There is no migration

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatWeight, MEASURE_CEILING, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
+import { barInUnit, convertTypedWeight, formatWeight, MEASURE_CEILING, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
@@ -40,7 +40,7 @@ export type PlannedLineOption = {
   /** Bar to start from, empty for no bar */
   barId: string;
   /**
-   * The last weight the person logged for this exercise, measure and load rule, a total in the unit of the person. It is the starting
+   * The last weight the person logged for this exercise, measure, load rule and side, a total in the unit of the person. It is the starting
    * weight only when the line prescribes none and `prefill` is true (false on a bodyweight line), else a reference. Missing means
    * there is none, `unavailable` that it could not be read
    */
@@ -111,27 +111,35 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
   const invalid = Boolean(state.error) || refused;
 
   /**
-   * A change of mode or bar. The starting weight is a total, so while the person has not typed a number the field follows it
-   * (plates only is the total minus the bar). A typed number is theirs and is never changed
+   * A change of mode, bar or unit. The starting weight is a total in the unit of the person, so while they have not typed a number the
+   * field follows it: converted to the unit of the form, and without the bar in plates only. A typed number is theirs and is never changed
    */
-  function follow(nextMode: WeightMode, nextBarId: string) {
+  function follow(nextMode: WeightMode, nextBarId: string, nextUnit: WeightUnit) {
     const nextBar = bars.find((candidate) => candidate.id === nextBarId) ?? null;
-    const keep = shown.typed || shown.start == null || weightUnit !== unit;
-    const nextWeight = keep ? shown.weight : String(suggestionForMode({ suggested: shown.start!, unit, mode: nextMode, barKg: nextBar ? nextBar.weightKg : null }));
+    let nextWeight = shown.weight;
+    if (!shown.typed && shown.start != null) {
+      let total = nextUnit === unit ? shown.start : convertTypedWeight(shown.start, unit, nextUnit);
+      // A bar is worded with a nominal weight in pounds (ADR 0026), so a total that covered it could fall just under it once converted
+      if (total !== null && nextUnit !== unit && nextBar && shown.start >= barInUnit(nextBar.weightKg, unit)) {
+        total = Math.max(total, Math.ceil(barInUnit(nextBar.weightKg, nextUnit) * 10) / 10);
+      }
+      // A starting weight that cannot be written in the other unit leaves the field empty, never a number of the wrong unit
+      nextWeight = total === null ? "" : String(suggestionForMode({ suggested: total, unit: nextUnit, mode: nextMode, barKg: nextBar ? nextBar.weightKg : null }));
+    }
     setOwn({ ...shown, barId: nextBarId, weight: nextWeight });
   }
 
   function chooseMode(next: WeightMode) {
     setMode(next);
-    follow(next, barId);
+    follow(next, barId, weightUnit);
   }
 
   function chooseBar(next: string) {
-    follow(mode, next);
+    follow(mode, next, weightUnit);
   }
 
   function chooseUnit(next: WeightUnit) {
-    setOwn(shown);
+    follow(mode, barId, next);
     setWeightUnit(next);
   }
 

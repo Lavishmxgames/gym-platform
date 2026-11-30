@@ -5,7 +5,7 @@ import {
   loadInUnit,
   seriesStats,
   setE1rmKg,
-  usesExternalLoad,
+  takesNoLoad, usesExternalLoad,
   type ExerciseLoadSource,
   type HistorySet,
   type SeriesId,
@@ -53,15 +53,15 @@ export function HistoryVariant({ variant, exercise, unit, locale, index }: Props
 
   const signed = new Intl.NumberFormat(locale, { signDisplay: "exceptZero", maximumFractionDigits: 1 });
 
-  // A set without load on an externally loaded exercise is not a bodyweight set (issue 315)
-  const external = usesExternalLoad(exercise, variant.loadRule);
+  // A set without load on an externally loaded exercise (issue 315), a bike or a rope (issue 338) is not a bodyweight set
+  const notBodyweight = usesExternalLoad(exercise, variant.loadRule) || takesNoLoad(exercise, variant.loadRule);
 
   /** `100 kg × 5`, `45 s`, `bodyweight × 12` or `12 reps`. The value typed in the same unit is shown untouched. */
   function setText(set: HistorySet): string {
     const value = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
     if (set.loadKg === null) {
       if (set.measure !== "reps") return value;
-      return external && set.reps !== null ? t("repsOnly", { value: set.reps }) : t("bodyweightReps", { value });
+      return notBodyweight && set.reps !== null ? t("repsOnly", { value: set.reps }) : t("bodyweightReps", { value });
     }
     const entered = set.enteredValue !== null && set.enteredUnit !== null ? { value: set.enteredValue, unit: set.enteredUnit } : undefined;
     return `${formatWeight(displayWeight(set.loadKg, unit, entered), unit)} × ${value}`;

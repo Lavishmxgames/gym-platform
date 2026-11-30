@@ -1,4 +1,4 @@
-import { formatWeight, prescribedLoadInUnit, snapshotLoadInUnit, usesExternalLoad, type ExerciseLoadSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
+import { formatWeight, prescribedLoadInUnit, snapshotLoadInUnit, takesNoLoad, usesExternalLoad, type ExerciseLoadSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
 import type { LineRow } from "@/lib/program-data";
 
 /** Translator of the `Programs` namespace, kept loose so it works with the server and the test doubles. */
@@ -25,7 +25,7 @@ type LoadLine = Pick<LineRow, "load_type" | "percent_1rm" | "fixed_kg" | "target
  * `savedLoadKg` is the load saved when a workout was finished: when it is given (even null) a percent load is
  * shown from it and never recomputed with the 1RM of today. `exercise` is what the library says about the exercise of the line: a line
  * stored as bodyweight on an externally loaded exercise has no weight given, so it shows no load, only its load rule when that is not the
- * plain total (issue 315).
+ * plain total (issue 315). A line stored as bodyweight on a bike or a rope shows no load at all (issue 338).
  */
 export function loadText(line: LoadLine, exercise: ExerciseLoadSource | undefined, maxKg: number | null, unit: WeightUnit, t: Translate, savedLoadKg?: number | null): string | null {
   let text: string | null = null;
@@ -39,12 +39,22 @@ export function loadText(line: LoadLine, exercise: ExerciseLoadSource | undefine
   } else if (line.load_type === "rpe" && line.target_rpe !== null) {
     text = t("rpe", { rpe: line.target_rpe });
   } else if (line.load_type === "bodyweight") {
+    if (takesNoLoad(exercise, line.load_rule)) return null;
     // No weight given on an external load: there is no load to qualify, so the rule stands alone, and the plain total says nothing
     if (usesExternalLoad(exercise, line.load_rule)) return line.load_rule === "total" ? null : t(`loadRules.${line.load_rule}`);
     text = t("bodyweight");
   }
   // How the load is read matters when it is not the plain total on the bar
   return text !== null && line.load_rule !== "total" ? `${text} (${t(`loadRules.${line.load_rule}`)})` : text;
+}
+
+/**
+ * The load to print next to the other pieces of a line. "bodyweight" next to a text such as "10 min" says nothing, so a bodyweight line
+ * with a text prints no load, only its load rule when that is not the plain total: the text does not say how a weight is read (issue 338).
+ */
+function shownLoad(line: LoadLine & { prescription_text?: string | null | undefined }, load: string | null, t: Translate): string | null {
+  if (load === null || !line.prescription_text || line.load_type !== "bodyweight") return load;
+  return line.load_rule === "total" ? null : t(`loadRules.${line.load_rule}`);
 }
 
 /** The pieces of a prescription: the amount (sets of target), the detail (text, load, unit) and the rest period. */
@@ -60,9 +70,8 @@ export function prescriptionParts(line: LineRow, exercise: ExerciseLoadSource | 
   // Sets and reps first, then the text as the person wrote it ("10 min", or "heavy single at the end" next to 3 x 5)
   const amount = line.sets !== null && target ? t("setsReps", { sets: line.sets, reps: target }) : "";
   if (line.prescription_text) detail.push(line.prescription_text);
-  // "bodyweight" next to "10 min" says nothing, it only shows on a line with sets and reps
-  const load = loadText(line, exercise, maxKg, unit, t);
-  if (load !== null && !(line.prescription_text && line.load_type === "bodyweight")) detail.push(load);
+  const load = shownLoad(line, loadText(line, exercise, maxKg, unit, t), t);
+  if (load !== null) detail.push(load);
   if (line.unit_text) detail.push(line.unit_text);
   return { amount, sets: amount ? line.sets : null, target: amount ? target : "", detail, rest: line.rest_seconds !== null ? t("rest", { seconds: line.rest_seconds }) : "" };
 }
@@ -103,8 +112,8 @@ export function snapshotParts(snapshot: PrescriptionSnapshot, exercise: Exercise
   const target = targetText(snapshot, t);
   const amount = snapshot.sets !== null && target ? t("setsReps", { sets: snapshot.sets, reps: target }) : "";
   if (snapshot.prescription_text) detail.push(snapshot.prescription_text);
-  const load = loadText(snapshot, exercise, null, unit, t, snapshot.prescribed_load_kg);
-  if (load !== null && !(snapshot.prescription_text && snapshot.load_type === "bodyweight")) detail.push(load);
+  const load = shownLoad(snapshot, loadText(snapshot, exercise, null, unit, t, snapshot.prescribed_load_kg), t);
+  if (load !== null) detail.push(load);
   if (snapshot.unit_text) detail.push(snapshot.unit_text);
   return { amount, sets: amount ? snapshot.sets : null, target: amount ? target : "", detail, rest: "" };
 }
@@ -119,9 +128,9 @@ export function snapshotText(snapshot: PrescriptionSnapshot, exercise: ExerciseL
   const target = targetText(snapshot, t);
   if (snapshot.sets !== null && target) parts.push(t("setsReps", { sets: snapshot.sets, reps: target }));
   if (snapshot.prescription_text) parts.push(snapshot.prescription_text);
-  const load = loadText(snapshot, exercise, null, unit, t, snapshot.prescribed_load_kg);
-  // The same rule as the program page: "bodyweight" next to "10 min" says nothing
-  if (load !== null && !(snapshot.prescription_text && snapshot.load_type === "bodyweight")) parts.push(load);
+  // The same rule as the program page
+  const load = shownLoad(snapshot, loadText(snapshot, exercise, null, unit, t, snapshot.prescribed_load_kg), t);
+  if (load !== null) parts.push(load);
   if (snapshot.unit_text) parts.push(snapshot.unit_text);
   return parts.join(" · ");
 }

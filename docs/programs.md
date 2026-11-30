@@ -149,6 +149,8 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 * In order: a line read as added to body weight is bodyweight. A line read per dumbbell, combined or sled is external
 * Then the exercise: a default of added to body weight or the equipment `bodyweight` is bodyweight. The equipment `barbell`, `dumbbell`, `machine`, `cable`, `trap_bar`, `sled`,
   `kettlebell`, `ez_bar`, `landmine`, `sandbag` or `medicine_ball`, a usual bar, or a default of per dumbbell, combined or sled is external
+* A bike or a rope (`bike`, `jump_rope`, `battle_rope`) with no usual bar and no other load rule shows no load and never "bodyweight" (`takesNoLoad`)
+* A line with a free text prints no "bodyweight", and still prints its load rule when it is not the plain total
 * Any other exercise reads "bodyweight" as before. That includes a band, a box or a pull-up bar, and an own exercise with no equipment, bar or default rule, such as one created by an import
 * A file that says `bodyweight` on an externally loaded exercise shows no load too, because the stored line cannot tell it apart
 * To keep "bodyweight" on a line with no weight, write the rule added to body weight (`loadRule: added_to_bodyweight` in JSON, `rule: added to bodyweight` in markdown).

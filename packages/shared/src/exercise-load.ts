@@ -30,3 +30,15 @@ export function usesExternalLoad(exercise: ExerciseLoadSource | undefined, loadR
   if (!exercise || exercise.default_load_rule === "added_to_bodyweight" || exercise.equipment === "bodyweight") return false;
   return weightedEquipment.has(exercise.equipment ?? "") || Boolean(exercise.default_bar_id) || weightedRules.has(exercise.default_load_rule ?? "");
 }
+
+/** Equipment of work with no load to speak of: neither a weight nor the body is what a person logs on it (issue 338) */
+const unloadedEquipment: ReadonlySet<string> = new Set<ExerciseEquipmentId>(["bike", "jump_rope", "battle_rope"]);
+
+/**
+ * True when the screens must say neither a weight nor "bodyweight": a bike or a rope. A rule of the line or of the exercise that names a
+ * weight or the body goes first, and so does a usual bar. It only decides what is worded, nothing is stored.
+ */
+export function takesNoLoad(exercise: ExerciseLoadSource | undefined, loadRule?: string | null): boolean {
+  if (!exercise || !unloadedEquipment.has(exercise.equipment ?? "") || exercise.default_bar_id) return false;
+  return [loadRule, exercise.default_load_rule].every((rule) => !rule || rule === "total");
+}

@@ -13,7 +13,7 @@ import {
   prescribedLoadKg,
   profileRowSchema,
   startFromLoggedLoad,
-  usesExternalLoad,
+  takesNoLoad, usesExternalLoad,
   type LineComparison,
   type PerformedSet,
   type WeightUnit,
@@ -200,10 +200,11 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   /** The number the next set of an exercise gets, by the rule of `addSetAction`: the largest one in the workout plus one */
   const nextNumberOf = (exerciseId: string) => Math.max(0, ...sets.filter((set) => set.exercise_id === exerciseId).map((set) => set.set_number)) + 1;
 
-  /** `5`, `45 s` or `20 m`, with the weight when the set has one. A set without load is a bodyweight set, unless its exercise is loaded externally: then only the amount, with its unit */
+  /** `5`, `45 s` or `20 m`, with the weight when the set has one. A set without load is a bodyweight set, unless its exercise is loaded externally, or is a bike or a rope: then only the amount, with its unit */
   function setText(set: SetRow): string {
     const value = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
-    if (set.load_kg === null && usesExternalLoad(exerciseOf(set.exercise_id), set.load_rule)) return set.reps !== null && set.measure === "reps" ? t("repsOnly", { value: set.reps }) : value;
+    const exercise = exerciseOf(set.exercise_id);
+    if (set.load_kg === null && (usesExternalLoad(exercise, set.load_rule) || takesNoLoad(exercise, set.load_rule))) return set.reps !== null && set.measure === "reps" ? t("repsOnly", { value: set.reps }) : value;
     return `${value} × ${set.load_kg === null ? t("bodyweight") : weightText(set)}`;
   }
 
@@ -271,7 +272,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   // What the person last lifted for each line with a form, read from their performed sets only. A note inside a group has no form.
   // A failed read marks the line and does not stop the page
-  const lastKeyOf = (line: LineRow) => ({ exerciseId: line.exercise_id, measure: line.measure, loadRule: line.load_rule });
+  const lastKeyOf = (line: LineRow) => ({ exerciseId: line.exercise_id, measure: line.measure, loadRule: line.load_rule, perSide: line.per_side });
   const formLines = blocks
     .flatMap((block) => arrangeGroups(block.items, (candidate) => (candidate.line ? groupOf(candidate.line) : null)))
     .flatMap((entry) => (entry.kind === "group" ? entry.items.filter((item) => item.line !== null && !isNote(item.line)) : [entry.item]))

@@ -53,6 +53,7 @@ const set = (owner: string, load: number, createdAt: string, overrides: Row = {}
   exercise_id: squat,
   measure: "reps",
   load_rule: "total",
+  per_side: false,
   completed: true,
   load_kg: load,
   bar_id: null,
@@ -64,9 +65,17 @@ const set = (owner: string, load: number, createdAt: string, overrides: Row = {}
   ...overrides,
 });
 
-const key = { exerciseId: squat, measure: "reps", loadRule: "total" } as const;
+const key = { exerciseId: squat, measure: "reps", loadRule: "total", perSide: false } as const;
 
 describe("the last logged weight", () => {
+  it("never mixes sets done one side at a time with sets of both sides (issue 338)", async () => {
+    const { supabase } = fake([set(coach, 40, "2026-11-01T10:00:00Z"), set(coach, 12, "2026-11-20T10:00:00Z", { per_side: true })]);
+    const sided = { ...key, perSide: true };
+    const result = await readLastWeights(supabase, coach, [key, sided], UP_TO);
+    expect(result.get(lastWeightKey(key))).toMatchObject({ status: "found", load: { loadKg: 40 } });
+    expect(result.get(lastWeightKey(sided))).toMatchObject({ status: "found", load: { loadKg: 12 } });
+  });
+
   it("never gives the weight of another person, also when row level security lets the reader see it, as for a coach", async () => {
     const { supabase, queries } = fake([set(coach, 40, "2026-11-01T10:00:00Z"), set(client, 180, "2026-11-20T10:00:00Z")]);
     const result = await readLastWeights(supabase, coach, [key], UP_TO);

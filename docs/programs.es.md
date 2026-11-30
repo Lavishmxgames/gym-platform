@@ -154,6 +154,8 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 * En orden: una línea leída como sumada al peso corporal es peso corporal. Una línea por mancuerna, combinada o de trineo es externa
 * Luego el ejercicio: un valor por defecto de sumado al peso corporal o el equipo `bodyweight` es peso corporal. El equipo `barbell`, `dumbbell`, `machine`, `cable`, `trap_bar`, `sled`,
   `kettlebell`, `ez_bar`, `landmine`, `sandbag` o `medicine_ball`, una barra usual, o un valor por defecto por mancuerna, combinado o de trineo es externo
+* Una bicicleta o una cuerda (`bike`, `jump_rope`, `battle_rope`) sin barra habitual ni otra regla de carga no muestra carga ni "peso corporal" (`takesNoLoad`)
+* Una línea con texto libre no muestra "peso corporal", y sí su regla de carga cuando no es el total simple
 * Cualquier otro ejercicio se lee "peso corporal" como antes. Incluye una banda, un cajón o una barra de dominadas, y un ejercicio propio sin equipo, barra ni regla por defecto, como uno creado al importar
 * Un archivo que dice `bodyweight` en un ejercicio con carga externa tampoco muestra carga, porque la línea guardada no permite distinguirlo
 * Para conservar "peso corporal" en una línea sin peso, escribe la regla sumado al peso corporal (`loadRule: added_to_bodyweight` en JSON, `rule: added to bodyweight` en markdown).

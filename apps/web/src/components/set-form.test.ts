@@ -187,3 +187,53 @@ describe("the form of a planned line (issue 326)", () => {
     expect(button.getAttribute("aria-label")).toBeNull();
   });
 });
+
+describe("the unit of the form (issue 338)", () => {
+  const choose = (value: string) =>
+    act(() => {
+      const unit = host.querySelector<HTMLSelectElement>('select[name="weightUnit"]')!;
+      unit.value = value;
+      unit.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+  it("converts a starting weight the person has not typed, and gives it back", () => {
+    form();
+    choose("lb");
+    expect(control("weightValue").value).toBe("48.5");
+    choose("kg");
+    expect(control("weightValue").value).toBe("22");
+  });
+
+  it("takes the bar out in plates only, in the unit chosen", () => {
+    form("en", { suggestedWeight: 100, barId: ids.bar });
+    act(() => host.querySelector<HTMLInputElement>('input[name="weightMode"][value="plates"]')!.click());
+    choose("lb");
+    // 100 kg is 220.5 lb, and the 20 kg bar is worded 45 lb
+    expect(control("weightValue").value).toBe("175.5");
+  });
+
+  it("never leaves a suggestion that covered the bar just under it", () => {
+    // 20 kg is 44.1 lb, and the 20 kg bar is worded 45 lb
+    form("en", { suggestedWeight: 20, barId: ids.bar });
+    choose("lb");
+    expect(control("weightValue").value).toBe("45");
+    choose("kg");
+    expect(control("weightValue").value).toBe("20");
+  });
+
+  it("follows a change of bar made after the unit, and keeps the unit", () => {
+    form("en", { suggestedWeight: 100 });
+    choose("lb");
+    act(() => host.querySelector<HTMLInputElement>('input[name="weightMode"][value="plates"]')!.click());
+    expect(control("weightValue").value).toBe("220.5");
+    act(() => host.querySelector<HTMLInputElement>(`input[name="barId"][value="${ids.bar}"]`)!.click());
+    expect(control("weightValue").value).toBe("175.5");
+  });
+
+  it("never changes a number the person typed", () => {
+    form();
+    type("weightValue", "30");
+    choose("lb");
+    expect(control("weightValue").value).toBe("30");
+  });
+});
