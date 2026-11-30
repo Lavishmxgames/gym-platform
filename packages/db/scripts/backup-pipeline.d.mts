@@ -6,7 +6,7 @@ export function runEncryptPipeline(options: { producer: Spec; gpg: Spec; partial
   producerErr: string;
   gpgErr: string;
 }>;
-export function runDecryptPipeline(options: { gpg: Spec; consumer: Spec; passphrase: Buffer }): Promise<{
+export function runDecryptPipeline(options: { gpg: Spec; consumer: Spec; passphrase: Buffer; errLines?: number }): Promise<{
   ok: boolean;
   gpgCode: number | null;
   consumerCode: number | null;

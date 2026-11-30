@@ -10,7 +10,7 @@ Issue: [#227](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issu
 * The backup is an encrypted snapshot of the database, made on your machine with `pg_dump` and `gpg` (AES256). It is restored with `pg_restore`
 * Nothing readable touches the disk. `pg_dump` writes to a pipe, `gpg` encrypts it and writes only the encrypted file
 * The script refuses to write inside the repository or inside any folder that has a `.git`
-* The scripts are `backup.mjs`, `verify.mjs` and `backup-pipeline.mjs` in `packages/db/scripts`
+* The scripts are `backup.mjs`, `verify.mjs`, `restore-check.mjs` and `backup-pipeline.mjs` in `packages/db/scripts`
 
 ## What it holds and what it does not
 
@@ -96,6 +96,34 @@ Other options:
 * Before every migration to gym-dev
 * At least once a week during the pilot
 * Note the date and the sha256 in the Notion log
+
+## Rehearse a restore on this machine
+
+It restores a backup into a throwaway PostgreSQL, counts the rows of each table and deletes everything. It does not change any Supabase project.
+
+* Needs Linux, `gpg` and the PostgreSQL 17 server tools (`initdb`, `pg_ctl`, `pg_restore`)
+* `cd packages/db`
+* `pnpm db:restore:check -- "$HOME/Backups/gym/gym-dev-<date>.dump.gpg" --compare`
+* It asks for the passphrase once. Type it yourself
+* `--compare` reads gym-dev or gym-QAE, taken from the file name, in one read only transaction, with the URL of `packages/db/.env.<target>.local`. Without it only the copy is judged
+* Make a new backup right before, and do not use the app until the check ends. Rows added after the backup show as differences
+
+What it checks:
+
+* Rows of every table of `public`, `auth` and `drizzle`
+* Applied migrations, policies, functions, triggers and grants of `anon` and `authenticated`
+* Every table of `public` has row level security
+* Differences in sign in and export tables are only noted, for example `auth.sessions`
+* A table of `public`, `drizzle`, `auth.users` or `auth.identities` that cannot be compared fails the check. Other tables of `auth` are noted
+
+Where the copy lives:
+
+* In `/dev/shm`, which is memory, in a folder only your user can open
+* The local server has no network port and writes no log
+* It is deleted at the end, also after a failure, Ctrl+C or Ctrl+\. After a `kill -9` it stays until the restart of the machine, and the next run warns about it
+* Memory can be swapped to disk, so keep disk encryption on
+
+The result is `restore: OK` and exit code 0. It prints names and counts only. It does not prove the recovery into a new Supabase project, described below
 
 ## Restore into a new empty Supabase project
 

@@ -10,7 +10,7 @@ Issue: [#227](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issu
 * El respaldo es una foto cifrada de la base, hecha en tu máquina con `pg_dump` y `gpg` (AES256). Se restaura con `pg_restore`
 * Nada legible toca el disco. `pg_dump` escribe a una tubería, `gpg` la cifra y escribe solo el archivo cifrado
 * El script se niega a guardar dentro del repositorio o dentro de cualquier carpeta que tenga un `.git`
-* Los scripts son `backup.mjs`, `verify.mjs` y `backup-pipeline.mjs` en `packages/db/scripts`
+* Los scripts son `backup.mjs`, `verify.mjs`, `restore-check.mjs` y `backup-pipeline.mjs` en `packages/db/scripts`
 
 ## Qué contiene y qué no
 
@@ -96,6 +96,34 @@ Otras opciones:
 * Antes de cada migración a gym-dev
 * Al menos una vez por semana durante el piloto
 * Anota la fecha y el sha256 en el registro de Notion
+
+## Ensayar una restauración en este equipo
+
+Restaura un respaldo en un PostgreSQL desechable, cuenta las filas de cada tabla y borra todo. No modifica ningún proyecto de Supabase.
+
+* Necesita Linux, `gpg` y las herramientas de servidor de PostgreSQL 17 (`initdb`, `pg_ctl`, `pg_restore`)
+* `cd packages/db`
+* `pnpm db:restore:check -- "$HOME/Backups/gym/gym-dev-<fecha>.dump.gpg" --compare`
+* Pide la frase de paso una vez. La escribes tú
+* `--compare` lee gym-dev o gym-QAE, según el nombre del archivo, en una sola transacción de solo lectura, con la URL de `packages/db/.env.<destino>.local`. Sin esa opción solo se juzga la copia
+* Haz un respaldo nuevo justo antes y no uses la app hasta que termine. Las filas agregadas después del respaldo salen como diferencias
+
+Qué revisa:
+
+* Las filas de cada tabla de `public`, `auth` y `drizzle`
+* Las migraciones aplicadas, políticas, funciones, disparadores y permisos de `anon` y `authenticated`
+* Que cada tabla de `public` tenga seguridad por fila
+* Las diferencias en tablas de inicio de sesión y exportación solo se anotan, por ejemplo `auth.sessions`
+* Una tabla de `public`, `drizzle`, `auth.users` o `auth.identities` que no se pueda comparar hace fallar la revisión. Las demás tablas de `auth` se anotan
+
+Dónde vive la copia:
+
+* En `/dev/shm`, que es memoria, en una carpeta que solo tu usuario puede abrir
+* El servidor local no abre ningún puerto de red y no escribe registro
+* Se borra al terminar, también tras un fallo, Ctrl+C o Ctrl+\. Tras un `kill -9` queda hasta reiniciar el equipo, y la siguiente ejecución avisa
+* La memoria puede pasar al disco de intercambio, así que mantén el cifrado de disco
+
+El resultado es `restore: OK` y código de salida 0. Solo imprime nombres y conteos. No prueba la recuperación en un proyecto nuevo de Supabase, descrita abajo
 
 ## Restaurar en un proyecto Supabase nuevo y vacío
 

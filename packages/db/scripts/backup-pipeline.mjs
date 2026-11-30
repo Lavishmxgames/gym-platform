@@ -67,7 +67,7 @@ export async function runEncryptPipeline({ producer, gpg, partialPath, passphras
  * end, because only a gpg that finished with exit 0 proves the whole file is intact (the integrity check is at the end of the stream).
  * Returns { ok, gpgCode, consumerCode, out, consumerErr, gpgErr }. ok means both exit codes were 0
  */
-export async function runDecryptPipeline({ gpg, consumer, passphrase }) {
+export async function runDecryptPipeline({ gpg, consumer, passphrase, errLines = 2 }) {
   const decrypt = spawn(gpg.cmd, gpg.args, { env: gpg.env, stdio: ["pipe", "pipe", "pipe"] });
   const list = spawn(consumer.cmd, consumer.args, { env: consumer.env, stdio: ["pipe", "pipe", "pipe"] });
   let out = "";
@@ -98,5 +98,5 @@ export async function runDecryptPipeline({ gpg, consumer, passphrase }) {
 
   feedPassphrase(decrypt.stdin, passphrase, true);
   const [gpgEnd, consumerEnd] = await Promise.all([exited(decrypt), consumerDone]);
-  return { ok: gpgEnd.code === 0 && consumerEnd.code === 0, gpgCode: gpgEnd.code, consumerCode: consumerEnd.code, out, consumerErr: tail(consumerErr, 2), gpgErr: tail(gpgErr, 2) };
+  return { ok: gpgEnd.code === 0 && consumerEnd.code === 0, gpgCode: gpgEnd.code, consumerCode: consumerEnd.code, out, consumerErr: tail(consumerErr, errLines), gpgErr: tail(gpgErr, 2) };
 }

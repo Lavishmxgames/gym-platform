@@ -29,6 +29,7 @@ Español: [README.es.md](README.es.md)
 * `pnpm db:migrate:dev`: applies the migrations to gym-dev with the connection in `packages/db/.env.dev.local`
 * `pnpm db:backup:dev` and `pnpm db:backup:qae`: make an encrypted local backup
 * `pnpm db:backup:verify -- <file>`: checks that a backup file can be opened
+* `pnpm db:restore:check -- <file>`: restores a backup into a throwaway local database, counts rows and deletes it, see [docs/backups.md](../../docs/backups.md)
 * `pnpm e2e:seed` and `pnpm e2e:cleanup`: create and remove the synthetic accounts of the end to end tests
 
 ## Tests
