@@ -10,8 +10,9 @@ English: [security.md](security.md)
 
 * Comprobado el 2026-11-16 con el dueño
 * Vercel Production usa el proyecto gym-dev y Preview usa gym-QAE. Ambos tienen las dos variables `NEXT_PUBLIC_SUPABASE_*`
-* Actualizado el 2026-11-30: `NUTRITION_ENABLED` vale `true` solo en Production. `CSP_ENFORCE` y la llave de Turnstile no están definidas en ningún entorno de Vercel
-* Por eso la nutrición está encendida en Production y apagada en Preview, la política de seguridad de contenido solo reporta y el CAPTCHA está apagado
+* Actualizado el 2026-12-01: `NUTRITION_ENABLED` vale `true` y la llave pública de Turnstile está definida, ambas solo en Production. `CSP_ENFORCE` no está definida en ningún entorno de Vercel
+* Por eso la nutrición y el CAPTCHA están encendidos en Production y apagados en Preview, y la política de seguridad de contenido solo reporta
+* La protección CAPTCHA de Supabase está encendida en gym-dev desde el 2026-12-01 y apagada en gym-QAE, que las pruebas de extremo a extremo necesitan así
 * Supabase usa un SMTP propio con Brevo para el correo
 * El plan de Supabase es Free, así que no hay respaldos automáticos. Ver [backups.md](backups.md) y el ADR 0031
 

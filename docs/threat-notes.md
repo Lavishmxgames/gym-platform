@@ -39,7 +39,7 @@ Español: [threat-notes.es.md](threat-notes.es.md)
   * Session cookies are httpOnly, so a script cannot read the refresh token
 * Strangers creating accounts, and email abuse
   * Invite only pilot: the code is ready, but the Supabase dashboard setting is not recorded in the repository
-  * Optional Turnstile CAPTCHA, which is off by default
+  * Optional Turnstile CAPTCHA, off by default in the code and on in Production since 2026-12-01
 * Guessing passwords, or using a stolen session to change credentials
   * A counter in the database allows 5 password checks per 30 minutes per account
   * Email change, password change, export and erasure ask for the current password

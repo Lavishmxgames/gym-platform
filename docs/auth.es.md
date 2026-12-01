@@ -194,7 +194,7 @@ English: [auth.md](auth.md)
 
 * Cualquiera puede enviar correos de confirmación o de restablecer a cualquier dirección por el registro y por `/forgot-password`
   * Esto puede agotar la cuota de correos por hora del proyecto, y después las personas reales reciben "demasiadas peticiones"
-  * Las soluciones son cerrar el registro abierto (la app ya lo maneja, ver [pilot-invitations.es.md](pilot-invitations.es.md)), el CAPTCHA (ADR 0020) y un remitente propio
+  * Las soluciones son cerrar el registro abierto (la app ya lo maneja, ver [pilot-invitations.es.md](pilot-invitations.es.md)), el CAPTCHA (ADR 0020, encendido en Production desde el 2026-12-01) y un remitente propio
   * Los pasos del panel le tocan al dueño
 * El registro abierto sigue activo hasta que el dueño apague "Allow new users to sign up" en Supabase
   * Ya apagado, las personas del piloto se crean desde el panel y el formulario de registro responde "El registro es solo por invitación", igual para cualquier correo

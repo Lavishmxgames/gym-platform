@@ -17,7 +17,11 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
 ## Current state
 
 * Checked on 2026-11-16 with the owner
-* `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is not set in any Vercel environment, so the CAPTCHA is off
+* Updated on 2026-12-01 with the owner: the CAPTCHA is on. The site key is in Vercel for Production only and the protection is on in Supabase gym-dev
+* The owner checked sign in on two browsers and the password change. The password reset email also arrives: Brevo marked the email as sent at 06:40 (CET) and it reached the inbox at 06:54
+* The email can take several minutes and arrives in English
+* Still to do: the test of the link in the email, the check at 320 px, the review of the Content Security Policy report and the cookies of the widget. In one test the report only policy flagged a use of `unsafe-eval` on `/es/login`, its origin not reviewed
+* Before turning the CAPTCHA on in another environment, try the widget in a real browser
 * Supabase uses a custom SMTP through Brevo
 * Whether open sign ups are already off and the five accounts exist is not recorded here. Use the checklist in part 1
 

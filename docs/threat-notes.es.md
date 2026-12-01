@@ -39,7 +39,7 @@ English: [threat-notes.md](threat-notes.md)
   * Las cookies de sesión son httpOnly, así que un script no puede leer el refresh token
 * Desconocidos que crean cuentas, y abuso del correo
   * Piloto solo por invitación: el código está listo, pero el ajuste del panel de Supabase no queda registrado en el repositorio
-  * CAPTCHA Turnstile opcional, apagado por defecto
+  * CAPTCHA Turnstile opcional, apagado por defecto en el código y encendido en Production desde el 2026-12-01
 * Adivinar contraseñas, o usar una sesión robada para cambiar credenciales
   * Un contador en la base de datos permite 5 comprobaciones de contraseña por 30 minutos por cuenta
   * Cambiar el correo, cambiar la contraseña, exportar y borrar piden la contraseña actual

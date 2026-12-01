@@ -17,7 +17,11 @@ English: [pilot-invitations.md](pilot-invitations.md)
 ## Estado actual
 
 * Comprobado el 2026-11-16 con el dueño
-* `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no está definida en ningún entorno de Vercel, así que el CAPTCHA está apagado
+* Actualizado el 2026-12-01 con el dueño: el CAPTCHA está encendido. La llave pública está en Vercel solo en Production y la protección está activa en Supabase gym-dev
+* El dueño comprobó el inicio de sesión en dos navegadores y el cambio de contraseña. El correo de recuperación también llega: Brevo marcó el correo como enviado a las 06:40 (CET) y llegó a la bandeja de entrada a las 06:54
+* El correo puede tardar varios minutos y llega en inglés
+* Pendiente: probar el enlace del correo, revisar a 320 px, revisar el reporte de la política de contenido y anotar las cookies del widget. En una prueba, la política en modo reporte señaló un uso de `unsafe-eval` en `/es/login`, sin revisar su origen
+* Antes de activar el CAPTCHA en otro entorno, prueba el widget en un navegador real
 * Supabase usa un SMTP propio con Brevo
 * Aquí no se registra si el registro abierto ya está apagado ni si las cinco cuentas existen. Usa la lista de control de la parte 1
 
