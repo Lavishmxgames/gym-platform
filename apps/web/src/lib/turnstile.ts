@@ -74,7 +74,9 @@ let pending: Promise<TurnstileApi> | null = null;
 export function loadTurnstile(env: LoaderEnv): Promise<TurnstileApi> {
   if (env.window.turnstile) return Promise.resolve(env.window.turnstile);
   if (pending) return pending;
-  const timers = { set: env.setTimeout ?? globalThis.setTimeout, clear: env.clearTimeout ?? globalThis.clearTimeout };
+  // Kept in plain variables on purpose: a browser throws "Illegal invocation" when its timers are called as a method of another object
+  const startTimer = env.setTimeout ?? globalThis.setTimeout;
+  const stopTimer = env.clearTimeout ?? globalThis.clearTimeout;
 
   const attempt = new Promise<TurnstileApi>((resolve, reject) => {
     const script = env.document.createElement("script");
@@ -82,14 +84,14 @@ export function loadTurnstile(env: LoaderEnv): Promise<TurnstileApi> {
     script.async = true;
     script.defer = true;
     if (env.nonce) script.nonce = env.nonce;
-    const timer = timers.set(() => fail(), env.timeoutMs ?? 15_000);
+    const timer = startTimer(() => fail(), env.timeoutMs ?? 15_000);
     function fail() {
-      timers.clear(timer);
+      stopTimer(timer);
       script.remove();
       reject(new Error("turnstile script did not load"));
     }
     script.onload = () => {
-      timers.clear(timer);
+      stopTimer(timer);
       const api = env.window.turnstile;
       if (api) resolve(api);
       else fail();

@@ -67,6 +67,31 @@ describe("loading the Turnstile script", () => {
     await expect(loading).rejects.toThrow();
   });
 
+  it("calls the timers of the browser as plain functions, which is the only way a browser accepts them", async () => {
+    // A browser throws "Illegal invocation" when setTimeout or clearTimeout run as a method of another object. Node does not, so the fakes do it
+    const strict = <T>(result: T) =>
+      vi.fn(function (this: unknown) {
+        if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+        return result;
+      });
+    const set = strict(1);
+    const clear = strict(undefined);
+    vi.stubGlobal("setTimeout", set);
+    vi.stubGlobal("clearTimeout", clear);
+    try {
+      const { env, script, appended, window } = fake();
+      const loading = loadTurnstile(env);
+      expect(appended).toEqual([script]);
+      window.turnstile = api;
+      script.onload?.();
+      await expect(loading).resolves.toBe(api);
+      expect(set).toHaveBeenCalledOnce();
+      expect(clear).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("rejects when the script takes too long", async () => {
     vi.useFakeTimers();
     const { env } = fake();
