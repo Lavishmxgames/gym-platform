@@ -47,3 +47,14 @@ Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-u
 * The notice also says that the email provider records clicks on the links of its emails and may record opens. Click tracking was seen on a real email on 2026-11-30, opens were not checked
 * A consent already recorded keeps its date and its old version. A consent recorded once this is deployed stores the new version
 * No history table yet. No row is overwritten, and the earlier text stays in the git history. Option B stays for the day the app asks again
+
+## Addendum: Cloudflare in the notice, before the CAPTCHA is turned on
+
+* The notice names Cloudflare as the provider of the check against automated programs (Turnstile, ADR 0020, issue 45): what it receives, and that it also uses it on its own account to improve the check
+* The facts come from the Turnstile Privacy Addendum of Cloudflare, dated 2025-06-18, read on 2026-11-30
+* It is merged right before the CAPTCHA is turned on. Before the merge, `PRIVACY_NOTICE_VERSION` and `PRIVACY_NOTICE_UPDATED` are raised to a date later than the one on `main` and not later than the day of the merge, so two texts never share a version. With `2026-11-30` on `main`, the merge is on 2026-12-01 or after
+* A version later than tomorrow is not recorded as a consent by the database (migration 0023), so no future date is set
+* If the CAPTCHA is not turned on, or is removed, the notice is changed back with a new version
+* Open for the legal review: the legal basis of the own use of Cloudflare, and whether the widget stores cookies. The cookie sentence of the notice is not changed
+* Nobody is asked again, as in the version 2026-11-30
+* The version was raised to `2026-12-01`, the day of the merge

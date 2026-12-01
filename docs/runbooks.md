@@ -97,6 +97,7 @@ Notes:
 
 Full detail and checklist: [pilot-invitations.md](pilot-invitations.md), part 3. The order matters.
 
+0. Merge and deploy the privacy notice that names Cloudflare, with its new version, see ADR 0012
 1. Create a Cloudflare Turnstile widget for the Production domain only
 2. In Vercel, add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` for Production only, never Preview
 3. Redeploy

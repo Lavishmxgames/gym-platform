@@ -27,8 +27,8 @@ const html = async (locale: "es" | "en") => {
 };
 
 const cases = [
-  ["es", { tracking: "registra los clics en los enlaces de los correos que envía", mx: "México: LFPDPPP", eu: "Unión Europea: RGPD", notLegal: "no es asesoría legal", backups: "no mantiene copias automáticas", pro: "7 días en el plan Pro" }],
-  ["en", { tracking: "records when a link in the emails it sends is clicked", mx: "Mexico: LFPDPPP", eu: "European Union: GDPR", notLegal: "not legal advice", backups: "does not keep automatic backups", pro: "7 days on the Pro plan" }],
+  ["es", { botCheck: "una verificación de Cloudflare (Turnstile)", ownUse: "también por su cuenta para mejorar esa verificación", tracking: "registra los clics en los enlaces de los correos que envía", mx: "México: LFPDPPP", eu: "Unión Europea: RGPD", notLegal: "no es asesoría legal", backups: "no mantiene copias automáticas", pro: "7 días en el plan Pro" }],
+  ["en", { botCheck: "a check by Cloudflare (Turnstile)", ownUse: "also on its own account to improve that check", tracking: "records when a link in the emails it sends is clicked", mx: "Mexico: LFPDPPP", eu: "European Union: GDPR", notLegal: "not legal advice", backups: "does not keep automatic backups", pro: "7 days on the Pro plan" }],
 ] as const;
 
 beforeEach(() => {
@@ -56,6 +56,13 @@ describe("the public privacy notice", () => {
       const share = page.slice(page.indexOf('id="share-title"'), page.indexOf('id="cookies-title"'));
       // The provider and the sentence together: the first line of the section names the provider too
       expect(share).toMatch(new RegExp(`\\(${PRIVACY_EMAIL_PROVIDER}\\) (<!-- -->)?${text.tracking}`));
+    });
+
+    it(`says what the bot check receives and that its provider also uses it on its own account (${locale})`, async () => {
+      const page = await html(locale);
+      const share = page.slice(page.indexOf('id="share-title"'), page.indexOf('id="cookies-title"'));
+      expect(share).toContain(text.botCheck);
+      expect(share).toContain(text.ownUse);
     });
 
     it(`always shows both legal sections, each saying who it applies to (${locale})`, async () => {

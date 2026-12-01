@@ -115,6 +115,7 @@ English: [pilot-invitations.md](pilot-invitations.md)
 
 ### Orden obligatorio
 
+* Antes del paso 1, el aviso de privacidad debe nombrar a Cloudflare y mostrar su versión nueva en producción, ver ADR 0012
 * No actives el CAPTCHA en Supabase antes de que la llave pública esté desplegada en Vercel
 * Si Supabase exige el CAPTCHA y la app aún no envía el token, fallan todas las llamadas de acceso
   * Es decir, iniciar sesión, registro, olvidé mi contraseña y la comprobación de la contraseña actual en Mi cuenta
@@ -137,6 +138,7 @@ English: [pilot-invitations.md](pilot-invitations.md)
   * A 320 px de ancho el widget no se sale de la pantalla. La app elige el tamaño compacto cuando hay poco espacio
   * Con Supabase aún sin CAPTCHA la app ya envía el token y Supabase lo ignora
 * Paso 5: Revisa el reporte de la política de contenido (`/api/csp-report`, en los registros de Vercel) después de usar el widget. No debe haber violaciones nuevas
+  * En la misma revisión, mira en el navegador las cookies y el almacenamiento de `challenges.cloudflare.com` y anótalos para la revisión legal del aviso. Deja apagado pre-clearance
   * El widget puede poner estilos en línea, y la política de estilos solo permite los que llevan nonce
   * Esto es un requisito antes de definir `CSP_ENFORCE=true` (ADR 0008). Con el bloqueo activo, una violación rompería el widget
 * Paso 6: Solo entonces, en Supabase, Authentication, Attack Protection, Enable CAPTCHA protection
@@ -149,9 +151,11 @@ English: [pilot-invitations.md](pilot-invitations.md)
 * Si la verificación no carga (bloqueador de contenido, red), la app lo dice y ofrece reintentar
 * Si Supabase exige el CAPTCHA y el sitio no tiene la llave, la app responde "el servicio no está disponible en este momento"
 * Para quitar la verificación de la app, borra la variable en Vercel y vuelve a desplegar, y solo después de haber apagado el CAPTCHA en Supabase
+* Si el CAPTCHA se quita del todo, el aviso de privacidad vuelve atrás con una versión nueva
 
 ### Lista de control del CAPTCHA
 
+* [ ] El aviso de privacidad que nombra a Cloudflare está en producción con su versión nueva
 * [ ] Widget de producción creado en Cloudflare solo con el dominio de producción, sin `localhost`
 * [ ] Ninguna llave secreta de prueba de Cloudflare en el proyecto de Supabase del piloto
 * [ ] `NEXT_PUBLIC_TURNSTILE_SITE_KEY` en Vercel solo en Production

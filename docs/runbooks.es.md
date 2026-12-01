@@ -97,6 +97,7 @@ Notas:
 
 Detalle completo y lista de control: [pilot-invitations.md](pilot-invitations.md), parte 3. El orden importa.
 
+0. Fusiona y despliega el aviso de privacidad que nombra a Cloudflare, con su versión nueva, ver ADR 0012
 1. Crea un widget de Cloudflare Turnstile solo para el dominio de Production
 2. En Vercel, agrega `NEXT_PUBLIC_TURNSTILE_SITE_KEY` solo para Production, nunca para Preview
 3. Vuelve a desplegar

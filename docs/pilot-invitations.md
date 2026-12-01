@@ -115,6 +115,7 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
 
 ### Mandatory order
 
+* Before step 1, the privacy notice must name Cloudflare and show its new version in production, see ADR 0012
 * Do not enable the CAPTCHA in Supabase before the public site key is deployed in Vercel
 * If Supabase requires the CAPTCHA and the app does not send the token yet, every call that signs in fails
   * That means sign in, sign up, forgot password and the check of the current password in My account
@@ -137,6 +138,7 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
   * At 320 px wide the widget does not overflow the screen. The app picks the compact size when there is little room
   * With Supabase still without CAPTCHA the app already sends the token and Supabase ignores it
 * Step 5: Check the content policy report (`/api/csp-report`, in the Vercel logs) after using the widget. There must be no new violations
+  * In the same check, look at the cookies and storage of `challenges.cloudflare.com` in the browser, and note them for the legal review of the notice. Keep pre-clearance off
   * The widget may set inline styles, and the style policy only allows those with a nonce
   * This is required before setting `CSP_ENFORCE=true` (ADR 0008). With blocking on, a violation would break the widget
 * Step 6: Only then, in Supabase, Authentication, Attack Protection, Enable CAPTCHA protection
@@ -149,9 +151,11 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
 * If the check does not load (content blocker, network), the app says so and offers a retry
 * If Supabase requires the CAPTCHA and the site has no key, the app answers "the service is not available right now"
 * To remove the check from the app, delete the variable in Vercel and deploy again, and only after turning the CAPTCHA off in Supabase
+* If the CAPTCHA is removed for good, change the privacy notice back with a new version
 
 ### CAPTCHA checklist
 
+* [ ] The privacy notice that names Cloudflare is in production with its new version
 * [ ] Production widget created in Cloudflare with the production hostname only, no `localhost`
 * [ ] No Cloudflare test secret key in the pilot Supabase project
 * [ ] `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel for Production only

@@ -36,6 +36,9 @@ describe("translation files", () => {
       expect(messages.Privacy.share1).toContain("{emailProvider}");
       // The provider tracks the links of the emails it sends, and the notice says who does it (issue 347)
       expect(messages.Privacy.share3).toContain("{emailProvider}");
+      // The bot check is a provider too, and it uses the data on its own account as well (issue 45)
+      // and every sentence that says the providers act on our behalf names the exception
+      for (const text of [messages.Privacy.share1, messages.Privacy.share2, messages.Privacy.share4, messages.Privacy.share5, messages.Privacy.mx6, messages.Privacy.outside4]) expect(text).toContain("Cloudflare");
     }
   });
 });
