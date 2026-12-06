@@ -74,9 +74,18 @@ export default async function AccountPage({ params, searchParams }: Props) {
       <OpenOnHash />
       <PageHeader title={t("title")} intro={t("intro")} />
       {reset === "1" ? (
-        <p role="status" className="rounded-2xl border border-gray/25 bg-surface px-4 py-3 text-base text-ink">
-          {t("resetBanner")}
-        </p>
+        <>
+          <p role="status" className="rounded-2xl border border-gray/25 bg-surface px-4 py-3 text-base text-ink">
+            {t("resetBanner")}
+          </p>
+          {/* Issue 368: first, so it is easy to find. Only the verified session drops the current password, never `?reset=1` */}
+          {/* The grid keeps this card as wide as the others */}
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <AccountCard id="change-password" title={t("changePassword")}>
+              <PasswordForm askCurrent={!recovery} />
+            </AccountCard>
+          </div>
+        </>
       ) : null}
       {saved === "1" ? (
         <FormMessage tone="success" role="status" size="base">
@@ -94,15 +103,17 @@ export default async function AccountPage({ params, searchParams }: Props) {
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <AccountCard id="security" title={t("securityTitle")}>
-          <details id="change-password" open={reset === "1"} className="group flex flex-col gap-5">
-            <summary className={summaryClass}>
-              {t("changePassword")}
-              <ChevronIcon />
-            </summary>
-            <div className="pt-5">
-              <PasswordForm askCurrent={!recovery} />
-            </div>
-          </details>
+          {reset === "1" ? null : (
+            <details id="change-password" className="group flex flex-col gap-5">
+              <summary className={summaryClass}>
+                {t("changePassword")}
+                <ChevronIcon />
+              </summary>
+              <div className="pt-5">
+                <PasswordForm askCurrent={!recovery} />
+              </div>
+            </details>
+          )}
           <details id="change-email" className="group flex flex-col gap-5">
             <summary className={summaryClass}>
               {t("changeEmail")}

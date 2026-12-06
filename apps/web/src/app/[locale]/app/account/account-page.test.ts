@@ -165,11 +165,36 @@ describe("the My account page", () => {
     expect(security).not.toMatch(/<details[^>]*\sopen/);
   });
 
-  it("opens the password block after a reset link, and says so", async () => {
+  it("puts the new password form first after a reset link, once, and says so", async () => {
     const html = await render("en", { reset: "1" });
-    expect(html).toMatch(/<details[^>]*id="change-password"[^>]*\sopen|<details[^>]*\sopen[^>]*id="change-password"/);
     expect(html).toContain("Choose your new password");
     expect(await render("en")).not.toContain("Choose your new password");
+    // One block with the id, above the profile and outside the security card, and no second form
+    expect(html.match(/id="change-password"/g)).toHaveLength(1);
+    const top = html.match(/<section\b[^>]*id="change-password"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(top).toContain('type="password"');
+    expect(html.indexOf('id="change-password"')).toBeLessThan(html.indexOf('id="security"'));
+    expect(html.indexOf('id="change-password"')).toBeLessThan(html.indexOf('id="profile"'));
+    const security = html.match(/<section\b[^>]*id="security"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(security).not.toContain('id="change-password"');
+    expect(security).toContain('id="change-email"');
+  });
+
+  it("keeps the current password field unless the session is a verified recovery session", async () => {
+    // The address alone never skips it: the mocked session here is not a recovery session
+    const html = await render("en", { reset: "1" });
+    expect(html.match(/<section\b[^>]*id="change-password"[\s\S]*?<\/section>/)?.[0]).toContain("Your current password");
+  });
+
+  it("drops the current password field only for a verified recovery session of the same person", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const userId = (await mocks.getUser()).data.user.id as string;
+    mocks.getClaims.mockResolvedValue({ data: { claims: { sub: userId, amr: [{ method: "recovery", timestamp: now - 10 }] } }, error: null });
+    const card = (html: string) => html.match(/<section\b[^>]*id="change-password"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(card(await render("en", { reset: "1" }))).not.toContain("Your current password");
+    // Claims of another person count as a normal session
+    mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "someone-else", amr: [{ method: "recovery", timestamp: now - 10 }] } }, error: null });
+    expect(card(await render("en", { reset: "1" }))).toContain("Your current password");
   });
 
   it("tells who sees the data, the recorded consent, the export and the notice link", async () => {

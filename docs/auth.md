@@ -80,7 +80,7 @@ Español: [auth.es.md](auth.es.md)
 * `src/lib/recovery.ts` tells them apart with the authentication methods (`amr`) claim of the access token
   * It runs only after `getUser()` confirmed the person
   * It reads the claims with `getClaims()`, which verifies the token, and requires them to belong to the same user
-  * Nothing from the browser counts. `?reset=1`, form fields and flags are ignored. The page only uses them to show a banner
+  * Nothing from the browser counts. `?reset=1`, form fields and flags are ignored. The page only uses `?reset=1` to show a banner and to draw the new password form first, above the profile. The form still asks for the current password unless the verified session is a recovery session
 * A session counts as recovery only with an `amr` entry whose method is `recovery` and whose timestamp is at most one hour old (`RECOVERY_WINDOW_SECONDS`, `packages/shared/src/auth.ts`)
 * Anything else fails closed to a normal session: no entry, an old one, another user, an `amr` that is only a string, an error reading the claims
 * The page decides whether to show the current password field, and the action decides again by itself. Removing the field from the page skips nothing

@@ -85,7 +85,7 @@ English: [auth.md](auth.md)
 * `src/lib/recovery.ts` las distingue con el claim de métodos de autenticación (`amr`) del access token
   * Corre solo después de que `getUser()` confirmó a la persona
   * Lee los claims con `getClaims()`, que verifica el token, y exige que pertenezcan al mismo usuario
-  * Nada del navegador cuenta. `?reset=1`, los campos del formulario y las banderas se ignoran. La página solo los usa para mostrar un aviso
+  * Nada del navegador cuenta. `?reset=1`, los campos del formulario y las banderas se ignoran. La página solo usa `?reset=1` para mostrar un aviso y dibujar primero el formulario de contraseña nueva, sobre el perfil. El formulario sigue pidiendo la contraseña actual salvo que la sesión verificada sea de recuperación
 * Una sesión cuenta como recuperación solo con una entrada `amr` cuyo método es `recovery`
   * Su marca de tiempo debe tener como máximo una hora (`RECOVERY_WINDOW_SECONDS`, `packages/shared/src/auth.ts`)
 * Cualquier otro caso se cierra por defecto como sesión normal: sin entrada, una vieja, otro usuario, un `amr` que es solo un texto, un error al leer los claims
