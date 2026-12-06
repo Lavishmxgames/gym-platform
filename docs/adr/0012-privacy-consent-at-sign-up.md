@@ -58,3 +58,16 @@ Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-u
 * Open for the legal review: the legal basis of the own use of Cloudflare, and whether the widget stores cookies. The cookie sentence of the notice is not changed
 * Nobody is asked again, as in the version 2026-11-30
 * The version was raised to `2026-12-01`, the day of the merge
+
+## Addendum 2026-12-06: anonymous email tracking and the cookies of the check
+
+* The Brevo free account cannot turn link tracking off. The anonymous tracking option is on and was checked with a real click: the log shows the recipient as anonymized (issue 351)
+* The notice says that the click records, and the open records if any, are not linked to the email address of the person, and that a link first passes through an address of the provider
+  * Opens were never seen in the logs. That the option also anonymizes opens is assumed from the Brevo option and was not seen, so the notice keeps saying that opens may be recorded
+* The cookie section now says that the Cloudflare check can store cookies and one local storage entry under its own address, that some last for months, and that our site does not read them
+  * Seen on 2026-12-06 in one browser: two cookies of `challenges.cloudflare.com` (one about 26 days, one about 6 months and HttpOnly) and one local storage key. Session storage was empty
+  * One of them, `__cf_logged_in`, may come from the owner being signed in to Cloudflare in that browser, so the notice says "a few" and does not list names
+* `PRIVACY_NOTICE_VERSION` and `PRIVACY_NOTICE_UPDATED` are raised to `2026-12-06`, the day of the merge
+* Nobody is asked again, as in the earlier versions. The change does not add a purpose and does not share more data
+* This closes the open point about the cookies of the widget. It replaces "the cookie sentence of the notice is not changed" of the earlier addendum
+* Still open for the legal review: the legal basis of the own use of Cloudflare

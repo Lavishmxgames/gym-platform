@@ -20,7 +20,7 @@ const LISTS = {
   data: range("data", 7),
   see: range("see", 4),
   share: range("share", 5),
-  cookies: range("cookies", 1),
+  cookies: range("cookies", 2),
   retention: [...range("retention", 4), "backups"],
   outside: range("outside", 5),
   mx: range("mx", 7),

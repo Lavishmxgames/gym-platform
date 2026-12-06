@@ -8,10 +8,10 @@ import { z } from "zod";
  * Version of the notice, a date (YYYY-MM-DD) that changes whenever the text changes in a way that matters. It is stored
  * in profiles.privacy_notice_version at sign up. The database checks that it is a real date that is not in the future.
  */
-export const PRIVACY_NOTICE_VERSION = "2026-12-01";
+export const PRIVACY_NOTICE_VERSION = "2026-12-06";
 
 /** Last update of the text, shown on the page. Equal to the version while the notice is edited in one go. */
-export const PRIVACY_NOTICE_UPDATED = "2026-12-01";
+export const PRIVACY_NOTICE_UPDATED = "2026-12-06";
 
 /**
  * Facts of the notice. A value in square brackets is a visible marker for a fact nobody has given yet, never invent one.
