@@ -61,3 +61,12 @@ Español: [0020-invite-only-pilot-and-optional-turnstile-captcha.es.md](0020-inv
 * Cloudflare Turnstile is optional and exists only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set. The token is validated on the server and passed as `options.captchaToken` by sign in, sign up, reset password and the password proofs of My account and the export
 * The CSP names `https://challenges.cloudflare.com` only with the key set, in `frame-src` and `connect-src` (not `script-src`: the script carries the nonce and `strict-dynamic` ignores host lists), and keeps the nonce, `strict-dynamic` and the report only switch
 * Order matters: deploy the site key first, enable CAPTCHA in Supabase last. No migration, no dashboard setting changed from code
+
+## Addendum 2026-12-06 (issue 366)
+
+* A production build with `CSP_ENFORCE=true` and the Turnstile test key was opened in a normal browser. The sign in screen showed no violation and the widget finished with success. So the Turnstile scripts are not blocked by `script-src` with the nonce and `strict-dynamic`
+* The report seen on 2026-12-06 came from report only mode in Production. It is not a sign of blocking, and no host is added to `script-src`
+* The `eval` report comes from Zod probing `new Function` inside a `try` (`util.js` in Zod 4.6.7). This is read from the Zod source, it was not confirmed by turning `jitless` off in a browser
+* Zod now runs with `jitless` in the browser. With that change in the build, no `eval` violation showed on the sign in screen. `jitless` is read when a schema is created, so the file runs before any client schema. `'unsafe-eval'` stays out of production
+* The test key `1x00000000000000000000AA` always passes. It does not prove the behavior with the real key, so `CSP_ENFORCE` stays off until the real key is tested
+* Not checked yet: sign up and forgot password with the widget under an enforced policy. `CSP_ENFORCE` stays off in Production until they are

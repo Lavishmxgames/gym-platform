@@ -26,6 +26,9 @@ Español: [security.es.md](security.es.md)
 * Content Security Policy with a nonce per request, see ADR 0008
   * It only reports violations until `CSP_ENFORCE=true` is set
   * Reports go to `/api/csp-report`, which limits the body size and the number of log lines
+  * Checked on 2026-12-06 with a production build, `CSP_ENFORCE=true` and the Turnstile test key: only the sign in screen was opened, with no violation, and the widget completes. The test key always passes, so the real key still needs a check. `eval` is never allowed
+  * Zod runs with `jitless` in the browser (`apps/web/src/instrumentation-client.ts`), so it no longer probes `new Function`. No `eval` violation showed on sign in with the change. See issue 366
+  * `CSP_ENFORCE` stays off in Production until the sign up and forgot password screens are checked the same way
 * Cloudflare Turnstile CAPTCHA is optional, see ADR 0020 and [pilot-invitations.md](pilot-invitations.md)
   * The widget and the token exist only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set
   * The policy names `https://challenges.cloudflare.com` only then, in `frame-src` and `connect-src`
