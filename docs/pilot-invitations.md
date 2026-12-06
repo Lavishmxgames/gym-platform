@@ -20,10 +20,18 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
 * Updated on 2026-12-01 with the owner: the CAPTCHA is on. The site key is in Vercel for Production only and the protection is on in Supabase gym-dev
 * The owner checked sign in on two browsers and the password change. The password reset email also arrives: Brevo marked the email as sent at 06:40 (CET) and it reached the inbox at 06:54
 * The email can take several minutes and arrives in English
-* Still to do: the test of the link in the email, the check at 320 px, the review of the Content Security Policy report and the cookies of the widget. In one test the report only policy flagged a use of `unsafe-eval` on `/es/login`, its origin not reviewed
+* Updated on 2026-12-06 with the owner
+  * The link of the reset email was tested. It opens My account in recovery mode and does not ask for the current password
+  * The check at 320 px was done on 2026-12-01, on sign in and on forgot password
+  * Brevo anonymous tracking is on. The free account cannot turn tracking off. The link still goes through a Brevo tracking domain and the click is logged with the recipient anonymized
+  * Delivery to a Hotmail address took from a few seconds to about 5 hours in the tests. The link of a late email has already expired
+  * The report only policy flags `unsafe-eval` on `/es/login`. It comes from Zod and is harmless today
+  * In the browser console the Turnstile script also violates `script-src`. `CSP_ENFORCE` stays off until issue 366 is done
+  * Cookies of `challenges.cloudflare.com`, both Secure, counted from 2026-12-06: `__cf_logged_in` lasts about 26 days and `CF_VERIFIED_DEVICE_...` about 6 months and is HttpOnly
+  * Local storage of `challenges.cloudflare.com` has one key, `cf.turnstile.u`. Session storage is empty
 * Before turning the CAPTCHA on in another environment, try the widget in a real browser
 * Supabase uses a custom SMTP through Brevo
-* Whether open sign ups are already off and the five accounts exist is not recorded here. Use the checklist in part 1
+* Open sign ups were turned off on 2026-11-27, see issue 83. Whether the five accounts exist is not recorded here. Use the checklist in part 1
 
 ## Recommended order
 
@@ -110,6 +118,11 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
   * The cause is that there is no own domain with SPF, DKIM and DMARC
   * That is acceptable for five people and not for opening to the public
 * Test with a pilot person who is not on the team: forgot password, and an email change
+* Brevo tracks the clicks on the links of its emails and the free account cannot turn that off
+  * Anonymous tracking is on since 2026-12-06 (Brevo, Settings, Transactional emails, Tracking). The click log shows the recipient as anonymized
+  * The link still goes through a Brevo tracking domain before it reaches the app
+* Delivery can be slow. Ask people to request the email once, wait, and open the link right away in the same browser
+  * The link expires after a short time. How long is not recorded here: check the email OTP expiration in the Supabase email settings
 * When an own domain exists, set up the SMTP with that domain and test again. This is the custom sender part of issue 45
 * If a person forgets the password and email does not arrive
   * The owner can set a new temporary password with the Supabase Admin API from a local script that is never committed

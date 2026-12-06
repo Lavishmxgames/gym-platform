@@ -32,7 +32,7 @@ Español: [security.es.md](security.es.md)
   * Turning CAPTCHA on in Supabase before the site key is deployed breaks every sign in
 * Invite only pilot, see ADR 0020
   * The code is ready: a closed sign up gets the same calm answer for any email
-  * The Supabase dashboard setting that closes sign ups is not recorded in the repository, so open sign ups may still be on until the owner confirms
+  * The Supabase dashboard setting that closes sign ups is not in the repository. The owner turned it off on 2026-11-27
 * Server actions check the Origin header. Every input is validated with the schemas of `packages/shared`
 * Installable app with a manifest and no service worker. Nothing with health data is stored on the device outside the browser session, see [pwa.md](pwa.md)
 

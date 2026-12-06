@@ -189,8 +189,8 @@ Español: [auth.es.md](auth.es.md)
   * This can use up the hourly email quota of the project, after which real people get "too many requests"
   * The fixes are closing open sign ups (the app handles that, see [pilot-invitations.md](pilot-invitations.md)), the CAPTCHA (ADR 0020, on in Production since 2026-12-01) and a custom sender
   * The dashboard steps belong to the owner
-* Open sign ups stay on until the owner turns off "Allow new users to sign up" in Supabase
-  * Once off, the pilot people are created from the dashboard and the sign up form answers "Sign up is by invitation only", the same for any email
+* Open sign ups are off since 2026-11-27 ("Allow new users to sign up" in Supabase)
+  * The pilot people are created from the dashboard and the sign up form answers "Sign up is by invitation only", the same for any email
 * A copied access token keeps working until it expires, even after sign out, because there is no way to revoke an access token
   * Pages and write actions use `getUser()`, so a revoked session is refused there. The database still accepts the token until it expires
   * For sensitive changes the app asks for the current password. A shorter token lifetime is a dashboard setting

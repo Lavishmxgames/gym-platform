@@ -196,8 +196,8 @@ English: [auth.md](auth.md)
   * Esto puede agotar la cuota de correos por hora del proyecto, y después las personas reales reciben "demasiadas peticiones"
   * Las soluciones son cerrar el registro abierto (la app ya lo maneja, ver [pilot-invitations.es.md](pilot-invitations.es.md)), el CAPTCHA (ADR 0020, encendido en Production desde el 2026-12-01) y un remitente propio
   * Los pasos del panel le tocan al dueño
-* El registro abierto sigue activo hasta que el dueño apague "Allow new users to sign up" en Supabase
-  * Ya apagado, las personas del piloto se crean desde el panel y el formulario de registro responde "El registro es solo por invitación", igual para cualquier correo
+* El registro abierto está apagado desde el 2026-11-27 ("Allow new users to sign up" en Supabase)
+  * Las personas del piloto se crean desde el panel y el formulario de registro responde "El registro es solo por invitación", igual para cualquier correo
 * Un access token copiado sigue funcionando hasta que vence, incluso después de cerrar sesión, porque no hay forma de revocar un access token
   * Las páginas y las acciones que escriben usan `getUser()`, así que una sesión revocada se rechaza ahí. La base de datos todavía acepta el token hasta que vence
   * Para cambios sensibles la app pide la contraseña actual. Una duración menor del token se cambia en el panel

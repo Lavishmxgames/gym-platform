@@ -59,7 +59,6 @@ Español: [threat-notes.es.md](threat-notes.es.md)
 
 ## Not covered
 
-* Open sign ups may still be on until the owner confirms the Supabase setting
 * Timing and rate limit differences can still reveal whether an address exists, see the known limits in [auth.md](auth.md)
 * A person who gives their own password or device to someone else
 * Multi factor authentication and passkeys

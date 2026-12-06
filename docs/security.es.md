@@ -32,7 +32,7 @@ English: [security.md](security.md)
   * Activar el CAPTCHA en Supabase antes de desplegar la llave pública rompe todos los inicios de sesión
 * Piloto solo por invitación, ver el ADR 0020
   * El código está listo: un registro cerrado recibe la misma respuesta tranquila para cualquier correo
-  * El ajuste del panel de Supabase que cierra el registro no queda registrado en el repositorio, así que el registro abierto puede seguir activo hasta que el dueño lo confirme
+  * El ajuste del panel de Supabase que cierra el registro no está en el repositorio. El dueño lo apagó el 2026-11-27
 * Las acciones del servidor revisan la cabecera Origin. Toda entrada se valida con los esquemas de `packages/shared`
 * App instalable con manifiesto y sin service worker. Nada con datos de salud se guarda en el dispositivo fuera de la sesión del navegador, ver [pwa.md](pwa.md)
 

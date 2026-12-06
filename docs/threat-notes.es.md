@@ -59,7 +59,6 @@ English: [threat-notes.md](threat-notes.md)
 
 ## Lo que no cubrimos
 
-* El registro abierto puede seguir activo hasta que el dueño confirme el ajuste de Supabase
 * Las diferencias de tiempo y de límite de uso aún pueden revelar si una dirección existe, ver los límites conocidos en [auth.es.md](auth.es.md)
 * Una persona que entrega su propia contraseña o dispositivo a otra
 * Autenticación de varios factores y passkeys

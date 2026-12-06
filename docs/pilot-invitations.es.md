@@ -20,10 +20,18 @@ English: [pilot-invitations.md](pilot-invitations.md)
 * Actualizado el 2026-12-01 con el dueño: el CAPTCHA está encendido. La llave pública está en Vercel solo en Production y la protección está activa en Supabase gym-dev
 * El dueño comprobó el inicio de sesión en dos navegadores y el cambio de contraseña. El correo de recuperación también llega: Brevo marcó el correo como enviado a las 06:40 (CET) y llegó a la bandeja de entrada a las 06:54
 * El correo puede tardar varios minutos y llega en inglés
-* Pendiente: probar el enlace del correo, revisar a 320 px, revisar el reporte de la política de contenido y anotar las cookies del widget. En una prueba, la política en modo reporte señaló un uso de `unsafe-eval` en `/es/login`, sin revisar su origen
+* Actualizado el 2026-12-06 con el dueño
+  * Se probó el enlace del correo de recuperación. Abre Mi cuenta en modo recuperación y no pide la contraseña actual
+  * La revisión a 320 px se hizo el 2026-12-01, en inicio de sesión y en recuperar contraseña
+  * El seguimiento anónimo de Brevo está activo. La cuenta gratuita no puede desactivar el seguimiento. El enlace sigue pasando por un dominio de seguimiento de Brevo y el clic se registra con el destinatario anonimizado
+  * La entrega a una dirección de Hotmail tardó de unos segundos a cerca de 5 horas en las pruebas. El enlace de un correo tardío ya caducó
+  * La política en modo reporte señala `unsafe-eval` en `/es/login`. Viene de Zod y hoy es inofensivo
+  * En la consola del navegador, el script de Turnstile también incumple `script-src`. `CSP_ENFORCE` sigue apagado hasta terminar el issue 366
+  * Cookies de `challenges.cloudflare.com`, las dos seguras, contadas desde el 2026-12-06: `__cf_logged_in` dura unos 26 días y `CF_VERIFIED_DEVICE_...` unos 6 meses y es HttpOnly
+  * El almacenamiento local de `challenges.cloudflare.com` tiene una clave, `cf.turnstile.u`. El almacenamiento de sesión está vacío
 * Antes de activar el CAPTCHA en otro entorno, prueba el widget en un navegador real
 * Supabase usa un SMTP propio con Brevo
-* Aquí no se registra si el registro abierto ya está apagado ni si las cinco cuentas existen. Usa la lista de control de la parte 1
+* El registro abierto se apagó el 2026-11-27, ver el issue 83. Aquí no se registra si las cinco cuentas existen. Usa la lista de control de la parte 1
 
 ## Orden recomendado
 
@@ -110,6 +118,11 @@ English: [pilot-invitations.md](pilot-invitations.md)
   * La causa es que no hay un dominio propio con SPF, DKIM y DMARC
   * Eso es aceptable para cinco personas y no para abrir al público
 * Prueba con una persona del piloto que no sea del equipo: olvidé mi contraseña y un cambio de correo
+* Brevo registra los clics en los enlaces de sus correos y la cuenta gratuita no puede desactivarlo
+  * El seguimiento anónimo está activo desde el 2026-12-06 (Brevo, Settings, Transactional emails, Tracking). El registro de clics muestra el destinatario como anonimizado
+  * El enlace sigue pasando por un dominio de seguimiento de Brevo antes de llegar a la app
+* La entrega puede ser lenta. Pide a las personas que soliciten el correo una sola vez, esperen y abran el enlace enseguida en el mismo navegador
+  * El enlace caduca en poco tiempo. Cuánto no se registra aquí: revisa la caducidad del código del correo en los ajustes de correo de Supabase
 * Cuando exista un dominio propio, configura el SMTP con ese dominio y prueba de nuevo. Es la parte de remitente propio del issue 45
 * Si una persona olvida la contraseña y el correo no llega
   * El dueño puede fijar una contraseña temporal nueva con la Admin API de Supabase desde un script local que nunca se sube al repositorio
