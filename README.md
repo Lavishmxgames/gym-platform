@@ -48,7 +48,7 @@ The GitHub milestones are the source of truth. They list the open and closed iss
 
 ## Getting started
 
-* Needs Node 24.x and pnpm 11.28.12
+* Needs Node 24.x and pnpm 11.29.0
 * Node 24 is the supported line. The minimum patch version is `MIN_NODE` in [scripts/check-node-version.mjs](scripts/check-node-version.mjs), and CI runs that script
 * The full guide is in [docs/setup.md](docs/setup.md)
 * Short version:

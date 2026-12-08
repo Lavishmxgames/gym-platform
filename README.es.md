@@ -48,7 +48,7 @@ Los hitos de GitHub son la fuente de verdad. Muestran los issues abiertos y cerr
 
 ## Cómo empezar
 
-* Requiere Node 24.x y pnpm 11.28.12
+* Requiere Node 24.x y pnpm 11.29.0
 * Node 24 es la línea soportada. La versión mínima del parche es `MIN_NODE` en [scripts/check-node-version.mjs](scripts/check-node-version.mjs), y el CI ejecuta ese script
 * La guía completa está en [docs/setup.md](docs/setup.md)
 * Versión corta:

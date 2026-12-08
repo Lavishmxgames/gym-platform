@@ -11,7 +11,7 @@ Español: [setup.es.md](setup.es.md)
 * Node 24.x, the `engines` field of `package.json`
 * The CI floor is the exact version in `MIN_NODE` of `scripts/check-node-version.mjs`, now 24.22.3. CI fails on an older Node
 * Check your version with `node scripts/check-node-version.mjs`
-* pnpm 11.28.12, the exact version is in `packageManager` of `package.json`
+* pnpm 11.29.0, the exact version is in `packageManager` of `package.json`
 * Git
 * A development Supabase project, ask the team for access
 
