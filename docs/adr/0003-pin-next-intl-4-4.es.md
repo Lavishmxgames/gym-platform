@@ -10,4 +10,4 @@ English: [0003-pin-next-intl-4-4.md](0003-pin-next-intl-4-4.md)
 
 ## Decisión
 
-* Se fijó `next-intl` en `4.4.0` y los scripts de instalación quedaron denegados. El PR #112 lo subió a 4.14.9, la política actual está en el ADR 0033
+* Se fijó `next-intl` en `4.4.0` y los scripts de instalación quedaron denegados. El PR #112 lo subió a 4.14.9 y el issue 375 a 4.16.3, la política actual está en el ADR 0033

@@ -248,3 +248,22 @@ describe("the path header of the consent gate (ADR 0021)", () => {
     expect(response.headers.get("x-middleware-request-x-gym-pathname")).toBe("/es/app/log");
   });
 });
+
+// GHSA-xg96-vg5r-gpm6: a long Accept-Language header kept the locale detection busy for seconds before next-intl 4.16.3
+describe("locale detection with a very long Accept-Language header", () => {
+  // About 14 KB of distinct tags, close to the 16 KB header limit of Node.js, varied per request as an attacker would
+  const longHeader = (seed: string) =>
+    [...Array.from({ length: 1500 }, (_, i) => `fr-x-${seed}${i.toString(36)}`), "en;q=0.1"].join(",");
+
+  it("answers fast and still redirects to a supported language", async () => {
+    for (const seed of ["a", "b"]) {
+      const request = new NextRequest("http://localhost:3000/login", { headers: { "accept-language": longHeader(seed) } });
+      const started = performance.now();
+      const response = await proxy(request);
+      const elapsed = performance.now() - started;
+      expect(new URL(response.headers.get("location") ?? "").pathname).toMatch(/^\/(es|en)\/login$/);
+      // About 15 ms with the fix and about 900 ms with the affected matcher on a laptop, so the bound leaves room for a slow machine
+      expect(elapsed).toBeLessThan(300);
+    }
+  });
+});

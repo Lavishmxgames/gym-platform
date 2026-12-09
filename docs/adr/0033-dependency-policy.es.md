@@ -2,7 +2,7 @@
 
 English: [0033-dependency-policy.md](0033-dependency-policy.md)
 
-* Estado: aceptado, registra la política vigente el 2026-11-17. Modificado el 2026-11-19 con la espera de 7 días para los clientes de autenticación y datos, el 2026-11-25 con la revisión manual de las subidas menores y mayores de PGlite, y el 2026-11-27 con el rechazo de las subidas mayores de `@types/node`
+* Estado: aceptado, registra la política vigente el 2026-11-17. Modificado el 2026-11-19 con la espera de 7 días para los clientes de autenticación y datos, el 2026-11-25 con la revisión manual de las subidas menores y mayores de PGlite, el 2026-11-27 con el rechazo de las subidas mayores de `@types/node`, y el 2026-12-07 al subir `next-intl` a 4.16.3 como excepción de seguridad a la regla de dos semanas por GHSA-xg96-vg5r-gpm6, con los paquetes transitivos recientes revisados a mano (issue 375)
 
 ## Resumen
 
