@@ -35,6 +35,14 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
   * Tools: Read, Grep, Glob, Bash. It has no Write or Edit tool, so it is read only by role
   * Bash is still available, so the read only rule is also an instruction
   * Used before merging any pull request, especially for auth, database, roles and health data
+* `reviewer-legal-privacy`: first pass legal and privacy review for features with health data
+  * Tools: Read, Grep, Glob, Bash, WebSearch, WebFetch. Read only by role
+  * Compares the privacy notice and consent texts with what the code does, and prepares the questions for a lawyer
+  * It is not a lawyer: it gives no legal advice, cites every source with its date and marks what a person must confirm
+* `reviewer-health`: first pass review of health and exercise content, evidence and safety texts
+  * Tools: Read, Grep, Glob, Bash, WebSearch, WebFetch and the PubMed and Consensus search tools. Read only by role
+  * Checks the evidence behind a suggestion, the wording and the warning signs, and prepares the questions for a health professional
+  * It is not a clinician: it gives no medical advice and marks what a person must confirm
 * All roles follow CONTRIBUTING.md, write comments in Spanish first and then English, and never add attribution to commits, PRs or comments
 
 ## Independent review

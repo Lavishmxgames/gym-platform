@@ -112,6 +112,8 @@ The end to end suite runs only on your machine, against gym-QAE. See [e2e.md](e2
   * `dev` implements issues with tests and clean commits
   * `tech-lead` plans, splits work into issues and decides architecture
   * `reviewer-qa-security` reviews quality, tests and security before a PR is merged
+  * `reviewer-legal-privacy` does a first pass legal and privacy review of features with health data, it does not replace a lawyer
+  * `reviewer-health` does a first pass review of health content and evidence, it does not replace a health professional
 
 ## Team rules
 
