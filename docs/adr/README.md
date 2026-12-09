@@ -56,3 +56,4 @@ Español: [README.es.md](README.es.md)
 | 0034 | A program may start further back while today is still inside it | accepted | [EN](0034-program-start-window-follows-weeks.md) | [ES](0034-program-start-window-follows-weeks.es.md) |
 | 0035 | A past session is logged with its date, limited by the database | accepted | [EN](0035-log-a-past-session-with-its-date.md) | [ES](0035-log-a-past-session-with-its-date.es.md) |
 | 0036 | Program status and dates change only through functions | accepted | [EN](0036-program-status-only-through-functions.md) | [ES](0036-program-status-only-through-functions.es.md) |
+| 0037 | Optional cycle tracking with owner only data and coach grants per field | accepted | [EN](0037-cycle-tracking.md) | [ES](0037-cycle-tracking.es.md) |
