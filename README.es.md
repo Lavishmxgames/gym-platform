@@ -26,6 +26,8 @@ Los hitos de GitHub son la fuente de verdad. Muestran los issues abiertos y cerr
 * Fase 4, Rol de entrenador
 * Fase 5, Móvil
 * Fase 6, Producto
+* Fase 7, Ciberseguridad
+* Fase 8, Equipo y agentes
 
 ## Estructura del monorepo
 

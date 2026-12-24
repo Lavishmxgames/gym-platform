@@ -58,3 +58,4 @@ English: [README.md](README.md)
 | 0035 | Una sesión pasada se registra con su fecha, con límites en la base de datos | aceptado | [EN](0035-log-a-past-session-with-its-date.md) | [ES](0035-log-a-past-session-with-its-date.es.md) |
 | 0036 | El estado y las fechas de un programa solo cambian por funciones | aceptado | [EN](0036-program-status-only-through-functions.md) | [ES](0036-program-status-only-through-functions.es.md) |
 | 0037 | Seguimiento opcional del ciclo con datos solo de la persona y permisos al entrenador por campo | aceptado | [EN](0037-cycle-tracking.md) | [ES](0037-cycle-tracking.es.md) |
+| 0038 | Fases, tandas y carriles | aceptado | [EN](0038-phases-batches-and-lanes.md) | [ES](0038-phases-batches-and-lanes.es.md) |

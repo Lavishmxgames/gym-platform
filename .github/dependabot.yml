@@ -7,6 +7,9 @@ updates:
     labels:
       - "type: chore"
       - "area: infra"
+      - "tanda: dependencias"
+    # Phase 7: Cybersecurity, the supply chain item (ADR 0038)
+    milestone: 8
     # Same wait as minimumReleaseAge in pnpm-workspace.yaml (1 day)
     cooldown:
       default-days: 1
@@ -26,6 +29,9 @@ updates:
     labels:
       - "type: chore"
       - "area: infra"
+      - "tanda: dependencias"
+    # Phase 7: Cybersecurity, the supply chain item (ADR 0038)
+    milestone: 8
     cooldown:
       default-days: 1
     ignore:

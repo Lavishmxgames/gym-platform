@@ -12,8 +12,35 @@ Español: [work-batches.es.md](work-batches.es.md)
 * `tanda: dependencias`: dependency bumps with a date and small clean ups that agents can finish alone, such as documents
 * `tanda: nutricion`: turn nutrition on for the pilot. It needs a health reviewer and the owner's design approval
 * `tanda: entrenamiento`: close the training leftovers
+* `tanda: seguridad-datos`: security of data. Row level security, leaks, public storage buckets, SQL injection and backdoors
+* `tanda: seguridad-sesion`: security of sessions. Cookies, session hijacking, strong passwords, admin access, impersonation, phishing and bots
+* `tanda: seguridad-infra`: security of keys, supply chain, transport, DDoS, ransomware, zero days, backend attacks and prompt injection
+* `tanda: agentes`: agent definitions, shared agent rules and the project process
 * `tanda: backlog`: ideas and designs that wait for approval. Nothing here starts without it
 * The batch wins over the priority: an issue with `priority: high` in `tanda: backlog` waits for its approval, whatever its priority says
+
+## Order and exit criteria
+
+| Order | Batch | Exit criteria |
+|---|---|---|
+| 1 | `tanda: piloto-seguro` | The five pilot people can be invited: CAPTCHA and invite only are on, recovery emails are short lived and the privacy notice states the backups and the data region |
+| 1 | `tanda: seguridad-datos` | Row level security is audited and tested for every table and role, and leaks, storage buckets and SQL injection are checked and documented |
+| 2 | `tanda: seguridad-sesion` | Cookies, sessions, passwords, admin access, impersonation, phishing and bots are checked and documented |
+| 2 | `tanda: seguridad-infra` | Keys, supply chain, transport, traffic floods, backups against ransomware and the triage process are checked and documented |
+| 3 | `tanda: agentes` | The shared rules exist first, then the QA agent, the gaps of the other agents and the daily advisory agent |
+| 3 | `tanda: nutricion` | The nutrition pilot gate is passed with a health reviewer and the owner's design approval |
+| Weekly | `tanda: dependencias` | Dependabot pull requests are handled in one slot, on Tuesday |
+| Last | `tanda: entrenamiento` | The training leftovers are closed |
+| Last | `tanda: backlog` | Starts only with the owner's approval |
+
+* The order is a proposal of the owner and it can change. Decision: [ADR 0038](adr/0038-phases-batches-and-lanes.md)
+* A security batch does not wait for the owner's approval like `tanda: backlog`. It follows the rules in the security section below
+
+## Lanes
+
+* Owner: one task at a time, from the issues with `status: needs owner`
+* Agents: the issues without `status: needs owner`, with the limits of the work in progress section
+* Computers: the labels `pc1` and `pc2` say which computer takes an issue. Both use the same GitHub account, so the state lives in the labels, the assignee and the milestone and not in the memory of a session
 
 ## Work in progress
 
