@@ -12,8 +12,35 @@ English: [work-batches.md](work-batches.md)
 * `tanda: dependencias`: subidas de dependencias con fecha y limpiezas pequeñas que los agentes pueden terminar solos, como los documentos
 * `tanda: nutricion`: encender nutrición para el piloto. Necesita una persona revisora de salud y la aprobación del diseño por la persona dueña
 * `tanda: entrenamiento`: cerrar lo que queda de entrenamiento
+* `tanda: seguridad-datos`: seguridad de los datos. Seguridad a nivel de fila, fugas, buckets públicos, inyección SQL y puertas traseras
+* `tanda: seguridad-sesion`: seguridad de las sesiones. Cookies, secuestro de sesión, contraseñas fuertes, acceso de administración, suplantación, phishing y bots
+* `tanda: seguridad-infra`: seguridad de claves, cadena de suministro, transporte, DDoS, ransomware, días cero, ataques al backend e inyección de prompts
+* `tanda: agentes`: definiciones de los agentes, reglas compartidas y el proceso del proyecto
 * `tanda: backlog`: ideas y diseños que esperan aprobación. Nada de aquí empieza sin ella
 * La tanda manda sobre la prioridad: un issue con `priority: high` en `tanda: backlog` espera su aprobación, diga lo que diga su prioridad
+
+## Orden y criterios de salida
+
+| Orden | Tanda | Criterios de salida |
+|---|---|---|
+| 1 | `tanda: piloto-seguro` | Se puede invitar a las cinco personas del piloto: CAPTCHA y solo por invitación activos, correos de recuperación de vida corta y el aviso de privacidad indica los respaldos y la región de los datos |
+| 1 | `tanda: seguridad-datos` | La seguridad a nivel de fila está auditada y probada para cada tabla y rol, y las fugas, los buckets y la inyección SQL están revisados y documentados |
+| 2 | `tanda: seguridad-sesion` | Cookies, sesiones, contraseñas, acceso de administración, suplantación, phishing y bots están revisados y documentados |
+| 2 | `tanda: seguridad-infra` | Claves, cadena de suministro, transporte, inundación de tráfico, respaldos contra ransomware y el proceso de triaje están revisados y documentados |
+| 3 | `tanda: agentes` | Primero las reglas compartidas, luego el agente de QA, los huecos de los otros agentes y el agente de avisos diarios |
+| 3 | `tanda: nutricion` | Se pasa la puerta del piloto de nutrición con una persona revisora de salud y la aprobación del diseño por la persona dueña |
+| Semanal | `tanda: dependencias` | Los pull requests de Dependabot se atienden en un solo espacio, el martes |
+| Al final | `tanda: entrenamiento` | Se cierra lo que queda de entrenamiento |
+| Al final | `tanda: backlog` | Empieza solo con la aprobación de la persona dueña |
+
+* El orden es una propuesta de la persona dueña y puede cambiar. Decisión: [ADR 0038](adr/0038-phases-batches-and-lanes.md)
+* Una tanda de seguridad no espera la aprobación como `tanda: backlog`. Sigue las reglas de la sección de seguridad de abajo
+
+## Carriles
+
+* Persona dueña: una tarea a la vez, de los issues con `status: needs owner`
+* Agentes: los issues sin `status: needs owner`, con los límites de la sección de trabajo en curso
+* Computadoras: cada issue y pull request que toma una computadora lleva `pc1` o `pc2`, así se ve qué computadora trabaja en qué. Las dos usan la misma cuenta de GitHub, así que el estado vive en los labels, la persona asignada y el hito, y no en la memoria de una sesión
 
 ## Trabajo en curso
 

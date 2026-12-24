@@ -26,6 +26,8 @@ The GitHub milestones are the source of truth. They list the open and closed iss
 * Phase 4, Coach role
 * Phase 5, Mobile
 * Phase 6, Product
+* Phase 7, Cybersecurity
+* Phase 8, Team and agents
 
 ## Monorepo layout
 
