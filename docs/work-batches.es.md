@@ -40,7 +40,7 @@ English: [work-batches.md](work-batches.md)
 
 * Persona dueña: una tarea a la vez, de los issues con `status: needs owner`
 * Agentes: los issues sin `status: needs owner`, con los límites de la sección de trabajo en curso
-* Computadoras: los labels `pc1` y `pc2` dicen qué computadora toma un issue. Las dos usan la misma cuenta de GitHub, así que el estado vive en los labels, la persona asignada y el hito, y no en la memoria de una sesión
+* Computadoras: cada issue y pull request que toma una computadora lleva `pc1` o `pc2`, así se ve qué computadora trabaja en qué. Las dos usan la misma cuenta de GitHub, así que el estado vive en los labels, la persona asignada y el hito, y no en la memoria de una sesión
 
 ## Trabajo en curso
 

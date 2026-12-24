@@ -40,7 +40,7 @@ Español: [work-batches.es.md](work-batches.es.md)
 
 * Owner: one task at a time, from the issues with `status: needs owner`
 * Agents: the issues without `status: needs owner`, with the limits of the work in progress section
-* Computers: the labels `pc1` and `pc2` say which computer takes an issue. Both use the same GitHub account, so the state lives in the labels, the assignee and the milestone and not in the memory of a session
+* Computers: every issue and pull request that a computer takes carries `pc1` or `pc2`, so anyone can see which computer works on what. Both use the same GitHub account, so the state lives in the labels, the assignee and the milestone and not in the memory of a session
 
 ## Work in progress
 
