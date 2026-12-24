@@ -2,7 +2,7 @@ English: [e2e.md](e2e.md)
 
 # Pruebas de extremo a extremo
 
-Issue: [#56](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/56). Decisión: ADR 0027.
+Decisión: ADR 0027.
 
 ## Resumen
 

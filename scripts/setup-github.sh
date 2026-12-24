@@ -3,7 +3,7 @@
 # Creates the project labels. The GitHub default labels (bug, duplicate, question and so on) are not used. Delete them by hand, this script does not.
 # Dependabot pull requests get type: chore and area: infra, see .github/dependabot.yml
 # Names, colors and descriptions match: gh label list
-REPO="Lavishmxgames/gimnasio-rutina-alimentacion"
+REPO="Lavishmxgames/gym-platform"
 
 label() { gh label create "$1" --color "$2" --description "$3" --repo "$REPO" --force; }
 

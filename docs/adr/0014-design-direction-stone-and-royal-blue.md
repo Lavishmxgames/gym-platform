@@ -17,7 +17,7 @@ Español: [0014-design-direction-stone-and-royal-blue.es.md](0014-design-directi
 
 ## Context
 
-* Issue [#84](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/84) asks for an own identity and design system. The references shared there are inspiration only, no assets, code or copy were taken from them
+* A request asked for an own identity and design system. The references shared with it are inspiration only, no assets, code or copy were taken from them
 * The product holds health data and the pilot users are five close people: the look must feel calm and be readable first, expressive second
 * `docs/accessibility.md` left the palette, the type scale and the focus ring colour waiting for this decision
 * The CSP (ADR 0008) allows `font-src 'self'` and `style-src` with a nonce only, so no Google Fonts link and no `style=` attribute

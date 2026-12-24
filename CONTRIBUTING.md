@@ -58,8 +58,7 @@ Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 
 * `feat/short-name`, `fix/short-name`, `chore/short-name`, `docs/short-name`
 * Work from an issue
-* `main` is protected by convention only: changes go through pull requests and are squash merged
-* GitHub branch protection is not available for this private repository on a free plan
+* `main` is protected by a GitHub ruleset: only the owner merges into it. Changes go through pull requests and are squash merged
 * `.github/CODEOWNERS` lists the owner of every path
 
 ## Pull requests

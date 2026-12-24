@@ -11,7 +11,7 @@ Cómo se trabaja en este repositorio. Las reglas obligatorias están en [CONTRIB
 * Se trabaja en una rama con el nombre `feat/`, `fix/`, `chore/` o `docs/` más un nombre corto
 * Se abre un pull request que cierra el issue con `Closes #n`
 * Se fusiona con squash a través del pull request. Nunca se sube directo a `main`
-* `main` está protegida solo por convención. La protección de ramas de GitHub no está disponible para este repositorio privado en un plan gratuito
+* `main` está protegida por un ruleset de GitHub: solo la persona dueña fusiona en ella. Los cambios van por pull requests y se fusionan con squash
 * `.github/CODEOWNERS` indica la persona responsable de cada ruta
 * Las decisiones costosas de revertir van en un ADR en `docs/adr/`
 * El control de acceso vive en la base de datos con seguridad por fila, nunca solo en el middleware o un proxy
