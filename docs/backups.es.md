@@ -130,7 +130,7 @@ El resultado es `restore: OK` y código de salida 0. Solo imprime nombres y cont
 Preparación:
 
 * Ensaya en un proyecto vacío, nunca encima de gym-dev. Si algo sale mal, se borra el proyecto y se repite
-* Crea el proyecto nuevo en la misma región y guarda su contraseña de base
+* Crea el proyecto nuevo en la misma región, hoy `eu-central-1` (ver [environments.es.md](environments.es.md)), y guarda su contraseña de base
 * Arma una URL de conexión en tu terminal, con el puerto 5432: `export NEW_URL='postgresql://postgres.<ref>:<contraseña>@<host>:5432/postgres'`. No la escribas en archivos ni en el repositorio
 * Descifra siempre a una tubería, nunca a un archivo: `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore ...`
 * `gpg` pide la frase de paso en la terminal en cada paso. El archivo se lee dos veces, en los pasos 1 y 3

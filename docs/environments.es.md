@@ -10,6 +10,7 @@ English: [environments.md](environments.md)
 * Local: el proyecto indicado en `apps/web/.env.local`. Ver [setup.es.md](setup.es.md)
 * gym-dev: la base de la aplicación publicada. Vercel Production la usa. Las migraciones llegan con `packages/db/.env.dev.local`
 * gym-QAE: la base de pruebas. Vercel Preview la usa. Los ensayos de migraciones y las pruebas de extremo a extremo la usan
+* Región, confirmada en los paneles el 2026-12-24: Supabase `eu-central-1` (Fráncfort) y las funciones de Vercel `fra1` (Fráncfort). El aviso de privacidad indica ambas, así que si una cambia, cambia también el aviso y su versión
 * Vercel Production: gym-dev
 * Vercel Preview: gym-QAE. la protección de despliegues está activa en Preview
 * La versión de Node en Vercel es 24.x

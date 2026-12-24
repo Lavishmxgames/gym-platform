@@ -130,7 +130,7 @@ The result is `restore: OK` and exit code 0. It prints names and counts only. It
 Preparation:
 
 * Rehearse in an empty project, never on top of gym-dev. If something goes wrong, delete the project and repeat
-* Create the new project in the same region and keep its database password
+* Create the new project in the same region, `eu-central-1` today (see [environments.md](environments.md)), and keep its database password
 * Build a connection URL in your terminal, with port 5432: `export NEW_URL='postgresql://postgres.<ref>:<password>@<host>:5432/postgres'`. Do not write it in files or in the repository
 * Always decrypt into a pipe, never to a file: `gpg --decrypt --pinentry-mode loopback <file> | pg_restore ...`
 * `gpg` asks for the passphrase in the terminal at each step. The file is read twice, in steps 1 and 3
