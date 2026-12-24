@@ -3,6 +3,7 @@ Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 # Contributing
 
 * Setup guide: [docs/setup.md](docs/setup.md)
+* Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 * README: [README.md](README.md)
 * Documentation index: [docs/README.md](docs/README.md)
 
