@@ -21,7 +21,7 @@ const LISTS = {
   see: range("see", 4),
   share: range("share", 5),
   cookies: range("cookies", 2),
-  retention: [...range("retention", 4), "backups"],
+  retention: [...range("retention", 4), "backups", "backups2", "backups3"],
   outside: range("outside", 5),
   mx: range("mx", 7),
   eu: range("eu", 8),

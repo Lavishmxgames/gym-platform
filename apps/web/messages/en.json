@@ -1814,7 +1814,7 @@
     "see4": "Whoever administers the database project has technical access to the service by the nature of that role",
     "shareTitle": "Who we share it with",
     "share1": "We do not sell your data and we do not share it with third parties, except the providers that make the service run: web hosting (Vercel), database and sign in (Supabase) and email delivery ({emailProvider}), and the check against automated programs (Cloudflare)",
-    "share2": "Those providers handle the data on our behalf, except for what is said below about Cloudflare. The region where they store the data is not stated in this version",
+    "share2": "Those providers handle the data on our behalf, except for what is said below about Cloudflare. The database (Supabase) is in the Frankfurt region, Germany, and the functions of the web app (Vercel) run in Frankfurt, Germany",
     "share3": "The email provider ({emailProvider}) records when a link in the emails it sends is clicked, and it may record whether an email is opened. A link in those emails first passes through an address of that provider. We use its anonymous tracking option, so the click records, and the open records if any, are not linked to your email address",
     "share4": "When you open the forms to create your account, sign in or ask to reset your password, and the forms of your account that ask for your password to confirm an action, a check by Cloudflare (Turnstile) verifies that you are not an automated program. For that, Cloudflare receives technical data, such as the IP address, data about your browser and system, data about the connection and the address of this site",
     "share5": "Cloudflare uses that data on our behalf to detect automated programs, and also on its own account to improve that check",
@@ -1827,6 +1827,8 @@
     "retention3": "Erase: on the same page you erase your account. We ask for your current password, a typed confirmation phrase and a sign in from the last 60 seconds. It cannot be undone",
     "retention4": "Erasing means the rows with your data are deleted from our database. The log of role changes is kept without your identifier, that is, it is anonymised",
     "backups": "Backups: today the database provider does not keep automatic backups on the current plan. If the plan changes, we will update this notice with the period of the new plan (7 days on the Pro plan)",
+    "backups2": "Local encrypted copies: in addition, the person in charge of the pilot makes manual copies of the database, encrypted with gpg (AES256). They hold the data of the people in the pilot, including health data. They are kept on a device of that person, outside the code repository and outside synced folders, with one more copy on a second device. They are made before each change to the database and at least once a week",
+    "backups3": "We keep the most recent local copies, at least the last three, and the older ones are deleted by hand. There is no fixed period. If you erase your account, your data stays inside the copies that already exist until those copies are deleted",
     "outsideTitle": "What stays outside our control",
     "outside1": "Access logs of the hosting and of the content delivery network (CDN), which each provider keeps under its own rules",
     "outside2": "Emails already sent by the email provider ({emailProvider}), with whatever retention that provider has",
@@ -1850,7 +1852,7 @@
     "eu4": "How to exercise them: access and portability with the export of your account, erasure with the erasure of your account, and the rest by writing to the contact",
     "eu5": "Withdrawing consent (art. 7.3): at any time, by erasing your account or writing to the contact. Withdrawal does not affect earlier processing. Without your health data the service cannot work",
     "eu6": "Complaint: you can lodge a complaint with the data protection supervisory authority of your country (art. 77)",
-    "eu7": "International transfers: the providers may process data outside the European Union. The exact region and the safeguards are not stated in this version",
+    "eu7": "International transfers: the database and the functions of the web app are in Germany, inside the European Union. The content delivery network (CDN) of the hosting may answer requests from other countries, and some providers are companies based outside the Union that may process data there. The region of the email provider and the safeguards of each provider are still under legal review and are not detailed in this version",
     "eu8": "Changes: we publish every change on this page with a new version and date"
   },
   "Nutrition": {

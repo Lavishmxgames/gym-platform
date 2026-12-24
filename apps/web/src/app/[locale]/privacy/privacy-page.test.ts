@@ -27,8 +27,8 @@ const html = async (locale: "es" | "en") => {
 };
 
 const cases = [
-  ["es", { botCheck: "una verificación de Cloudflare (Turnstile)", ownUse: "también por su cuenta para mejorar esa verificación", tracking: "registra los clics en los enlaces de los correos que envía", anonymous: "no se vinculan a tu dirección de correo", checkCookies: "nuestro sitio no las lee ni las usa", mx: "México: LFPDPPP", eu: "Unión Europea: RGPD", notLegal: "no es asesoría legal", backups: "no mantiene copias automáticas", pro: "7 días en el plan Pro" }],
-  ["en", { botCheck: "a check by Cloudflare (Turnstile)", ownUse: "also on its own account to improve that check", tracking: "records when a link in the emails it sends is clicked", anonymous: "are not linked to your email address", checkCookies: "our site does not read them or use them", mx: "Mexico: LFPDPPP", eu: "European Union: GDPR", notLegal: "not legal advice", backups: "does not keep automatic backups", pro: "7 days on the Pro plan" }],
+  ["es", { botCheck: "una verificación de Cloudflare (Turnstile)", ownUse: "también por su cuenta para mejorar esa verificación", tracking: "registra los clics en los enlaces de los correos que envía", anonymous: "no se vinculan a tu dirección de correo", checkCookies: "nuestro sitio no las lee ni las usa", mx: "México: LFPDPPP", eu: "Unión Europea: RGPD", notLegal: "no es asesoría legal", backups: "no mantiene copias automáticas", pro: "7 días en el plan Pro", local: "cifradas con gpg (AES256)", keep: "al menos las tres últimas", noPeriod: "No hay un plazo fijo", erase: "siguen dentro de las copias que ya existen", region: "región de Fráncfort, Alemania", notStated: "no está indicada" }],
+  ["en", { botCheck: "a check by Cloudflare (Turnstile)", ownUse: "also on its own account to improve that check", tracking: "records when a link in the emails it sends is clicked", anonymous: "are not linked to your email address", checkCookies: "our site does not read them or use them", mx: "Mexico: LFPDPPP", eu: "European Union: GDPR", notLegal: "not legal advice", backups: "does not keep automatic backups", pro: "7 days on the Pro plan", local: "encrypted with gpg (AES256)", keep: "at least the last three", noPeriod: "There is no fixed period", erase: "stays inside the copies that already exist", region: "Frankfurt region, Germany", notStated: "is not stated" }],
 ] as const;
 
 beforeEach(() => {
@@ -48,6 +48,19 @@ describe("the public privacy notice", () => {
       expect(page).toContain(text.pro);
       expect(page).toMatch(/<main id="main-content"/);
       expect(page).not.toContain("[PLAZO COPIAS]");
+    });
+
+    it(`says what the local encrypted copies are, how long they stay and that an erasure does not reach them (${locale})`, async () => {
+      const page = await html(locale);
+      const retention = page.slice(page.indexOf('id="retention-title"'), page.indexOf('id="outside-title"'));
+      for (const part of [text.local, text.keep, text.noPeriod, text.erase]) expect(retention).toContain(part);
+    });
+
+    it(`states the real region of the providers and no longer says it is not stated (${locale})`, async () => {
+      const page = await html(locale);
+      const share = page.slice(page.indexOf('id="share-title"'), page.indexOf('id="cookies-title"'));
+      expect(share).toContain(text.region);
+      expect(page).not.toContain(text.notStated);
     });
 
     it(`says that the email provider records the clicks on its links (${locale})`, async () => {
