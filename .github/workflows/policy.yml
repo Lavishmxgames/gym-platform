@@ -17,8 +17,8 @@ jobs:
           fetch-depth: 0
 
       - name: No AI attribution in commits, title or body
-        # Dependabot copies third party release notes, which are not our attribution
-        if: github.actor != 'dependabot[bot]'
+        # Dependabot copies third party release notes, which are not our attribution. The exemption follows the PR author, not the actor, so a person who labels a Dependabot PR does not turn the rules on
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -38,7 +38,7 @@ jobs:
           exit $fail
 
       - name: Bilingual PR title
-        if: github.actor != 'dependabot[bot]'
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
@@ -50,7 +50,7 @@ jobs:
           fi
 
       - name: Bilingual PR body
-        if: github.actor != 'dependabot[bot]'
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
@@ -58,7 +58,7 @@ jobs:
           echo "$PR_BODY" | grep -q '## Summary' || { echo "Missing section: Summary"; exit 1; }
 
       - name: Labels and milestone inherited from the issue
-        if: github.actor != 'dependabot[bot]'
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           MILESTONE: ${{ github.event.pull_request.milestone.title }}
