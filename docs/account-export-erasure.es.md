@@ -2,7 +2,6 @@ English: [account-export-erasure.md](account-export-erasure.md)
 
 # Exportar y borrar la cuenta, y auditoría de roles
 
-* Issue: [#32](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/32)
 * Decisión: [ADR 0011](adr/0011-account-export-and-erasure-without-a-service-key.md)
 * Migración: `packages/db/drizzle/0022_account_export_erasure.sql`
 

@@ -18,7 +18,7 @@ Web platform for training and nutrition with adaptive routines.
 
 The GitHub milestones are the source of truth. They list the open and closed issues of each phase.
 
-* [All milestones](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/milestones)
+* [All milestones](https://github.com/Lavishmxgames/gym-platform/milestones)
 * Phase 0, Definition
 * Phase 1, Training core
 * Phase 2, Nutrition

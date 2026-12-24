@@ -2,7 +2,7 @@ English: [backups.md](backups.md)
 
 # Respaldos
 
-Issue: [#227](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/227). Decisión: ADR 0031.
+Decisión: ADR 0031.
 
 ## Qué es
 

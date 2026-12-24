@@ -2,7 +2,7 @@ Español: [backups.es.md](backups.es.md)
 
 # Backups
 
-Issue: [#227](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/227). Decision: ADR 0031.
+Decision: ADR 0031.
 
 ## What it is
 

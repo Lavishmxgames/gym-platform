@@ -2,7 +2,6 @@ Español: [account-export-erasure.es.md](account-export-erasure.es.md)
 
 # Account export, erasure and role audit
 
-* Issue: [#32](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/32)
 * Decision: [ADR 0011](adr/0011-account-export-and-erasure-without-a-service-key.md)
 * Migration: `packages/db/drizzle/0022_account_export_erasure.sql`
 
