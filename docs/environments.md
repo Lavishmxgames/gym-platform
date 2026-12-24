@@ -74,4 +74,4 @@ State set by hand in the Vercel dashboard:
 * Vercel variables, Supabase dashboard settings and Cloudflare settings are changed by hand by the owner. See [pilot-invitations.md](pilot-invitations.md)
 * Migrations are rehearsed on gym-QAE and then applied to gym-dev. An agent never applies a migration file. See [migrations.md](migrations.md)
 * Code and documents change through pull requests that are squash merged. See [CONTRIBUTING.md](../CONTRIBUTING.md)
-* GitHub branch protection is not available for this private repository on a free plan. `main` is protected by convention
+* `main` is protected by a GitHub ruleset: only the owner merges into it. Changes go through pull requests and are squash merged

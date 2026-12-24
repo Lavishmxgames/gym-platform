@@ -93,7 +93,6 @@ English: [security.md](security.md)
 * Las formas `/_next/data/<id>/...json` y `.rsc` de las rutas privadas también pasan por el proxy, porque Next.js amplía el matcher para las peticiones de datos de las páginas incluidas
 * Haz la comprobación manual en el sitio publicado y no en los previews
   * La protección de Vercel de los previews da una falsa alarma
-  * Issue: [#101](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/101)
 * Comprobación manual en el sitio publicado:
   * Ejecuta `curl -I https://<sitio>/es/app/log/x.y` y compáralo con `/es/app/log/not-a-uuid`
   * Ambas deben traer `content-security-policy-report-only` (o `content-security-policy` si se aplica) y `set-cookie: NEXT_LOCALE`
@@ -136,7 +135,7 @@ English: [security.md](security.md)
 ## No disponible en el plan actual
 
 * El escaneo de secretos nativo de GitHub y la protección de push necesitan un plan de pago en repositorios privados. gitleaks cubre ese hueco
-* La protección de ramas de GitHub no está disponible para este repositorio privado. `main` se protege por convención: pull requests, squash merge y CI
+* `main` está protegida por un ruleset de GitHub: solo la persona dueña fusiona en ella, por pull requests y squash merge
 * Los respaldos automáticos necesitan un plan de pago de Supabase. Los respaldos locales cifrados los reemplazan, ver [backups.md](backups.md)
 
 ## Pendiente

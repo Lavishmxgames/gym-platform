@@ -2,7 +2,6 @@ English: [pilot-invitations.md](pilot-invitations.md)
 
 # Invitaciones del piloto y CAPTCHA
 
-* Issues: [#45](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/45) y [#83](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/83)
 * Decisión: ADR 0020
 
 ## Resumen

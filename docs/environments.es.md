@@ -74,4 +74,4 @@ Estado configurado a mano en el panel de Vercel:
 * Las variables de Vercel, los ajustes del panel de Supabase y los de Cloudflare los cambia a mano el dueño. Ver [pilot-invitations.md](pilot-invitations.md)
 * Las migraciones se ensayan en gym-QAE y después se aplican a gym-dev. Un agente nunca aplica un archivo de migración. Ver [migrations.es.md](migrations.es.md)
 * El código y los documentos cambian con pull requests que se unen con squash. Ver [CONTRIBUTING.es.md](../CONTRIBUTING.es.md)
-* La protección de ramas de GitHub no está disponible para este repositorio privado con plan gratuito. `main` se protege por convención
+* `main` está protegida por un ruleset de GitHub: solo la persona dueña fusiona en ella. Los cambios van por pull requests y se fusionan con squash

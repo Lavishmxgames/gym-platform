@@ -58,8 +58,7 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 * `feat/nombre-corto`, `fix/nombre-corto`, `chore/nombre-corto`, `docs/nombre-corto`
 * Se trabaja a partir de un issue
-* `main` está protegida solo por convención: los cambios entran por pull requests y se fusionan con squash
-* La protección de ramas de GitHub no está disponible para este repositorio privado en un plan gratuito
+* `main` está protegida por un ruleset de GitHub: solo la persona dueña fusiona en ella. Los cambios van por pull requests y se fusionan con squash
 * `.github/CODEOWNERS` indica la persona responsable de cada ruta
 
 ## Pull requests
