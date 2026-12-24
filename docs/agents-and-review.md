@@ -45,6 +45,17 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
   * It is not a clinician: it gives no medical advice and marks what a person must confirm
 * All roles follow CONTRIBUTING.md, write comments in Spanish first and then English, and never add attribution to commits, PRs or comments
 
+## How an issue flows
+
+* `tech-lead` makes sure the issue is ready, see [work-batches.md](work-batches.md)
+* `dev` works it in a branch and opens the pull request
+* `qa` verifies it and writes its report in the pull request. The role is planned in issue 65. Until it exists, `dev` writes the tests and the reviewer checks them
+* `dev` fixes the blocking findings
+* `reviewer-qa-security` does the final independent review
+* The owner confirms and the pull request is squash merged
+* `reviewer-legal-privacy` and `reviewer-health` join before a feature with health data opens to the pilot
+* Each step is asked for in plain words, for example "Work issue 64 with dev" or "Have the reviewer check pull request 80"
+
 ## Independent review
 
 * An independent review is done by a separate reviewer agent, and by a human when one is available
@@ -74,6 +85,26 @@ Findings:
 * When CI cannot run, the reviewer approves only if the conditions of the billing section of CONTRIBUTING.md hold and it has seen evidence of the local checks on the exact head
 * Otherwise it does not approve and says which condition is missing
 
+Severity of findings:
+
+* Blocking:
+  * missing or weak access control on a table, function or route with health data
+  * a secret or real health data in the repository
+  * a migration without a rollback note
+  * a wrong value, or one that goes missing without a warning, that can reach a result
+  * a check that is red or was not read
+* Suggestion: names, structure, an extra test for an unlikely edge, and wider coverage that can wait for a follow up issue
+* Question: something the author must explain. It does not block
+* Denial of service:
+  * blocking when one request of realistic size, from an anonymous or a signed in person, can hang the server, exhaust memory or lock a table
+  * a suggestion when it needs far more traffic than the pilot has. Traffic floods and bots have their own issues
+* A partly met criterion is blocking. It is not blocking only when all of this holds:
+  * the pull request says what is missing
+  * it uses `Refs` instead of `Closes` or names a follow up issue
+  * no result depends on the missing part
+  * the owner accepts it
+  * Pull request 60 and issue 63 are an example
+
 How findings are applied:
 
 * The author fixes each blocking finding in a new commit on the same branch
@@ -93,6 +124,36 @@ ES
 EN
 * Thanks for the change. Could you validate this field before saving it?
 ```
+
+## Hand off without a pull request
+
+* When the caller has no pull request yet, the report gives:
+  * the branch and the commit
+  * what changed
+  * what was verified and against what, and what was not verified
+  * what is still needed before the pull request
+* A review without a pull request or without a QA report still reads the diff against `origin/main` and says which of the three is missing: pull request, CI or QA report
+* The verdict then holds only for that commit and is not an approval
+
+## Report language to the caller
+
+* A report to whoever called the agent is written in Spanish first, then in English, like a comment
+* Anything published on GitHub follows the same order
+
+## Who publishes and who merges
+
+* Reviewer agents return the report to whoever called them. They do not post comments, open issues or merge, even when they have `Bash`
+* The caller posts the verdict as a comment, Spanish first, then English, and names the exact commit it covers
+* Nobody merges without the explicit OK of the owner for that pull request
+* The billing section below sets the conditions for when CI cannot run
+* It does not replace that OK, unless the owner delegates in writing, see [work-batches.md](work-batches.md)
+
+## State of the checks
+
+* Read the latest result of each check and not the summary of the pull request. `gh pr view N --json statusCheckRollup` lists every run, and the latest run of each name counts
+* `policy` can fail on the first run when it starts before GitHub applies the labels. The later runs pass. Check that the latest one is green before merging
+* `mergeable` can say `UNKNOWN` for a few seconds after `main` moves. Ask again
+* Add labels to a pull request with the REST API: `gh api -X POST repos/OWNER/REPO/issues/N/labels -f 'labels[]=NAME'`. `gh pr edit` fails with a GraphQL error about classic projects
 
 ## When CI cannot run because of billing
 
@@ -116,6 +177,29 @@ EN
 * Reversible means the migration header has a rollback note in SQL. No tool runs it for you
 * A backup of gym-dev comes before each migration. See [backups.md](backups.md)
 
+## Public repository
+
+* The repository is public. Anyone can read issues, pull requests, comments and reviews
+* A real security finding never goes in an issue, a pull request, a comment or a review. Report it through the private vulnerability reporting of the repository and tell the owner
+* A hardening issue says what to verify, test or document. It does not describe a known flaw
+* An advisory of a public package may go in an issue labeled `type: security`
+* No names, emails, keys or personal health data anywhere. Commits use the GitHub noreply email
+
+## Real data used only for validation
+
+* Real health data and real databases (gym-dev, gym-QAE and production) are only read, and only through the owner flow. An agent never applies a migration or writes to them, see the migrations section
+* Never send them or their values to outside services, searches included
+* Exports go to a temporary folder outside the repository and are deleted when the check ends
+* No names, values or identifiers from them in the repository, commits, issues, pull requests or reports. Report counts and matches
+* Tests use invented data
+
+## Local tests with little memory
+
+* An uncached full run can exhaust the memory of a laptop and close the session, as happened on 2026-11-28
+* Run one package at a time and with few workers, for example `pnpm exec vitest run FILE --maxWorkers=1`
+* `scripts/check-local.sh` runs one package at a time with 2 workers by default, set with `CHECK_TEST_WORKERS`. A full run takes about 4.5 minutes and about 2.7 GB
+* Tell the owner before a full uncached run. Never run two heavy runs at once, agents included
+
 ## Daily security review and the Notion log
 
 * Every day, security news and advisories for our stack are reviewed: Next.js, npm, Supabase, GitHub Actions, authentication and health data
@@ -123,6 +207,30 @@ EN
 * Actions that need code become issues with the label `type: security`
 * The Notion workspace is private. It holds the project log, the handoff page and the cybersecurity bulletin
 * Log in the project log what was learned or decided, each merge made under the billing clause, each migration and each backup
+
+## Working from two computers (pc1 and pc2)
+
+* pc1 is the Linux laptop and pc2 is the Windows computer. Both use the same GitHub account, so everything looks like it comes from the owner
+* The state lives in GitHub: the `status:` labels, `pc1` and `pc2`, the assignee and the milestone. It does not live in the memory of a session
+* Every issue and pull request that a computer takes carries `pc1` or `pc2`
+* Before starting and after each merge, update the local copy with `git fetch --prune` and `git pull --ff-only`, so no change is lost
+* Before pushing to a branch, run `git fetch` and look at who touched it last. If it changed recently, ask first
+* One session per pull request at a time. Say it in a comment when a round of corrections starts
+* Commits use the GitHub noreply email, whatever computer makes them
+
+## The review computer
+
+* The owner picks one computer for the final review. The others implement
+* It runs `scripts/check-local.sh` and the final review of `reviewer-qa-security` on each pull request
+* It writes the verdict as a comment, with or without blockers. The verdict names the exact commit and holds only for it. A new commit needs a new review
+* It does not approve or merge on GitHub. The owner decides each merge and says it for that pull request
+* Before merging, check that no commit came after the verdict. Merge one pull request at a time and rebase the next on `main`
+* GitHub CI still runs. The review computer adds to it and does not replace it
+
+## Decisions only for the owner
+
+* ADRs, the license, the GitHub settings (rulesets, secrets and protection) and every merge
+* Agents prepare them and mark the issue `status: needs owner`
 
 ## Commits and pull requests
 

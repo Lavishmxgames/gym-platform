@@ -45,6 +45,17 @@ Los roles viven en `.claude/agents/*.md`. Cada archivo tiene un nombre, una desc
   * No es clínico: no da consejo médico y marca lo que debe confirmar una persona
 * Todos los roles siguen CONTRIBUTING.es.md, escriben los comentarios primero en español y luego en inglés, y nunca agregan atribución a commits, PRs ni comentarios
 
+## Flujo de un issue
+
+* `tech-lead` deja el issue listo, ver [work-batches.es.md](work-batches.es.md)
+* `dev` lo trabaja en una rama y abre el pull request
+* `qa` lo verifica y escribe su informe en el pull request. El rol está previsto en el issue 65. Mientras no exista, `dev` escribe las pruebas y el revisor las comprueba
+* `dev` corrige los hallazgos bloqueantes
+* `reviewer-qa-security` hace la revisión final independiente
+* La persona dueña confirma y el pull request se fusiona con squash
+* `reviewer-legal-privacy` y `reviewer-health` participan antes de abrir al piloto una función con datos de salud
+* Cada paso se pide con palabras simples, por ejemplo "Trabaja el issue 64 con dev" o "Que el revisor revise el pull request 80"
+
 ## Revisión independiente
 
 * Una revisión independiente la hace un agente revisor aparte, y una persona cuando hay una disponible
@@ -75,6 +86,26 @@ Hallazgos:
   evidencia de las pruebas locales en el commit exacto de la cabeza
 * Si no, no aprueba y dice qué condición falta
 
+Severidad de los hallazgos:
+
+* Bloqueante:
+  * control de acceso ausente o débil en una tabla, función o ruta con datos de salud
+  * un secreto o datos de salud reales en el repositorio
+  * una migración sin nota de marcha atrás
+  * un valor erróneo, o que falta sin aviso, que puede llegar a un resultado
+  * un check en rojo o que no se leyó
+* Sugerencia: nombres, estructura, una prueba extra para un caso límite poco probable y una cobertura más amplia que puede esperar a un issue de seguimiento
+* Pregunta: algo que quien escribió el cambio debe explicar. No bloquea
+* Denegación de servicio:
+  * bloqueante cuando una sola petición de tamaño realista, de una persona anónima o con sesión, puede colgar el servidor, agotar la memoria o bloquear una tabla
+  * una sugerencia cuando necesita mucho más tráfico que el del piloto. La inundación de tráfico y los bots tienen sus propios issues
+* Un criterio cumplido a medias es bloqueante. No bloquea solo cuando se cumple todo esto:
+  * el pull request dice qué falta
+  * usa `Refs` en vez de `Closes` o nombra un issue de seguimiento
+  * ningún resultado depende de lo que falta
+  * la persona dueña lo acepta
+  * El pull request 60 y el issue 63 son un ejemplo
+
 Cómo se aplican los hallazgos:
 
 * Quien escribió el cambio corrige cada hallazgo bloqueante en un commit nuevo de la misma rama
@@ -94,6 +125,36 @@ ES
 EN
 * Thanks for the change. Could you validate this field before saving it?
 ```
+
+## Entrega sin pull request
+
+* Cuando quien llama aún no tiene un pull request, el informe da:
+  * la rama y el commit
+  * qué cambió
+  * qué se verificó y contra qué, y qué no se verificó
+  * qué falta antes del pull request
+* Una revisión sin pull request o sin informe de QA igual lee el diff contra `origin/main` y dice cuál de los tres falta: pull request, CI o informe de QA
+* El veredicto vale entonces solo para ese commit y no es una aprobación
+
+## Idioma del informe a quien llama
+
+* Un informe a quien llamó al agente se escribe primero en español y luego en inglés, como un comentario
+* Todo lo que se publica en GitHub sigue el mismo orden
+
+## Quién publica y quién fusiona
+
+* Los agentes revisores devuelven el informe a quien los llamó. No publican comentarios, no abren issues y no fusionan, aunque tengan `Bash`
+* Quien llama publica el veredicto como comentario, primero en español y luego en inglés, y nombra el commit exacto que cubre
+* Nadie fusiona sin el OK explícito de la persona dueña para ese pull request
+* La sección de facturación de abajo fija las condiciones para cuando el CI no puede correr
+* No reemplaza ese OK, salvo que la persona dueña lo delegue por escrito, ver [work-batches.es.md](work-batches.es.md)
+
+## Estado de los checks
+
+* Lee el último resultado de cada check y no el resumen del pull request. `gh pr view N --json statusCheckRollup` lista cada ejecución, y cuenta la última de cada nombre
+* `policy` puede fallar en la primera ejecución cuando empieza antes de que GitHub aplique las etiquetas. Las siguientes pasan. Comprueba que la última esté en verde antes de fusionar
+* `mergeable` puede decir `UNKNOWN` unos segundos después de que `main` cambia. Pregunta de nuevo
+* Agrega etiquetas a un pull request con la API REST: `gh api -X POST repos/OWNER/REPO/issues/N/labels -f 'labels[]=NAME'`. `gh pr edit` falla con un error de GraphQL sobre proyectos clásicos
 
 ## Cuando el CI no puede correr por facturación
 
@@ -117,6 +178,30 @@ EN
 * Reversible significa que el encabezado de la migración tiene una nota de marcha atrás en SQL. Ninguna herramienta la ejecuta por ti
 * Un respaldo de gym-dev va antes de cada migración. Ver [backups.md](backups.md)
 
+## Repositorio público
+
+* El repositorio es público. Cualquier persona puede leer issues, pull requests, comentarios y reviews
+* Un hallazgo real de seguridad nunca va en un issue, un pull request, un comentario ni una review. Se reporta por el reporte privado de vulnerabilidades del repositorio y se avisa a la persona dueña
+* Un issue de refuerzo dice qué verificar, probar o documentar. No describe un fallo conocido
+* Un aviso de un paquete público puede ir en un issue con la etiqueta `type: security`
+* Sin nombres, correos, claves ni datos de salud personales en ningún sitio. Los commits usan el correo noreply de GitHub
+
+## Datos reales solo para validar
+
+* Los datos de salud reales y las bases reales (gym-dev, gym-QAE y producción) solo se leen, y solo por el flujo de la persona dueña
+* Un agente nunca aplica una migración ni escribe en ellas, ver la sección de migraciones
+* Nunca se envían a servicios externos, ni ellas ni sus valores, búsquedas incluidas
+* Los exportes van a una carpeta temporal fuera del repositorio y se borran cuando termina la comprobación
+* Sin nombres, valores ni identificadores de ellos en el repositorio, los commits, los issues, los pull requests ni los informes. Se informan conteos y coincidencias
+* Las pruebas usan datos inventados
+
+## Pruebas locales con poca memoria
+
+* Una corrida completa sin caché puede agotar la memoria de una laptop y cerrar la sesión, como pasó el 2026-11-28
+* Corre un paquete a la vez y con pocos workers, por ejemplo `pnpm exec vitest run ARCHIVO --maxWorkers=1`
+* `scripts/check-local.sh` corre un paquete a la vez con 2 workers por defecto, que se ajustan con `CHECK_TEST_WORKERS`. Una corrida completa tarda unos 4,5 minutos y usa unos 2,7 GB
+* Avisa a la persona dueña antes de una corrida completa sin caché. Nunca hagas dos corridas pesadas a la vez, agentes incluidos
+
 ## Revisión diaria de seguridad y el registro de Notion
 
 * Cada día se revisan noticias y avisos de seguridad de nuestro stack: Next.js, npm, Supabase, GitHub Actions, autenticación y datos de salud
@@ -124,6 +209,30 @@ EN
 * Las acciones que necesitan código se vuelven issues con la etiqueta `type: security`
 * El espacio de Notion es privado. Contiene el registro del proyecto, la página de traspaso y el boletín de ciberseguridad
 * Anota en el registro del proyecto lo aprendido o decidido, cada fusión hecha bajo la cláusula de facturación, cada migración y cada respaldo
+
+## Trabajar desde dos computadoras (pc1 y pc2)
+
+* pc1 es la laptop con Linux y pc2 es la computadora con Windows. Las dos usan la misma cuenta de GitHub, así que todo parece venir de la persona dueña
+* El estado vive en GitHub: las etiquetas `status:`, `pc1` y `pc2`, la persona asignada y el hito. No vive en la memoria de una sesión
+* Cada issue y pull request que toma una computadora lleva `pc1` o `pc2`
+* Antes de empezar y después de cada merge, actualiza la copia local con `git fetch --prune` y `git pull --ff-only`, para que no se pierda ningún cambio
+* Antes de empujar a una rama, corre `git fetch` y mira quién la tocó por última vez. Si cambió hace poco, pregunta primero
+* Una sesión por pull request a la vez. Avísalo en un comentario cuando empiece una ronda de correcciones
+* Los commits usan el correo noreply de GitHub, sea cual sea la computadora que los hace
+
+## La computadora de revisión
+
+* La persona dueña elige una computadora para la revisión final. Las otras implementan
+* Corre `scripts/check-local.sh` y la revisión final de `reviewer-qa-security` en cada pull request
+* Escribe el veredicto como comentario, con bloqueos o sin ellos. El veredicto nombra el commit exacto y vale solo para él. Un commit nuevo necesita una revisión nueva
+* No aprueba ni fusiona en GitHub. La persona dueña decide cada merge y lo dice para ese pull request
+* Antes de fusionar, comprueba que no llegó ningún commit después del veredicto. Fusiona un pull request a la vez y rebasa el siguiente sobre `main`
+* El CI de GitHub sigue corriendo. La computadora de revisión se suma a él y no lo reemplaza
+
+## Decisiones solo para la persona dueña
+
+* Los ADR, la licencia, los ajustes de GitHub (rulesets, secretos y protección) y todo merge
+* Los agentes las preparan y marcan el issue con `status: needs owner`
 
 ## Commits y pull requests
 
