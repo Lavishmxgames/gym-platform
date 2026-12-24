@@ -11,7 +11,7 @@ How work runs in this repository. The binding rules are in [CONTRIBUTING.md](../
 * Work in a branch named `feat/`, `fix/`, `chore/` or `docs/` plus a short name
 * Open a pull request that closes the issue with `Closes #n`
 * Merge by squash through the pull request. Never push to `main`
-* `main` is protected by convention only. GitHub branch protection is not available for this private repository on a free plan
+* `main` is protected by a GitHub ruleset: only the owner merges into it. Changes go through pull requests and are squash merged
 * `.github/CODEOWNERS` lists the owner of every path
 * Decisions that are costly to reverse go into an ADR in `docs/adr/`
 * Access control lives in the database with row level security, never only in middleware or a proxy

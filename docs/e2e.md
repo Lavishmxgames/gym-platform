@@ -2,7 +2,7 @@ Español: [e2e.es.md](e2e.es.md)
 
 # End to end tests
 
-Issue: [#56](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/56). Decision: ADR 0027.
+Decision: ADR 0027.
 
 ## Overview
 

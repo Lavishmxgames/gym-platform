@@ -93,7 +93,6 @@ Español: [security.es.md](security.es.md)
 * The `/_next/data/<id>/...json` and `.rsc` forms of private paths are also proxied, because Next.js extends the matcher for the data requests of matched pages
 * Run the manual check on the published site and not on previews
   * The Vercel protection of previews gives a false alarm
-  * Issue: [#101](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/101)
 * Manual check on the published site:
   * Run `curl -I https://<site>/es/app/log/x.y` and compare it with `/es/app/log/not-a-uuid`
   * Both must carry `content-security-policy-report-only` (or `content-security-policy` when enforced) and `set-cookie: NEXT_LOCALE`
@@ -133,7 +132,7 @@ Español: [security.es.md](security.es.md)
 ## Not available on the current plan
 
 * GitHub native secret scanning and push protection need a paid plan for private repositories. gitleaks covers the gap
-* GitHub branch protection is not available for this private repository. `main` is protected by convention: pull requests, squash merge and CI
+* `main` is protected by a GitHub ruleset: only the owner merges into it, through pull requests and squash merge
 * Automatic backups need a paid Supabase plan. Local encrypted backups are the replacement, see [backups.md](backups.md)
 
 ## Not done yet

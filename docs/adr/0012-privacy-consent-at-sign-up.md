@@ -71,3 +71,14 @@ Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-u
 * Nobody is asked again, as in the earlier versions. The change does not add a purpose and does not share more data
 * This closes the open point about the cookies of the widget. It replaces "the cookie sentence of the notice is not changed" of the earlier addendum
 * Still open for the legal review: the legal basis of the own use of Cloudflare
+
+## Addendum 2026-12-24: local encrypted copies and the real region (issue 22)
+
+* The notice now says that the person in charge makes manual database copies encrypted with `gpg` (ADR 0031): what they hold, where they live, who keeps them, how often they are made, and that an erasure does not reach the copies that already exist
+* There is no fixed retention period. The notice says the latest copies are kept, at least the last three, and the older ones are deleted by hand. If a period is set later, `docs/backups.md` and the notice change together
+* The region was confirmed in the dashboards on 2026-12-24: Supabase `gym-dev` is in `eu-central-1` (Frankfurt) and the Vercel functions were moved from `iad1` to `fra1` (Frankfurt). The header `x-vercel-id` of production showed `fra1` on that day
+* The CDN of the hosting can still answer from other countries. The region of Brevo and the safeguards of each provider are not known yet and stay open for the legal review. The notice says so
+* `PRIVACY_NOTICE_VERSION` and `PRIVACY_NOTICE_UPDATED` are raised to `2026-12-24`
+* Decision of the owner, 2026-12-24: nobody is asked to tick the box again. The change adds no purpose and shares no more data, it states what already happened. The owner tells the five people directly that the notice changed and what changed
+* Open for the legal review: whether explicit consent for health data needs a fresh confirmation, the safeguards of each provider, and the restore then erase rule for the local copies
+* The `Privacy.backups` sentence about the provider plan stays as it is

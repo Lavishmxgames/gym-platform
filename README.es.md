@@ -18,7 +18,7 @@ Plataforma web de entrenamiento y nutrición con rutinas adaptativas.
 
 Los hitos de GitHub son la fuente de verdad. Muestran los issues abiertos y cerrados de cada fase.
 
-* [Todos los hitos](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/milestones)
+* [Todos los hitos](https://github.com/Lavishmxgames/gym-platform/milestones)
 * Fase 0, Definición
 * Fase 1, Núcleo de entrenamiento
 * Fase 2, Nutrición

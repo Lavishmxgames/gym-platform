@@ -2,7 +2,6 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
 
 # Pilot invitations and CAPTCHA
 
-* Issues: [#45](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/45) and [#83](https://github.com/Lavishmxgames/gimnasio-rutina-alimentacion/issues/83)
 * Decision: ADR 0020
 
 ## Summary

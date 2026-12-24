@@ -10,6 +10,7 @@ Español: [environments.es.md](environments.es.md)
 * Local: the project named in `apps/web/.env.local`. See [setup.md](setup.md)
 * gym-dev: the database of the published app. Vercel Production uses it. Migrations reach it with `packages/db/.env.dev.local`
 * gym-QAE: the test database. Vercel Preview uses it. Migration rehearsals and the end to end tests use it
+* Region, confirmed in the dashboards on 2026-12-24: Supabase `eu-central-1` (Frankfurt) and the Vercel functions `fra1` (Frankfurt). The privacy notice states both, so change the notice and its version if either one moves
 * Vercel Production: gym-dev
 * Vercel Preview: gym-QAE. deployment protection is on for Preview
 * The Vercel Node setting is 24.x
@@ -73,4 +74,4 @@ State set by hand in the Vercel dashboard:
 * Vercel variables, Supabase dashboard settings and Cloudflare settings are changed by hand by the owner. See [pilot-invitations.md](pilot-invitations.md)
 * Migrations are rehearsed on gym-QAE and then applied to gym-dev. An agent never applies a migration file. See [migrations.md](migrations.md)
 * Code and documents change through pull requests that are squash merged. See [CONTRIBUTING.md](../CONTRIBUTING.md)
-* GitHub branch protection is not available for this private repository on a free plan. `main` is protected by convention
+* `main` is protected by a GitHub ruleset: only the owner merges into it. Changes go through pull requests and are squash merged
