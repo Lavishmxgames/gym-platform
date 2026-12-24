@@ -11,7 +11,7 @@ Español: [environments.es.md](environments.es.md)
 * gym-dev: the database of the published app. Vercel Production uses it. Migrations reach it with `packages/db/.env.dev.local`
 * gym-QAE: the test database. Vercel Preview uses it. Migration rehearsals and the end to end tests use it
 * Region, confirmed in the dashboards on 2026-12-24: Supabase `eu-central-1` (Frankfurt) and the Vercel functions `fra1` (Frankfurt). The privacy notice states both, so change the notice and its version if either one moves
-* Vercel Production: gym-dev
+* Vercel Production: gym-dev. The Vercel project is linked to the repository `Lavishmxgames/gym-platform` since 2026-12-24 and Production tracks `main`
 * Vercel Preview: gym-QAE. deployment protection is on for Preview
 * The Vercel Node setting is 24.x
 * Supabase sends authentication emails through a custom SMTP provider, Brevo
