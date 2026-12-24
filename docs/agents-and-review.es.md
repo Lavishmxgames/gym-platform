@@ -104,7 +104,7 @@ Severidad de los hallazgos:
   * usa `Refs` en vez de `Closes` o nombra un issue de seguimiento
   * ningún resultado depende de lo que falta
   * la persona dueña lo acepta
-  * El pull request 60 y el issue 63 son un ejemplo
+* El pull request 60 y el issue 63 son un ejemplo de un criterio cumplido a medias que no bloquea
 
 Cómo se aplican los hallazgos:
 
@@ -145,6 +145,7 @@ EN
 
 * Los agentes revisores devuelven el informe a quien los llamó. No publican comentarios, no abren issues y no fusionan, aunque tengan `Bash`
 * Quien llama publica el veredicto como comentario, primero en español y luego en inglés, y nombra el commit exacto que cubre
+* "Aprueba" en este documento significa un veredicto sin bloqueos en el informe. No es el botón de aprobar de GitHub
 * Nadie fusiona sin el OK explícito de la persona dueña para ese pull request
 * La sección de facturación de abajo fija las condiciones para cuando el CI no puede correr
 * No reemplaza ese OK, salvo que la persona dueña lo delegue por escrito, ver [work-batches.es.md](work-batches.es.md)
@@ -160,7 +161,7 @@ EN
 
 * Si todos los jobs de GitHub Actions fallan al iniciar con el mensaje de pagos fallidos o del límite de gasto, es un bloqueo de facturación y no un fallo del código
 * Los minutos gratuitos del mes pueden agotarse. Se renuevan en la fecha del ciclo de facturación
-* El agente decide si fusiona o espera. Puede fusionar solo si todo lo siguiente se cumple, y si algo falla espera:
+* Sin el OK de la persona dueña para ese pull request, o una delegación por escrito, el agente espera. Con él, puede fusionar solo si todo lo siguiente se cumple, y si algo falla espera:
   * Lint, typecheck, todas las pruebas y el build pasan en local con el commit exacto de la cabeza del pull request, después de fusionar el último `main` en la rama
   * Una revisión independiente aprobó el pull request y sus puntos bloqueantes están corregidos
   * Las líneas agregadas se revisaron en busca de secretos, datos personales de salud y `Ejemplo referencia/`
@@ -199,7 +200,7 @@ EN
 
 * Una corrida completa sin caché puede agotar la memoria de una laptop y cerrar la sesión, como pasó el 2026-11-28
 * Corre un paquete a la vez y con pocos workers, por ejemplo `pnpm exec vitest run ARCHIVO --maxWorkers=1`
-* `scripts/check-local.sh` corre un paquete a la vez con 2 workers por defecto, que se ajustan con `CHECK_TEST_WORKERS`. Una corrida completa tarda unos 4,5 minutos y usa unos 2,7 GB
+* `scripts/check-local.sh` corre un paquete a la vez con 2 workers por defecto, que se ajustan con `CHECK_TEST_WORKERS`. Una corrida completa se midió en unos 4,5 minutos y unos 2,7 GB
 * Avisa a la persona dueña antes de una corrida completa sin caché. Nunca hagas dos corridas pesadas a la vez, agentes incluidos
 
 ## Revisión diaria de seguridad y el registro de Notion
@@ -224,7 +225,8 @@ EN
 
 * La persona dueña elige una computadora para la revisión final. Las otras implementan
 * Corre `scripts/check-local.sh` y la revisión final de `reviewer-qa-security` en cada pull request
-* Escribe el veredicto como comentario, con bloqueos o sin ellos. El veredicto nombra el commit exacto y vale solo para él. Un commit nuevo necesita una revisión nueva
+* La sesión de esa computadora es quien llama al agente revisor, así que publica el informe como comentario
+* El veredicto nombra el commit exacto y vale solo para él. Un commit nuevo necesita una revisión nueva
 * No aprueba ni fusiona en GitHub. La persona dueña decide cada merge y lo dice para ese pull request
 * Antes de fusionar, comprueba que no llegó ningún commit después del veredicto. Fusiona un pull request a la vez y rebasa el siguiente sobre `main`
 * El CI de GitHub sigue corriendo. La computadora de revisión se suma a él y no lo reemplaza

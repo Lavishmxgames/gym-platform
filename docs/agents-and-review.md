@@ -103,7 +103,7 @@ Severity of findings:
   * it uses `Refs` instead of `Closes` or names a follow up issue
   * no result depends on the missing part
   * the owner accepts it
-  * Pull request 60 and issue 63 are an example
+* Pull request 60 and issue 63 are an example of a partly met criterion that does not block
 
 How findings are applied:
 
@@ -144,6 +144,7 @@ EN
 
 * Reviewer agents return the report to whoever called them. They do not post comments, open issues or merge, even when they have `Bash`
 * The caller posts the verdict as a comment, Spanish first, then English, and names the exact commit it covers
+* "Approves" in this document means a verdict with no blockers in the report. It is not the approve button of GitHub
 * Nobody merges without the explicit OK of the owner for that pull request
 * The billing section below sets the conditions for when CI cannot run
 * It does not replace that OK, unless the owner delegates in writing, see [work-batches.md](work-batches.md)
@@ -159,7 +160,7 @@ EN
 
 * If every GitHub Actions job fails to start with the message about failed payments or the spending limit, it is a billing block and not a code failure
 * The monthly free minutes can run out. They reset on the billing cycle date
-* The agent decides whether to merge or wait. It may merge only if all of this holds, and waits if anything fails:
+* Without the owner's OK for that pull request, or a written delegation, the agent waits. With it, the agent may merge only if all of this holds, and waits if anything fails:
   * Lint, typecheck, all tests and build pass locally on the exact head commit of the pull request, after merging the latest `main` into the branch
   * An independent review approved the pull request and its blocking items are fixed
   * The added lines were scanned for secrets, personal health data and `Ejemplo referencia/`
@@ -197,7 +198,7 @@ EN
 
 * An uncached full run can exhaust the memory of a laptop and close the session, as happened on 2026-11-28
 * Run one package at a time and with few workers, for example `pnpm exec vitest run FILE --maxWorkers=1`
-* `scripts/check-local.sh` runs one package at a time with 2 workers by default, set with `CHECK_TEST_WORKERS`. A full run takes about 4.5 minutes and about 2.7 GB
+* `scripts/check-local.sh` runs one package at a time with 2 workers by default, set with `CHECK_TEST_WORKERS`. A full run was measured at about 4.5 minutes and about 2.7 GB
 * Tell the owner before a full uncached run. Never run two heavy runs at once, agents included
 
 ## Daily security review and the Notion log
@@ -222,7 +223,8 @@ EN
 
 * The owner picks one computer for the final review. The others implement
 * It runs `scripts/check-local.sh` and the final review of `reviewer-qa-security` on each pull request
-* It writes the verdict as a comment, with or without blockers. The verdict names the exact commit and holds only for it. A new commit needs a new review
+* The session on that computer is the caller of the reviewer agent, so it posts the report as a comment
+* The verdict names the exact commit and holds only for it. A new commit needs a new review
 * It does not approve or merge on GitHub. The owner decides each merge and says it for that pull request
 * Before merging, check that no commit came after the verdict. Merge one pull request at a time and rebase the next on `main`
 * GitHub CI still runs. The review computer adds to it and does not replace it
