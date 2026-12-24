@@ -1,1 +1,14 @@
 * @Lavishmxgames
+
+# Rules for AI sessions and agents, workflows and scripts: any change is reviewed in full, like executable code
+/CLAUDE.md @Lavishmxgames
+/.claude/ @Lavishmxgames
+/CONTRIBUTING.md @Lavishmxgames
+/CONTRIBUTING.es.md @Lavishmxgames
+/SECURITY.md @Lavishmxgames
+/SECURITY.es.md @Lavishmxgames
+/.githooks/ @Lavishmxgames
+/.github/ @Lavishmxgames
+/scripts/ @Lavishmxgames
+/pnpm-workspace.yaml @Lavishmxgames
+/.gitleaksignore @Lavishmxgames
