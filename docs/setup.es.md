@@ -9,7 +9,7 @@ English: [setup.md](setup.md)
 ## Requisitos
 
 * Node 24.x, el campo `engines` de `package.json`
-* El mínimo en CI es la versión exacta de `MIN_NODE` en `scripts/check-node-version.mjs`, hoy 24.22.3. El CI falla con un Node más antiguo
+* El mínimo en CI es la versión exacta de `MIN_NODE` en `scripts/check-node-version.mjs`, hoy 24.24.0. El CI falla con un Node más antiguo
 * Revisa tu versión con `node scripts/check-node-version.mjs`
 * pnpm 11.29.0, la versión exacta está en `packageManager` de `package.json`
 * Git

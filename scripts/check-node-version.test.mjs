@@ -23,3 +23,10 @@ test("compares numbers, not text", () => {
 test("refuses a version that cannot be read", () => {
   assert.equal(atLeast("not-a-version", "24.22.1"), false);
 });
+
+test("the December 2026 security release is the floor", () => {
+  assert.equal(atLeast("24.24.0", "24.24.0"), true);
+  assert.equal(atLeast("24.25.0", "24.24.0"), true);
+  assert.equal(atLeast("24.23.0", "24.24.0"), false);
+  assert.equal(atLeast("24.22.3", "24.24.0"), false);
+});

@@ -267,3 +267,19 @@ describe("locale detection with a very long Accept-Language header", () => {
     }
   });
 });
+
+// GHSA-xccw-x2vr-f6qm (next-intl up to 4.17.2): the middleware decoded the path and dropped tabs and line breaks, then rewrote the request
+// to the normalized route. A path check that ran before the middleware did not recognize it. Authorization is in the database, but the page
+// gates also read the path, so a not normalized path must never be served as the real one
+describe("proxy with a path that is not normalized", () => {
+  it.each(["/es/%61pp", "/es/ap%09p", "/es/ap%0Ap", "/e%09s/app"])("does not serve %s as the app page", async (path) => {
+    const response = await proxy(requestWithOldToken(path));
+    const rewrite = response.headers.get("x-middleware-rewrite") ?? "";
+    expect(new URL(rewrite || "http://localhost:3000/none").pathname).not.toBe("/es/app");
+  });
+
+  it("still serves the normal path", async () => {
+    const response = await proxy(requestWithOldToken("/es/app"));
+    expect(new URL(response.headers.get("x-middleware-rewrite") ?? "http://localhost:3000/es/app").pathname).toBe("/es/app");
+  });
+});
