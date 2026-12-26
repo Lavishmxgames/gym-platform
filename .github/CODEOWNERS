@@ -12,3 +12,4 @@
 /scripts/ @Lavishmxgames
 /pnpm-workspace.yaml @Lavishmxgames
 /.gitleaksignore @Lavishmxgames
+/apps/web/vercel.json @Lavishmxgames
