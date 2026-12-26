@@ -25,6 +25,7 @@ English: [README.md](README.md)
 * [threat-notes.md](threat-notes.md): Notas de amenazas. Versión en español: Hecho
 * [SECURITY.md](../SECURITY.md): Cómo reportar una vulnerabilidad. Versión en español: Hecho
 * [vulnerability-triage.md](vulnerability-triage.md): Triaje de vulnerabilidades, plazos y plantilla de aviso. Versión en español: Hecho
+* [secrets-inventory.md](secrets-inventory.md): Inventario de secretos, rotación y respuesta ante exposición. Versión en español: Hecho
 * [backups.md](backups.md): Respaldos locales cifrados. Versión en español: Hecho
 * [e2e.md](e2e.md): Pruebas de extremo a extremo. Versión en español: Hecho
 * [agents-and-review.md](agents-and-review.md): Agentes, roles y revisión independiente. Versión en español: Hecho
