@@ -272,6 +272,7 @@ Español: [security.es.md](security.es.md)
 * Asking for consent again when the privacy notice changes in a way that matters, and a history of consents (ADR 0012)
 * Running the Supabase Security Advisor in the dashboard before every deploy and fixing what it reports
 * The legal review of the breach procedure: deadlines and authorities, see [breach-response.md](breach-response.md). Health apps can fall under the FTC Health Breach Notification Rule
+* The legal review of providers, regions and safeguards, see [providers.md](providers.md). Nothing there is signed off by a lawyer
 
 ## Rules for contributors
 

@@ -274,6 +274,7 @@ English: [security.md](security.md)
 * Una pantalla de consentimiento antes de compartir datos con un entrenador
 * Pedir de nuevo el consentimiento cuando el aviso de privacidad cambie de forma relevante, y un historial de consentimientos (ADR 0012)
 * Ejecutar el Security Advisor de Supabase en el panel antes de cada despliegue y corregir lo que reporte
+* La revisión legal de proveedores, regiones y garantías, ver [providers.md](providers.md). Nada de ahí está aprobado por una persona abogada
 * La revisión legal del procedimiento de brechas: plazos y autoridades, ver [breach-response.es.md](breach-response.es.md). Las apps de salud pueden caer bajo la Health Breach Notification Rule de la FTC
 
 ## Reglas para quien contribuye
