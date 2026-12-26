@@ -23,6 +23,7 @@ Español: [README.es.md](README.es.md)
 * [security.md](security.md): Security baseline. Spanish counterpart: Done
 * [cookie-theft.md](cookie-theft.md): Cookie theft review, third party origins and CSP readiness. Spanish counterpart: Done
 * [backend-attacks.md](backend-attacks.md): Inventory of server actions and routes, direct attacks. Spanish counterpart: Done
+* [bots-abuse.md](bots-abuse.md): Abuse by bots, limits of attempts, CAPTCHA review, owner checklist. Spanish counterpart: Done
 * [session-security.md](session-security.md): Session cookies, lifetime, sign out scopes, password and email changes. Spanish counterpart: Done
 * [auth.md](auth.md): Authentication. Spanish counterpart: Done
 * [passwords.md](passwords.md): Password policy, review and Supabase panel checklist. Spanish counterpart: Done

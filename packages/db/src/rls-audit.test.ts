@@ -5,11 +5,14 @@ import { createTestDb } from "./testing/pglite";
 // Schema wide audit for issue 52. It reads the catalog, so a new table or function is covered without editing this file.
 // Each exception below needs a reason and its own test elsewhere.
 
-// Tables with row level security on and no policy on purpose: only SECURITY DEFINER functions touch them (see auth-attempts.test.ts)
-const tablesWithoutPolicies = new Set(["auth_attempts"]);
+// Tables with row level security on and no policy on purpose: only SECURITY DEFINER functions touch them (see auth-attempts.test.ts and auth-throttle.test.ts)
+const tablesWithoutPolicies = new Set(["auth_attempts", "auth_throttle"]);
 
 // Functions that Supabase creates for us, not part of our migrations. Migration 0002 revokes their execute grants
 const supabaseFunctions = new Set(["public.rls_auto_enable()"]);
+
+// Security definer functions that anon may run on purpose, before sign in (migration 0049, ADR 0044). Tested in auth-throttle.test.ts
+const openBeforeSignIn = new Set(["check_auth_throttle(text,text,text)", "record_auth_failure(text,text,text)"]);
 
 let db: PGlite;
 beforeAll(async () => {
@@ -104,7 +107,7 @@ describe("security definer audit", () => {
                   ELSE has_function_privilege(r, p.oid, 'EXECUTE') END
        ORDER BY 1, 2`,
     );
-    expect(result.rows).toEqual([]);
+    expect(result.rows.filter((r) => !(r.role === "anon" && openBeforeSignIn.has(r.fn.replaceAll(" ", ""))))).toEqual([]);
   });
 
   it("keeps the Supabase helper functions closed to the API roles", async () => {

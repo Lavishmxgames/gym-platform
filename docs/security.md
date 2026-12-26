@@ -158,6 +158,10 @@ Español: [security.es.md](security.es.md)
 * Prompt injection (issue 36): no AI call exists today, imported text is data and four small gaps were fixed. Binding rules for any future AI feature are in [prompt-injection.md](prompt-injection.md) and [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md)
 * A guard test fails when an AI package, an AI service or a markup sink such as `dangerouslySetInnerHTML` appears without a reviewed entry
 
+## Abuse by bots
+
+* Abuse by bots (issue 49): attempt limits per account and per address before sign in, CAPTCHA review, invite only pilot, owner checklist, see [bots-abuse.md](bots-abuse.md) and ADR 0044
+
 ## Session hijacking
 
 * Session hijacking (issue 45): cookies, lifetime, sign out scopes, password and email changes, new device notice, owner checklist for the Supabase dashboard, see [session-security.md](session-security.md)

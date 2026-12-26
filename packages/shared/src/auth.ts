@@ -70,6 +70,16 @@ export const attemptGateSchema = z
   .array(z.object({ allowed: z.boolean(), retry_after_seconds: z.number().int().min(0).max(86_400) }))
   .length(1);
 
+/** The two flows limited before a person is signed in, migration 0049. The names are the ones the database accepts. */
+export const AUTH_THROTTLE_ACTIONS = ["sign_in", "recovery"] as const;
+export type AuthThrottleAction = (typeof AUTH_THROTTLE_ACTIONS)[number];
+
+/**
+ * The secret that keys the hashes of the attempt limits, server only (`AUTH_THROTTLE_SECRET`). At least 32 characters, so a
+ * guess of it is not practical. It is never logged and never sent to the browser.
+ */
+export const authThrottleSecretSchema = z.string().min(32).max(256);
+
 /** How long after the reset link a session still counts as a recovery session. */
 export const RECOVERY_WINDOW_SECONDS = 3600;
 

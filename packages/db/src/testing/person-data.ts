@@ -124,12 +124,16 @@ export async function seedPerson(db: PGlite, user: string, tag: string, options:
   return { user, bar, exercise, program, week, workout, section, line, log, maxFirst, maxCorrection, checkIn, food };
 }
 
+/** Tables with no link to a person, left out of the export and erasure checks on purpose (see publicTables). */
+const NOT_PERSON_TABLES = ["auth_throttle"];
+
 /** Every base table of the schema public, with the name of its primary key columns not needed: rows are compared as json. */
 export async function publicTables(db: PGlite): Promise<string[]> {
   const result = await db.query<{ table_name: string }>(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1",
   );
-  return result.rows.map((row) => row.table_name);
+  // auth_throttle (0049) is not data of a person: its keys are keyed hashes of an email or an address, made by the server, with no link to a profile
+  return result.rows.map((row) => row.table_name).filter((name) => !NOT_PERSON_TABLES.includes(name));
 }
 
 /** Every row of every table of the schema public as text, per table, sorted: a picture of the whole database. */

@@ -4,11 +4,13 @@ const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
   resetPasswordForEmail: vi.fn(),
+  rpc: vi.fn(),
   request: { headers: new Headers() },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    rpc: mocks.rpc,
     auth: { signInWithPassword: mocks.signInWithPassword, signUp: mocks.signUp, resetPasswordForEmail: mocks.resetPasswordForEmail, signOut: vi.fn() },
   }),
 }));
@@ -31,7 +33,8 @@ const good = { email: "alice@example.com", password: "a-long-password" };
 const signupForm = { ...good, privacy_consent: "on" };
 
 beforeEach(() => {
-  for (const mock of [signInWithPassword, signUp, resetPasswordForEmail]) mock.mockReset();
+  for (const mock of [signInWithPassword, signUp, resetPasswordForEmail, mocks.rpc]) mock.mockReset();
+  mocks.rpc.mockImplementation(async () => ({ data: [{ allowed: true, retry_after_seconds: 0 }], error: null }));
   mocks.request.headers = new Headers({ origin: "https://app.example", host: "app.example" });
 });
 

@@ -41,6 +41,10 @@ State set by hand in the Vercel dashboard:
 * `CSP_ENFORCE`
   * Optional. With the exact text `true` the content policy blocks violations. Otherwise it only reports them
   * Code: `apps/web/src/lib/csp.ts`. Decision: ADR 0008
+* `AUTH_THROTTLE_SECRET`
+  * Required, server only, never `NEXT_PUBLIC_`. At least 32 random characters. It keys the hashes of the sign in and recovery attempt limits
+  * Without it sign in and recovery answer "unavailable". There is no default value. Set it in Vercel for Production and Preview and in `apps/web/.env.local`
+  * Code: `apps/web/src/lib/auth-throttle.ts`. Decision: ADR 0044. Not a database password, rotating it only resets the counters
 * `NUTRITION_ENABLED`
   * Optional, server only, never `NEXT_PUBLIC_`. The whole nutrition feature is on only when the value is exactly `true`
   * Code: `apps/web/src/lib/nutrition-switch.ts`. Decision: ADR 0029, addendum

@@ -113,6 +113,11 @@ English: [auth.md](auth.md)
 * Costo aceptado: quien tenga una sesión robada puede gastar las cinco comprobaciones y bloquear al dueño de esos formularios por 30 minutos
 * Las consultas de auditoría y el reverso están en el encabezado de `packages/db/drizzle/0019_auth_attempts.sql`
 
+### Límites antes de iniciar sesión
+
+* El inicio de sesión y la recuperación tienen un contador por cuenta y por dirección en la base de datos (migración 0049, ADR 0044). Tabla, umbrales y puntos abiertos: [bots-abuse.es.md](bots-abuse.es.md)
+* Cierra en falso: sin `AUTH_THROTTLE_SECRET`, o con un contador que falla, ambos responden "no disponible"
+
 ### Si se activa el cambio seguro de contraseña
 
 * En el panel, Secure password change y Require current password deben seguir apagados. La app pide la contraseña actual por sí misma
@@ -217,5 +222,5 @@ English: [auth.md](auth.md)
 ## Pendiente
 
 * Autenticación de varios factores y passkeys. Ambas existen en Supabase
-* Límite de uso propio además del que aplica Supabase, salvo el contador de comprobaciones de contraseña de arriba
+* Límite de uso propio además del que aplica Supabase, salvo el contador de comprobaciones de contraseña de arriba y los límites de inicio de sesión y recuperación de [bots-abuse.es.md](bots-abuse.es.md). Endpoints de escritura: issue 100
 * Una prueba de extremo a extremo de todo el flujo con un buzón real. Hoy la cubren pruebas unitarias con la librería de sesión reemplazada

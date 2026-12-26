@@ -161,6 +161,10 @@ English: [security.md](security.md)
 * Inyección de prompts (issue 36): hoy no existe ninguna llamada a IA, el texto importado es dato y se corrigieron cuatro huecos pequeños. Las reglas obligatorias para cualquier función de IA futura están en [prompt-injection.es.md](prompt-injection.es.md) y en el [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md)
 * Una prueba guarda falla cuando aparece un paquete de IA, un servicio de IA o un punto de marcado como `dangerouslySetInnerHTML` sin una entrada revisada
 
+## Abuso por bots
+
+* Abuso por bots (issue 49): límites de intentos por cuenta y por dirección antes de iniciar sesión, revisión del CAPTCHA, piloto por invitación, lista del propietario, ver [bots-abuse.es.md](bots-abuse.es.md) y el ADR 0044
+
 ## Secuestro de sesión
 
 * Secuestro de sesión (issue 45): cookies, duración, alcances de cierre, cambio de contraseña y de correo, aviso de dispositivo nuevo, lista del propietario para el panel de Supabase, ver [session-security.es.md](session-security.es.md)

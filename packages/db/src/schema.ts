@@ -1038,6 +1038,30 @@ export const authAttempts = pgTable(
   ],
 );
 
+// Counter of failed sign ins and of recovery requests BEFORE a person is signed in (migration 0049, issue 49). The key is a
+// keyed hash (HMAC) made by the server of the app, never an email and never an address, so the table holds no personal data
+// and a caller of the API who does not know the server secret cannot lock another person out. Like auth_attempts it has
+// row level security and no policy and no grant: only the functions of the migration touch it. Rows are bounded by a
+// fixed list of scopes and actions, a key of 64 hex characters and a cap on the number of rows, see docs/bots-abuse.md
+export const authThrottle = pgTable(
+  "auth_throttle",
+  {
+    scope: text("scope").notNull(),
+    action: text("action").notNull(),
+    keyHash: text("key_hash").notNull(),
+    failures: smallint("failures").notNull().default(0),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "auth_throttle_pk", columns: [t.scope, t.action, t.keyHash] }),
+    check("auth_throttle_scope_known", sql`${t.scope} IN ('account', 'client')`),
+    check("auth_throttle_action_known", sql`${t.action} IN ('sign_in', 'recovery')`),
+    check("auth_throttle_key_shape", sql`${t.keyHash} ~ '^[0-9a-f]{64}$'`),
+    check("auth_throttle_failures_range", sql`${t.failures} BETWEEN 0 AND 1000`),
+    index("auth_throttle_window_idx").on(t.windowStartedAt),
+  ],
+);
+
 // Append only record of every role change (migration 0022). Admin read only: no policy and no grant for writes, the
 // trigger of profiles fills it. The ids have NO foreign key on purpose: the row survives the erasure of an account,
 // where erase_my_account sets the id of that person to NULL (anonymised, never deleted). The trigger of the table

@@ -22,7 +22,7 @@ English: [backdoors.md](backdoors.md)
 | Rol | Dueño y motivo | Qué puede hacer | Dónde se aplica | Guarda |
 | --- | --- | --- | --- | --- |
 | `postgres` | Lo crea Supabase, dueño de todos los objetos. Solo se usa con el `DATABASE_URL` del dueño en scripts locales | Todo | Nunca en la app web, nunca en Vercel, nunca en GitHub Actions. Ver [secrets-inventory.es.md](secrets-inventory.es.md) | `secrets-exposure.test.ts`, sección 3 |
-| `anon` | Rol de la API de Supabase para peticiones sin sesión | Sin uso del esquema `app`, sin tablas, sin secuencias, sin funciones nuestras | Revocaciones en las migraciones 0001, 0002 y 0020 | `backdoors.test.ts`, `function-grants.test.ts`, `rls-audit.test.ts` |
+| `anon` | Rol de la API de Supabase para peticiones sin sesión | Sin uso del esquema `app`, sin tablas, sin secuencias, y sin funciones nuestras salvo las dos de límite de intentos del ADR 0044 | Revocaciones en las migraciones 0001, 0002 y 0020 | `backdoors.test.ts`, `function-grants.test.ts`, `rls-audit.test.ts` |
 | `authenticated` | Rol de la API de Supabase para personas con sesión. Los roles user, coach y admin son datos en `profiles.role`, no roles de la base de datos | Select, insert, update y delete en las tablas con permiso, siempre con seguridad por filas. Execute en las funciones de la sección 2.2. Nunca truncate, references ni trigger | Permisos y políticas de las migraciones | `backdoors.test.ts`, `policies.test.ts`, `rls-audit.test.ts` |
 | `service_role` | Lo crea Supabase. No lo usamos | Nada en nuestro código. Ninguna migración lo nombra y la app web no tiene llave para él | `SUPABASE_SECRET_KEY` no se usa y no debe crearse | Las migraciones nunca lo nombran (`backdoors.test.ts`), el código web nunca lo nombra (`backdoors.test.ts`, `secrets-exposure.test.ts`) |
 | `PUBLIC` | Valor por defecto de PostgreSQL | Sin execute en nuestras funciones, sin permisos en tablas | `ALTER DEFAULT PRIVILEGES` en 0001 y el barrido de 0020 | `function-grants.test.ts`, `backdoors.test.ts` (todo permiso de toda migración va a `authenticated`) |
@@ -30,8 +30,8 @@ English: [backdoors.md](backdoors.md)
 
 ### 2.2 Funciones SECURITY DEFINER
 
-* Las 34 son de `postgres` y fijan `search_path = ''` (el ayudante de Supabase `rls_auto_enable` es la única excepción, no tiene ruta de búsqueda propia y solo activa la seguridad por filas)
-* Anon y PUBLIC no pueden ejecutar ninguna. Authenticated solo puede ejecutar las filas marcadas con sí
+* Las 36 son de `postgres` y fijan `search_path = ''` (el ayudante de Supabase `rls_auto_enable` es la única excepción, no tiene ruta de búsqueda propia y solo activa la seguridad por filas)
+* PUBLIC no puede ejecutar ninguna. Anon solo puede ejecutar las dos funciones de límite de intentos del tipo antes de la sesión (ADR 0044, migración 0049). Authenticated solo puede ejecutar las filas marcadas con sí
 * La lista completa con un motivo por función es la tabla `SECURITY_DEFINER` de `packages/db/src/backdoors.test.ts`. La prueba falla cuando existe una función que no está en la tabla, o la tabla nombra una que no existe
 * Cada tipo tiene una regla que la prueba comprueba en el catálogo
 
@@ -39,6 +39,7 @@ English: [backdoors.md](backdoors.md)
 | --- | --- | --- | --- | --- |
 | Admin | `app.set_role`, `public.admin_support_profiles` | Sí, y se niega si no es admin | El cuerpo llama a `app.is_admin()` por sí mismo. `set_role` es la única que escribe `profiles.role`, nunca el rol propio, candado de aviso, siempre queda al menos un admin, todo cambio queda auditado | La función, ADR 0006, ADR 0011, `role-audit.test.ts` |
 | Función de datos propios | `activate_program`, `finish_program`, `activate_meal_plan`, `finish_meal_plan`, `begin_export_attempt`, `begin_password_attempt`, `pending_coach_requests`, `record_privacy_consent`, `erase_my_account`, `own_exercise_use`, `repoint_log_prescriptions` | Sí | El cuerpo lee `auth.uid()` y actúa solo sobre esa persona | La función y las acciones de `apps/web/src/security-inventory.ts` |
+| Límite antes de la sesión | `check_auth_throttle`, `record_auth_failure` | Sí, y anon también, la única excepción | Todavía no hay sesión, así que no usan `auth.uid()`. Reciben hashes con clave de 64 caracteres hexadecimales, tocan solo la tabla privada `auth_throttle` y no dicen nada de ninguna cuenta. Las filas están acotadas, ver [bots-abuse.es.md](bots-abuse.es.md) | Las funciones, ADR 0044, `auth-throttle.test.ts`, `backdoors.test.ts`, `function-grants.test.ts` |
 | Ayudante de políticas, lee la sesión | `is_admin`, `is_coach`, `coach_can`, `can_read_program`, `can_write_program`, `line_fits_log`, `user_of_workout_log` | Sí, las políticas lo necesitan | El cuerpo lee `auth.uid()`. Devuelve un booleano o un id | Las políticas de las tablas |
 | Ayudante de políticas, búsqueda con compuerta | `program_of_section`, `program_of_week`, `program_of_workout`, `program_of_workout_exercise`, `program_user` | Sí, las políticas lo necesitan | Convierte un id en el id de un programa o de su dueño y termina en `app.can_read_program()`, así que devuelve NULL si quien llama no puede leer el programa (migración 0001). La prueba comprueba la compuerta y el tipo de retorno | Las políticas de las tablas |
 | Ayudante de políticas, booleano sin compuerta | `log_links_ok`, `phase_in_program` | Sí, las políticas lo necesitan | Devuelve solo un booleano sobre dos ids, sin sesión y sin compuerta. Solo revela si dos ids están ligados, y los ids son uuids al azar que quien llama ya tiene | Las políticas de las tablas, punto abierto 2 |
@@ -87,7 +88,7 @@ English: [backdoors.md](backdoors.md)
 * Qué se buscó a mano en `apps/web/src`, `next.config.mjs`, `apps/web/e2e`, la configuración de Playwright, los scripts y los workflows: rutas de depuración y de prueba, ramas por `NODE_ENV` y `VERCEL_ENV`, encabezados y parámetros que saltan controles, tokens, correos y uuids escritos en el código, banderas de E2E, comparaciones de rol con un literal y cualquier forma de "saltar autenticación"
 * La prueba de guarda cubre solo archivos `.ts`, `.tsx` y `.mjs` de `apps/web/src` y `next.config.mjs`. La carpeta e2e, la configuración de Playwright y los scripts se buscaron a mano y la prueba no los cubre. La revisión de encabezados no ve `headers["x"]`, `.has()` ni `forEach`
 * Resultado: ninguno. Las rutas y acciones son las de `security-inventory.ts`, ver [backend-attacks.es.md](backend-attacks.es.md). El proxy solo refresca la sesión y nunca autoriza, el acceso lo decide la base de datos
-* El acceso en la app es solo por sesión. Ningún camino confía en un encabezado: los únicos que se leen son `x-vercel-ip-country` (orden de las secciones de privacidad), `x-gym-pathname` (el proxy lo sobrescribe en cada petición, solo evita un bucle de redirección), `origin`, `host` y `x-forwarded-host` (la revisión del origen), y los tamaños y tipos de las rutas de exportación y de reportes
+* El acceso en la app es solo por sesión. Ningún camino confía en un encabezado: los únicos que se leen son `x-vercel-ip-country` (orden de las secciones de privacidad), `x-gym-pathname` (el proxy lo sobrescribe en cada petición, solo evita un bucle de redirección), `origin`, `host` y `x-forwarded-host` (la revisión del origen), `x-real-ip` y `x-vercel-forwarded-for` (solo la clave del límite por dirección, ADR 0044), y los tamaños y tipos de las rutas de exportación y de reportes
 * Los únicos parámetros de consulta que se leen son `code` (de un solo uso, atado a la cookie del verificador) y `next` (`safeRedirectPath` lo mantiene en este sitio)
 
 ### Variables de entorno que cambian el comportamiento
@@ -97,6 +98,7 @@ English: [backdoors.md](backdoors.md)
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Ninguno, obligatorias. Una petición que las necesita falla cerrada | Apuntan a gym-dev. Una llave pública no abre nada, decide la seguridad por filas | No |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Sin definir, sin CAPTCHA | Definida. Solo agrega un widget | No |
 | `CSP_ENFORCE` | Sin definir, la política de contenido solo reporta | Hoy no está definida. `true` hace que bloquee, no puede aflojar nada | No |
+| `AUTH_THROTTLE_SECRET` | Sin definir, inicio de sesión y recuperación responden "no disponible" | Definida, 32 caracteres o más. Solo da clave a los hashes de los límites de intentos, si falta se rechaza | No |
 | `NUTRITION_ENABLED` | Sin definir, nutrición apagada | `true`. Un interruptor de una función, los datos son solo de la persona en la base de datos en ambos casos | No |
 | `NODE_ENV` | Lo pone Next.js | `production`. Cambia la bandera secure de dos cookies y la concesión de desarrollo de la política de contenido | No |
 

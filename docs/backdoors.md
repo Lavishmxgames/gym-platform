@@ -22,7 +22,7 @@ Español: [backdoors.es.md](backdoors.es.md)
 | Role | Owner and reason | What it can do | Where it is enforced | Guard |
 | --- | --- | --- | --- | --- |
 | `postgres` | Supabase creates it, the owner of every object. Used only through the owner's `DATABASE_URL` in local scripts | Everything | Never in the web app, never in Vercel, never in GitHub Actions. See [secrets-inventory.md](secrets-inventory.md) | `secrets-exposure.test.ts`, section 3 |
-| `anon` | Supabase API role for signed out requests | No schema usage on `app`, no table, no sequence, no function we own | Revokes in migrations 0001, 0002 and 0020 | `backdoors.test.ts`, `function-grants.test.ts`, `rls-audit.test.ts` |
+| `anon` | Supabase API role for signed out requests | No schema usage on `app`, no table, no sequence, and no function we own except the two throttle functions of ADR 0044 | Revokes in migrations 0001, 0002 and 0020 | `backdoors.test.ts`, `function-grants.test.ts`, `rls-audit.test.ts` |
 | `authenticated` | Supabase API role for signed in people. Roles user, coach and admin are data in `profiles.role`, not database roles | Select, insert, update and delete on the tables with grants, always through row level security. Execute on the functions of section 2.2. Never truncate, references or trigger | Grants and policies of the migrations | `backdoors.test.ts`, `policies.test.ts`, `rls-audit.test.ts` |
 | `service_role` | Supabase creates it. We do not use it | Nothing in our code. It is not named in any migration and the web app has no key for it | `SUPABASE_SECRET_KEY` is not used and must not be created | Migrations never name it (`backdoors.test.ts`), the web source never names it (`backdoors.test.ts`, `secrets-exposure.test.ts`) |
 | `PUBLIC` | Default of PostgreSQL | No execute on our functions, no table privilege | `ALTER DEFAULT PRIVILEGES` in 0001 and the sweep of 0020 | `function-grants.test.ts`, `backdoors.test.ts` (every grant of every migration goes to `authenticated`) |
@@ -30,8 +30,8 @@ Español: [backdoors.es.md](backdoors.es.md)
 
 ### 2.2 SECURITY DEFINER functions
 
-* All 34 are owned by `postgres` and set `search_path = ''` (the Supabase helper `rls_auto_enable` is the one exception, it has no search path of its own and only enables row level security)
-* Anon and PUBLIC can execute none of them. Authenticated can execute only the rows marked yes
+* All 36 are owned by `postgres` and set `search_path = ''` (the Supabase helper `rls_auto_enable` is the one exception, it has no search path of its own and only enables row level security)
+* PUBLIC can execute none of them. Anon can execute only the two throttle functions of the kind pre session throttle (ADR 0044, migration 0049). Authenticated can execute only the rows marked yes
 * The full list with a reason for each one is the `SECURITY_DEFINER` table in `packages/db/src/backdoors.test.ts`. The test fails when a function exists that is not in the table, or the table names one that does not exist
 * Each kind has a rule that the test checks on the catalog
 
@@ -39,6 +39,7 @@ Español: [backdoors.es.md](backdoors.es.md)
 | --- | --- | --- | --- | --- |
 | Admin | `app.set_role`, `public.admin_support_profiles` | Yes, and refused unless admin | Body calls `app.is_admin()` itself. `set_role` is the only writer of `profiles.role`, never the own role, advisory lock, always at least one admin, every change audited | The function, ADR 0006, ADR 0011, `role-audit.test.ts` |
 | Own data function | `activate_program`, `finish_program`, `activate_meal_plan`, `finish_meal_plan`, `begin_export_attempt`, `begin_password_attempt`, `pending_coach_requests`, `record_privacy_consent`, `erase_my_account`, `own_exercise_use`, `repoint_log_prescriptions` | Yes | Body reads `auth.uid()` and acts only on that person | The function and the actions in `apps/web/src/security-inventory.ts` |
+| Pre session throttle | `check_auth_throttle`, `record_auth_failure` | Yes, and anon too, the only exception | No session exists yet, so no `auth.uid()`. They take keyed hashes of 64 hex characters, touch only the private table `auth_throttle`, and say nothing about any account. Rows are bounded, see [bots-abuse.md](bots-abuse.md) | The functions, ADR 0044, `auth-throttle.test.ts`, `backdoors.test.ts`, `function-grants.test.ts` |
 | Policy helper, reads the session | `is_admin`, `is_coach`, `coach_can`, `can_read_program`, `can_write_program`, `line_fits_log`, `user_of_workout_log` | Yes, policies need it | Body reads `auth.uid()`. Returns a boolean or an id | The policies of the tables |
 | Policy helper, gated lookup | `program_of_section`, `program_of_week`, `program_of_workout`, `program_of_workout_exercise`, `program_user` | Yes, policies need it | Maps an id to a program id or an owner id and ends in `app.can_read_program()`, so it returns NULL unless the caller may read the program (migration 0001). The test checks the gate and the return type | The policies of the tables |
 | Policy helper, ungated boolean | `log_links_ok`, `phase_in_program` | Yes, policies need it | Returns only a boolean about two ids, with no session and no gate. It reveals only whether two ids are linked, and the ids are random uuids the caller already holds | The policies of the tables, open point 2 |
@@ -87,7 +88,7 @@ Español: [backdoors.es.md](backdoors.es.md)
 * What was searched by hand in `apps/web/src`, `next.config.mjs`, `apps/web/e2e`, the Playwright config, the scripts and the workflows: debug and test routes, `NODE_ENV` and `VERCEL_ENV` branches, bypass headers and query parameters, hard coded tokens, emails and uuids, E2E flags, role comparisons with a literal, and any "skip auth" shape
 * The guard test covers only `.ts`, `.tsx` and `.mjs` files under `apps/web/src` and `next.config.mjs`. The e2e folder, the Playwright config and the scripts were searched by hand and are not covered by the test. The header check does not see `headers["x"]`, `.has()` or `forEach`
 * Result: none. The routes and actions are the ones of `security-inventory.ts`, see [backend-attacks.md](backend-attacks.md). The proxy only refreshes the session and never authorizes, access is decided by the database
-* Access in the app is by session only. No path trusts a header: the only headers read are `x-vercel-ip-country` (order of privacy sections), `x-gym-pathname` (the proxy overwrites it on every request, it only avoids a redirect loop), `origin`, `host` and `x-forwarded-host` (the origin check), and the sizes and types of the export and report routes
+* Access in the app is by session only. No path trusts a header: the only headers read are `x-vercel-ip-country` (order of privacy sections), `x-gym-pathname` (the proxy overwrites it on every request, it only avoids a redirect loop), `origin`, `host` and `x-forwarded-host` (the origin check), `x-real-ip` and `x-vercel-forwarded-for` (only the key of the limit per address, ADR 0044), and the sizes and types of the export and report routes
 * The only query parameters read are `code` (one time, bound to the verifier cookie) and `next` (`safeRedirectPath` keeps it on this site)
 
 ### Environment variables that change behaviour
@@ -98,6 +99,7 @@ Español: [backdoors.es.md](backdoors.es.md)
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Unset, no CAPTCHA | Set. Only adds a widget | No |
 | `CSP_ENFORCE` | Unset, the content policy only reports | Not set today. `true` makes it block, it cannot loosen anything | No |
 | `NUTRITION_ENABLED` | Unset, nutrition off | `true`. One feature switch, the data is owner only in the database either way | No |
+| `AUTH_THROTTLE_SECRET` | Unset, sign in and recovery answer "unavailable" | Set, 32 characters or more. It only keys the hashes of the attempt limits, a missing one refuses | No |
 | `NODE_ENV` | Set by Next.js | `production`. Changes the secure flag of two cookies and the development allowance of the content policy | No |
 
 * The test `apps/web/src/backdoors.test.ts` fails when the app reads any other variable, when `VERCEL_ENV`, `VERCEL_URL` or `NEXT_RUNTIME` appear, when `NODE_ENV` is read outside the three files that use it, when an `E2E_` variable appears in the app, and when a variable is missing in [environments.md](environments.md)

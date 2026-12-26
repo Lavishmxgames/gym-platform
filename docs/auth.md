@@ -107,6 +107,11 @@ Español: [auth.es.md](auth.es.md)
 * Accepted cost: whoever holds a stolen session can use up the five checks and lock the owner out of those forms for 30 minutes
 * Audit queries and the rollback are in the header of `packages/db/drizzle/0019_auth_attempts.sql`
 
+### Limits before sign in
+
+* Sign in and recovery have a counter per account and per address in the database (migration 0049, ADR 0044). Table, thresholds and open points: [bots-abuse.md](bots-abuse.md)
+* It fails closed: without `AUTH_THROTTLE_SECRET`, or with a counter that errors, both answer "unavailable"
+
 ### If Secure password change is turned on
 
 * In the dashboard, Secure password change and Require current password must stay OFF. The app asks for the current password itself
@@ -210,5 +215,5 @@ Español: [auth.es.md](auth.es.md)
 ## Not done yet
 
 * Multi factor authentication and passkeys. Both exist in Supabase
-* Rate limiting of our own on top of the one Supabase applies, except the counter of password checks above
+* Rate limiting of our own on top of the one Supabase applies, except the counter of password checks above and the limits of sign in and recovery in [bots-abuse.md](bots-abuse.md). Write endpoints: issue 100
 * An end to end test of the whole flow with a real inbox. Today it is covered by unit tests with the session library replaced

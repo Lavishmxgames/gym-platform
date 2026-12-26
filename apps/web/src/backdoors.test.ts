@@ -46,6 +46,7 @@ const ENV: Record<string, EnvEntry> = {
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: { gatesAuth: false, defaultValue: "unset, no CAPTCHA", inProduction: "Set. It only adds a CAPTCHA widget, it never skips a check" },
   CSP_ENFORCE: { gatesAuth: false, defaultValue: "unset, the content policy only reports", inProduction: "Not set today. Only the exact text true makes the policy block, it cannot loosen anything" },
   NUTRITION_ENABLED: { gatesAuth: false, defaultValue: "unset, nutrition is off", inProduction: "true. A release switch for one feature, the data stays owner only in the database either way" },
+  AUTH_THROTTLE_SECRET: { gatesAuth: false, defaultValue: "unset, sign in and recovery answer unavailable (fail closed)", inProduction: "Set, at least 32 random characters. It only keys the hashes of the attempt limits, it never lets anyone in, and a missing one refuses the attempt" },
   NODE_ENV: { gatesAuth: false, defaultValue: "set by Next.js", inProduction: "production. Only the secure flag of two cookies and the development scripts of the content policy depend on it" },
 };
 
@@ -59,8 +60,8 @@ const NODE_ENV_FILES: Record<string, string> = {
 /** Files that hand the whole environment to a function. Each one reads only the names listed above */
 const WHOLE_ENV_FILES = ["src/lib/csp.ts"];
 
-/** The only headers the app reads by a literal name. None of them grants anything. x-gym-pathname is overwritten by the proxy on every request */
-const HEADERS = ["x-vercel-ip-country", "x-gym-pathname", "x-forwarded-host", "host", "origin", "content-type", "content-length", "content-disposition"];
+/** The only headers the app reads by a literal name. None of them grants anything (x-real-ip and x-vercel-forwarded-for only key the attempt limit per address, see auth-throttle.ts). x-gym-pathname is overwritten by the proxy on every request */
+const HEADERS = ["x-vercel-ip-country", "x-gym-pathname", "x-forwarded-host", "x-real-ip", "x-vercel-forwarded-for", "host", "origin", "content-type", "content-length", "content-disposition"];
 
 /** Headers the app only sets on a response, never reads */
 const RESPONSE_HEADERS = ["x-content-type-options"];
