@@ -24,3 +24,4 @@ Español: [SECURITY.es.md](SECURITY.es.md)
 
 * Security baseline: [docs/security.md](docs/security.md)
 * Threat notes: [docs/threat-notes.md](docs/threat-notes.md)
+* Triage and target times: [docs/vulnerability-triage.md](docs/vulnerability-triage.md)

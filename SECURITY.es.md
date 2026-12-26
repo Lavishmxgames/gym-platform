@@ -24,3 +24,4 @@ English: [SECURITY.md](SECURITY.md)
 
 * Base de seguridad: [docs/security.es.md](docs/security.es.md)
 * Notas de amenazas: [docs/threat-notes.es.md](docs/threat-notes.es.md)
+* Triaje y plazos objetivo: [docs/vulnerability-triage.es.md](docs/vulnerability-triage.es.md)
