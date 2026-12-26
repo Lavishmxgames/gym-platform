@@ -40,3 +40,4 @@ export * from "./nutrition-import";
 export * from "./nutrition-import-markdown";
 export * from "./nutrition-import-parse";
 export * from "./nutrition-import-plan";
+export * from "./prompt-injection-corpus";
