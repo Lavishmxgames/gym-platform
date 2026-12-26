@@ -236,7 +236,7 @@ Procedure, after step 5 of the restore and before pointing the app to the restor
    * Run it as `postgres` in the SQL editor, so row level security does not hide rows
    * `select (select count(*) from auth.users where id = '<uuid>') + (select count(*) from auth.identities where user_id = '<uuid>');` must return 0
    * One exception is by design: `programs.created_by` becomes null for programs a coach made for a client, so those rows do not match. No other row may match
-     * The query only finds `uuid` columns. An id kept in a text or json column would not show up, and none exists today
+   * The query only finds `uuid` columns. An id kept in a text or json column would not show up, and none exists today
 6. After the whole loop, run `select count(*) from public.profiles where role = 'admin';`. It must be at least 1. If it is 0, promote an admin before going on
 7. Only now point the app to the restored project
 8. Write in the Notion log the date, the number of accounts erased again and the sha256 of the backup used. Never write the ids there
