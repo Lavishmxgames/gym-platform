@@ -17,7 +17,7 @@ English: [ransomware.md](ransomware.md)
 | Frecuencia | Antes de cada migración y al menos cada semana | El ritmo semanal es manual | El dueño lo mantiene. Se aconseja un recordatorio. Dueño |
 | Retención | Se borra a mano, se guardan al menos tres | Es fácil borrar la equivocada | Script `db:backup:prune`, simulacro por defecto, guarda las 3 o más más nuevas por destino |
 | Frase de paso | Gestor de contraseñas o papel, nunca junto al archivo | La cuenta del gestor también es un objetivo | Una copia en papel en un lugar distinto al del disco de copias. Dueño |
-| Prueba de restauración | Existen scripts y pruebas de guarda. Ensayo local hecho | La prueba real en gym-QAE necesita el `DATABASE_URL` del dueño. No hay resultado fechado | Pendiente para el dueño, tabla abajo |
+| Prueba de restauración | Existen scripts y pruebas de guarda. Ensayo local hecho, ver "Estado de los ensayos" en [backups.es.md](backups.es.md) | La prueba real en gym-QAE necesita el `DATABASE_URL` del dueño. No hay resultado fechado | Pendiente para el dueño, tabla abajo |
 | Copias propias de Supabase | Plan Free, ninguna, ver ADR 0031 | Sin verificar contra los precios y la documentación actuales de Supabase | El dueño revisa, ver abajo |
 | Máquina de trabajo | Guarda `packages/db/.env.dev.local` con el `DATABASE_URL` real y herramientas con sesión abierta | Una infección llega a la base de producción | Ver "Qué alcanza la máquina" |
 
@@ -35,10 +35,11 @@ English: [ransomware.md](ransomware.md)
 Frecuencia, retención y punto de recuperación:
 
 * Copia antes de cada migración a gym-dev y al menos una vez por semana
-* Objetivo de punto de recuperación, RPO: 7 días. Lo registrado después de la última copia se pierde y las personas lo vuelven a anotar
+* Objetivo de punto de recuperación, RPO: 7 días con la máquina intacta, hasta unos 30 días si se pierde la máquina (queda la copia sin conexión). Lo registrado después de la última copia se pierde y las personas lo vuelven a anotar
 * La copia sin conexión se renueva cada vez que se conecta el disco, al menos una vez al mes. Su edad máxima es de unos 30 días. Una copia más nueva en la máquina no cuenta si el problema es la máquina
 * Guarda las 3 más nuevas de cada destino en la máquina, y la última copia de cada mes en el disco sin conexión durante 3 meses
-* Listar y limpiar: `pnpm db:backup:prune -- <carpeta>` muestra lo que borraría y no borra nada. Con `--apply` borra. Guarda las 3 o más más nuevas por destino, toca solo archivos con nombre de copia y nunca un archivo `.partial`
+* Corre el script de limpieza solo en la carpeta de la máquina. En el disco sin conexión borra a mano: la regla de las 3 más nuevas quitaría las copias mensuales
+* Listar y limpiar: `pnpm db:backup:prune -- <carpeta>` muestra lo que borraría y no borra nada. Con `--apply` borra. Guarda las 3 o más más nuevas por destino, toca solo archivos con nombre de copia, ignora nombres con fecha futura y nunca un archivo `.partial`. Cuenta nombres, no validez: corre `db:backup:verify` sobre la más nueva antes de `--apply`
 * Tras una restauración, conserva el registro de cuentas borradas mientras exista la copia más antigua, ver [backups.es.md](backups.es.md)
 
 Frase de paso:
@@ -136,7 +137,7 @@ Orden de trabajo, siempre desde un dispositivo limpio (un teléfono no basta par
   * Apunta las variables de Vercel al proyecto nuevo. Despliega desde un clon limpio de `main`, nunca desde la máquina infectada. Revisa los últimos commits y los pines de Actions
 * E. DNS
   * Solo si se usa un dominio propio (no confirmado): revisa que los registros no cambiaron y activa el segundo factor del registrador
-* F. Rotar secretos
+* F. Rotar secretos. Nota: hazlo pronto, justo después de A y antes de anunciar D, aunque aparezca al final
   * Rota todos los secretos de [secrets-inventory.es.md](secrets-inventory.es.md), también los del proyecto nuevo. Hazlo antes de anunciar el paso D
 * G. Comprobar
   * Entra con una cuenta de prueba, comprueba que una persona no ve a otra y que `anon` no lee tablas
@@ -145,7 +146,7 @@ Orden de trabajo, siempre desde un dispositivo limpio (un teléfono no basta par
 Objetivos, para cinco personas, un dueño y sin guardia:
 
 * Objetivo de tiempo de recuperación, RTO: 48 horas hasta una app funcionando en un proyecto nuevo. La restauración tarda horas, el resto son cuentas, ajustes y comprobaciones
-* Objetivo de punto de recuperación, RPO: 7 días, ver arriba
+* Objetivo de punto de recuperación, RPO: 7 días (máquina intacta), hasta unos 30 días (máquina perdida), ver arriba
 * Son metas, no promesas. El simulacro de abajo las mide
 
 Avisar a las personas del piloto (lo envía el dueño, en español e inglés):

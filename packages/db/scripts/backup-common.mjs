@@ -140,13 +140,15 @@ const BACKUP_NAME = /^gym-(dev|qae)-(\d{8}T\d{6}Z)\.dump\.gpg$/;
  * Which backup files to keep and which are old enough to delete (docs/ransomware.md). Per target, the newest `keep` stay, never fewer than MIN_KEEP.
  * Only names that look exactly like a backup are touched. A .partial file, a folder or any other name is ignored, never listed for deletion
  */
-export function planRetention(names, keep = MIN_KEEP) {
+export function planRetention(names, keep = MIN_KEEP, now = new Date()) {
   if (!Number.isInteger(keep) || keep < MIN_KEEP) return { ok: false, reason: `keep must be a whole number of ${MIN_KEEP} or more` };
+  // A stamp later than now plus one day is bogus (or a wrong clock): it must not count as the newest and push out a real copy
+  const latest = new Date(now.getTime() + 864e5).toISOString().replace(/\.\d+Z$/, "Z").replace(/[-:]/g, "");
   const byTarget = { dev: [], qae: [] };
   const ignored = [];
   for (const name of names) {
     const match = BACKUP_NAME.exec(name);
-    if (match) byTarget[match[1]].push({ name, stamp: match[2] });
+    if (match && match[2] <= latest) byTarget[match[1]].push({ name, stamp: match[2] });
     else ignored.push(name);
   }
   const kept = [];

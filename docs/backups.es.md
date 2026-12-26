@@ -90,7 +90,7 @@ Otras opciones:
 * El script avisa cuando la ruta parece una carpeta sincronizada. El archivo va cifrado, pero igual evita esas carpetas
 * Activa BitLocker (o el cifrado de disco de tu sistema). Es una segunda capa, porque el archivo ya va cifrado
 * Guarda una copia en un segundo dispositivo que quede desconectado cuando no se use. Compárala con el sha256 anotado. El plan 3 2 1, la retención y los objetivos de recuperación están en [ransomware.es.md](ransomware.es.md)
-* Archivos viejos: `pnpm db:backup:prune -- <carpeta>` lista lo que borraría y no borra nada. Con `--apply` borra. Conserva las tres más nuevas de cada destino
+* Archivos viejos: `pnpm db:backup:prune -- <carpeta>` lista lo que borraría y no borra nada. Con `--apply` borra. Conserva las tres más nuevas de cada destino. Corre antes `db:backup:verify` sobre la más nueva, porque cuenta nombres, no validez
 
 ## Cada cuánto
 

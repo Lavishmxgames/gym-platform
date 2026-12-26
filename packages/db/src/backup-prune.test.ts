@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +28,22 @@ describe("planRetention", () => {
 
   it("refuses to keep fewer than three", () => {
     for (const keep of [0, 1, 2, -1, 3.5, Number.NaN]) expect(planRetention([name("dev", 1)], keep).ok).toBe(false);
+  });
+
+  it("removes nothing when only 2 or 3 copies exist", () => {
+    for (const n of [2, 3]) {
+      const plan = planRetention(Array.from({ length: n }, (_, i) => name("dev", i + 1)), 3);
+      if (!plan.ok) throw new Error("expected a plan");
+      expect(plan.remove).toEqual([]);
+    }
+  });
+
+  it("ignores a future or bogus time stamp so it cannot push out a real copy", () => {
+    const future = "gym-dev-29991231T000000Z.dump.gpg";
+    const plan = planRetention([future, name("dev", 1), name("dev", 2), name("dev", 3), name("dev", 4)], 3, new Date("2026-12-26T00:00:00Z"));
+    if (!plan.ok) throw new Error("expected a plan");
+    expect(plan.ignored).toEqual([future]);
+    expect(plan.remove).toEqual([name("dev", 1)]);
   });
 
   it("ignores partial files, other names and paths", () => {
@@ -73,5 +89,49 @@ describe("backup-prune.mjs", () => {
     const result = run("--keep", "1", "--apply");
     expect(result.status).not.toBe(0);
     for (const d of [1, 2, 3, 4]) expect(existsSync(join(dir, name("dev", d)))).toBe(true);
+  });
+
+  it("never deletes a folder named like a backup", () => {
+    dir = mkdtempSync(join(tmpdir(), "prune-"));
+    for (const d of [2, 3, 4, 5]) writeFileSync(join(dir, name("dev", d)), "x");
+    mkdirSync(join(dir, name("dev", 1)));
+    expect(run("--apply").status).toBe(0);
+    expect(existsSync(join(dir, name("dev", 1)))).toBe(true);
+    expect(existsSync(join(dir, name("dev", 2)))).toBe(false);
+  });
+
+  it("never deletes through a link named like a backup", (ctx) => {
+    dir = mkdtempSync(join(tmpdir(), "prune-"));
+    const target = join(dir, "target.txt");
+    writeFileSync(target, "x");
+    for (const d of [2, 3, 4, 5]) writeFileSync(join(dir, name("dev", d)), "x");
+    try {
+      symlinkSync(target, join(dir, name("dev", 1)));
+    } catch {
+      ctx.skip();
+    }
+    expect(run("--apply").status).toBe(0);
+    expect(existsSync(target)).toBe(true);
+    expect(existsSync(join(dir, name("dev", 1)))).toBe(true);
+  });
+
+  it("counts dev and qae separately and ignores a future stamp", () => {
+    dir = mkdtempSync(join(tmpdir(), "prune-"));
+    for (const d of [1, 2, 3, 4]) writeFileSync(join(dir, name("dev", d)), "x");
+    for (const d of [1, 2, 3]) writeFileSync(join(dir, name("qae", d)), "x");
+    writeFileSync(join(dir, "gym-dev-29991231T000000Z.dump.gpg"), "x");
+    expect(run("--apply").status).toBe(0);
+    expect(existsSync(join(dir, name("dev", 1)))).toBe(false);
+    for (const d of [2, 3, 4]) expect(existsSync(join(dir, name("dev", d)))).toBe(true);
+    for (const d of [1, 2, 3]) expect(existsSync(join(dir, name("qae", d)))).toBe(true);
+    expect(existsSync(join(dir, "gym-dev-29991231T000000Z.dump.gpg"))).toBe(true);
+  });
+
+  it("fails cleanly, with no stack trace, for a missing folder", () => {
+    dir = mkdtempSync(join(tmpdir(), "prune-"));
+    const result = spawnSync(process.execPath, [script, join(dir, "nope")], { encoding: "utf8" });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("cannot read the folder");
+    expect(result.stderr).not.toContain("    at ");
   });
 });

@@ -17,7 +17,7 @@ Español: [ransomware.es.md](ransomware.es.md)
 | Frequency | Before every migration and at least weekly | The weekly rhythm is by hand | The owner keeps it. A reminder is advised. Owner |
 | Retention | Deleted by hand, keep at least three | Easy to delete the wrong one | Script `db:backup:prune`, dry run by default, keeps the newest 3 or more per target |
 | Passphrase | Password manager or paper, never next to the file | The password manager account is a target too | A paper copy in a different place than the backup disk. Owner |
-| Restore test | Scripts and guard tests exist. Local rehearsal done | The real test on gym-QAE needs the owner `DATABASE_URL`. No dated result | Pending for the owner, table below |
+| Restore test | Scripts and guard tests exist. Local rehearsal done, see "Rehearsal status" in [backups.md](backups.md) | The real test on gym-QAE needs the owner `DATABASE_URL`. No dated result | Pending for the owner, table below |
 | Supabase own backups | Free plan, none, see ADR 0031 | Unverified against the current Supabase pricing and docs | Owner checks, see below |
 | Work machine | Holds `packages/db/.env.dev.local` with the real `DATABASE_URL` and logged in tools | One infection reaches the production database | See "What the machine can reach" |
 
@@ -35,10 +35,11 @@ Español: [ransomware.es.md](ransomware.es.md)
 Frequency, retention and the recovery point:
 
 * Backup before every migration to gym-dev and at least once a week
-* Recovery point objective, RPO: 7 days. Data entered after the last backup is lost, and the people enter it again
+* Recovery point objective, RPO: 7 days with the machine intact, up to about 30 days if the machine is lost (the offline copy is the one left). Data entered after the last backup is lost, and the people enter it again
 * The offline copy is refreshed whenever the disk is plugged, at least once a month. Its worst age is then about 30 days. A newer copy on the machine does not count if the machine is the problem
 * Keep the newest 3 files of each target on the machine, and the last copy of each month on the offline disk for 3 months
-* Listing and cleaning: `pnpm db:backup:prune -- <folder>` shows what it would delete and deletes nothing. Add `--apply` to delete. It keeps the newest 3 or more per target, touches only files named like a backup, and never a `.partial` file
+* Run the prune script only on the machine folder. On the offline disk, delete by hand: the newest 3 rule would remove the monthly copies
+* Listing and cleaning: `pnpm db:backup:prune -- <folder>` shows what it would delete and deletes nothing. Add `--apply` to delete. It keeps the newest 3 or more per target, touches only files named like a backup, ignores names with a future time stamp, and never a `.partial` file. It counts names, not validity: run `db:backup:verify` on the newest file before `--apply`
 * After a restore, keep the log of erased accounts as long as the oldest backup, see [backups.md](backups.md)
 
 Passphrase:
@@ -136,7 +137,7 @@ Order of work, always from a clean device (a phone is not enough for all steps, 
   * Point the Vercel variables to the new project. Deploy from a clean clone of `main`, never from the infected machine. Check the last commits and the Actions pins
 * E. DNS
   * Only if a custom domain is used (not confirmed): check that the records are unchanged, and turn on the registrar second factor
-* F. Rotate secrets
+* F. Rotate secrets. Note: do this early, right after A and before D is announced, even though it is listed last
   * Rotate every secret in [secrets-inventory.md](secrets-inventory.md), also those of the new project. Do it before step D is announced
 * G. Check
   * Sign in with a test account, check that one user cannot see another and `anon` reads no table
@@ -145,7 +146,7 @@ Order of work, always from a clean device (a phone is not enough for all steps, 
 Targets, for five people, one owner, no on call:
 
 * Recovery time objective, RTO: 48 hours to a working app in a new project. The restore itself takes hours, the rest is accounts, settings and checks
-* Recovery point objective, RPO: 7 days, see above
+* Recovery point objective, RPO: 7 days (machine intact), up to about 30 days (machine lost), see above
 * These are goals, not promises. The drill below measures them
 
 Telling the pilot people (the owner sends it, in Spanish and English):

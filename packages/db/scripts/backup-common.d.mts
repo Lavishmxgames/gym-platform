@@ -10,7 +10,7 @@ export function checkOutputDir(dir: string, repoRoot: string): Ok;
 export function validatePassphrase(value: unknown): Ok;
 export function buildBackupFileName(target: string, date?: Date): string;
 export const MIN_KEEP: number;
-export function planRetention(names: string[], keep?: number): { ok: true; keep: string[]; remove: string[]; ignored: string[] } | { ok: false; reason: string };
+export function planRetention(names: string[], keep?: number, now?: Date): { ok: true; keep: string[]; remove: string[]; ignored: string[] } | { ok: false; reason: string };
 export function targetOfFileName(name: string): "dev" | "qae" | null;
 export function parseRestoreList(text: string, schema?: string): { entries: number; declared: number | null; tables: string[] };
 export function redact(text: string, env: Record<string, string>): string;
