@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { NextRequest, NextResponse } from "next/server";
-import { sessionCookieOptions } from "./cookies";
+import { capCookieLifetime, sessionCookieOptions } from "./cookies";
 import { supabaseEnv } from "./env";
 
 type PendingCookie = { name: string; value: string; options: Record<string, unknown> };
@@ -28,7 +28,7 @@ export async function refreshSession(request: NextRequest): Promise<(response: N
       setAll(cookiesToSet, headers) {
         for (const { name, value, options } of cookiesToSet) {
           request.cookies.set(name, value);
-          pendingCookies.push({ name, value, options: { ...options } });
+          pendingCookies.push({ name, value, options: { ...capCookieLifetime(options) } });
         }
         Object.assign(pendingHeaders, headers ?? {});
       },

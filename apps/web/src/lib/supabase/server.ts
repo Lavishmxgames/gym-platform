@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { sessionCookieOptions } from "./cookies";
+import { capCookieLifetime, sessionCookieOptions } from "./cookies";
 import { supabaseEnv } from "./env";
 
 /**
@@ -20,7 +20,7 @@ export async function createClient() {
       setAll(cookiesToSet) {
         try {
           for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, capCookieLifetime(options));
           }
         } catch {
           // Called from a Server Component, which cannot set cookies. The proxy refreshes the session.

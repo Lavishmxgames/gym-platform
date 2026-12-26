@@ -18,7 +18,7 @@ vi.mock("@supabase/ssr", () => ({
     ) => ({
       auth: {
         getClaims: async () => {
-          options.cookies.setAll([{ ...refreshed, options: { path: "/" } }], {
+          options.cookies.setAll([{ ...refreshed, options: { path: "/", maxAge: 400 * 24 * 60 * 60 } }], {
             "Cache-Control": "private, no-store",
           });
           return { data: { claims: { sub: "user" } }, error: null };
@@ -66,6 +66,12 @@ describe("proxy session refresh", () => {
     await proxy(requestWithOldToken("/es/app"));
     const options = vi.mocked(createServerClient).mock.calls.at(-1)?.[2];
     expect(options?.cookieOptions).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
+  });
+
+  it("lowers the lifetime of the refreshed cookie from 400 to 30 days", async () => {
+    const response = await proxy(requestWithOldToken("/es/app"));
+    expect(response.headers.get("set-cookie")).toContain("Max-Age=2592000");
+    expect(response.headers.get("set-cookie")).not.toContain("Max-Age=34560000");
   });
 
   it("still localizes the path", async () => {
