@@ -22,6 +22,7 @@ English: [security.md](security.md)
 
 * Cabeceras de seguridad en cada ruta: nosniff, frame deny, política de referrer, política de permisos, HSTS (`apps/web/next.config.mjs`)
 * La cabecera `X-Powered-By` se quita
+* Transporte: HSTS por dos años con subdominios (sin preload) y `upgrade-insecure-requests` en la política en producción. La comprobación de origen de los enlaces de registro, la recuperación de contraseña, el cambio de correo y la ruta de exportación acepta solo `https`, o `http` en localhost, 127.0.0.1 o [::1]. Desarrollar con una IP de la red local exige https o localhost
 * El área privada `/{es|en}/app/**` se envía con `Cache-Control: private, no-cache, no-store`
 * Política de seguridad de contenido con un nonce por petición, ver el ADR 0008
   * Solo reporta violaciones hasta que se define `CSP_ENFORCE=true`

@@ -21,6 +21,16 @@ describe("next.config headers, independent of the proxy", () => {
     );
   });
 
+  it("sends HSTS for at least one year with subdomains, and never preload", async () => {
+    const rules: Rule[] = await nextConfig.headers();
+    const all = rules.find((rule) => rule.source === "/(.*)");
+    const value = all?.headers.find((header) => header.key === "Strict-Transport-Security")?.value ?? "";
+    expect(Number(/max-age=(\d+)/.exec(value)?.[1])).toBeGreaterThanOrEqual(31536000);
+    expect(value).toContain("includeSubDomains");
+    // preload is a decision of the owner, it is hard to undo
+    expect(value).not.toContain("preload");
+  });
+
   it("denies framing with X-Frame-Options on every path, and no other rule changes it", async () => {
     const rules: Rule[] = await nextConfig.headers();
     const all = rules.find((rule) => rule.source === "/(.*)");

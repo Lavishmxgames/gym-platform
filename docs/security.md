@@ -22,6 +22,7 @@ Español: [security.es.md](security.es.md)
 
 * Security headers on every route: nosniff, frame deny, referrer policy, permissions policy, HSTS (`apps/web/next.config.mjs`)
 * The `X-Powered-By` header is removed
+* Transport: HSTS for two years with subdomains (no preload), and `upgrade-insecure-requests` in the policy in production. The origin check behind sign up links, password recovery, email change and the export route accepts only `https`, or `http` on localhost, 127.0.0.1 or [::1]. Development over a LAN IP needs https or localhost
 * The private area `/{es|en}/app/**` is sent with `Cache-Control: private, no-cache, no-store`
 * Content Security Policy with a nonce per request, see ADR 0008
   * It only reports violations until `CSP_ENFORCE=true` is set
