@@ -26,6 +26,7 @@ English: [README.md](README.md)
 * [session-security.md](session-security.md): Cookies de sesión, duración, alcances de cierre, cambio de contraseña y correo. Versión en español: Hecho
 * [auth.md](auth.md): Autenticación. Versión en español: Hecho
 * [passwords.md](passwords.md): Política de contraseñas, revisión y lista del panel de Supabase. Versión en español: Hecho
+* [admin-access.md](admin-access.md): Acceso de administración, único camino para asignar roles, guardia de contraseñas por defecto e inventario de paneles. Versión en español: Hecho
 * [email-authentication.md](email-authentication.md): Autenticación del correo (SPF, DKIM, DMARC), reglas de enlaces y defensa contra correos falsos. Versión en español: Hecho
 * [threat-notes.md](threat-notes.md): Notas de amenazas. Versión en español: Hecho
 * [SECURITY.md](../SECURITY.md): Cómo reportar una vulnerabilidad. Versión en español: Hecho
