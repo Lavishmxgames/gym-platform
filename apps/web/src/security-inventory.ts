@@ -19,7 +19,7 @@ const SIGNED_IN = "required" as const;
 const RLS = "RLS of the table, the action also filters by the session user";
 const FN = "function with auth.uid() inside, the action sends only the id";
 const CAPS = "row caps and size limits in the database";
-const RATE = "write rate limit in the database (migration 0050, ADR 0045)";
+const RATE = "write rate limit in the database (migration 0050, ADR 0046)";
 
 /** The role gate: no action needs coach or admin. Every one acts only on the rows of the signed in person, so there is nothing to elevate to */
 export const ACTIONS: Record<string, ActionEntry> = {

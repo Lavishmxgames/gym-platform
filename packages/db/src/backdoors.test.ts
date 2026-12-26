@@ -71,7 +71,7 @@ const SECURITY_DEFINER: Record<string, Entry> = {
   "app.erase_user_data": { kind: "trigger", migration: "0001", reason: "Removes the workout logs before an account is deleted so the delete always works" },
   "app.audit_role_change": { kind: "trigger", migration: "0022", reason: "Writes the append only role_audit row for every role change, from any path" },
   "app.limit_pending_coach_requests": { kind: "trigger", migration: "0009", reason: "Cap on pending coach requests, counts rows the caller cannot read" },
-  "app.limit_write_rate": { kind: "trigger", migration: "0050", reason: "Counts one write per transaction for the session person and bucket, and refuses it over the limit (ADR 0045). Writes only the private table write_throttle, does nothing without a session, closed to every API role" },
+  "app.limit_write_rate": { kind: "trigger", migration: "0050", reason: "Counts one write per transaction for the session person and bucket, and refuses it over the limit (ADR 0046). Writes only the private table write_throttle, does nothing without a session, closed to every API role" },
   "app.limit_program_rows": { kind: "trigger", migration: "0011", reason: "Row caps of the program tables, counts rows across the owner" },
   "app.enforce_rls": { kind: "event-trigger", migration: "0001", reason: "Turns row level security on for every new table in public, so a table cannot be left open by mistake" },
   "public.rls_auto_enable": { kind: "supabase", migration: "0002", reason: "Created by the Supabase option Enable automatic RLS. Execute removed from every API role. No search_path of its own, it only enables RLS" },

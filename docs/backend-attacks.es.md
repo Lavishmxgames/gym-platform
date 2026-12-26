@@ -73,6 +73,6 @@ English: [backend-attacks.md](backend-attacks.md)
 
 ## Puntos abiertos
 
-* Límite de frecuencia de las escrituras (issue 100): hecho en la base de datos con triggers por persona y grupo, ventanas de 10 minutos, ver [write-limits.es.md](write-limits.es.md) y el ADR 0045. Los borrados, los cambios de rol y consentimiento y las lecturas no cuentan. `/api/csp-report` tiene un tope por instancia, en memoria
+* Límite de frecuencia de las escrituras (issue 100): hecho en la base de datos con triggers por persona y grupo, ventanas de 10 minutos, ver [write-limits.es.md](write-limits.es.md) y el ADR 0046. Los borrados, los cambios de rol y consentimiento y las lecturas no cuentan. `/api/csp-report` tiene un tope por instancia, en memoria
 * La guarda lee el código con patrones. Una acción exportada de una forma que no ven requiere a quien revisa
 * El resultado va al boletín de ciberseguridad. Sin ADR: no cambió ninguna decisión

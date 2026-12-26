@@ -5,7 +5,7 @@ import { programFailure } from "@/lib/program-failure";
 import { failure } from "@/lib/nutrition-write";
 import { isRateLimited, WRITE_RATE_LIMITED } from "@/lib/write-limit";
 
-// The refusal of the write limit (migration 0050, ADR 0045) is read by its SQLSTATE only, and every surface that can show it has a sentence in es and en.
+// The refusal of the write limit (migration 0050, ADR 0046) is read by its SQLSTATE only, and every surface that can show it has a sentence in es and en.
 
 const messages = (locale: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "messages", `${locale}.json`), "utf8")) as Record<string, Record<string, unknown>>;
 const refusal = { code: WRITE_RATE_LIMITED, message: "write_rate_limited: too many writes, try again in a few minutes" };

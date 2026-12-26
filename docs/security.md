@@ -177,7 +177,7 @@ Español: [security.es.md](security.es.md)
 
 ## Rate limit of writes
 
-* A counter per person and bucket in the database, filled by triggers on the tables a person writes (issue 100, ADR 0045, migration 0050)
+* A counter per person and bucket in the database, filled by triggers on the tables a person writes (issue 100, ADR 0046, migration 0050)
   * 10 minute fixed windows, one write per transaction, edits count and deletes do not, fail closed
   * It holds for any caller of the API, not only for our app. One person at the limit does not affect anyone else
   * A refusal is the code `GY429` with a fixed message. The app shows a translated sentence and nothing else

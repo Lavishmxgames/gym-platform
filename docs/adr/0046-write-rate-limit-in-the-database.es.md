@@ -1,6 +1,6 @@
-# ADR 0045: Límite de frecuencia de las escrituras, aplicado en la base de datos
+# ADR 0046: Límite de frecuencia de las escrituras, aplicado en la base de datos
 
-English: [0045-write-rate-limit-in-the-database.md](0045-write-rate-limit-in-the-database.md)
+English: [0046-write-rate-limit-in-the-database.md](0046-write-rate-limit-in-the-database.md)
 
 * Estado: propuesto
 

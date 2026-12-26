@@ -1,7 +1,7 @@
 // Receives browser reports of Content Security Policy violations. It is public by design, so it trusts nothing:
 // the body is read as a stream and cut at a byte limit, only a few known fields are logged, query strings are
 // dropped, ids in paths are masked, and the number of log lines per minute is capped. The number of requests per minute is capped
-// too (issue 100, ADR 0045): over the budget the answer is 429 before the body is read.
+// too (issue 100, ADR 0046): over the budget the answer is 429 before the body is read.
 
 const MAX_BYTES = 8 * 1024;
 const MAX_LOGS_PER_MINUTE = 30;

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { asUser, createTestDb } from "./testing/pglite";
 import { asSession } from "./testing/session";
 
-// The rate limit of the writes of a signed in person, migration 0050 (issue 100, ADR 0045). The limit lives in triggers, so the tests write
+// The rate limit of the writes of a signed in person, migration 0050 (issue 100, ADR 0046). The limit lives in triggers, so the tests write
 // the way the API does: as the role authenticated with a session, one statement per call, through row level security.
 
 const alice = "00000000-0000-4000-8000-0000000000a1";

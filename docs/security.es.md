@@ -180,7 +180,7 @@ English: [security.md](security.md)
 
 ## Límite de frecuencia de las escrituras
 
-* Un contador por persona y grupo en la base de datos, llenado por triggers en las tablas que una persona escribe (issue 100, ADR 0045, migración 0050)
+* Un contador por persona y grupo en la base de datos, llenado por triggers en las tablas que una persona escribe (issue 100, ADR 0046, migración 0050)
   * Ventanas fijas de 10 minutos, una escritura por transacción, las ediciones cuentan y los borrados no, falla en cerrado
   * Vale para cualquier llamada a la API, no solo para nuestra app. Una persona en su límite no afecta a nadie más
   * Un rechazo es el código `GY429` con un mensaje fijo. La app muestra una frase traducida y nada más

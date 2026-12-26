@@ -73,6 +73,6 @@ Español: [backend-attacks.es.md](backend-attacks.es.md)
 
 ## Open points
 
-* Rate limit of writes (issue 100): done in the database with triggers per person and bucket, 10 minute windows, see [write-limits.md](write-limits.md) and ADR 0045. Deletes, role and consent changes and reads are not counted. `/api/csp-report` has a budget per instance, in memory
+* Rate limit of writes (issue 100): done in the database with triggers per person and bucket, 10 minute windows, see [write-limits.md](write-limits.md) and ADR 0046. Deletes, role and consent changes and reads are not counted. `/api/csp-report` has a budget per instance, in memory
 * The guard reads the source with patterns. An action exported in a way those patterns do not see needs a reviewer
 * The result goes to the cybersecurity bulletin. No ADR: no decision changed

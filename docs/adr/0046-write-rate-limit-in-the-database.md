@@ -1,6 +1,6 @@
-# ADR 0045: Rate limit of writes, enforced in the database
+# ADR 0046: Rate limit of writes, enforced in the database
 
-Español: [0045-write-rate-limit-in-the-database.es.md](0045-write-rate-limit-in-the-database.es.md)
+Español: [0046-write-rate-limit-in-the-database.es.md](0046-write-rate-limit-in-the-database.es.md)
 
 * Status: proposed
 * Date: 2026-12-26

@@ -1063,7 +1063,7 @@ export const authThrottle = pgTable(
   ],
 );
 
-// Counter of the writes of a signed in person, per bucket (migration 0050, issue 100, ADR 0045). A trigger on each table that a person
+// Counter of the writes of a signed in person, per bucket (migration 0050, issue 100, ADR 0046). A trigger on each table that a person
 // writes counts one write per transaction and refuses the write over the limit, so the limit holds for any caller of the API, not
 // only for our app. Like auth_attempts it has row level security, no policy and no grant: only the trigger function touches it. The
 // only personal data is the user id, with cascade, so an account erasure removes the rows. Rows are bounded: one per person and bucket.

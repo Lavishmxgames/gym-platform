@@ -3,7 +3,7 @@ Español: [write-limits.es.md](write-limits.es.md)
 # Rate limit of writes
 
 * Work of issue 100, from the review of direct attacks on the backend ([backend-attacks.md](backend-attacks.md))
-* Decision: [ADR 0045](adr/0045-write-rate-limit-in-the-database.md). Migration 0050. Related: [bots-abuse.md](bots-abuse.md) for the attempts before sign in
+* Decision: [ADR 0046](adr/0046-write-rate-limit-in-the-database.md). Migration 0050. Related: [bots-abuse.md](bots-abuse.md) for the attempts before sign in
 * Reused, not repeated: [security.md](security.md), [data-model.md](data-model.md), [backdoors.md](backdoors.md)
 
 ## The problem

@@ -88,7 +88,7 @@ English: [data-model.md](data-model.md)
 * `auth_attempts`: contadores de verificaciones de contraseña y de exportaciones. Sin política y sin permisos para los roles de la API
 * `erasure_tombstones`: el `user_id` opaco y `erased_at` de cada cuenta borrada, nada más. Sin clave foránea. Solo la escribe `erase_my_account()` y la purga `purge_erasure_tombstones()` (migración 0048, [ADR 0042](adr/0042-erasure-log-for-restores.es.md))
 * `auth_throttle`: hashes con clave de un correo o una dirección con contadores de inicios de sesión fallidos y solicitudes de recuperación, migración 0049. Sin relación con una persona, sin política y sin permisos
-* `write_throttle`: una fila por persona y grupo con un conteo de escrituras, el inicio de una ventana de 10 minutos y la última transacción que contó, migración 0050 ([ADR 0045](adr/0045-write-rate-limit-in-the-database.es.md)). `user_id` con cascada, así que un borrado la quita. Sin política, sin permisos, fuera de la exportación
+* `write_throttle`: una fila por persona y grupo con un conteo de escrituras, el inicio de una ventana de 10 minutos y la última transacción que contó, migración 0050 ([ADR 0046](adr/0046-write-rate-limit-in-the-database.es.md)). `user_id` con cascada, así que un borrado la quita. Sin política, sin permisos, fuera de la exportación
 
 ### Enumeraciones
 

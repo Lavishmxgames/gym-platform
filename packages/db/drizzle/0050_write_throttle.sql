@@ -1,4 +1,4 @@
--- Rate limit of the writes of a signed in person, enforced in the database (issue 100, ADR 0045).
+-- Rate limit of the writes of a signed in person, enforced in the database (issue 100, ADR 0046).
 --
 -- WHY. A person with a valid session, or a stolen one, can call the API without our app and repeat writes without end. Row caps and size
 -- limits bound how much is kept, but not how fast it is written. Supabase Auth limits only sign in and email. A limit in our server code or

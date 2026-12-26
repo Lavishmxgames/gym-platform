@@ -87,7 +87,7 @@ Español: [data-model.es.md](data-model.es.md)
 * `auth_attempts`: counters for password checks and exports. No policy and no grant for the API roles
 * `erasure_tombstones`: the opaque `user_id` and `erased_at` of every erased account, nothing else. No foreign key. Written only by `erase_my_account()`, purged by `purge_erasure_tombstones()` (migration 0048, [ADR 0042](adr/0042-erasure-log-for-restores.md))
 * `auth_throttle`: keyed hashes of an email or an address with counters of failed sign ins and recovery requests, migration 0049. No link to a person, no policy, no grant
-* `write_throttle`: one row per person and bucket with a count of writes, the start of a 10 minute window and the last transaction that counted, migration 0050 ([ADR 0045](adr/0045-write-rate-limit-in-the-database.md)). `user_id` with cascade, so an erasure removes it. No policy, no grant, not part of the export
+* `write_throttle`: one row per person and bucket with a count of writes, the start of a 10 minute window and the last transaction that counted, migration 0050 ([ADR 0046](adr/0046-write-rate-limit-in-the-database.md)). `user_id` with cascade, so an erasure removes it. No policy, no grant, not part of the export
 
 ### Enums
 

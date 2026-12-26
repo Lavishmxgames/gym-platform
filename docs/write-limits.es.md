@@ -3,7 +3,7 @@ English: [write-limits.md](write-limits.md)
 # Límite de frecuencia de las escrituras
 
 * Trabajo del issue 100, salido de la revisión de ataques directos al backend ([backend-attacks.es.md](backend-attacks.es.md))
-* Decisión: [ADR 0045](adr/0045-write-rate-limit-in-the-database.es.md). Migración 0050. Relacionado: [bots-abuse.es.md](bots-abuse.es.md) para los intentos antes de iniciar sesión
+* Decisión: [ADR 0046](adr/0046-write-rate-limit-in-the-database.es.md). Migración 0050. Relacionado: [bots-abuse.es.md](bots-abuse.es.md) para los intentos antes de iniciar sesión
 * Reutilizado, no repetido: [security.es.md](security.es.md), [data-model.es.md](data-model.es.md), [backdoors.es.md](backdoors.es.md)
 
 ## El problema
