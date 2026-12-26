@@ -149,6 +149,40 @@ Español: [security.es.md](security.es.md)
 
 * Direct attacks on the backend (issue 38): inventory of every server action and route, and the tests that guard it, see [backend-attacks.md](backend-attacks.md)
 
+## Data leak review
+
+* Issue 41, reviewed on 2026-12-25. Result: one small hardening, no real leak of health data found
+* What was checked
+
+| Place | Result |
+| --- | --- |
+| `console.*` in the web app | Five calls, all with fixed words, counts or error codes. One logged `error.message` in the proxy, now it logs only the error name |
+| Logger libraries | None are used |
+| Error messages returned to the client | Actions answer with fixed codes. No action returns `error.message`, `details` or `hint`. Tests prove it with a database error that carries a sentinel |
+| Thrown errors | Every `throw new Error` has a fixed text, none builds a message from data |
+| Error boundary and error pages | `app/[locale]/error.tsx` never shows the error, only a fixed text and a retry |
+| CSP report endpoint | Cuts the body at 8 KB, logs only four known fields, drops query strings, masks ids and caps the lines per minute |
+| Account export | Failure answers only a code. The log writes the database error code, never the message or details. The file goes only to the person after a password check |
+| URL query strings | Only fixed codes (`?error=`), a day or an id. No health value travels in a URL |
+| Server action responses | Fixed codes. Tests check that the typed text and the database text are not echoed |
+| Emails | Sent by Supabase Auth through Brevo. The repository has no templates. They carry a link and no health data. The templates live in the Supabase dashboard, the owner checks them. Brevo region and terms: issue 70 |
+| Analytics and third party scripts | None. The only external script is the optional Turnstile widget. A test fails on analytics, error reporting or `dangerouslySetInnerHTML` |
+| Vercel and Next.js logging | The code writes only the lines above. Vercel keeps request logs with paths, and paths hold ids, not health values. Log retention is a Vercel plan setting for the owner to check |
+| Source maps | The browser source maps are off (the default). A test fails if `productionBrowserSourceMaps` is turned on |
+| Backups | AES256 encrypted, no readable file on disk, passphrase and password never in arguments. The script now opens the folder and the file to the owner only on POSIX systems. The real restore test on gym-QAE is pending for the owner, see [breach-response.md](breach-response.md) |
+| Backup and restore scripts output | Print file name, size, sha256, table names and counts. Error output is redacted |
+| Breach procedure | New, see [breach-response.md](breach-response.md). The legal points wait for the legal reviewer |
+
+* Tests
+  * `apps/web/src/data-leaks.test.ts`: fails on a `console` call that is not in the allowlist with its reason, on an error message, body or row in a log, on a thrown error built from data, on a response that carries `error.message`, and on analytics, third party scripts or browser source maps
+  * `apps/web/src/app/actions/error-echo.test.ts`: six server actions answer a database failure with a fixed code, echo neither the typed text nor the database text, and log neither
+  * `packages/db/src/backup-posture.test.ts`: AES256, passphrase on standard input, owner only modes, no connection data in the output, restore scripts wired
+* Open points
+  * Real restore test of a backup on gym-QAE: pending for the owner, checklist in [breach-response.md](breach-response.md)
+  * The email templates in the Supabase dashboard and the log retention in Vercel are outside the repository. The owner checks them
+  * The guard reads text. A log made through a new helper function is not seen, so a reviewer still reads new logging code
+  * The breach procedure needs the legal reviewer for deadlines and authorities (issues 70 and 21)
+
 ## Audit state
 
 * The audit result changes over time, so it is not recorded here. See the Security workflow (`.github/workflows/security.yml`) and the dependency policy in ADR 0033
@@ -167,7 +201,7 @@ Español: [security.es.md](security.es.md)
 * A consent screen before sharing data with a coach
 * Asking for consent again when the privacy notice changes in a way that matters, and a history of consents (ADR 0012)
 * Running the Supabase Security Advisor in the dashboard before every deploy and fixing what it reports
-* An incident response and breach notification plan. Health apps can fall under the FTC Health Breach Notification Rule
+* The legal review of the breach procedure: deadlines and authorities, see [breach-response.md](breach-response.md). Health apps can fall under the FTC Health Breach Notification Rule
 
 ## Rules for contributors
 

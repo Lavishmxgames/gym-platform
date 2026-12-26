@@ -30,6 +30,7 @@ Español: [README.es.md](README.es.md)
 * [traffic-floods.md](traffic-floods.md): Plan for traffic floods, provider limits, alerts and response. Spanish counterpart: Done
 * [supply-chain-and-installers.md](supply-chain-and-installers.md): Files the app receives, scripts and installers, integrity measures. Spanish counterpart: Done
 * [backups.md](backups.md): Encrypted local backups. Spanish counterpart: Done
+* [breach-response.md](breach-response.md): Breach response, who decides, who is told and when. Spanish counterpart: Done
 * [e2e.md](e2e.md): End to end tests. Spanish counterpart: Done
 * [agents-and-review.md](agents-and-review.md): Agents, roles and independent review. Spanish counterpart: Done
 * [work-batches.md](work-batches.md): Work in batches and the rule for new issues. Spanish counterpart: Done

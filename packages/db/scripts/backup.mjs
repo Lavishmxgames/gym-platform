@@ -23,7 +23,7 @@
 //   passphrase, the rest is the dump; descriptor 3 does not work with the gpg of Git for Windows). Never argv, environment or a file. The buffers are zeroed after use (JavaScript cannot promise more than that).
 // BACKUP_TEST_PASSPHRASE_FILE exists only for the rehearsal on gym-QAE and is refused for dev.
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, renameSync, statSync } from "node:fs";
+import { chmodSync, createReadStream, existsSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -77,7 +77,8 @@ try {
   fail(error.message);
 }
 
-mkdirSync(outDir, { recursive: true });
+// Only the owner opens the folder and the file on systems with POSIX modes (on Windows the profile ACL applies, a no-op there)
+mkdirSync(outDir, { recursive: true, mode: 0o700 });
 const fileName = buildBackupFileName(target);
 const finalPath = join(outDir, fileName);
 const partialPath = `${finalPath}.partial`;
@@ -86,6 +87,8 @@ if (existsSync(finalPath) || existsSync(partialPath)) {
   fail("the output file already exists, wait one second and run again");
 }
 
+// The encrypted file is created by gpg, so no other user may read it even for a moment
+process.umask(0o077);
 const dumpArgs = ["-Fc", "--no-owner", ...BACKUP_SCHEMAS.flatMap((schema) => ["--schema", schema])];
 // -Fc already compresses, so gpg does not compress again. Both children get a whitelist of variables, not the whole environment
 const result = await runEncryptPipeline({
@@ -102,6 +105,7 @@ if (!result.ok) {
   process.exit(1);
 }
 renameSync(partialPath, finalPath);
+chmodSync(finalPath, 0o600);
 const hash = createHash("sha256");
 for await (const chunk of createReadStream(finalPath)) hash.update(chunk);
 console.log(`file:   ${fileName}`);
