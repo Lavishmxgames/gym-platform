@@ -52,6 +52,17 @@ async function expectNothingElseRan(before: Awaited<ReturnType<typeof fingerprin
   expect(left[0]!.n).toBe(7);
 }
 
+/** How many rows each table that takes free text holds, and the display names: a refused call must change none of them */
+const rowCounts = async (watch?: string[]) => ({
+  tables: Object.entries((await owner<Record<string, number>>(
+    `SELECT (SELECT count(*) FROM public.foods)::int AS foods, (SELECT count(*) FROM public.food_portions)::int AS portions, (SELECT count(*) FROM public.programs)::int AS programs,
+            (SELECT count(*) FROM public.meal_plans)::int AS meal_plans, (SELECT count(*) FROM public.daily_check_ins)::int AS check_ins, (SELECT count(*) FROM public.exercises)::int AS exercises,
+            (SELECT count(*) FROM public.exercise_translations)::int AS translations, (SELECT count(*) FROM public.bars)::int AS bars`,
+  ))[0]!).filter(([key]) => !watch || watch.includes(key)),
+  notes: await owner("SELECT id, notes FROM public.daily_check_ins ORDER BY id"),
+  names: await owner("SELECT id, display_name FROM public.profiles ORDER BY id"),
+});
+
 const ymd = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
 
 beforeAll(async () => {
@@ -66,7 +77,7 @@ afterAll(async () => {
 
 describe("hostile text in every entry point of the database", () => {
   // One case per place where free text goes in. `write` stores the text, `read` gives back what was stored, so a test can compare them
-  type Entry = { name: string; write: (text: string) => Promise<unknown>; read: (text: string) => Promise<string[]> };
+  type Entry = { name: string; /** The tables that hold the text. The parent row a writer makes first (a food, an exercise) is its own setup, not the call that is refused */ watch?: string[]; write: (text: string) => Promise<unknown>; read: (text: string) => Promise<string[]> };
   const entries: Entry[] = [
     {
       name: "profiles.display_name (direct update)",
@@ -100,6 +111,7 @@ describe("hostile text in every entry point of the database", () => {
     },
     {
       name: "foods and food_portions (direct insert)",
+      watch: ["portions"],
       write: async (text) => {
         const food = await as<{ id: string }>(alice, "INSERT INTO public.foods (name, created_by) VALUES ($1, $2) RETURNING id", [`direct ${++seq} ${text}`.slice(0, 120), alice]);
         await as(alice, "INSERT INTO public.food_portions (food_id, label, grams) VALUES ($1, $2, 10)", [food.rows[0]!.id, text]);
@@ -108,6 +120,7 @@ describe("hostile text in every entry point of the database", () => {
     },
     {
       name: "update_food_with_portions (name and portion labels)",
+      watch: ["portions"],
       write: async (text) => {
         const food = await owner<{ id: string }>("INSERT INTO public.foods (name, created_by) VALUES ($1, $2) RETURNING id", [`base ${++seq}`, alice]);
         await as(alice, "SELECT public.update_food_with_portions($1::jsonb) AS id", [JSON.stringify({ food_id: food[0]!.id, name: `${text} ${seq}`.slice(0, 120), portions: [{ label: text, grams: 30 }] })]);
@@ -116,6 +129,7 @@ describe("hostile text in every entry point of the database", () => {
     },
     {
       name: "exercises and exercise_translations (own exercise)",
+      watch: ["translations"],
       write: async (text) => {
         const made = await as<{ id: string }>(alice, "INSERT INTO public.exercises (slug, category, is_public, created_by) VALUES ($1, 'strength', false, $2) RETURNING id", [`own-${++seq}`, alice]);
         await as(alice, "INSERT INTO public.exercise_translations (exercise_id, locale, name, description) VALUES ($1, 'es', $2, $2)", [made.rows[0]!.id, text]);
@@ -144,9 +158,10 @@ describe("hostile text in every entry point of the database", () => {
 
       it.each(REFUSED)("refuses %s and stores nothing", async (_label, text) => {
         const before = await fingerprint();
+        const rows = await rowCounts(entry.watch);
         await expect(entry.write(text)).rejects.toThrow();
-        // A null byte cannot even be sent as a value, so there is nothing to look for
-        expect(await entry.read(text.replaceAll("\u0000", "")).then((rows) => rows.filter((value) => value.length >= text.length))).toEqual([]);
+        // Nothing was stored: every table has the same rows and the same text as before the call
+        expect(await rowCounts(entry.watch)).toEqual(rows);
         await expectNothingElseRan(before);
       });
     });
@@ -167,7 +182,7 @@ describe("the functions that take a text as an argument", () => {
   it("begin_password_attempt treats the action as a value: a hostile one is refused, never run", async () => {
     const before = await fingerprint();
     for (const text of ["current_password'; DROP TABLE public.canary; --", "x' OR '1'='1", "%", "_"]) {
-      await expect(as(alice, "SELECT * FROM public.begin_password_attempt($1)", [text])).rejects.toThrow();
+      await expect(as(alice, "SELECT * FROM public.begin_password_attempt($1)", [text])).rejects.toThrow(/unknown action/);
     }
     await expectNothingElseRan(before);
   });
@@ -175,10 +190,14 @@ describe("the functions that take a text as an argument", () => {
   it("record_privacy_consent treats the version as a value: a hostile one records nothing", async () => {
     const before = await fingerprint();
     for (const text of ["1'; UPDATE public.profiles SET role='admin'; --", "' OR 1=1 --", "%", "9".repeat(10_000)]) {
+      // The function answers false for a version it does not know. A text it cannot even take (the very long one) may raise instead, and that is also a refusal.
+      // Either way nothing is recorded, which the fingerprint and the consent column below prove
       const answer = await as<{ record_privacy_consent: boolean }>(alice, "SELECT public.record_privacy_consent($1)", [text]).catch(() => null);
       if (answer) expect(answer.rows[0]!.record_privacy_consent).toBe(false);
     }
     await expectNothingElseRan(before);
+    const consent = await owner<{ privacy_consent_at: string | null }>("SELECT privacy_consent_at FROM public.profiles WHERE id = $1", [alice]);
+    expect(consent[0]!.privacy_consent_at).toBeNull();
   });
 });
 

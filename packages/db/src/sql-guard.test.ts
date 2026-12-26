@@ -69,6 +69,8 @@ describe("no SQL built from text (parameters only)", () => {
 
   it("names the table and the function with a literal", () => {
     // from("table") and rpc("function") with a fixed word. A variable there would let text choose what runs
+    // Limits of the guard: it reads one line at a time and only knows clients named `supabase` or `client`. A call split over lines or a client with another name is not seen,
+    // so a reviewer still reads new data access code. Rename or extend the regex when a new name for the client appears
     const pattern = /\bsupabase\s*\.(from|rpc)\(\s*(?!["'])|\bclient\s*\.(from|rpc)\(\s*(?!["'])/;
     const found = source.flatMap((file) => file.lines.flatMap((line, index) => (pattern.test(stripComments(line)) ? [`${file.path}:${index + 1}`] : [])));
     expect(found).toEqual([]);
