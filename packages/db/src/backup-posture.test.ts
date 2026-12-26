@@ -53,4 +53,11 @@ describe("backup posture", () => {
     expect(pkg.scripts["db:backup:verify"]).toContain("verify.mjs");
     expect(script("restore-check.mjs")).toMatch(/--no-owner|pg_restore/);
   });
+
+  it("has a prune script that is a dry run unless --apply is given and reads no credentials", () => {
+    const prune = script("backup-prune.mjs");
+    expect(pkg.scripts["db:backup:prune"]).toContain("backup-prune.mjs");
+    expect(prune).toMatch(/if \(apply\) for \(const name of plan\.remove\) unlinkSync/);
+    expect(prune).not.toMatch(/process\.env|DATABASE_URL|passphrase|rmSync|rmdirSync/i);
+  });
 });

@@ -184,6 +184,7 @@ Español: [security.es.md](security.es.md)
 | Backups | AES256 encrypted, no readable file on disk, passphrase and password never in arguments. The script now opens the folder and the file to the owner only on POSIX systems. The real restore test on gym-QAE is pending for the owner, see [breach-response.md](breach-response.md) |
 | Backup and restore scripts output | Print file name, size, sha256, table names and counts. Error output is redacted |
 | Breach procedure | New, see [breach-response.md](breach-response.md). The legal points wait for the legal reviewer |
+| Ransomware | 3 2 1 copies, account checklist and recovery plan, see [ransomware.md](ransomware.md). The real test and the accounts wait for the owner |
 
 * Tests
   * `apps/web/src/data-leaks.test.ts`: fails on a `console` call that is not in the allowlist with its reason, on an error message, body or row in a log, on a thrown error built from data, on a response that carries `error.message`, and on analytics, third party scripts or browser source maps

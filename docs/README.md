@@ -37,6 +37,7 @@ Español: [README.es.md](README.es.md)
 * [zero-day-response.md](zero-day-response.md): Zero day response, kill switches, smallest surface and the Node floor. Spanish counterpart: Done
 * [backups.md](backups.md): Encrypted local backups. Spanish counterpart: Done
 * [breach-response.md](breach-response.md): Breach response, who decides, who is told and when. Spanish counterpart: Done
+* [ransomware.md](ransomware.md): Ransomware readiness, copies 3 2 1, accounts checklist, recovery plan and drill. Spanish counterpart: Done
 * [e2e.md](e2e.md): End to end tests. Spanish counterpart: Done
 * [agents-and-review.md](agents-and-review.md): Agents, roles and independent review. Spanish counterpart: Done
 * [work-batches.md](work-batches.md): Work in batches and the rule for new issues. Spanish counterpart: Done
