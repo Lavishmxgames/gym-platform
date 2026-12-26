@@ -21,6 +21,7 @@ Español: [README.es.md](README.es.md)
 * [migrations.md](migrations.md): Procedure for migrations. Spanish counterpart: Done
 * [runbooks.md](runbooks.md): Operational runbooks. Spanish counterpart: Done
 * [security.md](security.md): Security baseline. Spanish counterpart: Done
+* [cookie-theft.md](cookie-theft.md): Cookie theft review, third party origins and CSP readiness. Spanish counterpart: Done
 * [backend-attacks.md](backend-attacks.md): Inventory of server actions and routes, direct attacks. Spanish counterpart: Done
 * [session-security.md](session-security.md): Session cookies, lifetime, sign out scopes, password and email changes. Spanish counterpart: Done
 * [auth.md](auth.md): Authentication. Spanish counterpart: Done

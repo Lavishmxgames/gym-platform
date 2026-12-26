@@ -21,6 +21,7 @@ English: [README.md](README.md)
 * [migrations.md](migrations.md): Procedimiento de migraciones. Versión en español: Hecho
 * [runbooks.md](runbooks.md): Guías operativas. Versión en español: Hecho
 * [security.md](security.md): Base de seguridad. Versión en español: Hecho
+* [cookie-theft.md](cookie-theft.md): Revisión del robo de cookies, orígenes de terceros y preparación de la CSP. Versión en español: Hecho
 * [backend-attacks.md](backend-attacks.md): Inventario de acciones y rutas, ataques directos. Versión en español: Hecho
 * [session-security.md](session-security.md): Cookies de sesión, duración, alcances de cierre, cambio de contraseña y correo. Versión en español: Hecho
 * [auth.md](auth.md): Autenticación. Versión en español: Hecho
