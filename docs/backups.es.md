@@ -236,6 +236,7 @@ Procedimiento, después del paso 5 de la restauración y antes de apuntar la app
    * Ejecútala como `postgres` en el editor SQL, para que la seguridad por filas no oculte filas
    * `select (select count(*) from auth.users where id = '<uuid>') + (select count(*) from auth.identities where user_id = '<uuid>');` debe devolver 0
    * Hay una excepción por diseño: `programs.created_by` queda en nulo en los programas que una coach hizo para un cliente, así que esas filas no coinciden. Ninguna otra fila puede coincidir
+     * La consulta solo encuentra columnas `uuid`. Un id guardado en una columna de texto o json no aparecería, y hoy no hay ninguno
 6. Tras todo el ciclo, ejecuta `select count(*) from public.profiles where role = 'admin';`. Debe ser al menos 1. Si es 0, promueve a una admin antes de seguir
 7. Solo ahora apunta la app al proyecto restaurado
 8. Anota en el registro de Notion la fecha, cuántas cuentas se borraron otra vez y el sha256 del respaldo usado. Nunca escribas los ids ahí
