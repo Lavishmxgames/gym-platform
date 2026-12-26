@@ -69,7 +69,7 @@ Full detail: [backups.md](backups.md).
 
 ## Respond to a Dependabot or audit alert
 
-Rules: [CONTRIBUTING.md](../CONTRIBUTING.md) and [security.md](security.md).
+Rules: [CONTRIBUTING.md](../CONTRIBUTING.md) and [security.md](security.md). For a flaw with no fix yet: [zero-day-response.md](zero-day-response.md).
 
 1. Read the advisory. Find out if our code reaches the affected part
 2. If a fixed version exists, update it in a `chore/` or `fix/` branch. Dependabot PRs follow the same rules

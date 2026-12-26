@@ -29,6 +29,7 @@ English: [README.md](README.md)
 * [secrets-inventory.md](secrets-inventory.md): Inventario de secretos, rotación y respuesta ante exposición. Versión en español: Hecho
 * [traffic-floods.md](traffic-floods.md): Plan ante inundaciones de tráfico, límites de proveedores, alertas y respuesta. Versión en español: Hecho
 * [supply-chain-and-installers.md](supply-chain-and-installers.md): Archivos que recibe la app, scripts e instaladores, medidas de integridad. Versión en español: Hecho
+* [zero-day-response.md](zero-day-response.md): Respuesta ante día cero, interruptores, superficie mínima y mínimo de Node. Versión en español: Hecho
 * [backups.md](backups.md): Respaldos locales cifrados. Versión en español: Hecho
 * [e2e.md](e2e.md): Pruebas de extremo a extremo. Versión en español: Hecho
 * [agents-and-review.md](agents-and-review.md): Agentes, roles y revisión independiente. Versión en español: Hecho

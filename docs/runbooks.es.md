@@ -69,7 +69,7 @@ Detalle completo: [backups.md](backups.md).
 
 ## Responder a una alerta de Dependabot o de auditoría
 
-Reglas: [CONTRIBUTING.es.md](../CONTRIBUTING.es.md) y [security.md](security.md).
+Reglas: [CONTRIBUTING.es.md](../CONTRIBUTING.es.md) y [security.md](security.md). Para una falla sin corrección: [zero-day-response.es.md](zero-day-response.es.md).
 
 1. Lee el aviso. Averigua si nuestro código llega a la parte afectada
 2. Si existe una versión corregida, actualízala en una rama `chore/` o `fix/`. Los PR de Dependabot siguen las mismas reglas
