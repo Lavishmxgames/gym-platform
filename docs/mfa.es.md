@@ -12,6 +12,22 @@ English: [mfa.md](mfa.md)
 * La persona dueña todavía no eligió. **La persona dueña confirma esta vía antes de aplicar la migración 0051.** Si elige otra, primero cambian esta página y el ADR
 * El `supabase-js` instalado (2.121) tiene una API experimental de códigos de recuperación (`auth.mfa.recoveryCodes`). Sus propios tipos dicen que no está disponible para proyectos y que necesita un ajuste del servidor. No se usa aquí y su disponibilidad no está verificada
 
+## Puerta B1: agregar un factor en aal1 (no verificado, condición para aplicar la migración)
+
+* Nuestra acción del servidor rechaza agregar un factor a una cuenta que ya tiene uno verificado, salvo que la sesión sea `aal2`. Esa comprobación vive solo en la app
+* La API de Auth se puede llamar sin nuestra app, con la clave pública y una contraseña. Verificar un factor sube la sesión a `aal2`. Si Supabase acepta un factor nuevo desde una sesión `aal1` de una cuenta que ya tiene uno verificado, el segundo factor no protegería esa cuenta
+* **NO está verificado si Supabase lo rechaza en el servidor.** No lo des por hecho. Hasta comprobarlo en gym-QAE, nada en este repositorio dice que el segundo factor sea seguro
+* Comprobación, antes de aplicar la migración 0051, solo en gym-QAE:
+  1. Crea una cuenta sintética (`e2e-...@example.test`), inicia sesión en la app y activa un factor con la página de Mi cuenta
+  2. Define en tu terminal las variables `MFA_CHECK_URL` (la URL de gym-QAE), `MFA_CHECK_ANON_KEY` (la clave publicable), `MFA_CHECK_EMAIL` y `MFA_CHECK_PASSWORD`. No las escribas en un archivo del repositorio
+  3. Ejecuta `node packages/db/scripts/mfa-aal1-check.mjs`
+  4. Inicia sesión solo con la contraseña (`aal1`), intenta agregar y verificar un factor nuevo llamando a la API de Auth directamente, quita lo que creó e imprime una línea: `PASS`, `FAIL` o `PRECONDITION`, con un estado y un código de error. Nunca imprime un secreto, un token ni una clave, y rechaza cualquier URL que no sea gym-QAE
+* Qué significa cada resultado
+  * `PASS`: Supabase rechazó el alta o la verificación en `aal1`. B1 queda cerrada para este proyecto y plan. Anota la fecha en el registro de Notion
+  * `FAIL`: Supabase dejó verificar un factor nuevo desde una sesión `aal1`. **No apliques la migración.** Primero hay que cambiar el diseño, por ejemplo un hook de Auth u otro control que rechace el alta en `aal1`. Abre un issue y avisa a la persona dueña
+  * `PRECONDITION`: la cuenta o las variables no eran correctas. No se probó nada. Corrígelo y vuelve a ejecutar
+* Repite la comprobación si Supabase cambia sus ajustes de MFA o el plan
+
 ## Qué ve la persona
 
 * Mi cuenta, Seguridad, "Verificación en dos pasos" abre `/app/account/two-factor`
@@ -33,6 +49,7 @@ English: [mfa.md](mfa.md)
   * `app.set_role(target, role)`: cambios de rol, después de la comprobación de admin. Todo lo demás de 0022 se mantiene
   * `public.admin_support_profiles(limit, offset)`: la lista de personas de la pantalla de roles
   * política `coach_clients_select`: el lado del coach y el del admin. El cliente siempre ve sus propias filas
+  * política `profiles_select`: un coach lee el perfil de un cliente (nombre, estatura, sexo, fecha de nacimiento) solo en `aal2`. La fila propia siempre se puede leer
   * política `role_audit_select`: la auditoría de cambios de rol
 * Las comprobaciones solo afectan a quien es coach o admin, porque cada regla ya pide primero el rol. Quien entrena no se ve afectado, con o sin factor
 * Un coach o admin en `aal1` sigue leyendo y escribiendo sus propias filas, y llega a la activación (una llamada a la API de Auth, no una tabla). Nadie queda fuera de activar el factor
@@ -41,9 +58,13 @@ English: [mfa.md](mfa.md)
 
 ## Límites conocidos
 
-* Hasta que un coach o admin activa el primer factor, la contraseña es la única protección de esa cuenta. Quien tenga la contraseña podría activar su propio autenticador. La persona dueña activa el de admin y el de los coaches justo después de desplegar la app
-* El factor de quien entrena lo comprueban las pantallas, no la base de datos. Un token solo con contraseña sigue leyendo las filas propias de esa persona
-* El paso del código no tiene un contador propio. Supabase limita los intentos. La app responde un mensaje fijo y nunca dice qué parte falló
+* No cubierto por la base de datos, a propósito o todavía:
+  * La puerta B1 de arriba, hasta comprobarla en gym-QAE
+  * El primer alta: hasta que un coach o admin activa el primer factor, la contraseña es la única protección de esa cuenta, y quien la tenga podría activar su propio autenticador. La persona dueña activa el de admin y el de los coaches justo después de desplegar la app
+  * El factor de quien entrena lo comprueban las pantallas, no la base de datos. Un token solo con contraseña sigue leyendo las filas propias de esa persona
+  * Las ediciones del catálogo por un admin, las lápidas de borrado de un admin y el alta de una solicitud de enlace por un coach siguen pidiendo solo el rol. Ninguno es dato de salud de otra persona
+* La regla de "conservar un factor" de un coach o admin es una comprobación de la app. Dos solicitudes enviadas a la vez pueden pasarla las dos y dejar la cuenta sin factor. La persona puede activar uno de nuevo en `aal1`, así que nadie queda bloqueado, pero la cuenta vuelve a depender solo de la contraseña hasta que lo haga
+* El paso del código no tiene un contador propio: no usa `auth_throttle` (ADR 0044). Supabase limita los intentos de un código. Es una decisión consciente por ahora y una pregunta abierta para la persona dueña. La app responde un mensaje fijo y nunca dice qué parte falló
 * El QR es una URL de datos SVG dentro de una etiqueta de imagen. La CSP ya permite `data:` para imágenes (`img-src 'self' blob: data:`). `script-src` no cambia, sin `unsafe-inline` ni `unsafe-eval`. El secreto y el QR solo existen en la respuesta de la acción que los crea, nunca se registran y no se guardan en el navegador
 * Supabase guarda el secreto del factor y el nombre opcional del teléfono junto a la cuenta. El aviso de privacidad nombra al proveedor de inicio de sesión pero no lista esos dos datos. La persona dueña decide si el aviso cambia, lo que mueve su versión (ADR 0012)
 
@@ -51,6 +72,7 @@ English: [mfa.md](mfa.md)
 
 * [ ] Panel de Supabase, Authentication, Multi-Factor: activar la inscripción y la verificación TOTP, en gym-QAE, gym-dev y producción. No está verificado que TOTP esté incluido en el plan, revisa la página de precios de Supabase. Revisa también el límite de factores por persona (la app pide como máximo tres)
 * [ ] Confirmar la vía de recuperación de esta página
+* [ ] Ejecutar la comprobación de la puerta B1 en gym-QAE y ver `PASS`. Si imprime `FAIL`, detente
 * [ ] Desplegar la app, luego activar dos factores en la cuenta de admin e iniciar sesión una vez con el código
 * [ ] Activar el factor de cada coach del piloto. Un coach sin factor no lee nada de otras personas cuando se aplica la migración
 * [ ] Ensayar la migración 0051 en gym-QAE con el encabezado del archivo y luego aplicarla en gym-dev, [migrations.md](migrations.md)
@@ -65,7 +87,7 @@ English: [mfa.md](mfa.md)
   2. Abre el panel de Supabase del proyecto, Authentication, Users, y abre a la persona. Borra el factor en su lista de multi factor, o usa la opción que quita los factores
   3. Pídele que inicie sesión con la contraseña. Ahora no tiene factor: un coach o admin va a activarlo de nuevo y no obtiene nada de otras personas hasta entonces
   4. Pídele que esta vez agregue dos factores
-  5. Cierra sus sesiones en todas partes si robaron el teléfono. Que cambie la contraseña desde Mi cuenta, [session-security.md](session-security.md)
+  5. Quitar un factor en el panel no termina una sesión que ya es `aal2`: ese token sirve hasta que expire. Por eso cierra también las sesiones de la persona en todas partes (el panel puede cerrar la sesión de un usuario, o ella usa Cerrar sesión en todos los dispositivos al entrar). Hazlo siempre si robaron el teléfono. Que cambie la contraseña desde Mi cuenta, [session-security.md](session-security.md)
   6. Anótalo en el registro del proyecto en Notion: la fecha y el rol, nunca el nombre
 * Un teléfono perdido que fue robado también es riesgo para la contraseña: pide cambiarla enseguida
 

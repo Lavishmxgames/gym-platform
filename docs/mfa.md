@@ -12,6 +12,22 @@ Español: [mfa.es.md](mfa.es.md)
 * The owner has not chosen yet. **The owner confirms this path before migration 0051 is applied.** If another path is chosen, this page and the ADR change first
 * The installed `supabase-js` (2.121) has an experimental recovery code API (`auth.mfa.recoveryCodes`). Its own types say it is not available to projects and needs a server setting. It is not used here and its availability is unverified
 
+## Gate B1: adding a factor at aal1 (unverified, a condition to apply the migration)
+
+* Our server action refuses to add a factor to an account that already has a verified one, unless the session is `aal2`. That check lives in the app only
+* The Auth API can be called without our app, with the public key and a password. Verifying a factor raises the session to `aal2`. If Supabase accepts a new factor from an `aal1` session of an account that already has a verified one, the second factor would not protect that account
+* **It is NOT verified whether Supabase refuses this on the server.** Do not assume it. Until it is checked on gym-QAE, nothing in this repository says the second factor is safe
+* Check, before migration 0051 is applied, on gym-QAE only:
+  1. Make one synthetic account (`e2e-...@example.test`), sign in through the app and enroll one factor with the page of My account
+  2. Set the variables `MFA_CHECK_URL` (the gym-QAE URL), `MFA_CHECK_ANON_KEY` (the publishable key), `MFA_CHECK_EMAIL` and `MFA_CHECK_PASSWORD` in your shell. Do not write them in a file of the repository
+  3. Run `node packages/db/scripts/mfa-aal1-check.mjs`
+  4. It signs in with the password only (`aal1`), tries to add and verify a new factor by calling the Auth API directly, removes what it made, and prints one line: `PASS`, `FAIL` or `PRECONDITION`, with a status and an error code. It never prints a secret, a token or a key, and it refuses any URL that is not gym-QAE
+* What each result means
+  * `PASS`: Supabase refused the enroll or the verify at `aal1`. B1 is closed for this project and plan. Write the date in the Notion log
+  * `FAIL`: Supabase let a new factor be verified from an `aal1` session. **Do not apply the migration.** The design must change first, for example an Auth hook or another control that refuses the enrollment at `aal1`. Open an issue and tell the owner
+  * `PRECONDITION`: the account or the variables were not right. Nothing was tested. Fix it and run again
+* Repeat the check if Supabase changes its MFA settings or the plan
+
 ## What a person sees
 
 * My account, Security, "Two step verification" opens `/app/account/two-factor`
@@ -33,6 +49,7 @@ Español: [mfa.es.md](mfa.es.md)
   * `app.set_role(target, role)`: role changes, after the admin check. Everything else of 0022 is kept
   * `public.admin_support_profiles(limit, offset)`: the list of people for the roles screen
   * policy `coach_clients_select`: the coach side and the admin side. The client always sees their own rows
+  * policy `profiles_select`: a coach reads the profile of a client (name, height, sex, birth date) only at `aal2`. The own row is always readable
   * policy `role_audit_select`: the audit of role changes
 * The checks only bite for someone who is a coach or an admin, because each rule already needs the role first. An athlete is not affected, with or without a factor
 * A coach or admin at `aal1` still reads and writes their own rows, and reaches enrollment (an Auth API call, not a table). Nobody is locked out of turning the factor on
@@ -41,9 +58,13 @@ Español: [mfa.es.md](mfa.es.md)
 
 ## Known limits
 
-* Until a coach or admin enrolls the first factor, the password is the only protection of that account. Whoever has the password could enroll their own authenticator. The owner enrolls the admin and the coaches right after the app is deployed
-* The factor of an athlete is checked by the screens, not by the database. A password only token still reads the own rows of the athlete
-* The code step has no counter of our own. Supabase limits the tries. The app answers a fixed message and never says which part failed
+* Not covered by the database, on purpose or not yet:
+  * Gate B1 above, until it is checked on gym-QAE
+  * The first enrollment: until a coach or admin enrolls the first factor, the password is the only protection of that account, and whoever has it could enroll their own authenticator. The owner enrolls the admin and the coaches right after the app is deployed
+  * The factor of an athlete is checked by the screens, not by the database. A password only token still reads the own rows of the athlete
+  * Catalog edits by an admin, the erasure tombstones of an admin, and the coach insert of a link request still need only the role. None of them is health data of another person
+* The "keep one factor" rule of a coach or admin is an application check. Two requests sent at the same moment can both pass it and leave the account with no factor. The person can enroll again at `aal1`, so nobody is locked out, but the account is back to the password only until they do
+* The code step has no counter of our own: it does not use `auth_throttle` (ADR 0044). Supabase limits the tries of a code. This is a conscious choice for now and an open question for the owner. The app answers a fixed message and never says which part failed
 * The QR is an SVG data URL in an image tag. The CSP already allows `data:` for images (`img-src 'self' blob: data:`). `script-src` is untouched, with no `unsafe-inline` and no `unsafe-eval`. The secret and the QR only exist in the answer of the action that makes them, are never logged and are not stored in the browser
 * Supabase stores the secret of the factor and the optional name of the phone with the account. The privacy notice names the sign in provider but does not list these two items. The owner decides whether the notice changes, which moves its version (ADR 0012)
 
@@ -51,6 +72,7 @@ Español: [mfa.es.md](mfa.es.md)
 
 * [ ] Supabase dashboard, Authentication, Multi-Factor: TOTP enrollment and verification enabled, for gym-QAE, gym-dev and production. Whether TOTP is included in the plan is unverified, check the Supabase pricing page. Also check the limit of factors per person (the app asks for at most three)
 * [ ] Confirm the recovery path of this page
+* [ ] Run the check of gate B1 on gym-QAE and see `PASS`. If it prints `FAIL`, stop
 * [ ] Deploy the app, then enroll two factors for the admin account and sign in once with the code
 * [ ] Enroll every pilot coach. A coach who is not enrolled reads nothing of other people once the migration is applied
 * [ ] Rehearse migration 0051 on gym-QAE with the header of the file, then apply to gym-dev, [migrations.md](migrations.md)
@@ -65,7 +87,7 @@ Español: [mfa.es.md](mfa.es.md)
   2. Open the Supabase dashboard of the project, Authentication, Users, and open the user. Delete the factor under its multi factor list, or use the option that removes the factors
   3. Tell the person to sign in with the password. They have no factor now: a coach or admin is sent to enroll again, and gets nothing of other people until they do
   4. Ask them to add two factors this time
-  5. Sign them out everywhere if the phone was stolen. They change the password from My account, [session-security.md](session-security.md)
+  5. Removing a factor in the dashboard does not end a session that is already `aal2`: that token works until it expires. So also sign the person out everywhere (the dashboard can sign a user out, or they use Sign out on all devices once they are in). Do it always when the phone was stolen. They change the password from My account, [session-security.md](session-security.md)
   6. Log it in the Notion project log: the date and the role, never the name
 * A lost phone that was stolen is also a lost password risk: ask for a password change right after
 

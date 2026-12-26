@@ -19,7 +19,7 @@ export class SecondFactorUnreadableError extends Error {
  *   * a coach or admin with no verified factor goes to My account to turn it on
  *   * a person with a verified factor whose session has only passed the password goes to the code, and comes back here
  *   * anything that cannot be read throws (fails closed): nothing is drawn on a guess
- * This is the experience and NOT the authority. The database refuses the coach reads and the role changes without aal2 (migration 0050), so
+ * This is the experience and NOT the authority. The database refuses the coach reads and the role changes without aal2 (migration 0051), so
  * a hand made request that skips this page still reads nothing.
  */
 export async function requireSecondFactor(locale: string, returnTo: string): Promise<void> {

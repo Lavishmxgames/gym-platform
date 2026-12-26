@@ -2,6 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { seedPerson } from "./testing/person-data";
 import { asUser, createTestDb } from "./testing/pglite";
 
 // The second factor for coach and admin is enforced by the database, migration 0051 (issue 130, ADR 0041, option B).
@@ -15,6 +16,7 @@ const stranger = uid(3);
 const admin = uid(4);
 const admin2 = uid(5);
 const plain = uid(6);
+const client2 = uid(7);
 
 const refusedFactor = /a second factor is required/;
 const onlyAdmin = /only an admin can/;
@@ -30,17 +32,19 @@ beforeAll(async () => {
   await db.exec(`
     INSERT INTO auth.users (id, email) VALUES
       ('${coach}', 'coach@x.test'), ('${athlete}', 'athlete@x.test'), ('${stranger}', 'stranger@x.test'),
-      ('${admin}', 'admin@x.test'), ('${admin2}', 'admin2@x.test'), ('${plain}', 'plain@x.test');
+      ('${admin}', 'admin@x.test'), ('${admin2}', 'admin2@x.test'), ('${plain}', 'plain@x.test'), ('${client2}', 'client2@x.test');
     UPDATE public.profiles SET role = 'coach' WHERE id = '${coach}';
     UPDATE public.profiles SET role = 'admin' WHERE id IN ('${admin}', '${admin2}');
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes, responded_at)
-      VALUES ('${coach}', '${athlete}', 'accepted', ARRAY['training']::public.coach_scope[], now());
+      VALUES ('${coach}', '${athlete}', 'accepted', ARRAY['training']::public.coach_scope[], now()),
+             ('${coach}', '${client2}', 'accepted', ARRAY['training', 'body_metrics']::public.coach_scope[], now());
     INSERT INTO public.programs (user_id, created_by, name, goal, origin) VALUES
       ('${athlete}', '${athlete}', 'Athlete own program', 'goal', 'manual'),
       ('${athlete}', '${coach}', 'Program by the coach', 'goal', 'manual'),
       ('${coach}', '${coach}', 'Coach own program', 'goal', 'manual'),
       ('${stranger}', '${stranger}', 'Stranger program', 'goal', 'manual');
   `);
+  await seedPerson(db, client2, "c2");
   await db.exec("SET session_replication_role = replica");
   await db.exec("DELETE FROM public.role_audit");
   await db.exec("SET session_replication_role = origin");
@@ -86,7 +90,34 @@ describe("a coach reads other people only at aal2", () => {
 
   it("does not show the link rows (the ids of the clients) to a coach at aal1", async () => {
     expect(await count(coach, "aal1", "SELECT 1 FROM public.coach_clients")).toBe(0);
-    expect(await count(coach, "aal2", "SELECT 1 FROM public.coach_clients")).toBe(1);
+    expect(await count(coach, "aal2", "SELECT 1 FROM public.coach_clients")).toBe(2);
+  });
+});
+
+describe("the rows of a client with real data (a coach with the granted scopes)", () => {
+  const tables: [string, string][] = [
+    ["profiles", `SELECT id FROM public.profiles WHERE id = '${client2}'`],
+    ["workout_logs", `SELECT id FROM public.workout_logs WHERE user_id = '${client2}'`],
+    ["set_logs", `SELECT s.id FROM public.set_logs s JOIN public.workout_logs l ON l.id = s.workout_log_id WHERE l.user_id = '${client2}'`],
+    ["body_metrics", `SELECT id FROM public.body_metrics WHERE user_id = '${client2}'`],
+  ];
+
+  it.each(tables)("%s: a coach at aal1 reads 0 rows, with no claim 0 rows, at aal2 the granted client", async (_name, sql) => {
+    expect(await count(coach, "aal1", sql)).toBe(0);
+    expect(await count(coach, null, sql)).toBe(0);
+    expect(await count(coach, "aal2", sql)).toBeGreaterThan(0);
+  });
+
+  it.each(tables)("%s: the client still reads their own rows at aal1", async (_name, sql) => {
+    expect(await count(client2, "aal1", sql)).toBeGreaterThan(0);
+  });
+
+  it("the profile of a client who gave no scope is never read, at any level", async () => {
+    expect(await count(coach, "aal2", `SELECT id FROM public.profiles WHERE id = '${stranger}'`)).toBe(0);
+  });
+
+  it("the coach reads the own profile at aal1", async () => {
+    expect(await count(coach, "aal1", `SELECT id FROM public.profiles WHERE id = '${coach}'`)).toBe(1);
   });
 });
 
@@ -161,7 +192,7 @@ describe("role changes need aal2", () => {
 
   it("shows the admin every link row only at aal2", async () => {
     expect(await count(admin, "aal1", "SELECT 1 FROM public.coach_clients")).toBe(0);
-    expect(await count(admin, "aal2", "SELECT 1 FROM public.coach_clients")).toBe(1);
+    expect(await count(admin, "aal2", "SELECT 1 FROM public.coach_clients")).toBe(2);
   });
 });
 
@@ -195,10 +226,10 @@ describe("the shape of migration 0051", () => {
     }
   });
 
-  it("is the only place in the database that reads aal: exactly three functions and two policies", async () => {
+  it("is the only place in the database that reads aal: exactly three functions and three policies", async () => {
     const functions = await db.query<{ fn: string }>(`SELECT p.oid::regprocedure::text AS fn FROM pg_proc p WHERE p.pronamespace IN ('app'::regnamespace, 'public'::regnamespace) AND p.prosrc LIKE '%aal2%' ORDER BY 1`);
     expect(functions.rows.map((r) => r.fn.replace(/\(.*/, ""))).toEqual(["admin_support_profiles", "app.coach_can", "app.set_role"]);
     const policies = await db.query<{ policyname: string }>(`SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND (coalesce(qual, '') || coalesce(with_check, '')) LIKE '%aal2%' ORDER BY 1`);
-    expect(policies.rows.map((r) => r.policyname)).toEqual(["coach_clients_select", "role_audit_select"]);
+    expect(policies.rows.map((r) => r.policyname)).toEqual(["coach_clients_select", "profiles_select", "role_audit_select"]);
   });
 });

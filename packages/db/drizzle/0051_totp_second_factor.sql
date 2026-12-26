@@ -15,6 +15,7 @@
 --   4. policy coach_clients_select: a coach sees the own link rows (the ids of the clients) only at aal2, and an admin sees every row only at aal2.
 --      A client always sees the own rows, at any level.
 --   5. policy role_audit_select: an admin reads the audit of role changes only at aal2.
+--   6. policy profiles_select: a coach reads the profile of a client (name, height, sex, birth date) only at aal2. The own row is always readable.
 --
 -- WHO IS AFFECTED. Only a person who is a coach or an admin: every changed rule already needs that role, and then the claim. An athlete (role user)
 -- never runs any of them at all, so nothing changes for an athlete, with or without a factor. A coach or admin at aal1 still reads and writes their
@@ -51,9 +52,14 @@
 --   -- 1. Exactly three functions mention aal2 (expected: app.coach_can, app.set_role, public.admin_support_profiles), all still definer with an empty search_path
 --   SELECT p.oid::regprocedure::text AS fn, p.prosecdef AS definer, p.proconfig FROM pg_proc p
 --   WHERE p.pronamespace IN ('app'::regnamespace, 'public'::regnamespace) AND p.prosrc LIKE '%aal2%' ORDER BY 1;
---   -- 2. Exactly two policies mention aal2 (expected: coach_clients_select, role_audit_select)
+--   -- 2. Exactly three policies mention aal2 (expected: coach_clients_select, profiles_select, role_audit_select)
 --   SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public' AND coalesce(qual, '') LIKE '%aal2%' ORDER BY 1, 2;
 --   -- 3. The grants are the same as in audit C
+--
+-- GATE B1, BEFORE APPLYING (docs/mfa.md, section "Gate: adding a factor at aal1"). Whether Supabase refuses to enroll or verify a NEW factor
+-- from a session that is only aal1, for an account that already has a verified factor, is NOT verified. Our server action refuses it, but the
+-- Auth API can be called without our app. Run the script packages/db/scripts/mfa-aal1-check.mjs on gym-QAE with a synthetic account. If it prints
+-- FAIL, do NOT apply this file: the design has to change first (docs/mfa.md says how to read each result).
 --
 -- REHEARSAL on gym-QAE (disposable synthetic accounts only, never real people):
 --   1. Create a synthetic coach, a synthetic athlete who accepted the coach for training, and a synthetic admin. Give the athlete one program.
@@ -69,6 +75,7 @@
 --   3. With the deployed preview of the app on gym-QAE: enroll a synthetic coach with a fixed test seed, sign in with the code and see the coach read
 --      work, sign in without the code and see it read nothing. Do not run the end to end suite against gym-dev or production.
 --   4. Run the audits before and after and compare.
+--   5. Run the gate B1 script above and see PASS.
 --
 -- ROLLBACK (no reverse migration, run in one transaction, nothing else depends on the new text; the app does not call anything new in SQL):
 --   BEGIN;
@@ -81,6 +88,10 @@
 --   DROP POLICY coach_clients_select ON public.coach_clients;
 --   CREATE POLICY coach_clients_select ON public.coach_clients FOR SELECT TO authenticated
 --     USING (coach_id = (SELECT auth.uid()) OR client_id = (SELECT auth.uid()) OR app.is_admin());
+--   DROP POLICY profiles_select ON public.profiles;
+--   CREATE POLICY profiles_select ON public.profiles FOR SELECT TO authenticated
+--     USING (id = (SELECT auth.uid()) OR (app.is_coach() AND EXISTS (SELECT 1 FROM public.coach_clients c WHERE c.coach_id = (SELECT auth.uid())
+--       AND c.client_id = profiles.id AND c.status = 'accepted' AND cardinality(c.scopes) > 0)));
 --   DROP POLICY role_audit_select ON public.role_audit;
 --   CREATE POLICY role_audit_select ON public.role_audit FOR SELECT TO authenticated USING (app.is_admin());
 --   COMMIT;
@@ -173,3 +184,23 @@ DROP POLICY role_audit_select ON public.role_audit;
 --> statement-breakpoint
 CREATE POLICY role_audit_select ON public.role_audit FOR SELECT TO authenticated
 USING (((SELECT auth.jwt()) ->> 'aal') = 'aal2' AND app.is_admin());
+--> statement-breakpoint
+
+-- 6. The profile of a client (name, height, sex, birth date). The own row is always readable. Same rule as 0001 plus aal2 on the coach side
+DROP POLICY profiles_select ON public.profiles;
+--> statement-breakpoint
+CREATE POLICY profiles_select ON public.profiles FOR SELECT TO authenticated
+USING (
+  id = (SELECT auth.uid())
+  OR (
+    ((SELECT auth.jwt()) ->> 'aal') = 'aal2'
+    AND app.is_coach()
+    AND EXISTS (
+      SELECT 1 FROM public.coach_clients c
+      WHERE c.coach_id = (SELECT auth.uid())
+        AND c.client_id = profiles.id
+        AND c.status = 'accepted'
+        AND cardinality(c.scopes) > 0
+    )
+  )
+);

@@ -2,7 +2,7 @@ import { safeRedirectPath } from "@gym/shared";
 
 // The second factor (TOTP) of ADR 0041. This file only holds what is pure: the paths and the reading of what Supabase says about the
 // session. It decides nothing about access. The database is the authority: coach reads and role changes need the claim aal2 in the token
-// (migration 0050). The screens only send people where they need to go.
+// (migration 0051). The screens only send people where they need to go.
 
 /** The challenge after the password, outside /app so the layout of the app never loops on it */
 export const SECOND_FACTOR_PATH = "/second-factor";

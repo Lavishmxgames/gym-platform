@@ -115,7 +115,7 @@ English: [security.md](security.md)
   * Dos ayudantes en `app` son SECURITY DEFINER a propósito: un conteo que debe ver filas que quien llama no puede leer, y la actualización de las copias de la prescripción
   * Ambos actúan solo por `auth.uid()`. Los cuatro están cerrados a anon y PUBLIC. `function-grants.test.ts` fija las marcas definer
 * `erasure_tombstones` (migración 0048, ADR 0042) guarda solo el id opaco y la fecha de una cuenta borrada. La seguridad por filas está activada, no forzada (ninguna tabla lo está, ver [ADR 0045](adr/0045-do-not-force-row-level-security.md)), solo la leen las admins, ningún rol de la API la escribe, solo `erase_my_account()` inserta y `purge_erasure_tombstones()` (solo admin) borra. El rol `service_role` de Supabase conserva su acceso por defecto, la app no usa llave de servicio (ADR 0011). `erasure-tombstones.test.ts` lo fija
-* La migración 0051 (issue 130, ADR 0041) hace que `app.coach_can`, `app.set_role`, `admin_support_profiles` y las políticas `coach_clients_select` y `role_audit_select` exijan el claim `aal2` del token (`auth.jwt()`). Un coach o admin en `aal1`, o sin claim, no lee nada de otras personas. `totp-second-factor.test.ts` lo fija. Los ayudantes de prueba `asUser` y `asSession` emiten `aal2` por defecto, una prueba del segundo factor pasa `aal1`
+* La migración 0051 (issue 130, ADR 0041) hace que `app.coach_can`, `app.set_role`, `admin_support_profiles` y las políticas `coach_clients_select`, `profiles_select` y `role_audit_select` exijan el claim `aal2` del token (`auth.jwt()`). Un coach o admin en `aal1`, o sin claim, no lee nada de otras personas. `totp-second-factor.test.ts` lo fija. Los ayudantes de prueba `asUser` y `asSession` emiten `aal2` por defecto, una prueba del segundo factor pasa `aal1`
 * Otras funciones SECURITY DEFINER son `begin_password_attempt`, `begin_export_attempt`, `erase_my_account`, `record_privacy_consent`, `activate_meal_plan` y `finish_meal_plan`, entre otras
   * Cada una fija un `search_path` vacío, usa nombres con esquema y no recibe un id de usuario que se pueda falsificar
 * Los permisos de funciones se revisaron en la migración 0020
@@ -207,7 +207,7 @@ English: [security.md](security.md)
 * Issue 130, [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md) (aceptado, opción B), migración 0051. Página completa: [mfa.md](mfa.md)
 * Un coach o admin necesita un código TOTP verificado (`aal2`) para leer como coach, cambiar roles, ver la lista de personas y la auditoría de cambios de rol. Lo exige la base de datos, las pantallas solo guían. Quien entrena no se ve afectado
 * La página de activación muestra el QR como URL de datos SVG en una etiqueta de imagen. La CSP ya permite `data:` para imágenes. `script-src` no cambia, sin `unsafe-inline` ni `unsafe-eval`
-* Puntos abiertos: la recuperación es que la persona dueña quite el factor en el panel, y debe confirmarla antes de la migración. El primer factor de una cuenta solo lo protege la contraseña hasta que se activa. La disponibilidad de TOTP en el plan no está verificada
+* Puntos abiertos: la recuperación es que la persona dueña quite el factor en el panel, y debe confirmarla antes de la migración. El primer factor de una cuenta solo lo protege la contraseña hasta que se activa. La disponibilidad de TOTP en el plan no está verificada. La puerta B1 no está verificada: si Supabase rechaza agregar un factor desde una sesión `aal1`, condición para aplicar la migración, ver [mfa.md](mfa.md)
 
 ## Suplantación
 

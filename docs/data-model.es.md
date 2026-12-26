@@ -223,7 +223,7 @@ erDiagram
 
 ### Reglas de las políticas
 
-* La migración 0051 (issue 130, ADR 0041) no cambia ninguna tabla y no agrega columnas, políticas ni funciones. Reemplaza `app.coach_can`, `app.set_role`, `admin_support_profiles` y las políticas `coach_clients_select` y `role_audit_select` para que también exijan el claim `aal2` del token. La cantidad de políticas es la misma. El segundo factor vive en Supabase Auth, nada de él está en nuestro esquema
+* La migración 0051 (issue 130, ADR 0041) no cambia ninguna tabla y no agrega columnas, políticas ni funciones. Reemplaza `app.coach_can`, `app.set_role`, `admin_support_profiles` y las políticas `coach_clients_select`, `profiles_select` y `role_audit_select` para que también exijan el claim `aal2` del token. La cantidad de políticas es la misma. El segundo factor vive en Supabase Auth, nada de él está en nuestro esquema
 * En la migración 0041 la base de datos tiene 155 políticas: 126 permisivas y 29 restrictivas. Las políticas de escritura son una por acción, nunca `FOR ALL`
 * Las políticas restrictivas `*_refs_*` comprueban que un ejercicio, barra, alimento, programa o fase referenciado sea visible para quien llama. Una llave foránea sola acepta cualquier id
 * Los permisos son por columna donde una columna debe quedar de solo lectura, por ejemplo `user_id` y `logged_on` no se pueden actualizar en `food_logs`
