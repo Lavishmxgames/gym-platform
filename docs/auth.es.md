@@ -194,7 +194,7 @@ English: [auth.md](auth.md)
 * Authentication, Sign In / Providers, Email: deja Confirm email activado y fija la longitud mínima de contraseña en 15, la misma regla de la app. Los demás ajustes de contraseña están en [passwords.md](passwords.md)
 * Activa Secure email change en los ajustes del proveedor de correo. Deja Secure password change y Require current password apagados
 * El correo usa un SMTP propio con Brevo. El remitente por defecto de Supabase tiene un límite bajo por hora
-* Comprobación de la persona dueña, issue 53: [ ] Secure email change está activado, así que un cambio de correo envía un enlace al correo viejo y al nuevo. Comprobado el: ________
+* [ ] Comprobación de la persona dueña, issue 53: Secure email change está activado, así que un cambio de correo envía un enlace al correo viejo y al nuevo. Comprobado el: ________
 
 ## Límites conocidos
 
