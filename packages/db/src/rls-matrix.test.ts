@@ -1,85 +1,23 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { MATRIX, SCOPES, type Rule, type Scope } from "./testing/access-matrix";
 import { seedPerson } from "./testing/person-data";
 import { asUser, createTestDb } from "./testing/pglite";
 
 // Access matrix for issue 52. The catalog drives it: the test reads every table, view, materialized view and foreign table
 // outside the system schemas and FAILS when one is not classified, so a new relation cannot be missed. A table of the public
-// schema is classified in MATRIX below, as health data or as "not health data" with a one line reason. A relation of another
+// schema is classified in MATRIX (testing/access-matrix.ts), as health data or as "not health data" with a one line reason. A relation of another
 // schema is classified in CLOSED_SCHEMAS.
 //
 // How it works: three fictional people (a user, another user and a coach) get data in every table (testing/person-data.ts).
 // The rows each one added are found by comparing the database before and after, so no table needs its own ownership query.
 // Then each actor reads every table as a signed in person, and the number of rows of each set that the actor can see is
-// compared with the rule of the table. Reading is what is checked here. Writes are covered by policies.test.ts and the
-// contract tests, not by this matrix.
+// compared with the rule of the table. Reading is what is checked here. Writes to health data are in rls-writes.test.ts.
 //
 // This is a classification and an inventory. Policies that allow everything, the anon privileges and the FORCE decision are
 // in rls-audit.test.ts and ADR 0045. The audit of the real catalog is issue 151.
 //
-// To add a table: add one entry to MATRIX. `health: false` needs a one line reason, and the columns are checked against it.
-
-type Scope = "training" | "body_metrics" | "health_samples";
-// The scopes a link can hold. The enum also has `nutrition`, which a check constraint keeps out of every link
-const SCOPES: Scope[] = ["training", "body_metrics", "health_samples"];
-
-type Rule =
-  | { rule: "owner" } // only the owner reads the rows
-  | { rule: "coach"; scope: Scope } // the owner, and a coach with an accepted link that has this scope
-  | { rule: "profile" } // the owner, and a coach with an accepted link that has any scope
-  | { rule: "closed" } // no API role has any privilege on the table
-  | { rule: "links" } // the two people of a link and an admin
-  | { rule: "admin" }; // admins only
-
-type Entry = Rule & ({ health: true } | { health: false; why: string; allowColumns?: string[] });
-
-// Rows that everybody may read (the public exercise library) are not compared: the sets hold only the rows the people added
-const MATRIX: Record<string, Entry> = {
-  // Health data
-  body_metrics: { rule: "coach", scope: "body_metrics", health: true },
-  check_in_discomforts: { rule: "owner", health: true },
-  daily_check_ins: { rule: "owner", health: true },
-  food_logs: { rule: "owner", health: true },
-  food_portions: { rule: "owner", health: true },
-  foods: { rule: "owner", health: true }, // a person reads only the foods they created
-  goals: { rule: "coach", scope: "training", health: true },
-  health_samples: { rule: "coach", scope: "health_samples", health: true },
-  meal_plan_items: { rule: "owner", health: true },
-  meal_plans: { rule: "owner", health: true },
-  nutrition_preferences: { rule: "owner", health: true },
-  nutrition_targets: { rule: "owner", health: true },
-  one_rep_maxes: { rule: "coach", scope: "training", health: true },
-  plan_revisions: { rule: "coach", scope: "training", health: true },
-  profiles: { rule: "profile", health: true }, // the own profile; the profile of another person only for a coach with an accepted link
-  program_phases: { rule: "coach", scope: "training", health: true },
-  program_weeks: { rule: "coach", scope: "training", health: true },
-  programs: { rule: "coach", scope: "training", health: true },
-  run_logs: { rule: "coach", scope: "training", health: true },
-  run_plans: { rule: "coach", scope: "training", health: true },
-  set_logs: { rule: "coach", scope: "training", health: true },
-  test_results: { rule: "coach", scope: "training", health: true },
-  water_logs: { rule: "owner", health: true },
-  workout_exercises: { rule: "coach", scope: "training", health: true },
-  workout_log_prescriptions: { rule: "owner", health: true },
-  workout_logs: { rule: "coach", scope: "training", health: true },
-  workout_sections: { rule: "coach", scope: "training", health: true },
-  workouts: { rule: "coach", scope: "training", health: true },
-  // Not health data, still personal: they follow the same matrix
-  auth_attempts: { rule: "closed", health: false, why: "counters of failed password checks, reached only through definer functions" },
-  write_throttle: { rule: "closed", health: false, why: "per person write counters (migration 0050), reached only by the trigger function app.limit_write_rate" },
-  auth_throttle: { rule: "closed", health: false, why: "hashed keys and failure counters of sign in, reached only through definer functions" },
-  bars: { rule: "owner", health: false, why: "names and weights of the bars of a person, equipment and no body value", allowColumns: ["weight_kg"] },
-  coach_clients: { rule: "links", health: false, why: "who coaches whom and the scopes granted, no health value" },
-  erasure_tombstones: { rule: "admin", health: false, why: "opaque id and date of an erased account, no name, email or health value" },
-  exercise_translations: { rule: "owner", health: false, why: "names of the exercises a person created, public ones are not compared" },
-  exercises: {
-    rule: "owner",
-    health: false,
-    why: "exercises a person created, public ones are not compared",
-    allowColumns: ["default_load_rule"], // how a lift is loaded, a setting of the exercise and not a value of a person
-  },
-  role_audit: { rule: "admin", health: false, why: "log of role changes, no health value" },
-};
+// To add a table: add one entry to MATRIX (and to rls-writes.test.ts when it holds health data). `health: false` needs a one line reason, and the columns are checked against it.
 
 // Relations of schemas other than public. They belong to the platform that hosts the database and no API role may touch them
 const CLOSED_SCHEMAS: Record<string, string> = {
