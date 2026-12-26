@@ -23,7 +23,7 @@ English: [data-model.md](data-model.md)
 
 ## Esquemas
 
-* `public` contiene las 34 tablas y las funciones que la app puede llamar
+* `public` contiene las 35 tablas y las funciones que la app puede llamar
 * `app` contiene funciones de apoyo usadas por políticas y disparadores. Nunca se expone por la API
 * `app` tiene `USAGE` solo para `authenticated` (migración 0001). `anon` no tiene privilegios sobre ninguna tabla ni función
 * Regla para una función nueva: si la app la llama, va en `public`. Si solo la llama una política o un disparador, va en `app`
@@ -86,6 +86,7 @@ English: [data-model.md](data-model.md)
 
 * `role_audit`: registro solo de agregado de cada cambio de rol
 * `auth_attempts`: contadores de verificaciones de contraseña y de exportaciones. Sin política y sin permisos para los roles de la API
+* `erasure_tombstones`: el `user_id` opaco y `erased_at` de cada cuenta borrada, nada más. Sin clave foránea. Solo la escribe `erase_my_account()` y la purga `purge_erasure_tombstones()` (migración 0048, [ADR 0042](adr/0042-erasure-log-for-restores.es.md))
 
 ### Enumeraciones
 
@@ -214,6 +215,7 @@ erDiagram
 * `bars`: toda persona con sesión lee las barras del sistema y las propias. El dueño escribe sus barras. El admin escribe las barras del sistema
 * `role_audit`: lee el admin. Nadie escribe por la API
 * `auth_attempts`: sin política y sin permisos. Solo las funciones de abajo la tocan
+* `erasure_tombstones`: seguridad por filas activada y forzada. Lee el admin. Nadie escribe por la API. Anon no tiene nada
 
 ### Reglas de las políticas
 
@@ -247,6 +249,7 @@ erDiagram
 * `activate_meal_plan(p_plan, p_starts_on)` y `finish_meal_plan(p_plan)`: definer. Escriben `status`, `starts_on` y `ends_on`, que los roles de la API no pueden actualizar (migración 0040)
 * `begin_password_attempt(p_action)` y `begin_export_attempt()`: definer. Cuentan intentos en `auth_attempts`
 * `erase_my_account()`: definer. Ver la sección de borrado
+* `purge_erasure_tombstones(p_older_than_days)`: definer, solo admin. Borra las filas del registro de borrados de 180 días o más y devuelve cuántas
 * `record_privacy_consent(p_version)`: definer. Escribe el consentimiento solo cuando el perfil no tiene ninguno (ADR 0021)
 * `pending_coach_requests()`: definer. Lista las solicitudes pendientes de quien llama como cliente
 * `admin_support_profiles(p_limit, p_offset)`: definer. Solo admin, como máximo 100 filas por llamada
@@ -364,6 +367,7 @@ erDiagram
 * Definer, sin argumentos, actúa solo sobre `auth.uid()`. Necesita un inicio de sesión con contraseña en los últimos 60 segundos
 * Se niega a borrar al último admin (código 55000)
 * Pone en NULL los ids de la persona en `role_audit`, así las filas de auditoría quedan pero anónimas
+* Escribe el id opaco y la fecha en `erasure_tombstones`, en la misma transacción, justo antes del borrado. Es lo único que conserva el id (ADR 0042)
 * Limpia `auth.audit_log_entries` y `auth.flow_state` de la persona en la medida de lo posible
 * Borra la fila de `auth.users`. Antes, un disparador borra los registros de entrenamiento, para que la guardia de entrenamientos terminados no bloquee las cascadas
 * Todas las demás tablas se borran por la cascada de su llave foránea

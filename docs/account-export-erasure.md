@@ -58,7 +58,7 @@ Español: [account-export-erasure.es.md](account-export-erasure.es.md)
     * `meal_plans`, each with its `items`
 * Lines and sets carry `exercise_slug`, so the file is readable without the library
 * The slug is only given for public exercises and the private ones of the person (migration 0024). Any other exercise gives `null`
-* Not in it: `auth_attempts`, `role_audit`, the public exercise library, system bars, and anything owned by another person
+* Not in it: `auth_attempts`, `role_audit`, `erasure_tombstones`, the public exercise library, system bars, and anything owned by another person
 * Rows keep their database columns. Numbers and dates are as PostgreSQL writes them in JSON. Units are as stored (kilograms), not as shown on screen
 * When you add a table with personal data, do all three, or the test fails:
   * Add it to `export_my_data` in a new migration
@@ -95,7 +95,7 @@ Español: [account-export-erasure.es.md](account-export-erasure.es.md)
   * `rpc("erase_my_account")`
   * Sign out, then redirect to `/{locale}/account-deleted`
 * Database function: `public.erase_my_account()`, SECURITY DEFINER, no parameter, only `auth.uid()`
-  * One transaction: recent sign in, advisory lock, row lock, last admin check, `role_audit` anonymised, `DELETE FROM auth.users`
+  * One transaction: recent sign in, advisory lock, row lock, last admin check, `role_audit` anonymised, the id and date written to `erasure_tombstones`, `DELETE FROM auth.users`
 * Errors:
   * `55000`: last admin. The person must make another admin first
   * `28000`: no password sign in in the last 60 seconds
@@ -116,6 +116,10 @@ Español: [account-export-erasure.es.md](account-export-erasure.es.md)
   * Lines of those programs that use a private exercise of the erased coach disappear
 * Anonymised: rows of `role_audit`. The person id becomes NULL and roles and dates stay
   * Only an erasure of that person may do it. The table guard checks the setting `app.erasing_user`
+* Kept on purpose, the only row that holds the id: `erasure_tombstones` has the opaque id and the date of the erasure (migration 0048, [ADR 0042](adr/0042-erasure-log-for-restores.md))
+  * Why: to erase the account again after a restore of an older backup, see [backups.md](backups.md). Nothing else, no email, no name
+  * Only admins read it, nobody writes it through the API, and it is purged after 180 days. A copy `erasures.log` sits next to the backups, outside the database
+  * LEGAL: the legal basis, the period and the wording of the notice wait for the legal review (issues 21 and 70)
 * Best effort: the rows of the person in `auth.audit_log_entries` and `auth.flow_state` are deleted too, each in a subtransaction
   * A missing privilege never blocks the erasure. It raises a NOTICE with no personal data and those rows stay
 * Not in the export on purpose: the `role_audit` rows about the person

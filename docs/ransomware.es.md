@@ -40,7 +40,7 @@ Frecuencia, retención y punto de recuperación:
 * Guarda las 3 más nuevas de cada destino en la máquina, y la última copia de cada mes en el disco sin conexión durante 3 meses
 * Corre el script de limpieza solo en la carpeta de la máquina. En el disco sin conexión borra a mano: la regla de las 3 más nuevas quitaría las copias mensuales
 * Listar y limpiar: `pnpm db:backup:prune -- <carpeta>` muestra lo que borraría y no borra nada. Con `--apply` borra. Guarda las 3 o más más nuevas por destino, toca solo archivos con nombre de copia, ignora nombres con fecha futura y nunca un archivo `.partial`. Cuenta nombres, no validez: corre `db:backup:verify` sobre la más nueva antes de `--apply`
-* Tras una restauración, conserva el registro de cuentas borradas mientras exista la copia más antigua, ver [backups.es.md](backups.es.md)
+* Tras una restauración, conserva el registro de cuentas borradas mientras exista la copia más antigua, ver [backups.es.md](backups.es.md). Ejecuta `pnpm db:erasures:export:dev` después de cada respaldo para que el registro `erasures.log` viaje con las copias, y cópialo al disco sin conexión cifrado con gpg
 
 Frase de paso:
 

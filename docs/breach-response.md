@@ -39,6 +39,7 @@ Español: [breach-response.es.md](breach-response.es.md)
    * wrong access rule: turn the feature off (for example `NUTRITION_ENABLED=false` in Vercel) or revoke the grant, and keep the evidence
    * hijacked account: change the password, end all sessions, turn on two factor
    * coach access involved: end the coach link of that person and its scopes. The steps to do it are not documented yet, so decide them in the incident and write them here afterwards. For cycle data, ADR 0037 plans revoking the coach grants with the function `revoke_cycle_access`. Whether a coach is a separate controller is an open question for the legal reviewer. **LEGAL**
+   * leaked erasure log (`erasures.log`, or the table `erasure_tombstones`): it holds opaque ids and dates of erased accounts, no email, no name, no health data. Alone it says little. Next to a backup it names who is to be erased again. Treat it like a backup: find out which copies were reachable, and tell the legal reviewer that the ids belong to people who asked for erasure (ADR 0042)
    * leaked backup: the file is encrypted, check that the passphrase was never stored next to it. If it was, treat the data as exposed
 3. Do not delete logs or rows that show what happened. Copy the facts first
 4. Do not paste personal data into issues, chat, Notion or a model. Use opaque ids and counts only
@@ -205,5 +206,6 @@ Already verified in the repository, by reading the scripts and by tests (`packag
 * Whether GDPR or the FTC rule applies, and from which number of people
 * Whether the privacy notice must name the breach procedure. Today the notice has no line about breaches. Whether to add one is a question for the lawyer. Do not change the notice before the review
 * Backups that outlive an account erasure, and what that means after a breach
+* The erasure log (ADR 0042): whether a kept id counts as personal data in a breach, and whether those people must be told
 * The breach terms of Supabase, Vercel and Brevo, and the region of Brevo (issue #70)
 * The wording of the templates above

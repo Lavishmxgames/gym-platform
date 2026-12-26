@@ -8,7 +8,7 @@ English: [README.md](README.md)
 
 ## Estructura
 
-* `src/schema.ts`: las 34 tablas y 29 enumeraciones
+* `src/schema.ts`: las 35 tablas y 29 enumeraciones
 * `drizzle/`: 42 migraciones SQL (0000 a 0041) y el diario en `drizzle/meta/_journal.json`
 * `src/*.test.ts`: pruebas que corren en un PostgreSQL en memoria
 * `src/testing/`: el arnés de pruebas (`pglite.ts`, `session.ts`, `person-data.ts`)
@@ -29,6 +29,7 @@ English: [README.md](README.md)
 * `pnpm db:migrate:dev`: aplica las migraciones a gym-dev con la conexión de `packages/db/.env.dev.local`
 * `pnpm db:backup:dev` y `pnpm db:backup:qae`: hacen un respaldo local cifrado
 * `pnpm db:backup:verify -- <archivo>`: comprueba que un archivo de respaldo se puede abrir
+* `pnpm db:erasures:export:dev` y `pnpm db:erasures:export:qae`: escriben el registro de borrados junto a los respaldos, solo lectura, `--dry-run` no escribe nada, ver [docs/backups.es.md](../../docs/backups.es.md)
 * `pnpm db:restore:check -- <archivo>`: restaura un respaldo en una base local desechable, cuenta filas y la borra, ver [docs/backups.es.md](../../docs/backups.es.md)
 * `pnpm e2e:seed` y `pnpm e2e:cleanup`: crean y quitan las cuentas sintéticas de las pruebas de extremo a extremo
 

@@ -5,7 +5,7 @@
 //   add  -- --out <folder>  to change the folder. Default: %USERPROFILE%/Backups/gym (HOME/Backups/gym elsewhere)
 //
 // What is saved: the schemas app, public, auth and drizzle, in pg_dump custom format (-Fc, restorable with pg_restore, table by table).
-//   * public: all our tables, functions, triggers, row level security policies and grants (the 34 tables of the app)
+//   * public: all our tables, functions, triggers, row level security policies and grants (the 35 tables of the app)
 //   * app: our helper functions and types used by the policies
 //   * auth: the accounts (users, identities, sessions...), without them the user_id of every row points to nothing
 //   * drizzle: the table of applied migrations, so a restored project knows where it is

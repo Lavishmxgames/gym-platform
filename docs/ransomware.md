@@ -40,7 +40,7 @@ Frequency, retention and the recovery point:
 * Keep the newest 3 files of each target on the machine, and the last copy of each month on the offline disk for 3 months
 * Run the prune script only on the machine folder. On the offline disk, delete by hand: the newest 3 rule would remove the monthly copies
 * Listing and cleaning: `pnpm db:backup:prune -- <folder>` shows what it would delete and deletes nothing. Add `--apply` to delete. It keeps the newest 3 or more per target, touches only files named like a backup, ignores names with a future time stamp, and never a `.partial` file. It counts names, not validity: run `db:backup:verify` on the newest file before `--apply`
-* After a restore, keep the log of erased accounts as long as the oldest backup, see [backups.md](backups.md)
+* After a restore, keep the log of erased accounts as long as the oldest backup, see [backups.md](backups.md). Run `pnpm db:erasures:export:dev` after each backup so the log `erasures.log` travels with the copies, and copy it to the offline disk encrypted with gpg
 
 Passphrase:
 
