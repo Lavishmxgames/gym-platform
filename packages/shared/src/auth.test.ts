@@ -9,8 +9,13 @@ import {
   RECOVERY_WINDOW_SECONDS,
   resetRequestSchema,
   safeRedirectPath,
-  utf8ByteLength,
+  signInSchema,
 } from "./auth";
+import { utf8ByteLength } from "./password-policy";
+
+/** 72 ASCII characters that are not a pattern, a sequence or a known guess. */
+const LONG_72 = "kqzvwxjmbtrghdpnfclsyoeuaikqzvwxjmbtrghdpnfclsyoeuaikqzvwxjmbtrghdpnfclsyo".slice(0, 72);
+const ACCENTS = Array.from("áéíóúñüàèìòùâêîôûäëïöü").join("");
 
 describe("credentialsSchema", () => {
   it("accepts a valid email and a long enough password", () => {
@@ -19,9 +24,9 @@ describe("credentialsSchema", () => {
   });
 
   it("rejects short and very long passwords", () => {
-    expect(credentialsSchema.safeParse({ email: "a@b.co", password: "123456789" }).success).toBe(false);
-    expect(credentialsSchema.safeParse({ email: "a@b.co", password: "x".repeat(73) }).success).toBe(false);
-    expect(credentialsSchema.safeParse({ email: "a@b.co", password: "x".repeat(72) }).success).toBe(true);
+    expect(credentialsSchema.safeParse({ email: "a@b.co", password: "12345678901234" }).success).toBe(false);
+    expect(credentialsSchema.safeParse({ email: "a@b.co", password: LONG_72 + "x" }).success).toBe(false);
+    expect(credentialsSchema.safeParse({ email: "a@b.co", password: LONG_72 }).success).toBe(true);
   });
 
   it("counts bytes, not characters, because bcrypt stops after 72 bytes", () => {
@@ -29,10 +34,10 @@ describe("credentialsSchema", () => {
     expect(utf8ByteLength("é")).toBe(2);
     expect(utf8ByteLength("€")).toBe(3);
     expect(utf8ByteLength("😀")).toBe(4);
-    // 40 characters, 80 bytes
-    expect(credentialsSchema.safeParse({ email: "a@b.co", password: "é".repeat(40) }).success).toBe(false);
+    // 37 characters, 74 bytes
+    expect(credentialsSchema.safeParse({ email: "a@b.co", password: ACCENTS + ACCENTS.slice(0, 15) }).success).toBe(false);
     // 36 characters, 72 bytes
-    expect(credentialsSchema.safeParse({ email: "a@b.co", password: "é".repeat(36) }).success).toBe(true);
+    expect(credentialsSchema.safeParse({ email: "a@b.co", password: ACCENTS + ACCENTS.slice(0, 14) }).success).toBe(true);
   });
 
   it("rejects invalid emails and missing fields", () => {
@@ -85,6 +90,14 @@ describe("safeRedirectPath", () => {
   });
 });
 
+describe("signInSchema", () => {
+  it("lets an older short password through, the policy is for new passwords only", () => {
+    expect(signInSchema.safeParse({ email: "a@b.co", password: "short" }).success).toBe(true);
+    expect(signInSchema.safeParse({ email: "a@b.co", password: "" }).success).toBe(false);
+    expect(signInSchema.safeParse({ email: "a@b.co", password: "x".repeat(73) }).success).toBe(false);
+  });
+});
+
 describe("password reset and email change", () => {
   it("accepts a valid email for a reset and normalizes it", () => {
     expect(resetRequestSchema.parse({ email: "  Alice@Example.COM " })).toEqual({ email: "alice@example.com" });
@@ -95,7 +108,7 @@ describe("password reset and email change", () => {
     expect(newPasswordSchema.safeParse({ password: "a-long-password", confirm: "a-long-password" }).success).toBe(true);
     expect(newPasswordSchema.safeParse({ password: "a-long-password", confirm: "a-long-passwore" }).success).toBe(false);
     expect(newPasswordSchema.safeParse({ password: "short", confirm: "short" }).success).toBe(false);
-    expect(newPasswordSchema.safeParse({ password: "é".repeat(37), confirm: "é".repeat(37) }).success).toBe(false);
+    expect(newPasswordSchema.safeParse({ password: ACCENTS + ACCENTS.slice(0, 15), confirm: ACCENTS + ACCENTS.slice(0, 15) }).success).toBe(false);
   });
 
   it("validates the new email like any other email", () => {
