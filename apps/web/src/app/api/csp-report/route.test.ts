@@ -139,4 +139,22 @@ describe("csp report endpoint", () => {
       expect((await post(body)).status).toBe(204);
     }
   });
+
+  it("refuses requests over the budget of the minute before it reads the body, and starts again with the next minute", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-26T10:00:00Z"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const body = JSON.stringify({ "csp-report": { "violated-directive": "script-src" } });
+    for (let i = 0; i < 120; i++) expect((await post(body)).status, `request ${i + 1}`).toBe(204);
+    const refused = await post(body);
+    expect(refused.status).toBe(429);
+    expect(await refused.text()).toBe("");
+    // Not even an oversized body is read once the budget is spent
+    const huge = new Request("http://localhost:3000/api/csp-report", { method: "POST", body: "x".repeat(9000) });
+    const read = vi.spyOn(huge.body as ReadableStream, "getReader");
+    expect((await POST(huge)).status).toBe(429);
+    expect(read).not.toHaveBeenCalled();
+    vi.setSystemTime(new Date("2026-12-26T10:01:01Z"));
+    expect((await post(body)).status).toBe(204);
+  });
 });

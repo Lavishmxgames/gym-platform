@@ -1,15 +1,34 @@
 // Receives browser reports of Content Security Policy violations. It is public by design, so it trusts nothing:
 // the body is read as a stream and cut at a byte limit, only a few known fields are logged, query strings are
-// dropped, ids in paths are masked, and the number of log lines per minute is capped.
+// dropped, ids in paths are masked, and the number of log lines per minute is capped. The number of requests per minute is capped
+// too (issue 100, ADR 0045): over the budget the answer is 429 before the body is read.
 
 const MAX_BYTES = 8 * 1024;
 const MAX_LOGS_PER_MINUTE = 30;
+// A browser sends one report per violation, a page with a broken policy sends a few. 120 a minute is far above that and far below a flood
+const MAX_REQUESTS_PER_MINUTE = 120;
 const DIRECTIVE = /^[a-z-]{1,40}$/;
 const DISPOSITIONS = new Set(["enforce", "report"]);
 const FIELDS = ["violated-directive", "effective-directive", "blocked-uri", "document-uri"] as const;
 
 let windowStart = 0;
 let logged = 0;
+let requestWindowStart = 0;
+let requests = 0;
+
+/**
+ * A budget of requests per minute for this instance of the server. The route reads no data and stores nothing, so the limit is kept in memory:
+ * no person to count for, no key to store, and no database call on a public route. Each instance counts for itself, which is enough to keep
+ * one instance from spending its time on a flood. A clock that goes backwards starts a new window
+ */
+function allowRequest(now = Date.now()): boolean {
+  if (now < requestWindowStart || now - requestWindowStart >= 60_000) {
+    requestWindowStart = now;
+    requests = 0;
+  }
+  requests += 1;
+  return requests <= MAX_REQUESTS_PER_MINUTE;
+}
 
 function allowLog(now = Date.now()): boolean {
   // A clock that goes backwards also starts a new window
@@ -52,6 +71,8 @@ async function readLimited(request: Request): Promise<string | null> {
 }
 
 export async function POST(request: Request) {
+  // Before anything is read: a refused request costs almost nothing. No body, no detail
+  if (!allowRequest()) return new Response(null, { status: 429, headers: { "retry-after": "60" } });
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES) return new Response(null, { status: 413 });
 
   let text: string | null;
