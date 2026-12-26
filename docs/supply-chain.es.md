@@ -72,7 +72,8 @@ English: [supply-chain.md](supply-chain.md)
 | `jsdom` | web | jsdom/jsdom | exacta |
 | `@types/node`, `@types/react` y `@types/react-dom` | web | DefinitelyTyped/DefinitelyTyped | caret |
 | `vitest` | raíz, web, db | vitest-dev/vitest | caret |
-| `drizzle-orm` y `drizzle-kit` | db | drizzle-team/drizzle-orm | caret, 7 días |
+| `drizzle-orm` | db | drizzle-team/drizzle-orm | caret, 7 días |
+| `drizzle-kit` | db | drizzle-team/drizzle-orm | caret |
 | `postgres` | db | porsager/postgres | caret, 7 días |
 | `@electric-sql/pglite` | db | electric-sql/pglite | caret, menores y mayores a mano |
 | `eslint` y `@eslint/js` | raíz | eslint/eslint | caret |

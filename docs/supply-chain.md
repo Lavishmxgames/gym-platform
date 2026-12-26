@@ -2,7 +2,7 @@ Español: [supply-chain.es.md](supply-chain.es.md)
 
 # Supply chain controls
 
-* Review of the defence against an infected npm package or GitHub Action. Issue 50, item 19 of the threat list
+* Review of the defense against an infected npm package or GitHub Action. Issue 50, item 19 of the threat list
 * It checks every control of [ADR 0033](adr/0033-dependency-policy.md) against the repository and says how each one is tested
 * Checked on 2026-12-26. The state of GitHub settings was read with the API on that day
 * Related: [security.md](security.md), [supply-chain-and-installers.md](supply-chain-and-installers.md) (files and installers), [vulnerability-triage.md](vulnerability-triage.md), [zero-day-response.md](zero-day-response.md), [secrets-inventory.md](secrets-inventory.md)
@@ -72,7 +72,8 @@ Español: [supply-chain.es.md](supply-chain.es.md)
 | `jsdom` | web | jsdom/jsdom | exact |
 | `@types/node`, `@types/react` and `@types/react-dom` | web | DefinitelyTyped/DefinitelyTyped | caret |
 | `vitest` | root, web, db | vitest-dev/vitest | caret |
-| `drizzle-orm` and `drizzle-kit` | db | drizzle-team/drizzle-orm | caret, 7 days |
+| `drizzle-orm` | db | drizzle-team/drizzle-orm | caret, 7 days |
+| `drizzle-kit` | db | drizzle-team/drizzle-orm | caret |
 | `postgres` | db | porsager/postgres | caret, 7 days |
 | `@electric-sql/pglite` | db | electric-sql/pglite | caret, minor and major by hand |
 | `eslint` and `@eslint/js` | root | eslint/eslint | caret |
