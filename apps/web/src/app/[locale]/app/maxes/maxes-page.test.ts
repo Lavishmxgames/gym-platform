@@ -181,7 +181,19 @@ describe("maxes screen", () => {
   it("gives the accessible name of the correct and remove controls the exercise and the day", async () => {
     const html = await render([maxRow({ id: rowId(1), value_kg: 100, entered_value: 100, entered_unit: "kg", day: "2026-11-04", created: "2026-11-04T09:00:00+00:00" })]);
     expect(html).toContain('aria-label="correctOf"');
-    expect(html).toContain('aria-label="deleteMaxOf"');
+    expect(html).toContain('<span class="sr-only">deleteMaxOf</span>');
+  });
+
+  it("asks before removing a max: the first tap only opens the question and the form of the Yes carries the id", async () => {
+    const html = await render([maxRow({ id: rowId(1), value_kg: 100, entered_value: 100, entered_unit: "kg", day: "2026-11-04", created: "2026-11-04T09:00:00+00:00" })]);
+    const confirmation = html.slice(html.indexOf("<details class=\"group flex"), html.indexOf("currentBadge"));
+    expect(confirmation).not.toMatch(/<details[^>]* open/);
+    expect(confirmation).toContain("deleteMaxQuestion");
+    expect(confirmation.match(/<form\b/g)).toHaveLength(1);
+    expect(confirmation.indexOf("<summary")).toBeLessThan(confirmation.indexOf("<form"));
+    expect(confirmation).toContain(`name="maxId" value="${rowId(1)}"`);
+    // No form outside the confirmation removes a max
+    expect(html.match(/name="maxId"/g)).toHaveLength(1);
   });
 
   it("throws to the error page when the query for corrections fails", async () => {

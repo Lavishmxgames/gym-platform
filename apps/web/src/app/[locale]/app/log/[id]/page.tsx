@@ -30,11 +30,12 @@ import { FormMessage } from "@/components/ui/field";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
-import { summaryButtonClass, summaryLinkClass, textButtonClass } from "@/components/ui/text-link";
+import { summaryButtonClass, summaryLinkClass } from "@/components/ui/text-link";
 import { finishSummary } from "@/lib/finish-summary";
 import { restAfterText } from "@/lib/group-text";
 import { lastWeightKey, readLastWeights, type LastWeight } from "@/lib/last-weight";
 import { isNote } from "@/lib/programs-view";
+import { ConfirmRemove } from "@/components/confirm-remove";
 import { DiscardWorkout } from "@/components/workout/discard-workout";
 import { FinishWorkout } from "@/components/workout/finish-workout";
 import { renderFinished } from "./finished-screen";
@@ -128,6 +129,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   const t = await getTranslations("Log");
   const tp = await getTranslations("Programs");
   const tg = await getTranslations("Groups");
+  const tc = await getTranslations("ConfirmRemove");
 
   // The planned session of this workout, read from the program: it stays where it was prescribed and is never
   // copied into the performed rows. A program that was removed leaves a free workout
@@ -358,13 +360,16 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                               )}
                             </span>
                             {cell.set ? (
-                              <form action={deleteSetAction}>
-                                <input type="hidden" name="setId" value={cell.set.id} />
-                                <input type="hidden" name="workoutLogId" value={logId} />
-                                <button type="submit" className={textButtonClass} aria-label={t("deleteSetNamed", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}>
-                                  {t("delete")}
-                                </button>
-                              </form>
+                              <ConfirmRemove
+ action={deleteSetAction}
+ fields={{ setId: cell.set.id, workoutLogId: logId }}
+ triggerLabel={t("delete")}
+ triggerName={t("deleteSetNamed", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}
+ question={t("deleteSetQuestion", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}
+ confirmLabel={tc("confirm")}
+ cancelLabel={tc("cancel")}
+ look="text"
+ />
                             ) : null}
                           </div>
                           {cell.state === "next" && item.line !== null ? (
@@ -452,13 +457,16 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                                         {standing && standing.reps !== "unknown" ? ` · ${t("repsStanding", { standing: t(`standing.${standing.reps}`) })}` : ""}
                                         {standing && standing.load !== "unknown" ? ` · ${t("loadStanding", { standing: t(`standing.${standing.load}`) })}` : ""}
                                       </span>
-                                      <form action={deleteSetAction}>
-                                        <input type="hidden" name="setId" value={set.id} />
-                                        <input type="hidden" name="workoutLogId" value={log.data.id} />
-                                        <button type="submit" className={textButtonClass} aria-label={t("deleteSetNamed", { number: set.set_number, name: nameOf(item.exerciseId) })}>
-                                          {t("delete")}
-                                        </button>
-                                      </form>
+                                      <ConfirmRemove
+ action={deleteSetAction}
+ fields={{ setId: set.id, workoutLogId: log.data.id }}
+ triggerLabel={t("delete")}
+ triggerName={t("deleteSetNamed", { number: set.set_number, name: nameOf(item.exerciseId) })}
+ question={t("deleteSetQuestion", { number: set.set_number, name: nameOf(item.exerciseId) })}
+ confirmLabel={tc("confirm")}
+ cancelLabel={tc("cancel")}
+ look="text"
+ />
                                     </li>
                                   );
                                 })}
@@ -506,13 +514,16 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                       {set.bar_kg ? ` · ${t("withBar", { weight: formatWeight(displayWeight(set.bar_kg, unit), unit) })}` : ""}
                       {set.rpe !== null ? ` · RPE ${set.rpe}` : ""}
                     </span>
-                    <form action={deleteSetAction}>
-                      <input type="hidden" name="setId" value={set.id} />
-                      <input type="hidden" name="workoutLogId" value={log.data.id} />
-                      <button type="submit" className={textButtonClass} aria-label={t("deleteSetNamed", { number: set.set_number, name: nameOf(exerciseId) })}>
-                        {t("delete")}
-                      </button>
-                    </form>
+                    <ConfirmRemove
+ action={deleteSetAction}
+ fields={{ setId: set.id, workoutLogId: log.data.id }}
+ triggerLabel={t("delete")}
+ triggerName={t("deleteSetNamed", { number: set.set_number, name: nameOf(exerciseId) })}
+ question={t("deleteSetQuestion", { number: set.set_number, name: nameOf(exerciseId) })}
+ confirmLabel={tc("confirm")}
+ cancelLabel={tc("cancel")}
+ look="text"
+ />
                   </li>
                 ))}
               </ol>

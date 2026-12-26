@@ -446,6 +446,7 @@
     },
     "extraExerciseOpen": "Añadir ejercicio fuera de la rutina",
     "deleteSetNamed": "Quitar la serie {number} de {name}",
+    "deleteSetQuestion": "¿Quitar la serie {number} de {name}? No se puede deshacer.",
     "openWorkoutLink": "Ir al entrenamiento en curso"
   },
   "BarSelector": {
@@ -534,6 +535,7 @@
     "corrected": "Corrección guardada",
     "truncated": "Se muestran los últimos {count} máximos. Los más antiguos pueden faltar, y por eso algunos ejercicios no muestran Actual ni Corregir",
     "deleteMaxOf": "Quitar el máximo de {exercise} del {day}",
+    "deleteMaxQuestion": "¿Quitar el máximo de {exercise} del {day}? No se puede deshacer.",
     "correctOf": "Corregir el máximo de {exercise} del {day}",
     "correctDateHint": "Si cambias la fecha a una anterior a otro máximo del mismo ejercicio, la corrección no será el máximo actual"
   },
@@ -1334,6 +1336,10 @@
     "datedFinal": "Quedará con fecha {day}.",
     "confirm": "Sí, terminar",
     "keep": "Seguir registrando"
+  },
+  "ConfirmRemove": {
+    "confirm": "Sí, quitar",
+    "cancel": "Cancelar"
   },
   "DiscardWorkout": {
     "discard": "Descartar este registro",

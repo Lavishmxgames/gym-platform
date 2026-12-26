@@ -294,15 +294,15 @@ describe("workout page details", () => {
     expect(JSON.stringify(mocks.recorded)).toContain("default_measure");
   });
 
-  it("names the exercise and the number of the set in every delete button", async () => {
+  it("names the exercise and the number of the set in every delete control, and asks before removing it", async () => {
     arrange({ sets: [set(1, {}), set(2, { workout_exercise_id: null, exercise_id: plank })] });
     const html = await render();
     expect(html).toContain('deleteSetNamed{\\"number\\":1,\\"name\\":\\"back-squat\\"}');
     expect(html).toContain('deleteSetNamed{\\"number\\":2,\\"name\\":\\"plank\\"}');
-    // every delete button is a comfortable touch target
-    const buttons = html.match(/"className":"[^"]*","aria-label":"deleteSetNamed/g) ?? [];
-    expect(buttons).toHaveLength(2);
-    expect(buttons.every((button) => button.includes("min-h-11"))).toBe(true);
+    // Every delete control is the confirmation, never a bare submit button for the action
+    expect(html.match(/"look":"text"/g)).toHaveLength(2);
+    expect(html.match(/deleteSetQuestion\{/g)).toHaveLength(2);
+    expect(html).not.toMatch(/"aria-label":"deleteSetNamed/);
   });
 
   it("puts the same finish control at the top and at the bottom, with the counts of this workout, notes left out (issue 327)", async () => {
