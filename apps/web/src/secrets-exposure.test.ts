@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
  * Guards for docs/secrets-inventory.md: no secret may reach the browser or the logs. Names only, never values.
  */
 
-const SRC = new URL(".", import.meta.url).pathname;
+const SRC = fileURLToPath(new URL(".", import.meta.url));
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -18,7 +19,7 @@ function sourceFiles(dir: string): string[] {
   return out;
 }
 
-const files = sourceFiles(SRC).map((path) => ({ name: relative(SRC, path), text: readFileSync(path, "utf8") }));
+const files = sourceFiles(SRC).map((path) => ({ name: relative(SRC, path).replaceAll("\\", "/"), text: readFileSync(path, "utf8") }));
 
 const SECRET_WORDS = /SERVICE_ROLE|SECRET|PRIVATE|PASSWORD|TOKEN|DATABASE_URL/i;
 const SERVER_ONLY = /SERVICE_ROLE|SUPABASE_SECRET_KEY|DATABASE_URL|TURNSTILE_SECRET|CSP_ENFORCE|NUTRITION_ENABLED/;

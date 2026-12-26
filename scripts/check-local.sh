@@ -40,6 +40,7 @@ run "test" pnpm test --concurrency=1 -- --maxWorkers="$workers"
 run "build" pnpm build --concurrency=1
 run "docs pairs" node scripts/check-docs-pairs.mjs
 run "audit" pnpm audit --audit-level high
+run "audit signatures" pnpm audit signatures
 
 if command -v gitleaks >/dev/null 2>&1; then
   run "gitleaks" gitleaks git --no-banner

@@ -32,6 +32,7 @@ English: [README.md](README.md)
 * [secrets-inventory.md](secrets-inventory.md): Inventario de secretos, rotación y respuesta ante exposición. Versión en español: Hecho
 * [traffic-floods.md](traffic-floods.md): Plan ante inundaciones de tráfico, límites de proveedores, alertas y respuesta. Versión en español: Hecho
 * [supply-chain-and-installers.md](supply-chain-and-installers.md): Archivos que recibe la app, scripts e instaladores, medidas de integridad. Versión en español: Hecho
+* [supply-chain.md](supply-chain.md): Controles de la cadena de suministro del ADR 0033, cómo se prueba cada uno, acciones permitidas, dependencias a vigilar, lista para el dueño. Versión en español: Hecho
 * [zero-day-response.md](zero-day-response.md): Respuesta ante día cero, interruptores, superficie mínima y mínimo de Node. Versión en español: Hecho
 * [backups.md](backups.md): Respaldos locales cifrados. Versión en español: Hecho
 * [breach-response.md](breach-response.md): Respuesta a una brecha, quién decide, a quién se avisa y cuándo. Versión en español: Hecho
