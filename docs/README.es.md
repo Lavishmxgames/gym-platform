@@ -22,6 +22,7 @@ English: [README.md](README.md)
 * [runbooks.md](runbooks.md): Guías operativas. Versión en español: Hecho
 * [security.md](security.md): Base de seguridad. Versión en español: Hecho
 * [providers.md](providers.md): Proveedores, regiones y garantías, archivo de trabajo para la revisión legal. Versión en español: Hecho
+* [emotes.md](emotes.md): Guía, lista de licencia y reglas de uso del conjunto de emotes. Versión en español: Hecho
 * [cookie-theft.md](cookie-theft.md): Revisión del robo de cookies, orígenes de terceros y preparación de la CSP. Versión en español: Hecho
 * [backend-attacks.md](backend-attacks.md): Inventario de acciones y rutas, ataques directos. Versión en español: Hecho
 * [bots-abuse.md](bots-abuse.md): Abuso por bots, límites de intentos, revisión del CAPTCHA, lista del propietario. Versión en español: Hecho
