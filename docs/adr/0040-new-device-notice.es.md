@@ -2,7 +2,7 @@
 
 English: [0040-new-device-notice.md](0040-new-device-notice.md)
 
-* Estado: propuesto
+* Estado: aceptado por la persona dueña el 2026-12-26. Se aprueba la opción B. La construcción espera la decisión del remitente (issue 142) y una migración revisada por la persona dueña
 
 ## Resumen
 

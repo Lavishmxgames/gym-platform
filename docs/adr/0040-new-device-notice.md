@@ -2,7 +2,7 @@
 
 Español: [0040-new-device-notice.es.md](0040-new-device-notice.es.md)
 
-* Status: proposed
+* Status: accepted by the owner on 2026-12-26. Option B is approved. The build waits for the sender decision (issue 142) and a migration reviewed by the owner
 * Date: 2026-12-26
 
 ## Context
