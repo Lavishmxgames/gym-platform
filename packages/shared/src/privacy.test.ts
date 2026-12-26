@@ -20,6 +20,10 @@ describe("the version of the notice", () => {
     }
     expect(PRIVACY_NOTICE_UPDATED >= PRIVACY_NOTICE_VERSION).toBe(true);
   });
+
+  it("is at least the version that describes the erasure log (ADR 0042, 2026-12-26)", () => {
+    expect(PRIVACY_NOTICE_VERSION >= "2026-12-26").toBe(true);
+  });
 });
 
 describe("the email provider", () => {
