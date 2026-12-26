@@ -129,6 +129,17 @@ English: [security.md](security.md)
   * Admins y visitantes anónimos
   * Referencias a filas ajenas, procedencia falsificada y borrado de cuenta
 * `packages/db/src/review-findings.test.ts` fija los hallazgos de la revisión independiente de la primera migración
+* Auditoría de cada tabla, issue 52. Tres pruebas leen el catálogo, así que una tabla o función nueva queda cubierta sin editar una lista de nombres
+  * `rls-audit.test.ts`: la seguridad por filas está activa en cada tabla del esquema público, cada una tiene política (una tabla listada no tiene y ningún rol de la API puede tocarla), anon no tiene privilegios
+  * `rls-matrix.test.ts`: matriz de acceso. Tres personas ficticias reciben datos en cada tabla, luego cada actor lee cada tabla y las filas vistas se comparan con la regla de la tabla
+    * Actores: la persona dueña, otro usuario, un admin, un coach sin vínculo, un coach con vínculo pendiente, un coach con vínculo revocado, un coach degradado a usuario que conserva un vínculo aceptado, un coach con vínculo aceptado y una visita sin sesión (anon, denegado en todo)
+    * El vínculo aceptado se prueba sin alcances, quitando cada alcance y con cada alcance solo. También se comprueba que la persona cliente lee las filas del coach, los perfiles del personal, los vínculos y la auditoría de roles
+    * Reglas: solo la persona dueña, la dueña más un coach con el alcance, vínculos, solo admin, y cerrada a todo rol de la API
+    * Cada tabla, vista, vista materializada y tabla foránea fuera de los esquemas del sistema debe estar clasificada, o la prueba falla. Una tabla del esquema público se clasifica en la matriz como datos de salud, o como no datos de salud con una razón de una línea que se contrasta con los nombres de sus columnas. Una vista debe ser `security_invoker` o estar cerrada a los roles de la API. Las demás relaciones deben estar cerradas a los roles de la API. Para añadir una tabla, se añade una entrada
+    * Compara lecturas. Las escrituras las cubren `policies.test.ts` y las pruebas de contrato. Las filas que todo el mundo puede leer, como la biblioteca pública de ejercicios, no se comparan
+  * `definer-scope.test.ts`: cada función SECURITY DEFINER fuera de los esquemas del sistema está clasificada. O usa `auth.uid()` o un auxiliar de quien llama (`app.is_*`, `coach_can` y similares) antes de cambiar nada, o es un disparador que ningún rol de la API puede ejecutar, o es una excepción listada con su razón y el estado que la razón afirma (tipo devuelto, quién puede ejecutarla, sin escrituras). Una función sin clasificar rompe la compilación
+    * La comprobación de quien llama es una heurística sobre el texto del cuerpo, con casos unitarios de las formas conocidas de esquivarla. Las pruebas que llaman a cada función como personas distintas son el issue 63
+  * Resultado: cada relación y cada función definer está clasificada y las pruebas pasan. El refuerzo más profundo (políticas que permiten todo, FORCE RLS, pruebas de comportamiento de las funciones definer, una auditoría real del catálogo) se sigue en #63
 * Ver [data-model.es.md](data-model.es.md) para saber cómo funciona el acceso
 
 ## Revisión de inyección SQL
