@@ -9,7 +9,9 @@ export function trustedOrigin(headers: Headers): string | null {
   if (!origin || !host) return null;
   try {
     const url = new URL(origin);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    // Plain http is only for the local machine, so an email link never points to an unencrypted address
+    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) return null;
     return url.host === host ? url.origin : null;
   } catch {
     return null;

@@ -291,5 +291,10 @@ describe("password reset request", () => {
     expect(await requestPasswordResetAction({}, form({ email: "a@example.com" }))).toEqual({ error: "unavailable" });
     expect(resetPasswordForEmail).not.toHaveBeenCalled();
   });
-});
 
+  it("sends nothing for a plain http origin that is not local", async () => {
+    mocks.request.headers = new Headers({ origin: "http://app.example", host: "app.example" });
+    expect(await requestPasswordResetAction({}, form({ email: "a@example.com" }))).toEqual({ error: "unavailable" });
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+});
