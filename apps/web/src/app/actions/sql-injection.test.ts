@@ -93,7 +93,7 @@ function expectOnlyValues(calls: Call[], text: string) {
   expect(calls.some((call) => isValueCall(call) || call.table === "rpc")).toBe(true);
 }
 
-type Case = { name: string; run: (text: string) => Promise<unknown>; prepare: () => ReturnType<typeof setup>; carried: (supabase: ReturnType<typeof setup>, text: string) => boolean };
+type Case = { name: string; /** The answer of the action for a text it refuses. `invalid_input` unless the form says otherwise */ refusal?: string; run: (text: string) => Promise<unknown>; prepare: () => ReturnType<typeof setup>; carried: (supabase: ReturnType<typeof setup>, text: string) => boolean };
 
 const nameOf = (supabase: ReturnType<typeof setup>, table: string, method: string) => supabase.on(table, method).flatMap((call) => strings(call.args[0]));
 const rpcArgs = (supabase: ReturnType<typeof setup>, name: string) => supabase.on("rpc", name).flatMap((call) => strings(call.args[0]));
@@ -146,6 +146,7 @@ const cases: Case[] = [
   },
   {
     name: "importProgramAction (name, goal, titles and labels of a file)",
+    refusal: "invalid_file",
     prepare: () => setup({ "exercises.select": { data: [{ id: EXERCISE, slug: "back-squat", created_by: null, exercise_translations: [{ locale: "en", name: "Back squat" }] }] }, "rpc.create_program": { data: PROGRAM } }),
     run: (text) =>
       importProgramAction({}, form({ file: JSON.stringify({ version: 1, name: text, goal: text, weeks: 1, phases: [{ name: text, kind: "strength", firstWeek: 1, lastWeek: 1 }], weekLabels: [null], weekNotes: [text], weekRunKm: [null], coreLevels: [null], progressions: {}, sessions: [{ weekday: 1, title: text, sections: [{ label: text, kind: "strength", exercises: [{ exercise: "back-squat", fixed: { sets: 3, reps: 5 }, cue: text }] }] }] }), decisions: "{}" })),
@@ -183,7 +184,8 @@ describe.each(cases)("$name", (entry) => {
   it.each(REFUSED)("stops %s before the database", async (_label, text) => {
     const supabase = entry.prepare();
     const answer = await entry.run(text);
-    expect(answer).toMatchObject({ error: expect.any(String) });
+    // Every refusal is the clean answer of the form, never a failure that came back from the database
+    expect(answer).toMatchObject({ error: entry.refusal ?? "invalid_input" });
     expect(supabase.calls.filter((call) => call.method === "insert" || call.method === "update" || call.method === "upsert" || call.table === "rpc")).toEqual([]);
   });
 });

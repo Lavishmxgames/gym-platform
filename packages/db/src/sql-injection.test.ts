@@ -76,6 +76,7 @@ afterAll(async () => {
 });
 
 describe("hostile text in every entry point of the database", () => {
+  // A new entry whose writer creates a parent row first (a food, an exercise) MUST set `watch` to the table that holds the text, or the row count of the parent fails the refused case
   // One case per place where free text goes in. `write` stores the text, `read` gives back what was stored, so a test can compare them
   type Entry = { name: string; /** The tables that hold the text. The parent row a writer makes first (a food, an exercise) is its own setup, not the call that is refused */ watch?: string[]; write: (text: string) => Promise<unknown>; read: (text: string) => Promise<string[]> };
   const entries: Entry[] = [

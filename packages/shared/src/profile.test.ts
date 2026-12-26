@@ -69,6 +69,10 @@ describe("profileSettingsSchema text safety", () => {
   it.each(["a\u0000b", "a\u0007b", "a\u0085b", "a\ud800b"])("refuses control characters and lone surrogates in the display name (%#)", (displayName) => {
     expect(profileSettingsSchema.safeParse({ ...valid, displayName }).success).toBe(false);
   });
+  it("refuses NUL and other controls but keeps joiners: a family emoji and a Persian name", () => {
+    for (const displayName of ["a\u0000b", "a\u001fb", "a\u007fb", "a\u009fb", "a\udc00b"]) expect(profileSettingsSchema.safeParse({ ...valid, displayName }).success, JSON.stringify(displayName)).toBe(false);
+    for (const displayName of ["👨\u200d👩\u200d👧\u200d👦", "می\u200cخواهم", "a\u200bb"]) expect(profileSettingsSchema.parse({ ...valid, displayName }).displayName).toBe(displayName);
+  });
   it("keeps quotes, SQL looking text and Unicode as typed", () => {
     for (const displayName of ["O'Brien", "'; DROP TABLE profiles; --", "Ñandú 日本語 😀", "100% _x_"]) expect(profileSettingsSchema.parse({ ...valid, displayName }).displayName).toBe(displayName);
   });
