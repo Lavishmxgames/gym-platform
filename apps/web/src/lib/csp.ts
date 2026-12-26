@@ -39,6 +39,8 @@ export function buildCsp(nonce: string, options: { dev?: boolean; turnstile?: bo
     "default-src 'self'",
     // React in development needs eval to rebuild stack traces, never in production
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    // No inline event handler attribute (onclick and the like) exists in the app, so none is allowed. It does not cover javascript: URLs
+    "script-src-attr 'none'",
     `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' blob: data:",
     "font-src 'self'",

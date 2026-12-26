@@ -30,6 +30,7 @@ English: [security.md](security.md)
   * Comprobado el 2026-12-06 con un build de producción, `CSP_ENFORCE=true` y la clave de prueba de Turnstile: solo se abrió el inicio de sesión, sin violaciones, y el widget termina. La clave de prueba siempre pasa, así que falta probar la clave real. `eval` nunca se permite
   * Zod corre con `jitless` en el navegador (`apps/web/src/instrumentation-client.ts`), así que ya no prueba `new Function`. Con el cambio no apareció ninguna violación de `eval` en el inicio de sesión. Ver el issue 366
   * `CSP_ENFORCE` sigue apagada en Producción hasta comprobar igual las pantallas de registro y de contraseña olvidada
+  * Plan de preparación, lista de terceros y pasos del dueño: [cookie-theft.es.md](cookie-theft.es.md)
 * El CAPTCHA Cloudflare Turnstile es opcional, ver el ADR 0020 y [pilot-invitations.md](pilot-invitations.es.md)
   * El widget y el token existen solo cuando `NEXT_PUBLIC_TURNSTILE_SITE_KEY` está definida
   * La política nombra `https://challenges.cloudflare.com` solo entonces, en `frame-src` y `connect-src`

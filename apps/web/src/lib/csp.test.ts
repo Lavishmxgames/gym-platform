@@ -23,6 +23,10 @@ describe("content security policy", () => {
     }
   });
 
+  it("allows no inline event handler attribute", () => {
+    for (const dev of [true, false]) expect(buildCsp("n", { dev })).toContain("script-src-attr 'none'");
+  });
+
   it("only allows eval in development", () => {
     expect(buildCsp("n", { dev: true })).toContain("'unsafe-eval'");
     expect(buildCsp("n", { dev: false })).not.toContain("'unsafe-eval'");
