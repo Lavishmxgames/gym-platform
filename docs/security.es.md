@@ -152,6 +152,40 @@ English: [security.md](security.md)
 
 * Ataques directos al backend (issue 38): inventario de cada acción del servidor y ruta, y las pruebas que lo guardan, ver [backend-attacks.es.md](backend-attacks.es.md)
 
+## Revisión de fugas de datos
+
+* Issue 41, revisado el 2026-12-25. Resultado: un refuerzo pequeño, no se encontró ninguna fuga real de datos de salud
+* Qué se revisó
+
+| Lugar | Resultado |
+| --- | --- |
+| `console.*` en la app web | Cinco llamadas, todas con palabras fijas, conteos o códigos de error. Una registraba `error.message` en el proxy, ahora registra solo el nombre del error |
+| Librerías de registro | No se usa ninguna |
+| Mensajes de error al cliente | Las acciones responden con códigos fijos. Ninguna devuelve `error.message`, `details` ni `hint`. Las pruebas lo demuestran con un error de base que lleva un texto centinela |
+| Errores lanzados | Todo `throw new Error` tiene un texto fijo, ninguno arma el mensaje con datos |
+| Error boundary y páginas de error | `app/[locale]/error.tsx` nunca muestra el error, solo un texto fijo y reintentar |
+| Endpoint de reportes CSP | Corta el cuerpo a 8 KB, registra solo cuatro campos conocidos, quita query strings, enmascara ids y limita las líneas por minuto |
+| Exportación de la cuenta | Un fallo responde solo un código. El registro escribe el código de error de la base, nunca el mensaje ni los detalles. El archivo va solo a la persona tras verificar la contraseña |
+| Query strings de la URL | Solo códigos fijos (`?error=`), un día o un id. Ningún valor de salud viaja en una URL |
+| Respuestas de acciones del servidor | Códigos fijos. Las pruebas comprueban que no se repite el texto escrito ni el de la base |
+| Correos | Los envía Supabase Auth con Brevo. El repositorio no tiene plantillas. Llevan un enlace y ningún dato de salud. Las plantillas viven en el panel de Supabase, el dueño las revisa. Región y términos de Brevo: issue 70 |
+| Analítica y scripts de terceros | Ninguno. El único script externo es el widget opcional de Turnstile. Una prueba falla con analítica, reporte de errores o `dangerouslySetInnerHTML` |
+| Registros de Vercel y Next.js | El código escribe solo las líneas de arriba. Vercel guarda registros de peticiones con rutas, y las rutas llevan ids, no valores de salud. La retención de registros es un ajuste del plan de Vercel que revisa el dueño |
+| Source maps | Los source maps del navegador están apagados (el valor por defecto). Una prueba falla si se activa `productionBrowserSourceMaps` |
+| Respaldos | Cifrados con AES256, sin archivo legible en disco, frase y contraseña nunca en argumentos. El script ahora abre la carpeta y el archivo solo al dueño en sistemas POSIX. La prueba real de restauración en gym-QAE está pendiente para el dueño, ver [breach-response.es.md](breach-response.es.md) |
+| Salida de los scripts de respaldo y restauración | Imprimen nombre de archivo, tamaño, sha256, nombres de tablas y conteos. La salida de errores va redactada |
+| Procedimiento de brechas | Nuevo, ver [breach-response.es.md](breach-response.es.md). Los puntos legales esperan a la revisión legal |
+
+* Pruebas
+  * `apps/web/src/data-leaks.test.ts`: falla con una llamada a `console` que no esté en la lista permitida con su razón, con un mensaje de error, cuerpo o fila en un registro, con un error lanzado armado con datos, con una respuesta que lleve `error.message`, y con analítica, scripts de terceros o source maps del navegador
+  * `apps/web/src/app/actions/error-echo.test.ts`: seis acciones del servidor responden un fallo de la base con un código fijo, no repiten el texto escrito ni el de la base, y no los registran
+  * `packages/db/src/backup-posture.test.ts`: AES256, frase por la entrada estándar, permisos solo para el dueño, sin datos de conexión en la salida, scripts de restauración conectados
+* Puntos abiertos
+  * Prueba real de restauración de un respaldo en gym-QAE: pendiente para el dueño, lista en [breach-response.es.md](breach-response.es.md)
+  * Las plantillas de correo del panel de Supabase y la retención de registros de Vercel están fuera del repositorio. Las revisa el dueño
+  * La guarda lee texto. Un registro hecho con una función auxiliar nueva no se ve, así que quien revisa sigue leyendo el código nuevo de registro
+  * El procedimiento de brechas necesita a la revisión legal para plazos y autoridades (issues 70 y 21)
+
 ## Estado de la auditoría
 
 * El resultado de la auditoría cambia con el tiempo, así que no se anota aquí. Ver el workflow Security (`.github/workflows/security.yml`) y la política de dependencias en el ADR 0033
@@ -170,7 +204,7 @@ English: [security.md](security.md)
 * Una pantalla de consentimiento antes de compartir datos con un entrenador
 * Pedir de nuevo el consentimiento cuando el aviso de privacidad cambie de forma relevante, y un historial de consentimientos (ADR 0012)
 * Ejecutar el Security Advisor de Supabase en el panel antes de cada despliegue y corregir lo que reporte
-* Un plan de respuesta a incidentes y de notificación de brechas. Las apps de salud pueden caer bajo la Health Breach Notification Rule de la FTC
+* La revisión legal del procedimiento de brechas: plazos y autoridades, ver [breach-response.es.md](breach-response.es.md). Las apps de salud pueden caer bajo la Health Breach Notification Rule de la FTC
 
 ## Reglas para quien contribuye
 

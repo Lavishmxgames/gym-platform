@@ -85,6 +85,7 @@ Otras opciones:
 ## Dónde viven los archivos
 
 * Por defecto en `%USERPROFILE%/Backups/gym` en Windows, y en `$HOME/Backups/gym` en otros sistemas
+* En sistemas POSIX el script crea la carpeta con modo 700 y el archivo con modo 600, así que solo tu usuario los abre. En Windows aplican los permisos de tu perfil de usuario
 * Nunca en el repositorio, nunca en git, nunca en una carpeta sincronizada o compartida (OneDrive, Drive, Dropbox)
 * El script avisa cuando la ruta parece una carpeta sincronizada. El archivo va cifrado, pero igual evita esas carpetas
 * Activa BitLocker (o el cifrado de disco de tu sistema). Es una segunda capa, porque el archivo ya va cifrado
