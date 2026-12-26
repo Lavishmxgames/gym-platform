@@ -110,7 +110,7 @@ English: [security.md](security.md)
   * Son SECURITY INVOKER con `search_path` vacío, así que se aplican las políticas de quien llama
   * Dos ayudantes en `app` son SECURITY DEFINER a propósito: un conteo que debe ver filas que quien llama no puede leer, y la actualización de las copias de la prescripción
   * Ambos actúan solo por `auth.uid()`. Los cuatro están cerrados a anon y PUBLIC. `function-grants.test.ts` fija las marcas definer
-* `erasure_tombstones` (migración 0048, ADR 0042) guarda solo el id opaco y la fecha de una cuenta borrada. La seguridad por filas está activada, no forzada como en las demás tablas, solo la leen las admins, ningún rol de la API la escribe, solo `erase_my_account()` inserta y `purge_erasure_tombstones()` (solo admin) borra. El rol `service_role` de Supabase conserva su acceso por defecto, la app no usa llave de servicio (ADR 0011). `erasure-tombstones.test.ts` lo fija
+* `erasure_tombstones` (migración 0048, ADR 0042) guarda solo el id opaco y la fecha de una cuenta borrada. La seguridad por filas está activada, no forzada (ninguna tabla lo está, ver [ADR 0045](adr/0045-do-not-force-row-level-security.md)), solo la leen las admins, ningún rol de la API la escribe, solo `erase_my_account()` inserta y `purge_erasure_tombstones()` (solo admin) borra. El rol `service_role` de Supabase conserva su acceso por defecto, la app no usa llave de servicio (ADR 0011). `erasure-tombstones.test.ts` lo fija
 * Otras funciones SECURITY DEFINER son `begin_password_attempt`, `begin_export_attempt`, `erase_my_account`, `record_privacy_consent`, `activate_meal_plan` y `finish_meal_plan`, entre otras
   * Cada una fija un `search_path` vacío, usa nombres con esquema y no recibe un id de usuario que se pueda falsificar
 * Los permisos de funciones se revisaron en la migración 0020
@@ -130,7 +130,9 @@ English: [security.md](security.md)
   * Referencias a filas ajenas, procedencia falsificada y borrado de cuenta
 * `packages/db/src/review-findings.test.ts` fija los hallazgos de la revisión independiente de la primera migración
 * Auditoría de cada tabla, issue 52. Tres pruebas leen el catálogo, así que una tabla o función nueva queda cubierta sin editar una lista de nombres
-  * `rls-audit.test.ts`: la seguridad por filas está activa en cada tabla del esquema público, cada una tiene política (una tabla listada no tiene y ningún rol de la API puede tocarla), anon no tiene privilegios
+  * `rls-audit.test.ts`: la seguridad por filas está activa en cada tabla del esquema público, cada una tiene política (las tablas listadas no tienen y ningún rol de la API puede tocarlas), anon no tiene ninguno de los siete privilegios de tabla ni privilegios por columna. Las tablas se leen en `public` y `app`
+    * También falla ante una política que coincide con toda fila (`USING (true)` o `WITH CHECK (true)`) para authenticated o public, con la lista de excepciones vacía, y fija que ninguna tabla está forzada (ADR 0045)
+    * Los conteos que espera (más de 30 tablas, más de 20 funciones definer) son pisos contra una lectura vacía del catálogo, no los conteos reales. La excepción de `rls_auto_enable` falla si la función ya no existe
   * `rls-matrix.test.ts`: matriz de acceso. Tres personas ficticias reciben datos en cada tabla, luego cada actor lee cada tabla y las filas vistas se comparan con la regla de la tabla
     * Actores: la persona dueña, otro usuario, un admin, un coach sin vínculo, un coach con vínculo pendiente, un coach con vínculo revocado, un coach degradado a usuario que conserva un vínculo aceptado, un coach con vínculo aceptado y una visita sin sesión (anon, denegado en todo)
     * El vínculo aceptado se prueba sin alcances, quitando cada alcance y con cada alcance solo. También se comprueba que la persona cliente lee las filas del coach, los perfiles del personal, los vínculos y la auditoría de roles
@@ -139,7 +141,7 @@ English: [security.md](security.md)
     * Compara lecturas. Las escrituras las cubren `policies.test.ts` y las pruebas de contrato. Las filas que todo el mundo puede leer, como la biblioteca pública de ejercicios, no se comparan
   * `definer-scope.test.ts`: cada función SECURITY DEFINER fuera de los esquemas del sistema está clasificada. O usa `auth.uid()` o un auxiliar de quien llama (`app.is_*`, `coach_can` y similares) antes de cambiar nada, o es un disparador que ningún rol de la API puede ejecutar, o es una excepción listada con su razón y el estado que la razón afirma (tipo devuelto, quién puede ejecutarla, sin escrituras). Una función sin clasificar rompe la compilación
     * La comprobación de quien llama es una heurística sobre el texto del cuerpo, con casos unitarios de las formas conocidas de esquivarla. Las pruebas que llaman a cada función como personas distintas son el issue 63
-  * Resultado: cada relación y cada función definer está clasificada y las pruebas pasan. El refuerzo más profundo (políticas que permiten todo, FORCE RLS, pruebas de comportamiento de las funciones definer, una auditoría real del catálogo) se sigue en #63
+  * Resultado: cada relación y cada función definer está clasificada y las pruebas pasan. Las vistas, vistas materializadas y tablas foráneas las cubre `rls-matrix.test.ts`. Las políticas que permiten todo, los siete privilegios de anon y la decisión sobre `FORCE` (ADR 0045, propuesto) los cubre `rls-audit.test.ts`. La auditoría de solo lectura del catálogo real es el #151 y las pruebas de comportamiento de dos ayudantes definer son el #152
 * Ver [data-model.es.md](data-model.es.md) para saber cómo funciona el acceso
 
 ## Revisión de inyección SQL

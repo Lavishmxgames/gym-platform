@@ -110,7 +110,7 @@ Español: [security.es.md](security.es.md)
   * They are SECURITY INVOKER with an empty `search_path`, so the policies of the caller apply
   * Two helpers in `app` are SECURITY DEFINER on purpose: a count that must see rows the caller cannot read, and the update of the prescription copies
   * Both act on `auth.uid()` only. All four are closed to anon and PUBLIC. `function-grants.test.ts` pins the definer flags
-* `erasure_tombstones` (migration 0048, ADR 0042) keeps only the opaque id and the date of an erased account. Row level security is enabled, not forced like the other tables, only admins read it, no API role writes it, only `erase_my_account()` inserts and `purge_erasure_tombstones()` (admin only) deletes. The Supabase role `service_role` keeps its default access, the app uses no service key (ADR 0011). `erasure-tombstones.test.ts` pins this
+* `erasure_tombstones` (migration 0048, ADR 0042) keeps only the opaque id and the date of an erased account. Row level security is enabled, not forced (no table is, see [ADR 0045](adr/0045-do-not-force-row-level-security.md)), only admins read it, no API role writes it, only `erase_my_account()` inserts and `purge_erasure_tombstones()` (admin only) deletes. The Supabase role `service_role` keeps its default access, the app uses no service key (ADR 0011). `erasure-tombstones.test.ts` pins this
 * Other SECURITY DEFINER functions include `begin_password_attempt`, `begin_export_attempt`, `erase_my_account`, `record_privacy_consent`, `activate_meal_plan` and `finish_meal_plan`
   * Each one sets an empty `search_path`, uses schema qualified names and takes no user id to forge
 * Function grants were swept by migration 0020
@@ -127,7 +127,9 @@ Español: [security.es.md](security.es.md)
 * Tests cover owners, coaches with and without consent, revocation, demoted coaches, admins, anonymous visitors, references to rows of others, forged provenance and account deletion
 * `packages/db/src/review-findings.test.ts` pins the findings of the independent review of the first migration
 * Audit of every table, issue 52. Three tests read the catalog, so a new table or function is covered without editing a list of names
-  * `rls-audit.test.ts`: row level security is on in every table of the public schema, each one has a policy (one listed table has none and no API role can touch it), anon has no privilege
+  * `rls-audit.test.ts`: row level security is on in every table of the public schema, each one has a policy (listed tables have none and no API role can touch them), anon has none of the seven table privileges and no column privilege. Tables are read in `public` and `app`
+    * It also fails on a policy that matches every row (`USING (true)` or `WITH CHECK (true)`) for authenticated or public, with an empty exception list, and pins that no table is forced (ADR 0045)
+    * The counts it expects (more than 30 tables, more than 20 definer functions) are floors against an empty read of the catalog, not the real counts. The `rls_auto_enable` exception fails when the function is gone
   * `rls-matrix.test.ts`: access matrix. Three fictional people get data in every table, then each actor reads every table and the rows seen are compared with the rule of the table
     * Actors: the owner, another user, an admin, a coach with no link, a coach with a pending link, a coach with a revoked link, a coach demoted to user who still has an accepted link, a coach with an accepted link, and a visitor who is not signed in (anon, denied everywhere)
     * The accepted link is tried with no scope, with each scope removed and with each scope alone. The client reading the rows of the coach is also checked, and so are the profiles of the staff, the links and the role audit
@@ -136,7 +138,7 @@ Español: [security.es.md](security.es.md)
     * It compares reads. Writes are covered by `policies.test.ts` and the contract tests. Rows that everybody may read, such as the public exercise library, are not compared
   * `definer-scope.test.ts`: every SECURITY DEFINER function outside the system schemas is classified. It either uses `auth.uid()` or a caller helper (`app.is_*`, `coach_can` and the like) before it changes anything, or it is a trigger no API role can run, or it is a listed exception with a reason and the state the reason claims (return type, who can run it, no write). An unclassified function fails the build
     * The check of the caller is a heuristic on the text of the body, with unit cases for the known ways around it. Tests that call each function as different people are issue 63
-  * Result: every relation and every definer function is classified and the tests pass. The deeper hardening (policies that allow everything, FORCE RLS, behaviour tests of the definer functions, a real audit of the catalog) is tracked in #63
+  * Result: every relation and every definer function is classified and the tests pass. Views, materialized views and foreign tables are covered by `rls-matrix.test.ts`. Policies that allow everything, the seven anon privileges and the `FORCE` decision (ADR 0045, proposed) are covered by `rls-audit.test.ts`. A read only audit of the real catalog is #151 and behaviour tests of two definer helpers are #152
 * See [data-model.md](data-model.md) for how access works
 
 ## SQL injection review

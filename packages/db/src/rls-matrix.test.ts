@@ -14,8 +14,8 @@ import { asUser, createTestDb } from "./testing/pglite";
 // compared with the rule of the table. Reading is what is checked here. Writes are covered by policies.test.ts and the
 // contract tests, not by this matrix.
 //
-// This is a classification and an inventory. The deeper hardening (views, policies that allow everything, FORCE RLS, a real
-// audit of the catalog) is issue 63.
+// This is a classification and an inventory. Policies that allow everything, the anon privileges and the FORCE decision are
+// in rls-audit.test.ts and ADR 0045. The audit of the real catalog is issue 151.
 //
 // To add a table: add one entry to MATRIX. `health: false` needs a one line reason, and the columns are checked against it.
 
