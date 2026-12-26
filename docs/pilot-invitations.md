@@ -182,6 +182,20 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
 * [ ] Sign in tested, password recovery tested, password change in My account tested
 * [ ] The Secret Key is not in the repository and not in Vercel
 
+## Recognise a fake email
+
+* Text for pilot people. The owner fills in the placeholders before sending it: `<sender-name>` and `<app-domain>`
+* How to tell a real email from a fake one
+  * You only get these emails after you asked for them, for example "forgot password". If you did not ask, do not use the link
+  * The sender name `<sender-name>` alone proves nothing, because anyone can write a name
+  * A real email never asks you to type your password in the email or to send it by reply or by message. You only type your password on the app page
+  * The page that opens is on `<app-domain>`. If it is another address, close it
+* If you are in doubt
+  * Do not click the link and do not answer the email
+  * Write to the owner through the usual channel. Tell us what it said or send a screenshot
+  * If you already typed your password in a page that looked wrong, tell the owner at once and change it. If you use that password elsewhere, change it there too
+* Longer review, SPF, DKIM, DMARC and link rules: [email-authentication.md](email-authentication.md)
+
 ## What stays manual
 
 * Everything in parts 1, 2 and 3: the Supabase, Cloudflare and Vercel dashboards
