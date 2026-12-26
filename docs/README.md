@@ -29,6 +29,7 @@ Español: [README.es.md](README.es.md)
 * [write-limits.md](write-limits.md): Rate limit of writes in the database, buckets and limits, owner checklist. Spanish counterpart: Done
 * [session-security.md](session-security.md): Session cookies, lifetime, sign out scopes, password and email changes. Spanish counterpart: Done
 * [auth.md](auth.md): Authentication. Spanish counterpart: Done
+* [mfa.md](mfa.md): Second factor (TOTP) for coach and admin, what the database enforces, runbook for a lost factor. Spanish counterpart: Done
 * [passwords.md](passwords.md): Password policy, review and Supabase panel checklist. Spanish counterpart: Done
 * [admin-access.md](admin-access.md): Admin access, the only path to assign a role, default password guard and dashboard inventory. Spanish counterpart: Done
 * [email-authentication.md](email-authentication.md): Email authentication (SPF, DKIM, DMARC), link rules and fake email defense. Spanish counterpart: Done

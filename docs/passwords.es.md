@@ -12,7 +12,7 @@ English: [passwords.md](passwords.md)
 
 * Un solo lugar: `packages/shared/src/password-policy.ts`. El registro, el cambio y la recuperación la usan, en el servidor, y las pantallas muestran los mismos números
 * Sigue NIST SP 800-63B (revisión 4): longitud antes que reglas de composición, comprobación contra contraseñas comunes y ligadas a la persona, sin cambio periódico y sin recortar
-* Mínimo: 15 caracteres (puntos de código Unicode). NIST pide 15 cuando la contraseña es el único factor y 8 cuando forma parte de un segundo factor. Aún no hay segundo factor, ver ADR 0041
+* Mínimo: 15 caracteres (puntos de código Unicode). NIST pide 15 cuando la contraseña es el único factor y 8 cuando forma parte de un segundo factor. El segundo factor de coach y administración es TOTP, ver el ADR 0041 y [mfa.md](mfa.md)
 * Máximo: 72 bytes de UTF-8. bcrypt, que usa Supabase, deja de leer a los 72 bytes y el resto se ignoraría. NIST pide aceptar al menos 64 caracteres, y en ASCII cabe. Una letra con acento ocupa 2 bytes y un emoji 4, así que para ellos el límite en caracteres es menor
 * Nada se recorta, se corta ni se normaliza. Se permiten espacios y cualquier texto Unicode. El consejo que damos es una frase de varias palabras
 * Sin reglas de dígitos, mayúsculas o símbolos, y sin cambio forzado con el tiempo
@@ -58,7 +58,7 @@ English: [passwords.md](passwords.md)
 ## Puntos abiertos
 
 * Comprobación de contraseñas filtradas contra HaveIBeenPwned en la app: no construida. Enviaría los primeros 5 caracteres de un hash SHA-1 (k-anonimato), necesita una regla para cuando el servicio caiga (dejar pasar) y una línea en el aviso de privacidad. Solo vale la pena si el plan no tiene el ajuste del panel
-* Segundo factor: propuesto en [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md), no construido
+* Segundo factor: construido para coach y administración en el issue 130, [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md) y [mfa.md](mfa.md). Opcional para quien entrena
 * La lista de contraseñas comunes se mantiene a mano. Una más grande puede llegar con la comprobación de HaveIBeenPwned
 * Las cuentas creadas antes de este cambio conservan su contraseña hasta que la cambien. La política no se aplica al iniciar sesión
 * El tiempo de un registro para una dirección que ya existe no tiene mínimo

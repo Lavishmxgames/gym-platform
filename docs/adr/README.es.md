@@ -61,7 +61,7 @@ English: [README.md](README.md)
 | 0038 | Fases, tandas y carriles | aceptado | [EN](0038-phases-batches-and-lanes.md) | [ES](0038-phases-batches-and-lanes.es.md) |
 | 0039 | Los buckets de almacenamiento son privados por defecto | propuesto | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
 | 0040 | Aviso de dispositivo nuevo, propuesta y por qué aún no se construye | aceptado | [EN](0040-new-device-notice.md) | [ES](0040-new-device-notice.es.md) |
-| 0041 | Segundo factor TOTP opcional para coach y administración, propuesta | aceptado | [EN](0041-totp-second-factor-for-coach-and-admin.md) | [ES](0041-totp-second-factor-for-coach-and-admin.es.md) |
+| 0041 | Segundo factor TOTP para coach y administración, obligatorio para los dos roles y opcional para quien entrena | aceptado | [EN](0041-totp-second-factor-for-coach-and-admin.md) | [ES](0041-totp-second-factor-for-coach-and-admin.es.md) |
 | 0042 | Registro de borrados para restauraciones, qué conservamos tras un borrado | propuesto | [EN](0042-erasure-log-for-restores.md) | [ES](0042-erasure-log-for-restores.es.md) |
 | 0043 | Reglas para funciones de IA y para texto no confiable, propuesta | propuesto | [EN](0043-rules-for-ai-features-and-untrusted-text.md) | [ES](0043-rules-for-ai-features-and-untrusted-text.es.md) |
 | 0044 | Límites de intentos por cuenta y por dirección antes de iniciar sesión | propuesto | [EN](0044-attempt-limits-before-sign-in.md) | [ES](0044-attempt-limits-before-sign-in.es.md) |

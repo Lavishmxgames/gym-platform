@@ -83,6 +83,7 @@ Notas:
 
 * Los flujos de nutrición. El calentamiento solo compila las rutas de nutrición, ninguna prueba las usa
 * El registro de cuenta. La suite entra con cuentas sembradas y nunca crea una cuenta por el formulario
+* El segundo factor (issue 130). No existe ninguna prueba. Una prueba leería el secreto en texto que muestra la página de activación y calcularía el código con RFC 6238, así que no hace falta una semilla fija, ver [mfa.md](mfa.md). No verificado, nunca ejecutado
 * Nada en el CI, porque el CI nunca corre esta suite
 
 ## Arranque en frío y esperas

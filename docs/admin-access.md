@@ -6,7 +6,7 @@ Español: [admin-access.es.md](admin-access.es.md)
 * The only path to assign a role is one database function, with a log. The app never sends a role
 * No default, shared or temporary password value is committed. A test checks it
 * Related: [auth.md](auth.md), [passwords.md](passwords.md), [security.md](security.md), [secrets-inventory.md](secrets-inventory.md), [pilot-invitations.md](pilot-invitations.md)
-* Second factor inside the app: [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md) (proposed) and issue 130. Second factor in the dashboards: owner step, issue 136
+* Second factor inside the app: [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md) (accepted), issue 130 and [mfa.md](mfa.md). Second factor in the dashboards: owner step, issue 136
 
 ## The only path to assign a role
 

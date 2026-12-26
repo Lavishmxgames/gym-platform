@@ -7,7 +7,7 @@ English: [admin-access.md](admin-access.md)
 * Ninguna contraseña por defecto, compartida o temporal está en el repositorio. Una prueba lo comprueba
 * Relacionado: [auth.es.md](auth.es.md), [passwords.es.md](passwords.es.md), [security.es.md](security.es.md),
   [secrets-inventory.es.md](secrets-inventory.es.md), [pilot-invitations.es.md](pilot-invitations.es.md)
-* Segundo factor dentro de la app: [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.es.md) (propuesto) y issue 130. Segundo factor en los paneles: paso de la persona dueña, issue 136
+* Segundo factor dentro de la app: [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.es.md) (aceptado), issue 130 y [mfa.md](mfa.md). Segundo factor en los paneles: paso de la persona dueña, issue 136
 
 ## El único camino para asignar un rol
 

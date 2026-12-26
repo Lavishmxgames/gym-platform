@@ -60,7 +60,7 @@ Español: [README.es.md](README.es.md)
 | 0038 | Phases, batches and lanes | accepted | [EN](0038-phases-batches-and-lanes.md) | [ES](0038-phases-batches-and-lanes.es.md) |
 | 0039 | Storage buckets are private by default | proposed | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
 | 0040 | New device notice, proposal and why it is not built yet | accepted | [EN](0040-new-device-notice.md) | [ES](0040-new-device-notice.es.md) |
-| 0041 | Optional TOTP second factor for coach and admin, proposal | accepted | [EN](0041-totp-second-factor-for-coach-and-admin.md) | [ES](0041-totp-second-factor-for-coach-and-admin.es.md) |
+| 0041 | TOTP second factor for coach and admin, required for the two roles and optional for athletes | accepted | [EN](0041-totp-second-factor-for-coach-and-admin.md) | [ES](0041-totp-second-factor-for-coach-and-admin.es.md) |
 | 0042 | Erasure log for restores, what we keep after an erasure | proposed | [EN](0042-erasure-log-for-restores.md) | [ES](0042-erasure-log-for-restores.es.md) |
 | 0043 | Rules for AI features and for untrusted text | proposed | [EN](0043-rules-for-ai-features-and-untrusted-text.md) | [ES](0043-rules-for-ai-features-and-untrusted-text.es.md) |
 | 0044 | Attempt limits per account and per address before sign in | proposed | [EN](0044-attempt-limits-before-sign-in.md) | [ES](0044-attempt-limits-before-sign-in.es.md) |

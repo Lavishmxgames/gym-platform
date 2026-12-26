@@ -6,6 +6,10 @@ Español: [runbooks.es.md](runbooks.es.md)
 * Never write a password, a key or a connection string in a chat, an issue, a PR or a commit
 * Log each task in the Notion project log
 
+## A person lost their second factor
+
+Full detail and the owner phone case: [mfa.md](mfa.md). Only the owner can remove a factor, in the Supabase dashboard (Authentication, Users).
+
 ## Add a pilot user
 
 Full detail: [pilot-invitations.md](pilot-invitations.md).

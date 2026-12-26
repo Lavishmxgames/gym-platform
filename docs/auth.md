@@ -151,6 +151,18 @@ Español: [auth.es.md](auth.es.md)
 * Measure the real send time of the project and raise the floor if the email takes longer
 * Cost: every call to `/forgot-password` holds a serverless function for at least 2 seconds. A platform rate limit or the CAPTCHA should cover it
 
+## Second factor (TOTP)
+
+* Optional for athletes, required for coach and admin (issue 130, ADR 0041, migration 0050). Full page: [mfa.md](mfa.md)
+* Sign in: `signInAction` sends a person with a verified factor to `/second-factor` (`src/app/[locale]/second-factor/page.tsx`). `verifySecondFactorAction` calls `mfa.challengeAndVerify` and the session becomes `aal2`
+* The layout of `/app` sends a session at `aal1` that has a verified factor to the same page on a full page load, so the session opened by a reset link (`recovery`, `aal1`) also types the code before the app. It is the experience and not the authority
+* My account, Security, opens `/app/account/two-factor`: list, add (QR image and text secret, then a code) and remove with a question first. The actions are in `src/app/actions/two-factor.ts`
+  * The factor id that comes from a screen must be a UUID and a factor of the signed in person, taken from the user that `getUser()` returned
+  * Adding or removing a verified factor needs `aal2`. A coach or admin keeps at least one
+* The database refuses coach reads and role changes without `aal2`. Details and limits: [mfa.md](mfa.md)
+* Supabase setup: Authentication, Multi-Factor must have TOTP enabled. Whether it is in the plan is unverified, an owner check
+* Lost factor: only the owner can remove it in the dashboard, see the runbook in [mfa.md](mfa.md)
+
 ## Profile settings
 
 * `src/app/[locale]/app/settings/page.tsx` shows the language, the weight and distance units, the time zone and the name. The row comes back through row level security, so only the own one
@@ -215,6 +227,7 @@ Español: [auth.es.md](auth.es.md)
 
 ## Not done yet
 
-* Multi factor authentication and passkeys. Both exist in Supabase
+* Passkeys (WebAuthn). Exist in Supabase, a later ADR after TOTP (ADR 0041, option D)
+* A second factor for athletes that the database enforces. Today it is optional and checked by the screens only
 * Rate limiting of our own on top of the one Supabase applies, except the counter of password checks above and the limits of sign in and recovery in [bots-abuse.md](bots-abuse.md). Write endpoints: [write-limits.md](write-limits.md)
 * An end to end test of the whole flow with a real inbox. Today it is covered by unit tests with the session library replaced
