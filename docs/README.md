@@ -40,6 +40,7 @@ Español: [README.es.md](README.es.md)
 * [backups.md](backups.md): Encrypted local backups. Spanish counterpart: Done
 * [breach-response.md](breach-response.md): Breach response, who decides, who is told and when. Spanish counterpart: Done
 * [ransomware.md](ransomware.md): Ransomware readiness, copies 3 2 1, accounts checklist, recovery plan and drill. Spanish counterpart: Done
+* [prompt-injection.md](prompt-injection.md): Prompt injection review, findings, binding rules for any AI feature, test corpus and owner checklist. Spanish counterpart: Done
 * [e2e.md](e2e.md): End to end tests. Spanish counterpart: Done
 * [agents-and-review.md](agents-and-review.md): Agents, roles and independent review. Spanish counterpart: Done
 * [work-batches.md](work-batches.md): Work in batches and the rule for new issues. Spanish counterpart: Done

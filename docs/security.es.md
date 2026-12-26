@@ -155,6 +155,11 @@ English: [security.md](security.md)
 
 * Ataques directos al backend (issue 38): inventario de cada acción del servidor y ruta, y las pruebas que lo guardan, ver [backend-attacks.es.md](backend-attacks.es.md)
 
+## Inyección de prompts
+
+* Inyección de prompts (issue 36): hoy no existe ninguna llamada a IA, el texto importado es dato y se corrigieron cuatro huecos pequeños. Las reglas obligatorias para cualquier función de IA futura están en [prompt-injection.es.md](prompt-injection.es.md) y en el [ADR 0042](adr/0042-rules-for-ai-features-and-untrusted-text.md)
+* Una prueba guarda falla cuando aparece un paquete de IA, un servicio de IA o un punto de marcado como `dangerouslySetInnerHTML` sin una entrada revisada
+
 ## Secuestro de sesión
 
 * Secuestro de sesión (issue 45): cookies, duración, alcances de cierre, cambio de contraseña y de correo, aviso de dispositivo nuevo, lista del propietario para el panel de Supabase, ver [session-security.es.md](session-security.es.md)
@@ -229,4 +234,5 @@ English: [security.md](security.md)
 * Sin concatenar SQL, solo parámetros, ver la regla de acceso a la base de datos en [CONTRIBUTING.es.md](../CONTRIBUTING.es.md)
 * Una página privada nueva llama a `requireConsent(locale)`. Una acción del servidor que escribe empieza con la revisión del consentimiento
 * Una acción del servidor o ruta de API nueva se añade a `apps/web/src/security-inventory.ts` con sus protecciones. Si no, la prueba guarda falla, ver [backend-attacks.es.md](backend-attacks.es.md)
+* El texto de un archivo, de una persona, de un coach o de un modelo es dato. Una función que llama a un modelo sigue [prompt-injection.es.md](prompt-injection.es.md), y el texto nunca se dibuja como marcado
 * Reporta una vulnerabilidad en privado, ver [SECURITY.es.md](../SECURITY.es.md). No abras un issue público

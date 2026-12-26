@@ -40,6 +40,7 @@ English: [README.md](README.md)
 * [backups.md](backups.md): Respaldos locales cifrados. Versión en español: Hecho
 * [breach-response.md](breach-response.md): Respuesta a una brecha, quién decide, a quién se avisa y cuándo. Versión en español: Hecho
 * [ransomware.md](ransomware.md): Preparación ante ransomware, copias 3 2 1, lista de cuentas, plan de recuperación y simulacro. Versión en español: Hecho
+* [prompt-injection.md](prompt-injection.md): Revisión de inyección de prompts, hallazgos, reglas obligatorias para cualquier función de IA, corpus de pruebas y lista para el dueño. Versión en español: Hecho
 * [e2e.md](e2e.md): Pruebas de extremo a extremo. Versión en español: Hecho
 * [agents-and-review.md](agents-and-review.md): Agentes, roles y revisión independiente. Versión en español: Hecho
 * [work-batches.md](work-batches.md): Trabajo por tandas y la regla para los issues nuevos. Versión en español: Hecho

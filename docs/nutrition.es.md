@@ -188,6 +188,7 @@ English: [nutrition.md](nutrition.md)
 * Si las calorías, los macronutrientes o el agua están ocultos, esos números no se muestran en la vista previa. Un aviso dice que algunos números no se muestran
 * Una fila de objetivos cuyos números están todos ocultos no se puede usar. La casilla "Usar estos objetivos" queda desactivada con una frase neutral, y el servidor rechaza el paso con `targets_hidden`. La fila vuelve a verse al apagar las banderas correspondientes en Mi cuenta
 * Un error nombra la línea del archivo y una frase fija. Nunca repite el texto del archivo
+* El texto de un archivo es dato y nunca se ejecuta ni se envía a un asistente. El texto de ataque está probado, ver [prompt-injection.es.md](prompt-injection.es.md)
 
 ### Cómo escribir el archivo
 
