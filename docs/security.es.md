@@ -148,6 +148,10 @@ English: [security.md](security.md)
   * Las acciones de inicio de sesión, registro, contraseña y correo envían texto a Supabase Auth (GoTrue), no a nuestro SQL
 * El resultado va al boletín de ciberseguridad. Sin ADR: no cambió ninguna decisión
 
+## Ataques directos al backend
+
+* Ataques directos al backend (issue 38): inventario de cada acción del servidor y ruta, y las pruebas que lo guardan, ver [backend-attacks.es.md](backend-attacks.es.md)
+
 ## Estado de la auditoría
 
 * El resultado de la auditoría cambia con el tiempo, así que no se anota aquí. Ver el workflow Security (`.github/workflows/security.yml`) y la política de dependencias en el ADR 0033
@@ -162,7 +166,7 @@ English: [security.md](security.md)
 
 ## Pendiente
 
-* Límite de uso en autenticación y en escrituras, más allá de lo que aplica Supabase y del contador de comprobaciones de contraseña
+* Límite de uso en autenticación y en escrituras, más allá de lo que aplica Supabase y del contador de comprobaciones de contraseña (issue 100)
 * Una pantalla de consentimiento antes de compartir datos con un entrenador
 * Pedir de nuevo el consentimiento cuando el aviso de privacidad cambie de forma relevante, y un historial de consentimientos (ADR 0012)
 * Ejecutar el Security Advisor de Supabase en el panel antes de cada despliegue y corregir lo que reporte
@@ -176,4 +180,5 @@ English: [security.md](security.md)
 * Valida toda entrada con zod. Los esquemas viven en `packages/shared`
 * Sin concatenar SQL, solo parámetros, ver la regla de acceso a la base de datos en [CONTRIBUTING.es.md](../CONTRIBUTING.es.md)
 * Una página privada nueva llama a `requireConsent(locale)`. Una acción del servidor que escribe empieza con la revisión del consentimiento
+* Una acción del servidor o ruta de API nueva se añade a `apps/web/src/security-inventory.ts` con sus protecciones. Si no, la prueba guarda falla, ver [backend-attacks.es.md](backend-attacks.es.md)
 * Reporta una vulnerabilidad en privado, ver [SECURITY.es.md](../SECURITY.es.md). No abras un issue público

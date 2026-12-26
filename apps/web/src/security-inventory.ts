@@ -1,0 +1,99 @@
+// The inventory of everything a person can call by hand: every server action and every route handler (issue 38). Server actions are public
+// HTTP endpoints, anything the screen hides can be posted. apps/web/src/backend-attacks.test.ts fails when an action or a route exists that is not
+// listed here, when an entry has no reason written, and it calls every action without a session and with hostile ids. The table of the same
+// facts for people is in docs/security.md. Adding an entry is a security review: say where each protection is enforced.
+
+export type ActionEntry = {
+  file: string;
+  /** `required`: refuses without a valid session (getUser, which asks Supabase). `public`: meant for signed out people, protected another way */
+  session: "required" | "public";
+  /** Form fields that carry an id. The test fills each with hostile text, nothing of it may reach the database */
+  ids: string[];
+  /** Where the ownership of the data is enforced. Always the database (row level security or a function using auth.uid()), the action adds its own filter */
+  ownership: string;
+  /** What limits abuse of the action */
+  abuse: string;
+};
+
+const SIGNED_IN = "required" as const;
+const RLS = "RLS of the table, the action also filters by the session user";
+const FN = "function with auth.uid() inside, the action sends only the id";
+const CAPS = "row caps and size limits in the database";
+
+/** The role gate: no action needs coach or admin. Every one acts only on the rows of the signed in person, so there is nothing to elevate to */
+export const ACTIONS: Record<string, ActionEntry> = {
+  updatePasswordAction: { file: "account.ts", session: SIGNED_IN, ids: [], ownership: "auth.updateUser acts on the session user only", abuse: "current password proof, attempt counter in the database, CAPTCHA when on" },
+  changeEmailAction: { file: "account.ts", session: SIGNED_IN, ids: [], ownership: "auth.updateUser acts on the session user only", abuse: "current password proof, attempt counter in the database, CAPTCHA when on" },
+  eraseAccountAction: { file: "account.ts", session: SIGNED_IN, ids: [], ownership: "erase_my_account acts on auth.uid(), the last admin is kept", abuse: "current password proof, fresh sign in, attempt counter, CAPTCHA when on" },
+  signInAction: { file: "auth.ts", session: "public", ids: [], ownership: "none, it creates the session", abuse: "Supabase rate limits and CAPTCHA when on, same answer for any wrong input" },
+  signUpAction: { file: "auth.ts", session: "public", ids: [], ownership: "none, it creates the account", abuse: "invite only pilot, Supabase rate limits and CAPTCHA, same calm answer for any email" },
+  requestPasswordResetAction: { file: "auth.ts", session: "public", ids: [], ownership: "none, same answer for any email", abuse: "Supabase email rate limit and CAPTCHA when on" },
+  signOutAction: { file: "auth.ts", session: "public", ids: [], ownership: "closes the session of the caller, nothing else", abuse: "none needed" },
+  saveCheckInAction: { file: "check-in.ts", session: SIGNED_IN, ids: [], ownership: FN, abuse: `${CAPS}, day window of 14 days` },
+  saveWeeklyWeightAction: { file: "check-in.ts", session: SIGNED_IN, ids: [], ownership: RLS, abuse: `${CAPS}, day window` },
+  deleteCheckInAction: { file: "check-in.ts", session: SIGNED_IN, ids: ["checkInId"], ownership: RLS, abuse: "only deletes the own row" },
+  recordConsentAction: { file: "consent.ts", session: SIGNED_IN, ids: [], ownership: FN, abuse: "idempotent, the database keeps the first date" },
+  createExerciseAction: { file: "exercises.ts", session: SIGNED_IN, ids: [], ownership: "RLS lets a person insert only a private row of their own, the owner is never read from the form", abuse: CAPS },
+  updateExerciseAction: { file: "exercises.ts", session: SIGNED_IN, ids: ["exerciseId"], ownership: "RLS, and an own private exercise only (created_by and is_public filters)", abuse: CAPS },
+  deleteExerciseAction: { file: "exercises.ts", session: SIGNED_IN, ids: ["exerciseId"], ownership: "delete_own_exercise (invoker, own private only)", abuse: "confirmation field, fixed errors" },
+  mergeExerciseAction: { file: "exercises.ts", session: SIGNED_IN, ids: ["exerciseId", "targetId"], ownership: "merge_own_exercise (invoker, own rows only)", abuse: "confirmation field, atomic function" },
+  addMaxAction: { file: "maxes.ts", session: SIGNED_IN, ids: ["exerciseId", "barId"], ownership: RLS, abuse: CAPS },
+  saveEstimateAction: { file: "maxes.ts", session: SIGNED_IN, ids: ["exerciseId"], ownership: RLS, abuse: CAPS },
+  correctMaxAction: { file: "maxes.ts", session: SIGNED_IN, ids: ["correctsId", "barId"], ownership: "RLS, and the corrected row must be the own one", abuse: CAPS },
+  deleteMaxAction: { file: "maxes.ts", session: SIGNED_IN, ids: ["maxId"], ownership: RLS, abuse: "only deletes the own row" },
+  createFoodAction: { file: "nutrition-foods.ts", session: SIGNED_IN, ids: [], ownership: "RLS, created_by is the session user, never read from the form", abuse: CAPS },
+  updateFoodAction: { file: "nutrition-foods.ts", session: SIGNED_IN, ids: ["foodId"], ownership: "update_food_with_portions, created_by filter and RLS", abuse: CAPS },
+  deleteFoodAction: { file: "nutrition-foods.ts", session: SIGNED_IN, ids: ["foodId"], ownership: "created_by filter and RLS", abuse: "only deletes the own row" },
+  previewNutritionImportAction: { file: "nutrition-import.ts", session: SIGNED_IN, ids: [], ownership: "reads only, through RLS", abuse: "size limit of the pasted text" },
+  saveImportedMenuAction: { file: "nutrition-import.ts", session: SIGNED_IN, ids: [], ownership: "the menu create function, auth.uid() inside", abuse: CAPS },
+  saveImportedTargetsAction: { file: "nutrition-import.ts", session: SIGNED_IN, ids: [], ownership: "RLS, user_id is the session user", abuse: CAPS },
+  saveLogEntryAction: { file: "nutrition-log.ts", session: SIGNED_IN, ids: ["foodId", "portionId"], ownership: "RLS, the food and the portion must be the own ones", abuse: CAPS },
+  updateLogEntryAction: { file: "nutrition-log.ts", session: SIGNED_IN, ids: ["entryId", "foodId", "portionId"], ownership: "RLS and the user_id filter", abuse: CAPS },
+  deleteLogEntryAction: { file: "nutrition-log.ts", session: SIGNED_IN, ids: ["entryId"], ownership: "RLS and the user_id filter", abuse: "only deletes the own row" },
+  addWaterAction: { file: "nutrition-log.ts", session: SIGNED_IN, ids: [], ownership: "RLS, user_id is the session user", abuse: CAPS },
+  deleteWaterAction: { file: "nutrition-log.ts", session: SIGNED_IN, ids: ["waterId"], ownership: "RLS and the user_id filter", abuse: "only deletes the own row" },
+  activateMenuAction: { file: "nutrition-menus.ts", session: SIGNED_IN, ids: ["planId"], ownership: FN, abuse: "one active menu, atomic function" },
+  finishMenuAction: { file: "nutrition-menus.ts", session: SIGNED_IN, ids: ["planId"], ownership: FN, abuse: "atomic function" },
+  removeMenuAction: { file: "nutrition-menus.ts", session: SIGNED_IN, ids: ["planId"], ownership: "the menu remove function (invoker) and the delete policy", abuse: "only deletes the own row" },
+  removeSavedMenuAction: { file: "nutrition-menus.ts", session: SIGNED_IN, ids: ["planId"], ownership: "the menu remove function (invoker) and the delete policy", abuse: "only deletes the own row" },
+  copyMenuLineToLogAction: { file: "nutrition-menus.ts", session: SIGNED_IN, ids: ["lineId"], ownership: "RLS reads the own line, the insert is the own log row", abuse: CAPS },
+  saveTargetGroupAction: { file: "nutrition-targets.ts", session: SIGNED_IN, ids: [], ownership: "RLS, user_id is the session user", abuse: CAPS },
+  updateTargetAction: { file: "nutrition-targets.ts", session: SIGNED_IN, ids: ["targetId"], ownership: "RLS and the user_id filter", abuse: CAPS },
+  deleteTargetAction: { file: "nutrition-targets.ts", session: SIGNED_IN, ids: ["targetId"], ownership: "RLS and the user_id filter", abuse: "only deletes the own row" },
+  activateNutritionAction: { file: "nutrition.ts", session: SIGNED_IN, ids: [], ownership: "RLS, user_id is the session user", abuse: "idempotent" },
+  saveNutritionPreferencesAction: { file: "nutrition.ts", session: SIGNED_IN, ids: [], ownership: "RLS, user_id is the session user", abuse: "idempotent" },
+  saveProfileAction: { file: "profile.ts", session: SIGNED_IN, ids: [], ownership: "RLS, the update is filtered by the session id, role and consent columns have no grant", abuse: CAPS },
+  importProgramAction: { file: "program-import.ts", session: SIGNED_IN, ids: [], ownership: "create_program, auth.uid() inside", abuse: "text size limit, caps in the database" },
+  createProgramAction: { file: "programs.ts", session: SIGNED_IN, ids: [], ownership: "create_program, auth.uid() inside", abuse: "text size limit, caps in the database" },
+  deleteProgramAction: { file: "programs.ts", session: SIGNED_IN, ids: ["programId"], ownership: "RLS and the user_id filter", abuse: "only deletes the own row" },
+  activateProgramAction: { file: "programs.ts", session: SIGNED_IN, ids: ["programId"], ownership: FN, abuse: "one active program, atomic function" },
+  finishProgramAction: { file: "programs.ts", session: SIGNED_IN, ids: ["programId"], ownership: FN, abuse: "atomic function" },
+  signOutEverywhereAction: { file: "sign-out-everywhere.ts", session: SIGNED_IN, ids: [], ownership: "auth.signOut global, session user only", abuse: "none needed" },
+  startWorkoutAction: { file: "workouts.ts", session: SIGNED_IN, ids: [], ownership: "RLS, user_id is the session user", abuse: "an open workout is resumed, never doubled" },
+  startPlannedWorkoutAction: { file: "workouts.ts", session: SIGNED_IN, ids: ["workoutId", "programId"], ownership: "RLS reads the own plan, user_id is the session user", abuse: "an open workout is resumed, never doubled" },
+  addSetAction: { file: "workouts.ts", session: SIGNED_IN, ids: ["workoutLogId", "exerciseId", "barId", "workoutExerciseId"], ownership: "RLS lets a person log sets only in the own workout", abuse: CAPS },
+  deleteSetAction: { file: "workouts.ts", session: SIGNED_IN, ids: ["setId", "workoutLogId"], ownership: "RLS, and the set must belong to the own workout", abuse: "only deletes the own row" },
+  finishWorkoutAction: { file: "workouts.ts", session: SIGNED_IN, ids: ["workoutLogId"], ownership: FN, abuse: "atomic function" },
+  discardWorkoutAction: { file: "workouts.ts", session: SIGNED_IN, ids: ["workoutLogId"], ownership: "RLS and the user_id filter", abuse: "only deletes the own row" },
+};
+
+export type RouteEntry = {
+  /** The file of the handler, under apps/web/src/app */
+  file: string;
+  methods: string[];
+  access: "public" | "session";
+  /** Is it listed in the exclusions of the proxy matcher */
+  skipsProxy: boolean;
+  /** What stops a request from another site, and what protects the data */
+  protection: string;
+};
+
+export const ROUTES: RouteEntry[] = [
+  { file: "api/csp-report/route.ts", methods: ["POST"], access: "public", skipsProxy: true, protection: "reads no data and keeps nothing: body cut at 8 KB, only known fields are logged, 30 log lines per minute" },
+  { file: "auth/callback/route.ts", methods: ["GET"], access: "public", skipsProxy: true, protection: "one time code bound to the verifier cookie of the browser, the next path must stay on this site (safeRedirectPath), no store" },
+  { file: "[locale]/app/account/export/route.ts", methods: ["POST"], access: "session", skipsProxy: false, protection: "Origin must match the host, form content type only, 4 KB body, getUser, current password proof, 3 per hour in the database, user_id of the file checked" },
+  { file: "[locale]/manifest.webmanifest/route.ts", methods: ["GET"], access: "public", skipsProxy: true, protection: "static public text, no session and no cookies" },
+];
+
+/** Files that Next.js serves as a route without a route.ts */
+export const METADATA_ROUTES = ["manifest.ts"];

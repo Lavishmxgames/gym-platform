@@ -21,6 +21,7 @@ Español: [README.es.md](README.es.md)
 * [migrations.md](migrations.md): Procedure for migrations. Spanish counterpart: Done
 * [runbooks.md](runbooks.md): Operational runbooks. Spanish counterpart: Done
 * [security.md](security.md): Security baseline. Spanish counterpart: Done
+* [backend-attacks.md](backend-attacks.md): Inventory of server actions and routes, direct attacks. Spanish counterpart: Done
 * [auth.md](auth.md): Authentication. Spanish counterpart: Done
 * [threat-notes.md](threat-notes.md): Threat notes. Spanish counterpart: Done
 * [SECURITY.md](../SECURITY.md): How to report a vulnerability. Spanish counterpart: Done

@@ -21,6 +21,7 @@ English: [README.md](README.md)
 * [migrations.md](migrations.md): Procedimiento de migraciones. Versión en español: Hecho
 * [runbooks.md](runbooks.md): Guías operativas. Versión en español: Hecho
 * [security.md](security.md): Base de seguridad. Versión en español: Hecho
+* [backend-attacks.md](backend-attacks.md): Inventario de acciones y rutas, ataques directos. Versión en español: Hecho
 * [auth.md](auth.md): Autenticación. Versión en español: Hecho
 * [threat-notes.md](threat-notes.md): Notas de amenazas. Versión en español: Hecho
 * [SECURITY.md](../SECURITY.md): Cómo reportar una vulnerabilidad. Versión en español: Hecho
