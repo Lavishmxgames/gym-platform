@@ -274,6 +274,14 @@ describe("Still to do", () => {
     expect(html).not.toContain("border-t border-gray/25 text-gray");
   });
 
+  it("stacks the title and the chip of every row, so the height does not depend on the width of the font", () => {
+    const ok = <T,>(value: T) => ({ ok: true as const, value });
+    const html = render(createElement(TodoList, { model: ok({ checkIn: ok(false), weight: ok({ due: true, last: null }) }) }));
+    const stacks = html.match(/<span class="flex flex-col items-start gap-1">/g) ?? [];
+    expect(stacks).toHaveLength(2);
+    expect(html).not.toContain("flex-wrap items-center gap-x-2.5");
+  });
+
   for (const locale of ["en", "es"] as const) {
     it(`has an error state (${locale})`, () => {
       const html = render(createElement(TodoList, { model: { ok: false } }), locale);

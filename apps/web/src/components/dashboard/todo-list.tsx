@@ -6,6 +6,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { TextLink } from "@/components/ui/text-link";
 import type { Loaded, TodoModel } from "./types";
 
+// The title and the chip are always stacked, never wrapped: a wrap decided by the width of the font moves the card when the font loads
 // Rows of the card: a hairline between them, none at the ends because the card has its own border
 const rowClass = "flex min-h-18 items-center gap-4 py-3 first:pt-0 last:pb-0";
 
@@ -38,7 +39,7 @@ function Rows({ model }: { model: TodoModel }) {
         {checkIn.ok ? (
           <li className={rowClass}>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="flex flex-col items-start gap-1">
                 <span className="text-row font-semibold text-ink">{t("checkIn")}</span>
                 <StatusChip state={checkIn.value ? "done" : "pending"}>{checkIn.value ? t("checkInDone") : t("checkInPending")}</StatusChip>
               </span>
@@ -53,7 +54,7 @@ function Rows({ model }: { model: TodoModel }) {
         {weight && weight.ok && weight.value.due ? (
           <li className={rowClass}>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="flex flex-col items-start gap-1">
                 <span className="text-row font-semibold text-ink">{t("weight")}</span>
                 <StatusChip state="pending">{t("weightPending")}</StatusChip>
               </span>
