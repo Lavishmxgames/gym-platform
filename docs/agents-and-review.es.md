@@ -31,6 +31,10 @@ Los roles viven en `.claude/agents/*.md`. Cada archivo tiene un nombre, una desc
   * Convierte metas en issues pequeños con criterios de aceptación, etiquetas e hito
   * Escribe un ADR con al menos dos alternativas para cada decisión costosa de revertir
   * Rechaza pull requests sin pruebas para el comportamiento nuevo y avisa de todo cambio que obligue a un servicio de pago
+* `qa`: diseña el plan de pruebas, busca casos límite y verifica los resultados contra una referencia independiente
+  * Herramientas: Read, Write, Edit, Grep, Glob, Bash
+  * Solo escribe y edita pruebas y no cambia el código que prueba: reporta el defecto a `dev`
+  * Rompe el código a propósito para ver fallar la prueba y luego lo restaura. Devuelve su informe a quien lo llamó y nunca fusiona ni aprueba
 * `reviewer-qa-security`: revisa calidad, pruebas y seguridad de la aplicación
   * Herramientas: Read, Grep, Glob, Bash. No tiene las herramientas Write ni Edit, así que es de solo lectura por rol
   * Bash sigue disponible, así que la regla de solo lectura también es una instrucción
@@ -49,7 +53,7 @@ Los roles viven en `.claude/agents/*.md`. Cada archivo tiene un nombre, una desc
 
 * `tech-lead` deja el issue listo, ver [work-batches.es.md](work-batches.es.md)
 * `dev` lo trabaja en una rama y abre el pull request
-* `qa` lo verifica y escribe su informe en el pull request. El rol está previsto en el issue 65. Mientras no exista, `dev` escribe las pruebas y el revisor las comprueba
+* `qa` lo verifica y devuelve su informe a quien lo llamó, que lo publica en el pull request
 * `dev` corrige los hallazgos bloqueantes
 * `reviewer-qa-security` hace la revisión final independiente
 * La persona dueña confirma y el pull request se fusiona con squash

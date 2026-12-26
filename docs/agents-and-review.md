@@ -31,6 +31,10 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
   * Turns goals into small issues with acceptance criteria, labels and a milestone
   * Writes an ADR with at least two alternatives for each decision that is costly to reverse
   * Rejects pull requests without tests for new behavior and flags any change that forces a paid service
+* `qa`: designs the test plan, finds edge cases and checks results against an independent reference
+  * Tools: Read, Write, Edit, Grep, Glob, Bash
+  * Writes and edits tests only and does not change the code under test: it reports the defect to `dev`
+  * Breaks the code on purpose to see the test fail, then restores it. Returns its report to the caller and never merges or approves
 * `reviewer-qa-security`: reviews quality, tests and application security
   * Tools: Read, Grep, Glob, Bash. It has no Write or Edit tool, so it is read only by role
   * Bash is still available, so the read only rule is also an instruction
@@ -49,7 +53,7 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
 
 * `tech-lead` makes sure the issue is ready, see [work-batches.md](work-batches.md)
 * `dev` works it in a branch and opens the pull request
-* `qa` verifies it and writes its report in the pull request. The role is planned in issue 65. Until it exists, `dev` writes the tests and the reviewer checks them
+* `qa` verifies it and returns its report to the caller, who posts it in the pull request
 * `dev` fixes the blocking findings
 * `reviewer-qa-security` does the final independent review
 * The owner confirms and the pull request is squash merged
