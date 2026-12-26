@@ -1,6 +1,6 @@
-# ADR 0042: Rules for AI features and for untrusted text, proposal
+# ADR 0043: Rules for AI features and for untrusted text, proposal
 
-Español: [0042-rules-for-ai-features-and-untrusted-text.es.md](0042-rules-for-ai-features-and-untrusted-text.es.md)
+Español: [0043-rules-for-ai-features-and-untrusted-text.es.md](0043-rules-for-ai-features-and-untrusted-text.es.md)
 
 * Status: proposed
 * Date: 2026-12-26

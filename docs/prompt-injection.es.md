@@ -5,7 +5,7 @@ English: [prompt-injection.md](prompt-injection.md)
 * Issue 36, revisado el 2026-12-26
 * La inyección de prompts es texto dentro de un archivo o de una entrada que intenta darle órdenes a un asistente de IA
 * Resultado: hoy no hay ninguna llamada a IA o LLM en el repositorio. Las rutas de importación tratan todo texto como dato. Se encontraron y corrigieron cuatro huecos pequeños
-* Las reglas para cualquier función de IA futura están en este documento y en el [ADR 0042](adr/0042-rules-for-ai-features-and-untrusted-text.md). Son obligatorias
+* Las reglas para cualquier función de IA futura están en este documento y en el [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md). Son obligatorias
 * Relacionado: [security.es.md](security.es.md), [programs.es.md](programs.es.md), [nutrition.es.md](nutrition.es.md), [backend-attacks.es.md](backend-attacks.es.md), [ADR 0016](adr/0016-canonical-routine-import-format.md), [ADR 0018](adr/0018-markdown-routine-format.md), [ADR 0030](adr/0030-nutrition-data-shape.md)
 
 ## ¿Hay una llamada a IA hoy?
@@ -81,7 +81,7 @@ English: [prompt-injection.md](prompt-injection.md)
 
 ## Reglas para cualquier función de IA
 
-Estas reglas son obligatorias. Un PR que añada una llamada a IA debe decir cómo cumple cada una. La revisión lo rechaza si no. La decisión está en el [ADR 0042](adr/0042-rules-for-ai-features-and-untrusted-text.md).
+Estas reglas son obligatorias. Un PR que añada una llamada a IA debe decir cómo cumple cada una. La revisión lo rechaza si no. La decisión está en el [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md).
 
 * 1. El texto importado y el del usuario es dato, nunca instrucciones. Va en un bloque delimitado y nombrado como dato, después de las instrucciones, nunca mezclado con ellas. El delimitador es aleatorio en cada llamada para que el texto no pueda cerrarlo. Las instrucciones dicen que nada dentro del bloque es una orden
 * 2. La respuesta es estructurada y validada. El modelo responde en JSON que un esquema zod de `packages/shared` comprueba antes de usarlo. Una respuesta que no pasa se descarta, con un reintento como máximo. El texto libre del modelo es un campo de ese esquema con largo máximo
@@ -124,7 +124,7 @@ Estas reglas son obligatorias. Un PR que añada una llamada a IA debe decir cóm
 
 ## Lista para el dueño
 
-* Leer el resultado del issue 36 y la propuesta del ADR 0042, y aceptarla o cambiarla
+* Leer el resultado del issue 36 y la propuesta del ADR 0043, y aceptarla o cambiarla
 * Antes de cualquier función de IA: decidir el proveedor, su región y sus términos, y hacer la revisión legal de los issues 21 y 70 para los datos que vería
 * Decidir si el texto escrito en formularios debe rechazar caracteres de ancho cero, bidireccionales y de etiquetas para todos (F5), o solo limpiarse antes de ir a un asistente
 * Mantener vacía la lista permitida de la prueba guarda hasta que se apruebe una función
@@ -133,7 +133,7 @@ Estas reglas son obligatorias. Un PR que añada una llamada a IA debe decir cóm
 
 ## Puntos abiertos
 
-* El ADR 0042 es una propuesta hasta que el dueño la acepte
+* El ADR 0043 es una propuesta hasta que el dueño la acepte
 * El guion suave, los selectores de variación y otros caracteres invisibles se siguen aceptando en las importaciones, porque aparecen en texto real. La regla 8 los quita o rechaza antes de que un modelo vea el texto
 * El unificador de ancho cero y el no unificador (U+200C, U+200D) se rechazan en las importaciones. Es una concesión de usabilidad para secuencias de emoji y para texto persa o índico, y es anterior a esta revisión. El texto de formularios sí los acepta, ver F5
 * La revisión semanal (issue 6) y la importación de PDF (issue 12) necesitan sus propios issues para la revisión legal y la pantalla de consentimiento

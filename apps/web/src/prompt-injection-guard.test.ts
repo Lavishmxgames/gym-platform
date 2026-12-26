@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Guard for the prompt injection review (issue 36, docs/prompt-injection.md, ADR 0042). There is no AI or LLM call in the repository today.
+ * Guard for the prompt injection review (issue 36, docs/prompt-injection.md, ADR 0043). There is no AI or LLM call in the repository today.
  * This test fails when one appears without a review, and when code starts to draw text as markup. An exception goes into an allowlist below with a written reason.
  * The scan reads source text and the package manifests, it does not run anything. Paths are built with `join` and written back with `/`, so it
  * works the same on Windows and on Linux.

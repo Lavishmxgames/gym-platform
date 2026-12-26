@@ -157,7 +157,7 @@ English: [security.md](security.md)
 
 ## Inyección de prompts
 
-* Inyección de prompts (issue 36): hoy no existe ninguna llamada a IA, el texto importado es dato y se corrigieron cuatro huecos pequeños. Las reglas obligatorias para cualquier función de IA futura están en [prompt-injection.es.md](prompt-injection.es.md) y en el [ADR 0042](adr/0042-rules-for-ai-features-and-untrusted-text.md)
+* Inyección de prompts (issue 36): hoy no existe ninguna llamada a IA, el texto importado es dato y se corrigieron cuatro huecos pequeños. Las reglas obligatorias para cualquier función de IA futura están en [prompt-injection.es.md](prompt-injection.es.md) y en el [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md)
 * Una prueba guarda falla cuando aparece un paquete de IA, un servicio de IA o un punto de marcado como `dangerouslySetInnerHTML` sin una entrada revisada
 
 ## Secuestro de sesión

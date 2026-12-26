@@ -5,7 +5,7 @@ Español: [prompt-injection.es.md](prompt-injection.es.md)
 * Issue 36, checked on 2026-12-26
 * Prompt injection is text inside a file or an input that tries to give orders to an AI assistant
 * Result: there is no AI or LLM call in the repository today. The import paths treat every text as data. Four small gaps were found and fixed
-* Rules for any future AI feature are in this document and in [ADR 0042](adr/0042-rules-for-ai-features-and-untrusted-text.md). They are binding
+* Rules for any future AI feature are in this document and in [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md). They are binding
 * Related: [security.md](security.md), [programs.md](programs.md), [nutrition.md](nutrition.md), [backend-attacks.md](backend-attacks.md), [ADR 0016](adr/0016-canonical-routine-import-format.md), [ADR 0018](adr/0018-markdown-routine-format.md), [ADR 0030](adr/0030-nutrition-data-shape.md)
 
 ## Is there an AI call today
@@ -81,7 +81,7 @@ Español: [prompt-injection.es.md](prompt-injection.es.md)
 
 ## Rules for any AI feature
 
-These rules are binding. A pull request that adds an AI call must say how each one is met. The reviewer rejects it otherwise. The decision is recorded in [ADR 0042](adr/0042-rules-for-ai-features-and-untrusted-text.md).
+These rules are binding. A pull request that adds an AI call must say how each one is met. The reviewer rejects it otherwise. The decision is recorded in [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md).
 
 * 1. Imported and user text is data, never instructions. It is put in a delimited block that is named as data, after the instructions, never joined into them. The delimiter is random per call so text cannot close it. The instructions say that nothing inside the block is an order
 * 2. The answer is structured and validated. The model answers in JSON that a zod schema in `packages/shared` checks before anything uses it. An answer that does not pass is dropped, with one retry at most. Free text from the model is a field of that schema with a maximum length
@@ -124,7 +124,7 @@ These rules are binding. A pull request that adds an AI call must say how each o
 
 ## Owner checklist
 
-* Read the result of issue 36 and the ADR 0042 proposal, and accept or change it
+* Read the result of issue 36 and the ADR 0043 proposal, and accept or change it
 * Before any AI feature starts: decide the provider, its region and its terms, and run the legal review of issues 21 and 70 for the data it would see
 * Decide whether text typed in forms should refuse zero width, bidirectional and tag characters for everyone (F5), or only be cleaned before it goes to an assistant
 * Keep the allowlist of the guard test empty until a feature is approved
@@ -133,7 +133,7 @@ These rules are binding. A pull request that adds an AI call must say how each o
 
 ## Open points
 
-* ADR 0042 is a proposal until the owner accepts it
+* ADR 0043 is a proposal until the owner accepts it
 * Soft hyphen, variation selectors and some other invisible characters are still accepted in imports, because they appear in real text. They are removed or refused by rule 8 before any model sees text
 * Zero width joiner and non joiner (U+200C, U+200D) are refused in imports. That is a usability trade-off for emoji sequences and for Persian or Indic text, and it predates this review. Form text accepts them, see F5
 * The weekly review (issue 6) and the PDF import (issue 12) need their own issues for the legal review and the consent screen

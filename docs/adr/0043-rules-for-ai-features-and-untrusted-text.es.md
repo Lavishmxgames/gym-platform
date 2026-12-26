@@ -1,6 +1,6 @@
-# ADR 0042: Reglas para funciones de IA y para texto no confiable, propuesta
+# ADR 0043: Reglas para funciones de IA y para texto no confiable, propuesta
 
-English: [0042-rules-for-ai-features-and-untrusted-text.md](0042-rules-for-ai-features-and-untrusted-text.md)
+English: [0043-rules-for-ai-features-and-untrusted-text.md](0043-rules-for-ai-features-and-untrusted-text.md)
 
 * Estado: propuesto
 

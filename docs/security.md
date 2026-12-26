@@ -154,7 +154,7 @@ Español: [security.es.md](security.es.md)
 
 ## Prompt injection
 
-* Prompt injection (issue 36): no AI call exists today, imported text is data and four small gaps were fixed. Binding rules for any future AI feature are in [prompt-injection.md](prompt-injection.md) and [ADR 0042](adr/0042-rules-for-ai-features-and-untrusted-text.md)
+* Prompt injection (issue 36): no AI call exists today, imported text is data and four small gaps were fixed. Binding rules for any future AI feature are in [prompt-injection.md](prompt-injection.md) and [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md)
 * A guard test fails when an AI package, an AI service or a markup sink such as `dangerouslySetInnerHTML` appears without a reviewed entry
 
 ## Session hijacking
