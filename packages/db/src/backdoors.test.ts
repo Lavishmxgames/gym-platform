@@ -14,7 +14,9 @@ import { createTestDb, migrationFiles } from "./testing/pglite";
 type Kind =
   /** Helper of the policies that reads the session (auth.uid()). Returns a boolean or an id, never a row of health data */
   | "policy-helper-session"
-  /** Helper of the policies that maps an id to an id or a boolean and reads no session. Callable by a signed in person with an id they already hold */
+  /** Maps an id to a program id or owner id and ends in app.can_read_program(), so it returns NULL unless the caller may read the program */
+  | "policy-helper-gated"
+  /** Boolean about two ids, no session and no gate. Callable with ids the caller already holds, it reveals only whether they are linked */
   | "policy-helper-id"
   /** A function the web app calls as the person: it must act on auth.uid() */
   | "own-data-rpc"
@@ -39,11 +41,11 @@ const SECURITY_DEFINER: Record<string, Entry> = {
   "app.user_of_workout_log": { kind: "policy-helper-session", migration: "0001", reason: "Owner of a workout log, only when the session may see it. Used by policies" },
   "app.log_links_ok": { kind: "policy-helper-id", migration: "0014", reason: "Boolean about two ids. Runs as owner so the policy of the log table is not applied twice. Open ids are random uuids" },
   "app.phase_in_program": { kind: "policy-helper-id", migration: "0001", reason: "Boolean about two ids. Used by policies" },
-  "app.program_of_section": { kind: "policy-helper-id", migration: "0001", reason: "Maps a section id to its program id. Used by policies" },
-  "app.program_of_week": { kind: "policy-helper-id", migration: "0001", reason: "Maps a week id to its program id. Used by policies" },
-  "app.program_of_workout": { kind: "policy-helper-id", migration: "0001", reason: "Maps a workout id to its program id. Used by policies" },
-  "app.program_of_workout_exercise": { kind: "policy-helper-id", migration: "0001", reason: "Maps a workout exercise id to its program id. Used by policies" },
-  "app.program_user": { kind: "policy-helper-id", migration: "0001", reason: "Maps a program id to its owner id. Used by policies. Open point in docs/backdoors.md: it answers for any id" },
+  "app.program_of_section": { kind: "policy-helper-gated", migration: "0001", reason: "Maps a section id to its program id, NULL unless the caller can read the program. Used by policies" },
+  "app.program_of_week": { kind: "policy-helper-gated", migration: "0001", reason: "Maps a week id to its program id, NULL unless the caller can read the program. Used by policies" },
+  "app.program_of_workout": { kind: "policy-helper-gated", migration: "0001", reason: "Maps a workout id to its program id, NULL unless the caller can read the program. Used by policies" },
+  "app.program_of_workout_exercise": { kind: "policy-helper-gated", migration: "0001", reason: "Maps a workout exercise id to its program id, NULL unless the caller can read the program. Used by policies" },
+  "app.program_user": { kind: "policy-helper-gated", migration: "0001", reason: "Maps a program id to its owner id. Used by policies. Returns NULL unless the caller can read the program" },
   "app.own_exercise_use": { kind: "own-data-rpc", migration: "0033", reason: "Counts where an own exercise is used, for the delete and merge screen" },
   "app.repoint_log_prescriptions": { kind: "own-data-rpc", migration: "0033", reason: "Moves the log prescriptions of an own exercise to a public one in the atomic merge" },
   "public.activate_meal_plan": { kind: "own-data-rpc", migration: "0040", reason: "Atomic activation of an own menu, one active menu" },
@@ -85,6 +87,7 @@ type FnRow = {
   anon: boolean;
   uid: boolean;
   admin: boolean;
+  gated: boolean;
 };
 
 let db: PGlite;
@@ -98,7 +101,8 @@ beforeAll(async () => {
              has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated,
              has_function_privilege('anon', p.oid, 'EXECUTE') AS anon,
              p.prosrc ~ 'auth\\.uid\\(\\)' AS uid,
-             p.prosrc ~ 'app\\.is_admin\\(\\)' AS admin
+             p.prosrc ~ 'app\\.is_admin\\(\\)' AS admin,
+             p.prosrc ~ 'app\\.can_read_program\\(' AS gated
       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
       WHERE n.nspname IN ('app', 'public')
         AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
@@ -150,9 +154,14 @@ describe("functions with high privilege have an owner and a reason", () => {
           expect(row.uid, `${row.fn} must read auth.uid()`).toBe(true);
           expect(row.authenticated, row.fn).toBe(true);
           break;
+        case "policy-helper-gated":
+          expect(row.authenticated, row.fn).toBe(true);
+          expect(row.returns, row.fn).toBe("uuid");
+          expect(row.gated, `${row.fn} must end in app.can_read_program()`).toBe(true);
+          break;
         case "policy-helper-id":
           expect(row.authenticated, row.fn).toBe(true);
-          expect(["boolean", "uuid"], `${row.fn} returns an id or a boolean only`).toContain(row.returns);
+          expect(row.returns, `${row.fn} returns a boolean only`).toBe("boolean");
           break;
         case "admin":
           expect(row.admin, `${row.fn} must check app.is_admin() itself`).toBe(true);
@@ -182,7 +191,7 @@ describe("only one function writes the role of a profile", () => {
   it("has app.set_role as the only function that updates profiles.role", async () => {
     const result = await db.query<{ fn: string }>(`
       SELECT n.nspname || '.' || p.proname AS fn FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-      WHERE n.nspname IN ('app', 'public') AND p.prokind = 'f' AND p.prosrc ~* 'update\\s+public\\.profiles\\s+set[^;]*\\mrole\\M' ORDER BY 1`);
+      WHERE n.nspname IN ('app', 'public') AND p.prokind = 'f' AND p.prosrc ~* '(update\\s+public\\.profiles(\\s+(as\\s+)?\\w+)?\\s+set[^;]*\\mrole\\M|do\\s+update\\s+set[^;]*\\mrole\\M|execute\\s[^;]*profiles)' ORDER BY 1`);
     expect(result.rows.map((r) => r.fn)).toEqual(["app.set_role"]);
   });
 
@@ -242,10 +251,28 @@ describe("no account, role or password ships in a migration", () => {
     expect(hits).toEqual([]);
   });
 
-  it("grants only to authenticated, never to PUBLIC or anon", () => {
-    const targets = code.flatMap(({ path, text }) => [...text.matchAll(/\bGRANT\b[^;]*?\bTO\s+([^;]+);/gi)].map((m) => `${path}: ${m[1]!.trim()}`));
-    expect(targets.length).toBeGreaterThan(20);
-    expect(targets.filter((t) => !/: authenticated\b/i.test(t))).toEqual([]);
+  it("grants only to authenticated, every grantee of every statement, never PUBLIC or anon", () => {
+    // Limit: line comments are stripped first, a block comment or a grant built inside a string is not understood. The catalog tests above see the result
+    const grantees = code.flatMap(({ path, text }) =>
+      [...text.matchAll(/\bGRANT\b[^;]*?\bTO\s+([^;]+);/gi)].flatMap((m) =>
+        m[1]!.split(",").map((grantee) => `${path}: ${grantee.trim().replace(/\s+WITH\s+GRANT\s+OPTION$/i, "")}`),
+      ),
+    );
+    expect(grantees.length).toBeGreaterThan(20);
+    // A grant inside a DO block is built with format(), its target is the text 'authenticated' followed by arguments
+    expect(grantees.filter((g) => !/: authenticated(?:'|$)/i.test(g) && !/: (?:r\.tbl|fn\.sig)\)?$/.test(g))).toEqual([]);
+  });
+
+  it("has no function of ours in the auth schema and no write to the auth tables except the deletes of erase_my_account", async () => {
+    const result = await db.query<{ fn: string }>(`
+      SELECT n.nspname || '.' || p.proname AS fn FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'auth'`);
+    // auth.uid is the stand in of the test database for the Supabase function
+    expect(result.rows.map((r) => r.fn)).toEqual(["auth.uid"]);
+    const hits = code.flatMap(({ path, text }) => [
+      ...[...text.matchAll(/\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+auth\./gi)].map(() => `${path}: function in auth`),
+      ...[...text.matchAll(/\b(?:UPDATE\s+auth\.|INSERT\s+INTO\s+auth\.|ALTER\s+TABLE\s+auth\.|CREATE\s+TRIGGER[^;]*\bON\s+auth\.(?!users))/gi)].map(() => `${path}: write to auth`),
+    ]);
+    expect(hits).toEqual([]);
   });
 
   it("has only the three roles of the test database, none of them added by a migration", async () => {

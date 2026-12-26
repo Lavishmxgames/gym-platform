@@ -40,7 +40,8 @@ Español: [backdoors.es.md](backdoors.es.md)
 | Admin | `app.set_role`, `public.admin_support_profiles` | Yes, and refused unless admin | Body calls `app.is_admin()` itself. `set_role` is the only writer of `profiles.role`, never the own role, advisory lock, always at least one admin, every change audited | The function, ADR 0006, ADR 0011, `role-audit.test.ts` |
 | Own data function | `activate_program`, `finish_program`, `activate_meal_plan`, `finish_meal_plan`, `begin_export_attempt`, `begin_password_attempt`, `pending_coach_requests`, `record_privacy_consent`, `erase_my_account`, `own_exercise_use`, `repoint_log_prescriptions` | Yes | Body reads `auth.uid()` and acts only on that person | The function and the actions in `apps/web/src/security-inventory.ts` |
 | Policy helper, reads the session | `is_admin`, `is_coach`, `coach_can`, `can_read_program`, `can_write_program`, `line_fits_log`, `user_of_workout_log` | Yes, policies need it | Body reads `auth.uid()`. Returns a boolean or an id | The policies of the tables |
-| Policy helper, id only | `log_links_ok`, `phase_in_program`, `program_of_section`, `program_of_week`, `program_of_workout`, `program_of_workout_exercise`, `program_user` | Yes, policies need it | Returns only a boolean or an id for an id the caller already holds | The policies of the tables, open point 2 |
+| Policy helper, gated lookup | `program_of_section`, `program_of_week`, `program_of_workout`, `program_of_workout_exercise`, `program_user` | Yes, policies need it | Maps an id to a program id or an owner id and ends in `app.can_read_program()`, so it returns NULL unless the caller may read the program (migration 0001). The test checks the gate and the return type | The policies of the tables |
+| Policy helper, ungated boolean | `log_links_ok`, `phase_in_program` | Yes, policies need it | Returns only a boolean about two ids, with no session and no gate. It reveals only whether two ids are linked, and the ids are random uuids the caller already holds | The policies of the tables, open point 2 |
 | Trigger | `handle_new_user`, `erase_user_data`, `audit_role_change`, `limit_pending_coach_requests`, `limit_program_rows` | No | Return type trigger, no API role may execute | `backdoors.test.ts`, `function-grants.test.ts` |
 | Event trigger | `enforce_rls` | No | Turns row level security on for every new table in `public` | `rls-audit.test.ts`, `backdoors.test.ts` |
 | Supabase helper | `public.rls_auto_enable` | No | Created by the dashboard option. Execute removed by 0002 | `rls-audit.test.ts`, `backdoors.test.ts` |
@@ -83,7 +84,8 @@ Español: [backdoors.es.md](backdoors.es.md)
 
 ## 3. Debug and hidden access
 
-* What was searched in `apps/web/src`, `next.config.mjs`, the scripts and the workflows: debug and test routes, `NODE_ENV` and `VERCEL_ENV` branches, bypass headers and query parameters, hard coded tokens, emails and uuids, E2E flags, role comparisons with a literal, and any "skip auth" shape
+* What was searched by hand in `apps/web/src`, `next.config.mjs`, `apps/web/e2e`, the Playwright config, the scripts and the workflows: debug and test routes, `NODE_ENV` and `VERCEL_ENV` branches, bypass headers and query parameters, hard coded tokens, emails and uuids, E2E flags, role comparisons with a literal, and any "skip auth" shape
+* The guard test covers only `.ts`, `.tsx` and `.mjs` files under `apps/web/src` and `next.config.mjs`. The e2e folder, the Playwright config and the scripts were searched by hand and are not covered by the test. The header check does not see `headers["x"]`, `.has()` or `forEach`
 * Result: none. The routes and actions are the ones of `security-inventory.ts`, see [backend-attacks.md](backend-attacks.md). The proxy only refreshes the session and never authorizes, access is decided by the database
 * Access in the app is by session only. No path trusts a header: the only headers read are `x-vercel-ip-country` (order of privacy sections), `x-gym-pathname` (the proxy overwrites it on every request, it only avoids a redirect loop), `origin`, `host` and `x-forwarded-host` (the origin check), and the sizes and types of the export and report routes
 * The only query parameters read are `code` (one time, bound to the verifier cookie) and `next` (`safeRedirectPath` keeps it on this site)
@@ -100,17 +102,17 @@ Español: [backdoors.es.md](backdoors.es.md)
 
 * The test `apps/web/src/backdoors.test.ts` fails when the app reads any other variable, when `VERCEL_ENV`, `VERCEL_URL` or `NEXT_RUNTIME` appear, when `NODE_ENV` is read outside the three files that use it, when an `E2E_` variable appears in the app, and when a variable is missing in [environments.md](environments.md)
 * The variables of scripts and tests (`CI`, `E2E_PORT`, `PRIVACY_NOTICE_FINAL`, `QAE_ENV_FILE`, `CONFIRM_THROWAWAY_DB` and the others) never run in the web app. They are in [secrets-inventory.md](secrets-inventory.md)
-* Preview deployments use gym-QAE with deployment protection on, and no variable relaxes anything there. The protection setting is in the owner checklist
+* Preview deployments use gym-QAE, and [environments.md](environments.md) says deployment protection is on. The repository cannot see it, so the owner confirms it in the checklist. No variable relaxes anything there
 
 ## 4. Dependencies
 
 * Policy: ADR 0033 and [supply-chain.md](supply-chain.md), not repeated
-* Reviewed by hand on 2026-12-26: every direct dependency of the four `package.json` files, 26 packages, 27 locked versions. Each was checked against the registry with `npm view name@version`
+* Reviewed by hand on 2026-12-26: every direct dependency of the four `package.json` files, 25 registry packages (27 locked versions, some have two) plus the workspace package `@gym/shared`, which is our own code. Each was checked against the registry with `npm view name@version`
 * What was compared: the `dist.integrity` hash against the lockfile (all 27 locked versions match), the maintainers and the publisher, the repository, install scripts (none), provenance attestations, and the name against typosquatting
 * Added or changed in the last 30 days, by `git log` of the manifests and the lockfile: `@supabase/supabase-js` 2.121.0, `next` 16.5.3, `next-intl` 4.17.5, `postgres` 4.3.0, `postcss`, the minor and patch group of 2026-12-24, the `vite` 8.3.8 override. All match the registry and come from the official repository of each project
 * `@supabase/*` (the packages that handle authentication): `auth-js`, `ssr`, `supabase-js`, `postgrest-js`, `storage-js`, `realtime-js`, `functions-js` and `phoenix` were read in `node_modules`. No install script, no `eval`, no `new Function`, no `child_process`, no base64 payload, and no network address other than Supabase hosts and documentation links. `@supabase/ssr` is published by GitHub Actions with a provenance attestation
 * Without attestation: `eslint` and `@eslint/js`, `postgres`, `typescript`, and the `@types/*` packages. Their maintainers match the known project teams
-* Names and repositories seen: `react` and `react-dom` now point to `react/react` on GitHub, the project moved from `facebook/react` and both addresses resolve to the same repository. [supply-chain.md](supply-chain.md) still says `facebook/react`, which works
+* Names and repositories seen: `react` and `react-dom` now point to `react/react` on GitHub, the project moved from `facebook/react` and both addresses resolve to the same repository. [supply-chain.md](supply-chain.md) was updated
 * No typosquat: every name is the official one. The `@eloqnt/*` and `@next/safe-image-optimization*` packages of the December raises are transitive and were reviewed in ADR 0033
 
 ## 5. Gaps found and fixed
@@ -138,7 +140,7 @@ Ready to paste into the Notion page "Boletin de ciberseguridad":
 
 ```
 2026-12-26 Backdoor audit (issue 39)
-* Checked: database roles and grants, 34 SECURITY DEFINER functions, role assignment and first admin, seed and test accounts, scripts with connection strings, CODEOWNERS, environment variables, debug and test routes, bypass headers and query parameters, hard coded tokens, 26 direct dependencies against the registry, @supabase packages read in node_modules
+* Checked: database roles and grants, 34 SECURITY DEFINER functions, role assignment and first admin, seed and test accounts, scripts with connection strings, CODEOWNERS, environment variables, debug and test routes, bypass headers and query parameters, hard coded tokens, 25 direct registry dependencies against the registry, @supabase packages read in node_modules
 * Result: no backdoor found. No account, role or password in any migration, only set_role writes a role, anon has nothing, the web app has no database client and no variable that gates auth
 * Fixed: CODEOWNERS lines for migrations, db scripts, proxy, Next.js config and e2e guard. Two new guard tests: database catalog allowlist with owner and reason, and web source guard for variables, headers, routes and tokens
 * Open for the owner: see the checklist in docs/backdoors.md
@@ -155,6 +157,7 @@ Ready to paste into the Notion page "Boletin de ciberseguridad":
 * [ ] Vercel: team members and roles, access tokens, and the integrations list. Deployment protection on for Preview. Environment variables of Production are exactly the four of [environments.md](environments.md), with no extra one
 * [ ] GitHub: Settings, Collaborators and teams. Deploy keys (Settings, Deploy keys) empty or each known. Actions secrets and variables empty except what you know. Personal access tokens and SSH keys of the account reviewed, with expiry
 * [ ] GitHub: installed GitHub Apps and OAuth apps, and webhooks of the repository
+* [ ] Supabase: if "Enable automatic RLS" is switched in the dashboard, `public.rls_auto_enable` may be recreated with default grants. Re-check that migration 0002 still holds (no execute for `anon`, `authenticated` or PUBLIC)
 * [ ] npm: no npm account or publish token exists for this project. Create none
 * [ ] Cloudflare (Turnstile), Brevo and the domain registrar: members and API keys
 * [ ] Write the date of the review in the Notion bulletin and repeat it every 6 months or after a person joins
@@ -162,7 +165,7 @@ Ready to paste into the Notion page "Boletin de ciberseguridad":
 ## 9. Open points
 
 1. `public.rls_auto_enable` is created by Supabase as SECURITY DEFINER without a search path. Migration 0002 removes execute from every API role and only the owner runs it, so it cannot be reached. Setting its search path would need a migration on an object we do not own. Left as it is, listed in the test
-2. The seven id only policy helpers answer for any id they are given, for example `program_user` returns the owner id of any program id. The ids are random uuids and the answer is an id, never a row. Policies need them to run as the owner, so they stay. A future change could make them return nothing unless the caller can read the row
+2. `app.phase_in_program` and `app.log_links_ok` are ungated booleans: they say whether two ids are linked, for any ids given. The ids are random uuids and the answer is one bit, never a row. The five lookups (`program_user`, `program_of_week`, `program_of_workout`, `program_of_section`, `program_of_workout_exercise`) are gated and return NULL unless the caller can read the program. Policies need all seven to run as the owner, so they stay. A future change could gate the two booleans too
 3. Anything the repository cannot show (dashboards, tokens, members) depends on the checklist above
 4. A backdoor inside a package that only runs when imported is not stopped by the install script ban, see [supply-chain.md](supply-chain.md). The review above is a point in time
 5. TOTP for coach and admin is proposed in ADR 0041. It would make a stolen admin password worth less

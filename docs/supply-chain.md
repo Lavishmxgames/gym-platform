@@ -62,7 +62,7 @@ Español: [supply-chain.es.md](supply-chain.es.md)
 | --- | --- | --- | --- |
 | `next` | web | vercel/next.js | caret |
 | `next-intl` | web | amannn/next-intl | exact |
-| `react` and `react-dom` | web | facebook/react | caret |
+| `react` and `react-dom` | web | react/react | caret |
 | `@supabase/supabase-js` | web | supabase/supabase-js | caret, 7 days |
 | `@supabase/ssr` | web | supabase/ssr | caret, 7 days |
 | `zod` | web, shared | colinhacks/zod | caret |

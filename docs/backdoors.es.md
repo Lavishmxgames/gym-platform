@@ -40,7 +40,8 @@ English: [backdoors.md](backdoors.md)
 | Admin | `app.set_role`, `public.admin_support_profiles` | Sí, y se niega si no es admin | El cuerpo llama a `app.is_admin()` por sí mismo. `set_role` es la única que escribe `profiles.role`, nunca el rol propio, candado de aviso, siempre queda al menos un admin, todo cambio queda auditado | La función, ADR 0006, ADR 0011, `role-audit.test.ts` |
 | Función de datos propios | `activate_program`, `finish_program`, `activate_meal_plan`, `finish_meal_plan`, `begin_export_attempt`, `begin_password_attempt`, `pending_coach_requests`, `record_privacy_consent`, `erase_my_account`, `own_exercise_use`, `repoint_log_prescriptions` | Sí | El cuerpo lee `auth.uid()` y actúa solo sobre esa persona | La función y las acciones de `apps/web/src/security-inventory.ts` |
 | Ayudante de políticas, lee la sesión | `is_admin`, `is_coach`, `coach_can`, `can_read_program`, `can_write_program`, `line_fits_log`, `user_of_workout_log` | Sí, las políticas lo necesitan | El cuerpo lee `auth.uid()`. Devuelve un booleano o un id | Las políticas de las tablas |
-| Ayudante de políticas, solo ids | `log_links_ok`, `phase_in_program`, `program_of_section`, `program_of_week`, `program_of_workout`, `program_of_workout_exercise`, `program_user` | Sí, las políticas lo necesitan | Devuelve solo un booleano o un id para un id que quien llama ya tiene | Las políticas de las tablas, punto abierto 2 |
+| Ayudante de políticas, búsqueda con compuerta | `program_of_section`, `program_of_week`, `program_of_workout`, `program_of_workout_exercise`, `program_user` | Sí, las políticas lo necesitan | Convierte un id en el id de un programa o de su dueño y termina en `app.can_read_program()`, así que devuelve NULL si quien llama no puede leer el programa (migración 0001). La prueba comprueba la compuerta y el tipo de retorno | Las políticas de las tablas |
+| Ayudante de políticas, booleano sin compuerta | `log_links_ok`, `phase_in_program` | Sí, las políticas lo necesitan | Devuelve solo un booleano sobre dos ids, sin sesión y sin compuerta. Solo revela si dos ids están ligados, y los ids son uuids al azar que quien llama ya tiene | Las políticas de las tablas, punto abierto 2 |
 | Trigger | `handle_new_user`, `erase_user_data`, `audit_role_change`, `limit_pending_coach_requests`, `limit_program_rows` | No | Tipo de retorno trigger, ningún rol de la API puede ejecutarlas | `backdoors.test.ts`, `function-grants.test.ts` |
 | Trigger de evento | `enforce_rls` | No | Activa la seguridad por filas en toda tabla nueva de `public` | `rls-audit.test.ts`, `backdoors.test.ts` |
 | Ayudante de Supabase | `public.rls_auto_enable` | No | La crea la opción del panel. Execute quitado en 0002 | `rls-audit.test.ts`, `backdoors.test.ts` |
@@ -83,7 +84,8 @@ English: [backdoors.md](backdoors.md)
 
 ## 3. Depuración y accesos ocultos
 
-* Qué se buscó en `apps/web/src`, `next.config.mjs`, los scripts y los workflows: rutas de depuración y de prueba, ramas por `NODE_ENV` y `VERCEL_ENV`, encabezados y parámetros que saltan controles, tokens, correos y uuids escritos en el código, banderas de E2E, comparaciones de rol con un literal y cualquier forma de "saltar autenticación"
+* Qué se buscó a mano en `apps/web/src`, `next.config.mjs`, `apps/web/e2e`, la configuración de Playwright, los scripts y los workflows: rutas de depuración y de prueba, ramas por `NODE_ENV` y `VERCEL_ENV`, encabezados y parámetros que saltan controles, tokens, correos y uuids escritos en el código, banderas de E2E, comparaciones de rol con un literal y cualquier forma de "saltar autenticación"
+* La prueba de guarda cubre solo archivos `.ts`, `.tsx` y `.mjs` de `apps/web/src` y `next.config.mjs`. La carpeta e2e, la configuración de Playwright y los scripts se buscaron a mano y la prueba no los cubre. La revisión de encabezados no ve `headers["x"]`, `.has()` ni `forEach`
 * Resultado: ninguno. Las rutas y acciones son las de `security-inventory.ts`, ver [backend-attacks.es.md](backend-attacks.es.md). El proxy solo refresca la sesión y nunca autoriza, el acceso lo decide la base de datos
 * El acceso en la app es solo por sesión. Ningún camino confía en un encabezado: los únicos que se leen son `x-vercel-ip-country` (orden de las secciones de privacidad), `x-gym-pathname` (el proxy lo sobrescribe en cada petición, solo evita un bucle de redirección), `origin`, `host` y `x-forwarded-host` (la revisión del origen), y los tamaños y tipos de las rutas de exportación y de reportes
 * Los únicos parámetros de consulta que se leen son `code` (de un solo uso, atado a la cookie del verificador) y `next` (`safeRedirectPath` lo mantiene en este sitio)
@@ -100,17 +102,17 @@ English: [backdoors.md](backdoors.md)
 
 * La prueba `apps/web/src/backdoors.test.ts` falla cuando la app lee cualquier otra variable, cuando aparecen `VERCEL_ENV`, `VERCEL_URL` o `NEXT_RUNTIME`, cuando se lee `NODE_ENV` fuera de los tres archivos que lo usan, cuando aparece una variable `E2E_` en la app, y cuando una variable falta en [environments.es.md](environments.es.md)
 * Las variables de scripts y pruebas (`CI`, `E2E_PORT`, `PRIVACY_NOTICE_FINAL`, `QAE_ENV_FILE`, `CONFIRM_THROWAWAY_DB` y las demás) nunca corren en la app web. Están en [secrets-inventory.es.md](secrets-inventory.es.md)
-* Los despliegues de Preview usan gym-QAE con la protección de despliegues activa, y ninguna variable relaja nada ahí. El ajuste de la protección está en la lista para el dueño
+* Los despliegues de Preview usan gym-QAE, y [environments.es.md](environments.es.md) dice que la protección de despliegues está activa. El repositorio no puede verlo, así que el dueño lo confirma en la lista. Ninguna variable relaja nada ahí
 
 ## 4. Dependencias
 
 * Política: ADR 0033 y [supply-chain.es.md](supply-chain.es.md), no se repite
-* Revisado a mano el 2026-12-26: cada dependencia directa de los cuatro `package.json`, 26 paquetes con 27 versiones fijadas. Cada una se comprobó contra el registro con `npm view nombre@versión`
+* Revisado a mano el 2026-12-26: cada dependencia directa de los cuatro `package.json`, 25 paquetes del registro (27 versiones fijadas, algunos tienen dos) más el paquete del workspace `@gym/shared`, que es código nuestro. Cada una se comprobó contra el registro con `npm view nombre@versión`
 * Qué se comparó: el hash `dist.integrity` contra el lockfile (las 27 versiones fijadas coinciden), los mantenedores y quién publica, el repositorio, los scripts de instalación (ninguno), las atestaciones de procedencia y el nombre contra typosquatting
 * Agregadas o cambiadas en los últimos 30 días, según `git log` de los manifiestos y el lockfile: `@supabase/supabase-js` 2.121.0, `next` 16.5.3, `next-intl` 4.17.5, `postgres` 4.3.0, `postcss`, el grupo de menores y parches del 2026-12-24, el override de `vite` 8.3.8. Todas coinciden con el registro y vienen del repositorio oficial de cada proyecto
 * `@supabase/*` (los paquetes que manejan la autenticación): `auth-js`, `ssr`, `supabase-js`, `postgrest-js`, `storage-js`, `realtime-js`, `functions-js` y `phoenix` se leyeron en `node_modules`. Sin script de instalación, sin `eval`, sin `new Function`, sin `child_process`, sin carga en base64, y sin direcciones de red salvo hosts de Supabase y enlaces de documentación. `@supabase/ssr` lo publica GitHub Actions con atestación de procedencia
 * Sin atestación: `eslint` y `@eslint/js`, `postgres`, `typescript` y los paquetes `@types/*`. Sus mantenedores coinciden con los equipos conocidos de cada proyecto
-* Nombres y repositorios vistos: `react` y `react-dom` ahora apuntan a `react/react` en GitHub, el proyecto se movió de `facebook/react` y ambas direcciones llevan al mismo repositorio. [supply-chain.es.md](supply-chain.es.md) aún dice `facebook/react`, que funciona
+* Nombres y repositorios vistos: `react` y `react-dom` ahora apuntan a `react/react` en GitHub, el proyecto se movió de `facebook/react` y ambas direcciones llevan al mismo repositorio. [supply-chain.es.md](supply-chain.es.md) se actualizó
 * Sin typosquatting: cada nombre es el oficial. Los paquetes `@eloqnt/*` y `@next/safe-image-optimization*` de las subidas de diciembre son transitivos y se revisaron en el ADR 0033
 
 ## 5. Huecos encontrados y corregidos
@@ -138,7 +140,7 @@ Lista para pegar en la página de Notion "Boletin de ciberseguridad":
 
 ```
 2026-12-26 Auditoría de puertas traseras (issue 39)
-* Revisado: roles y permisos de la base de datos, 34 funciones SECURITY DEFINER, asignación de roles y primer admin, cuentas semilla y de prueba, scripts con cadenas de conexión, CODEOWNERS, variables de entorno, rutas de depuración y de prueba, encabezados y parámetros que saltan controles, tokens escritos en el código, 26 dependencias directas contra el registro, paquetes @supabase leídos en node_modules
+* Revisado: roles y permisos de la base de datos, 34 funciones SECURITY DEFINER, asignación de roles y primer admin, cuentas semilla y de prueba, scripts con cadenas de conexión, CODEOWNERS, variables de entorno, rutas de depuración y de prueba, encabezados y parámetros que saltan controles, tokens escritos en el código, 25 dependencias directas del registro contra el registro, paquetes @supabase leídos en node_modules
 * Resultado: no se encontró ninguna puerta trasera. Ninguna cuenta, rol o contraseña en las migraciones, solo set_role escribe un rol, anon no tiene nada, la app web no tiene cliente de base de datos ni variable que decida la autenticación
 * Corregido: líneas de CODEOWNERS para migraciones, scripts de la base de datos, proxy, configuración de Next.js y guarda de e2e. Dos pruebas nuevas: lista del catálogo de la base de datos con dueño y motivo, y guarda del código web para variables, encabezados, rutas y tokens
 * Pendiente para el dueño: ver la lista en docs/backdoors.es.md
@@ -155,6 +157,7 @@ Lista para pegar en la página de Notion "Boletin de ciberseguridad":
 * [ ] Vercel: miembros del equipo y roles, tokens de acceso y la lista de integraciones. Protección de despliegues activa en Preview. Las variables de entorno de Producción son exactamente las cuatro de [environments.es.md](environments.es.md), sin ninguna extra
 * [ ] GitHub: Settings, Collaborators and teams. Deploy keys (Settings, Deploy keys) vacías o cada una conocida. Secretos y variables de Actions vacíos salvo lo que conozcas. Tokens personales y llaves SSH de la cuenta revisados, con fecha de vencimiento
 * [ ] GitHub: GitHub Apps y OAuth apps instaladas, y webhooks del repositorio
+* [ ] Supabase: si se cambia "Enable automatic RLS" en el panel, `public.rls_auto_enable` puede recrearse con permisos por defecto. Revisar que la migración 0002 siga vigente (sin execute para `anon`, `authenticated` ni PUBLIC)
 * [ ] npm: no existe cuenta de npm ni token de publicación para este proyecto. No crear ninguno
 * [ ] Cloudflare (Turnstile), Brevo y el registrador del dominio: miembros y llaves de API
 * [ ] Anotar la fecha de la revisión en el boletín de Notion y repetirla cada 6 meses o cuando se una una persona
@@ -162,7 +165,7 @@ Lista para pegar en la página de Notion "Boletin de ciberseguridad":
 ## 9. Puntos abiertos
 
 1. `public.rls_auto_enable` la crea Supabase como SECURITY DEFINER sin ruta de búsqueda. La migración 0002 quita execute a todos los roles de la API y solo la corre el dueño, así que no se puede alcanzar. Fijar su ruta de búsqueda pediría una migración sobre un objeto que no es nuestro. Se deja así y está en la lista de la prueba
-2. Los siete ayudantes de políticas que solo manejan ids responden por cualquier id que reciben, por ejemplo `program_user` devuelve el id del dueño de cualquier id de programa. Los ids son uuids al azar y la respuesta es un id, nunca una fila. Las políticas los necesitan para correr como dueño, así que se quedan. Un cambio futuro podría hacer que no devuelvan nada si quien llama no puede leer la fila
+2. `app.phase_in_program` y `app.log_links_ok` son booleanos sin compuerta: dicen si dos ids están ligados, para cualquier id recibido. Los ids son uuids al azar y la respuesta es un bit, nunca una fila. Las cinco búsquedas (`program_user`, `program_of_week`, `program_of_workout`, `program_of_section`, `program_of_workout_exercise`) tienen compuerta y devuelven NULL si quien llama no puede leer el programa. Las políticas necesitan las siete para correr como dueño, así que se quedan. Un cambio futuro podría poner compuerta también a los dos booleanos
 3. Todo lo que el repositorio no puede mostrar (paneles, tokens, miembros) depende de la lista de arriba
 4. Una puerta trasera dentro de un paquete que solo corre al importarse no la detiene la prohibición de scripts de instalación, ver [supply-chain.es.md](supply-chain.es.md). La revisión de arriba es un punto en el tiempo
 5. El TOTP para coach y admin está propuesto en el ADR 0041. Haría que una contraseña robada de admin valga menos

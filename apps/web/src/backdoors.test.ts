@@ -7,6 +7,9 @@ import { describe, expect, it } from "vitest";
  * Guards for docs/backdoors.md (issue 39): no hidden way in. It reads source files only.
  * Every environment variable the web app reads is listed with what it does and what happens when it is set in Production. A new variable, a new
  * header or query parameter that the app reads, a debug or test route, a database client or a hard coded token fails here until it is reviewed.
+ * Limits: it reads only .ts, .tsx and .mjs files under apps/web/src plus next.config.mjs. It does not read .js, .cjs or .mts files, apps/web/e2e,
+ * playwright.config.ts or the scripts of the repository, which were searched by hand only (docs/backdoors.md). The header check sees
+ * headers.get("x") and "x-..." literals, not headers["x"], .has() or forEach. A computed name or a value built at run time is not seen.
  * Related and not repeated: secrets-exposure.test.ts (secrets in the browser and the logs), backend-attacks.test.ts (every action and route is
  * listed in security-inventory.ts), proxy.test.ts, vercel-config.test.ts and apps/web/e2e/guard.test.ts.
  */
