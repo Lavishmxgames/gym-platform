@@ -68,6 +68,7 @@ const MATRIX: Record<string, Entry> = {
   auth_attempts: { rule: "closed", health: false, why: "counters of failed password checks, reached only through definer functions" },
   bars: { rule: "owner", health: false, why: "names and weights of the bars of a person, equipment and no body value", allowColumns: ["weight_kg"] },
   coach_clients: { rule: "links", health: false, why: "who coaches whom and the scopes granted, no health value" },
+  erasure_tombstones: { rule: "admin", health: false, why: "opaque id and date of an erased account, no name, email or health value" },
   exercise_translations: { rule: "owner", health: false, why: "names of the exercises a person created, public ones are not compared" },
   exercises: {
     rule: "owner",
@@ -206,6 +207,7 @@ beforeAll(async () => {
       ('${ids.rex}', '${ids.alice}', 'revoked', '${all}'),
       ('${ids.gus}', '${ids.alice}', 'accepted', '${all}');
     UPDATE public.profiles SET role = 'user' WHERE id = '${ids.gus}';
+    INSERT INTO public.erasure_tombstones (user_id) VALUES ('${id(99)}');
   `);
   const afterStaff = await picture(db, tables);
   await seedPerson(db, ids.alice, "alice");

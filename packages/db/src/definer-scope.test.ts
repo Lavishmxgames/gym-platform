@@ -60,6 +60,7 @@ const CLASSIFIED: Record<string, { kind: Kind; reason?: string; expect?: Expecta
   "public.finish_meal_plan(p_plan uuid)": { kind: "caller" },
   "public.finish_program(p_program uuid)": { kind: "caller" },
   "public.pending_coach_requests()": { kind: "caller" },
+  "public.purge_erasure_tombstones(p_older_than_days integer)": { kind: "caller" },
   "public.record_privacy_consent(p_version text)": { kind: "caller" },
   "public.rls_auto_enable()": {
     kind: "exception",
