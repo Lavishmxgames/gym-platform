@@ -36,8 +36,8 @@ Español: [session-security.es.md](session-security.es.md)
 | Refresh token rotation | Authentication, sessions | On. Each refresh gives a new refresh token | Confirm it is on |
 | Detect and revoke compromised tokens | Authentication, sessions | On. Using an old refresh token again outside the reuse interval revokes the session family | Confirm it is on |
 | Refresh token reuse interval | Authentication, sessions | 10 seconds. Covers two tabs refreshing together | Keep 10 seconds or lower |
-| Time box and inactivity timeout | Authentication, sessions | Plan feature, not on the free plan | Not available. The cookie cap above is the only inactivity limit |
-| Single session per user | Authentication, sessions | Plan feature, off | Not available, and not wanted: a phone and a laptop are normal |
+| Time box and inactivity timeout | Authentication, sessions | Plan feature, not on the free plan (to confirm) | Not available (to confirm). The cookie cap above is the only inactivity limit |
+| Single session per user | Authentication, sessions | Plan feature, off (to confirm) | Not available (to confirm), and not wanted: a phone and a laptop are normal |
 | Secure password change | Authentication, email provider | Asks for a recent sign in before a new password. The app already proves the current password right before | Confirm it is on. The app answers `reauthentication_needed` if it ever asks |
 | Secure email change | Authentication, email provider | Sends a link to the old and the new address | Confirm it is on |
 
@@ -62,7 +62,7 @@ Español: [session-security.es.md](session-security.es.md)
 
 ## Password change and email change
 
-* Supabase does not close the other sessions when a password or an email changes. The app does it itself, as above. Do not remove those calls
+* As far as we know from the Supabase documentation, it does not close the other sessions when a password or an email changes. The app does it itself, as above. Do not remove those calls. The gym-QAE test in the owner checklist is the confirmation
 * Password change: the current password is asked in a normal session. A session opened by a reset link is exempt, and the change then closes every other session
 * Email change: the current password is asked in every case. The other sessions are closed after the proof, and a new session is opened by that proof
 * Open point: with secure email change, the address changes when the link is clicked, later. Sessions opened between the request and the click stay open. Whoever opens one needs the password, which already gives full access, so the app does not add a second close at the callback. The callback cannot tell an email change from a sign up link
@@ -86,7 +86,8 @@ Español: [session-security.es.md](session-security.es.md)
 * In the Supabase dashboard of each project, confirm: JWT expiry (900 to 3600 seconds), refresh token rotation on, compromised token detection on, reuse interval 10 seconds or lower, secure password change on, secure email change on
 * Write the values found in the Notion log
 * Reset email template carries only a link, as in the data leak review
-* Do a real test on gym-QAE: sign in on two browsers, change the password in one, check that the other asks to sign in again within the access token lifetime
+* Confirm in the dashboard that time box, inactivity timeout and single session per user are not offered on the current plan (to confirm)
+* Do a real test on gym-QAE, it also confirms that Supabase does not close the other sessions by itself: sign in on two browsers, change the password in one, check that the other asks to sign in again within the access token lifetime
 
 ## Open points
 

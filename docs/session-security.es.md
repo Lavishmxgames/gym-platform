@@ -36,8 +36,8 @@ English: [session-security.md](session-security.md)
 | Rotación del token de renovación | Authentication, sesiones | Activa. Cada renovación da un token nuevo | Confirmar que está activa |
 | Detectar y revocar tokens comprometidos | Authentication, sesiones | Activa. Usar un token viejo fuera del intervalo de reutilización revoca la familia de sesión | Confirmar que está activa |
 | Intervalo de reutilización del token | Authentication, sesiones | 10 segundos. Cubre dos pestañas que renuevan a la vez | Dejar 10 segundos o menos |
-| Límite de tiempo e inactividad | Authentication, sesiones | Función de plan, no está en el plan gratuito | No disponible. El tope de la cookie es el único límite de inactividad |
-| Una sola sesión por persona | Authentication, sesiones | Función de plan, apagada | No disponible, y no se quiere: un móvil y un portátil son normales |
+| Límite de tiempo e inactividad | Authentication, sesiones | Función de plan, no está en el plan gratuito (por confirmar) | No disponible (por confirmar). El tope de la cookie es el único límite de inactividad |
+| Una sola sesión por persona | Authentication, sesiones | Función de plan, apagada (por confirmar) | No disponible (por confirmar), y no se quiere: un móvil y un portátil son normales |
 | Cambio seguro de contraseña | Authentication, proveedor de correo | Pide un inicio de sesión reciente antes de una contraseña nueva. La app ya prueba la contraseña actual justo antes | Confirmar que está activo. La app responde `reauthentication_needed` si alguna vez lo pide |
 | Cambio seguro de correo | Authentication, proveedor de correo | Envía un enlace a la dirección vieja y a la nueva | Confirmar que está activo |
 
@@ -62,7 +62,7 @@ English: [session-security.md](session-security.md)
 
 ## Cambio de contraseña y de correo
 
-* Supabase no cierra las otras sesiones cuando cambia una contraseña o un correo. La app lo hace ella misma, como arriba. No quites esas llamadas
+* Hasta donde sabemos por la documentación de Supabase, no cierra las otras sesiones cuando cambia una contraseña o un correo. La app lo hace ella misma, como arriba. No quites esas llamadas. La prueba en gym-QAE de la lista del propietario es la confirmación
 * Cambio de contraseña: en una sesión normal se pide la contraseña actual. Una sesión abierta por un enlace de restablecimiento queda exenta, y el cambio cierra todas las demás
 * Cambio de correo: siempre se pide la contraseña actual. Las otras sesiones se cierran tras la prueba, y esa prueba abre una sesión nueva
 * Punto abierto: con el cambio seguro de correo, la dirección cambia al pulsar el enlace, más tarde. Las sesiones abiertas entre la solicitud y el clic siguen abiertas. Quien abre una necesita la contraseña, que ya da acceso total, así que la app no añade un segundo cierre en el callback. El callback no distingue un cambio de correo de un enlace de registro
@@ -86,7 +86,8 @@ English: [session-security.md](session-security.md)
 * En el panel de Supabase de cada proyecto, confirmar: caducidad del JWT (900 a 3600 segundos), rotación de tokens activa, detección de tokens comprometidos activa, intervalo de reutilización de 10 segundos o menos, cambio seguro de contraseña activo, cambio seguro de correo activo
 * Anotar los valores encontrados en el boletín de Notion
 * La plantilla del correo de restablecimiento lleva solo un enlace, como en la revisión de fugas de datos
-* Prueba real en gym-QAE: iniciar sesión en dos navegadores, cambiar la contraseña en uno, comprobar que el otro pide iniciar sesión de nuevo dentro de la vida del token de acceso
+* Confirmar en el panel que el límite de tiempo, el de inactividad y la sesión única no se ofrecen en el plan actual (por confirmar)
+* Prueba real en gym-QAE, que también confirma que Supabase no cierra las otras sesiones por sí sola: iniciar sesión en dos navegadores, cambiar la contraseña en uno, comprobar que el otro pide iniciar sesión de nuevo dentro de la vida del token de acceso
 
 ## Puntos abiertos
 

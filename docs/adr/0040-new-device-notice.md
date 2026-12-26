@@ -15,12 +15,14 @@ Español: [0040-new-device-notice.es.md](0040-new-device-notice.es.md)
 ## Options
 
 * Option A: do nothing. No cost, a stolen session or a new sign in stays unnoticed
-* Option B: a table `known_devices` with a salted hash of the user agent family, the person's id and the first date. A `security definer` function with `search_path = ''`, called by the sign in action, inserts the hash and returns whether it was new. A new one sends an email through a sender to be chosen, once per hour per person, with no IP, no place and no health data. Needs a sender (Brevo API key as an environment variable, ADR and `.env.example`), a template in both languages and a migration with row level security and a policy test
+* Option B: a table `known_devices` with a salted hash of the user agent family, the person's id and the first date. A `security definer` function with `search_path = ''`, called by the sign in action, inserts the hash and returns whether it was new. A new one sends an email through a sender to be chosen, once per hour per person, counted in the database and not in memory (a serverless instance forgets), with no sign in link in it (a link in a security email is a phishing shape),  with no IP, no place and no health data. Needs a sender (Brevo API key as an environment variable, ADR and `.env.example`), a template in both languages and a migration with row level security and a policy test
 * Option C: ask Supabase to send the notice. There is no such feature in the Auth settings today
 
 ## Decision
 
 * Proposed: Option B, built in a separate issue, because it needs a new secret (a sender key), a migration reviewed by the owner and a template
+* The salt is per person, random, and kept in a table the person cannot read, never in the same table as the hash, because a hash of a few dozen browser families is easy to reverse with the salt beside it
+* The privacy notice is updated, and `known_devices` is deleted with the profile (cascade) when the account is erased
 * Not stored: raw IP, exact user agent, location. A coarse hash of browser family and system only, with a per person salt, so the table cannot be read as a device list
 * Rate limit: one notice per person per hour, and none for the first device
 * Not decided: the sender, the wording, and whether a signed in banner in My account is enough for the five pilot people

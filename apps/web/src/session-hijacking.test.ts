@@ -52,6 +52,7 @@ describe("sign out scopes", () => {
     expect(password.indexOf('signOut({ scope: "others" })')).toBeGreaterThan(password.indexOf("updateUser({ password"));
     const email = text.slice(text.indexOf("export async function changeEmailAction"), text.indexOf("export async function eraseAccountAction"));
     expect(email.indexOf('signOut({ scope: "others" })')).toBeGreaterThan(email.indexOf("verifyCurrentPassword"));
+    expect(email.indexOf("updateUser({ email")).toBeGreaterThan(email.indexOf('signOut({ scope: "others" })'));
   });
 });
 
@@ -70,7 +71,9 @@ describe("session data stays out of the logs and the browser", () => {
   });
 
   it("never stores a session or a token in the browser storage", () => {
-    const bad = files.filter((f) => /(?:local|session)Storage/.test(f.text) && /token|session|jwt/i.test(f.text.match(/(?:local|session)Storage[^\n]*/)?.[0] ?? "")).map((f) => f.name);
+    const bad = files
+      .filter((f) => [...f.text.matchAll(/(?:local|session)Storage[^\n]*/g)].some((m) => /token|session|jwt/i.test(m[0].replace(/^(?:local|session)Storage/, ""))))
+      .map((f) => f.name);
     expect(bad).toEqual([]);
   });
 
