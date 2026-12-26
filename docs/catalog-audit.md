@@ -38,7 +38,7 @@ Español: [catalog-audit.es.md](catalog-audit.es.md)
 | `c_anon_columns` | `anon` has no column privilege, from a column grant or a table grant |
 | `d_rls_enabled` | Row level security is on in every table of `public` and `app` |
 | `e_rls_not_forced` | `FORCE ROW LEVEL SECURITY` is off in every table. This follows ADR 0045, which is still proposed. If the owner decides to force it, this check and the ADR change together |
-| `f_policy_present` | Every table has a policy, except `auth_attempts` and `auth_throttle`, the list of `rls-audit.test.ts` |
+| `f_policy_present` | Every table has a policy, except `auth_attempts`, `auth_throttle` and `write_throttle`, the list of `rls-audit.test.ts` |
 | `g_no_open_policy` | No permissive policy with `true` or `1 = 1` for `authenticated`, `anon` or PUBLIC. See the limits in section 7 |
 | `h_views_invoker` | A view is `security_invoker`, or `anon` and `authenticated` have no privilege on it, not on the view and not on a column. A materialized view has no such option, so it needs no privilege |
 | `i1_definer_search_path` | Every `SECURITY DEFINER` function has an empty `search_path`. The Supabase helper `public.rls_auto_enable` is read in `i_info_rls_auto_enable` instead |
