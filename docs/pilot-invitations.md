@@ -57,7 +57,7 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
 ### 1.2 Create the accounts
 
 * Supabase, Authentication, Users, Add user, Create new user
-* Type the email of the person and a long random temporary password. Use at least 10 characters, the rule of the app, ideally made by a password manager
+* Type the email of the person and a long random temporary password. Use at least 15 characters, the rule of the app, ideally made by a password manager
 * Tick "Auto Confirm User", so the account needs no confirmation email
 * Create the user and repeat for each person
 * These accounts have no stored privacy consent. The consent gate asks each person on the first sign in, see ADR 0021
@@ -71,7 +71,7 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
 
 ### 1.4 Change the password in My account
 
-* Each person signs in, opens the account menu, My account, Security, and replaces the temporary password with their own (at least 10 characters)
+* Each person signs in, opens the account menu, My account, Security, and replaces the temporary password with their own (at least 15 characters)
 * Ask them to keep it in a password manager
 * Check with each person that the temporary password no longer works
 

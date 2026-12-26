@@ -42,7 +42,7 @@ vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => mocks.locale() }));
 vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
 // The waiting floor has its own tests with fake timers, here the answers are what counts
-vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T,>(_ms: number, work: () => Promise<T>) => work() }));
+vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T,>(_ms: number, work: () => Promise<T>) => work(), waitUntil: async () => {} }));
 
 import { PRIVACY_NOTICE_VERSION } from "@gym/shared";
 import { requestPasswordResetAction, signInAction, signOutAction, signUpAction } from "./auth";
@@ -157,6 +157,12 @@ describe("sign in", () => {
     expect(unknownEmail).toEqual(wrongPassword);
   });
 
+  it("does not apply the password policy to sign in, an older account may have a short password", async () => {
+    signedIn();
+    await signInAction({}, form({ email: "alice@example.com", password: "short" }));
+    expect(signInWithPassword).toHaveBeenCalledWith({ email: "alice@example.com", password: "short" });
+  });
+
   it("tells apart limits and outages from wrong credentials", async () => {
     signInWithPassword.mockResolvedValue({ error: { status: 429 } });
     expect(await signInAction({}, form(good))).toEqual({ error: "rate_limited" });
@@ -174,10 +180,27 @@ describe("sign in", () => {
 });
 
 describe("sign up", () => {
-  it("rejects short passwords and passwords longer than 72 bytes", async () => {
-    expect(await signUpAction({}, form({ email: "a@b.co", password: "short" }))).toEqual({ error: "invalid_input" });
-    expect(await signUpAction({}, form({ email: "a@b.co", password: "é".repeat(40) }))).toEqual({ error: "invalid_input" });
+  it("rejects a weak password on the server, says why and sends nothing to Supabase", async () => {
+    const weak = (password: string, email = "a@b.co") => signUpAction({}, form({ email, password, privacy_consent: "on" }));
+    expect(await weak("short")).toEqual({ error: "weak_password", passwordIssue: "too_short" });
+    expect(await weak("é".repeat(40))).toEqual({ error: "weak_password", passwordIssue: "too_long" });
+    expect(await weak("áéíóúñüàèìòùâêîôûäëïöü".repeat(2))).toEqual({ error: "weak_password", passwordIssue: "too_long" });
+    expect(await weak("password123456789")).toEqual({ error: "weak_password", passwordIssue: "common" });
+    expect(await weak("my marcela passphrase", "marcela@example.com")).toEqual({ error: "weak_password", passwordIssue: "context" });
     expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("gives a weak password the same answer for an email that has an account and one that does not", async () => {
+    const answers = [];
+    for (const email of ["alice@example.com", "ghost@example.com"]) answers.push(await signUpAction({}, form({ email, password: "short", privacy_consent: "on" })));
+    expect(answers[0]).toEqual(answers[1]);
+  });
+
+  it("shows the answer of the panel setting as a weak password, without detail and without the email", async () => {
+    signUp.mockResolvedValue({ error: { status: 422, code: "weak_password", message: "Password is known to be weak and easy to guess" } });
+    const answer = await signUpAction({}, form(signupForm));
+    expect(answer).toEqual({ error: "weak_password" });
+    expect(JSON.stringify(answer)).not.toMatch(/example|alice|known/i);
   });
 
   it("answers the same for a new and an existing email", async () => {
@@ -214,6 +237,7 @@ describe("sign up", () => {
   it("asks for valid credentials first, whatever the box says", async () => {
     expect(await signUpAction({}, form({ email: "nope", password: "x", privacy_consent: "on" }))).toEqual({ error: "invalid_input" });
     expect(await signUpAction({}, form({ email: "nope", password: "x" }))).toEqual({ error: "invalid_input" });
+    expect(await signUpAction({}, form({ email: "nope", password: "a-long-password" }))).toEqual({ error: "invalid_input" });
   });
 
   it("sends the consent and the version of the notice as metadata, never a date or a role", async () => {

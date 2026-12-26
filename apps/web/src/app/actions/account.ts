@@ -1,6 +1,6 @@
 "use server";
 
-import { CAPTCHA_FIELD, confirmsErasure, currentPasswordSchema, emailChangeSchema, eraseRequestSchema, newPasswordSchema } from "@gym/shared";
+import { CAPTCHA_FIELD, checkPassword, confirmsErasure, currentPasswordSchema, emailChangeSchema, eraseRequestSchema, newPasswordSchema, passwordIssueOf, type PasswordIssue } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
@@ -26,6 +26,8 @@ export type PasswordState = {
     | "unavailable";
   /** Minutes until another attempt at the current password is allowed, only with `locked` */
   retryMinutes?: number;
+  /** What is wrong with the new password, only with `weak_password` */
+  passwordIssue?: PasswordIssue;
   saved?: boolean;
   /** The password changed but the other sessions could not be closed, the person must know */
   othersOpen?: boolean;
@@ -71,6 +73,16 @@ function classify(error: AuthFailure): "rate_limited" | "unavailable" | "other" 
  */
 const REAUTHENTICATION_CODES = new Set(["reauthentication_needed", "reauthentication_not_valid", "reauth_nonce_missing"]);
 
+/** The own display name, only to keep it out of the new password. A failed read is no name, the policy still applies. */
+async function readDisplayName(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<string | null> {
+  try {
+    const { data } = await supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle();
+    return typeof data?.display_name === "string" ? data.display_name : null;
+  } catch {
+    return null;
+  }
+}
+
 async function signedInUser() {
   const supabase = await createClient();
   // A change of credentials is a write, so the person is confirmed with getUser(), which asks Supabase
@@ -94,14 +106,23 @@ function proofState(proof: Extract<ProofResult, { ok: false }>): {
  * afterwards so a stolen session does not outlive the change.
  */
 export async function updatePasswordAction(_previous: PasswordState, formData: FormData): Promise<PasswordState> {
+  // The policy without the person's words first, it needs no call. The words come after the person is known
   const parsed = newPasswordSchema.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
-  if (!parsed.success) return { error: "invalid_input" };
+  if (!parsed.success) {
+    const passwordIssue = passwordIssueOf(parsed.error);
+    return passwordIssue ? { error: "weak_password", passwordIssue } : { error: "invalid_input" };
+  }
 
   const { supabase, user } = await signedInUser();
   if (!user) {
     redirect({ href: "/login", locale: await getLocale() });
     return {};
   }
+
+  // The email and the display name must not be inside the password. Checked before the current password is tried,
+  // so a refused new password does not use up an attempt
+  const contextIssue = checkPassword(parsed.data.password, { email: user.email, displayName: await readDisplayName(supabase, user.id) });
+  if (contextIssue) return { error: "weak_password", passwordIssue: contextIssue };
 
   if (!(await isRecoverySession(supabase, user))) {
     const current = currentPasswordSchema.safeParse(formData.get("currentPassword"));
@@ -119,6 +140,7 @@ export async function updatePasswordAction(_previous: PasswordState, formData: F
     const kind = classify(error);
     if (kind !== "other") return { error: kind };
     if (error.code === "same_password") return { error: "same_password" };
+    // The password setting of the Supabase panel refused it, there is no detail to show
     if (error.code === "weak_password") return { error: "weak_password" };
     return { error: "save_failed" };
   }

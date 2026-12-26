@@ -155,6 +155,11 @@ Español: [security.es.md](security.es.md)
 * Session hijacking (issue 45): cookies, lifetime, sign out scopes, password and email changes, new device notice, owner checklist for the Supabase dashboard, see [session-security.md](session-security.md)
 * Result: the browser cookie lifetime is now 30 days instead of 400. No gap found in sign out or in the password and email changes
 
+## Passwords
+
+* Strong passwords (issue 44): one shared policy enforced on the server, review of every place a password is set, owner checklist for the Supabase panel, see [passwords.md](passwords.md)
+* Result: minimum 15 characters, maximum 72 bytes, a check against common and context specific passwords, a legacy sign in fix. TOTP for coach and admin is proposed in [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md)
+
 ## Data leak review
 
 * Issue 41, reviewed on 2026-12-25. Result: one small hardening, no real leak of health data found

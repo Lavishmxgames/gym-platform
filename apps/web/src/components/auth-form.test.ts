@@ -82,7 +82,7 @@ describe("the look of the forms, same behavior", () => {
     for (const input of html.match(/<input\b[^>]*>/g) ?? []) expect(input).toContain(`aria-describedby="${status}`);
     const signup = render("en", en, "signup");
     expect(signup).toMatch(/autoComplete="new-password"/i);
-    expect(signup).toMatch(/minLength="10"/i);
+    expect(signup).toMatch(/minLength="15"/i);
   });
 
   it("keeps fields at 52 px, 16 px text and a 1.5 px border, and support text at 14 px or more", () => {

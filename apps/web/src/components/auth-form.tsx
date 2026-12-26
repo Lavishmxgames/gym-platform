@@ -89,7 +89,13 @@ export function AuthForm({ mode }: Props) {
       <CaptchaField resetKey={state} />
 
       <div id={statusId} aria-live="polite" className="min-h-5 text-base">
-        {state.error ? <p className="text-red-800">{t(`errors.${state.error}`)}</p> : null}
+        {state.error ? (
+          <p className="text-red-800">
+            {state.error === "weak_password" && state.passwordIssue
+              ? t(`passwordIssues.${state.passwordIssue}`, { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })
+              : t(`errors.${state.error}`)}
+          </p>
+        ) : null}
         {state.notice ? <p className="text-green-800">{t(`notices.${state.notice}`)}</p> : null}
       </div>
 

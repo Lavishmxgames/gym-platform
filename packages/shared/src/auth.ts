@@ -1,31 +1,16 @@
 import { z } from "zod";
 
-/** Between 10 and 72 characters. 72 is the limit of bcrypt, which Supabase uses for passwords. */
-export const PASSWORD_MIN_LENGTH = 10;
-export const PASSWORD_MAX_LENGTH = 72;
+import { newPasswordFor, PASSWORD_MAX_LENGTH, utf8ByteLength, type PasswordContext } from "./password-policy";
 
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
-/** Length in bytes of the UTF-8 form of a text, bcrypt counts bytes and not characters. */
-export function utf8ByteLength(text: string): number {
-  let bytes = 0;
-  for (const character of text) {
-    const code = character.codePointAt(0) ?? 0;
-    bytes += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
-  }
-  return bytes;
-}
-
-export const passwordSchema = z
-  .string()
-  .min(PASSWORD_MIN_LENGTH)
-  .max(PASSWORD_MAX_LENGTH)
-  .refine((password) => utf8ByteLength(password) <= PASSWORD_MAX_LENGTH, "password is longer than 72 bytes");
-
-export const credentialsSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-});
+/** The new password of sign up, with the email as context. The policy lives in `password-policy.ts`. */
+export const credentialsSchema = z
+  .object({ email: emailSchema, password: z.string() })
+  .superRefine((value, ctx) => {
+    const result = newPasswordFor({ email: value.email }).safeParse(value.password);
+    if (!result.success) for (const issue of result.error.issues) ctx.addIssue({ code: "custom", path: ["password"], message: issue.message });
+  });
 
 export type Credentials = z.infer<typeof credentialsSchema>;
 
@@ -49,9 +34,21 @@ export function safeRedirectPath(input: unknown, fallback: string): string {
 export const resetRequestSchema = z.object({ email: emailSchema });
 
 /** A new password typed twice. The two must match, a typo would lock the person out. */
-export const newPasswordSchema = z
-  .object({ password: passwordSchema, confirm: z.string() })
-  .refine((value) => value.password === value.confirm, { path: ["confirm"], message: "the passwords do not match" });
+export function newPasswordSchemaFor(context: PasswordContext = {}) {
+  return z
+    .object({ password: newPasswordFor(context), confirm: z.string() })
+    .refine((value) => value.password === value.confirm, { path: ["confirm"], message: "the passwords do not match" });
+}
+
+export const newPasswordSchema = newPasswordSchemaFor();
+
+/**
+ * Sign in. The password only has to be there and be of a sane size: an account made before the policy may have a shorter one,
+ * and a wrong password must look the same whatever its shape. `.max(72)` counts UTF-16 units, which is only a size guard here.
+ * The HTML `minLength` and `maxLength` of the forms count the same way. The server is authoritative, and the 72 bytes of bcrypt
+ * are checked by the policy for new passwords.
+ */
+export const signInSchema = z.object({ email: emailSchema, password: z.string().min(1).max(PASSWORD_MAX_LENGTH) });
 
 export const emailChangeSchema = z.object({ email: emailSchema });
 

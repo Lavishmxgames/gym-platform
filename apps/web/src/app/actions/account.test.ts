@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   rpc: vi.fn(),
+  profile: vi.fn(),
   redirect: vi.fn(),
   request: { headers: new Headers() },
 }));
@@ -21,6 +22,7 @@ vi.mock("@/lib/supabase/server", () => ({
       signOut: mocks.signOut,
     },
     rpc: mocks.rpc,
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profile }) }) }),
   }),
 }));
 vi.mock("@/i18n/navigation", () => ({ redirect: mocks.redirect }));
@@ -48,7 +50,8 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 const recovery = (age = 30) => claimsOf([{ method: "recovery", timestamp: nowSeconds() - age }]);
 
 beforeEach(() => {
-  for (const mock of [getUser, getClaims, updateUser, signInWithPassword, signOut, rpc, redirect]) mock.mockReset();
+  for (const mock of [getUser, getClaims, updateUser, signInWithPassword, signOut, rpc, redirect, mocks.profile]) mock.mockReset();
+  mocks.profile.mockResolvedValue({ data: { display_name: "Lucía Méndez" }, error: null });
   getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "alice@example.com" } }, error: null });
   getClaims.mockResolvedValue(claimsOf([{ method: "password", timestamp: nowSeconds() - 600 }]));
   updateUser.mockResolvedValue({ error: null });
@@ -65,11 +68,14 @@ afterEach(() => {
 describe("update password in a normal session", () => {
   it("rejects a short password, a mismatch and an empty form before calling Supabase", async () => {
     for (const values of [
-      { password: "short", confirm: "short", currentPassword: proof },
       { password: "a-new-long-password", confirm: "a-new-long-passwore", currentPassword: proof },
       {},
     ]) {
       expect(await updatePasswordAction({}, form(values))).toEqual({ error: "invalid_input" });
+    }
+    // A weak password says why, and never reaches Supabase
+    for (const [password, passwordIssue] of [["short", "too_short"], ["password123456789", "common"], ["abababababababab", "repetitive"], ["x".repeat(80), "too_long"]] as const) {
+      expect(await updatePasswordAction({}, form({ password, confirm: password, currentPassword: proof }))).toEqual({ error: "weak_password", passwordIssue });
     }
     expect(getUser).not.toHaveBeenCalled();
     expect(updateUser).not.toHaveBeenCalled();
@@ -178,6 +184,23 @@ describe("update password in a normal session", () => {
     expect(await updatePasswordAction({}, form(withCurrent))).toEqual({ saved: true, othersOpen: true });
     signOut.mockRejectedValue(new Error("network"));
     expect(await updatePasswordAction({}, form(withCurrent))).toEqual({ saved: true, othersOpen: true });
+  });
+
+  it("keeps the email and the display name out of the new password, before the current one is tried", async () => {
+    for (const weak of ["alice is my favorite name", "my passphrase for lucía here"]) {
+      expect(await updatePasswordAction({}, form({ password: weak, confirm: weak, currentPassword: proof }))).toEqual({ error: "weak_password", passwordIssue: "context" });
+    }
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("still applies the policy when the profile cannot be read, and in a recovery session", async () => {
+    mocks.profile.mockRejectedValue(new Error("network"));
+    expect(await updatePasswordAction({}, form({ password: "abababababababab", confirm: "abababababababab", currentPassword: proof }))).toEqual({ error: "weak_password", passwordIssue: "repetitive" });
+    getClaims.mockResolvedValue(recovery());
+    expect(await updatePasswordAction({}, form({ password: "alice and her long phrase", confirm: "alice and her long phrase" }))).toEqual({ error: "weak_password", passwordIssue: "context" });
+    expect(updateUser).not.toHaveBeenCalled();
   });
 
   it("does not close any session when the change failed", async () => {

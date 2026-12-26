@@ -172,7 +172,7 @@ const everyField = (value: string, name = "") => {
   const names = new Set(Object.values(ACTIONS).flatMap((entry) => entry.ids));
   for (const id of names) data.set(id, value);
   const base: Record<string, string> = {
-    currentPassword: "OldPassword123!", password: "NewPassword123!", confirm: "yes", email: "someone@x.test", confirmation: erasePhrase("en"), privacy_consent: "on", useTargets: "on", decisions: "{}", file: NUTRITION_FILE, name: "Name", goal: "strength", template: "blank",
+    currentPassword: "OldPassword123!", password: "a quiet river runs north", confirm: "yes", email: "someone@x.test", confirmation: erasePhrase("en"), privacy_consent: "on", useTargets: "on", decisions: "{}", file: NUTRITION_FILE, name: "Name", goal: "strength", template: "blank",
     day: TODAY, startsOn: TODAY, validFrom: TODAY, measuredOn: TODAY, checkedOn: TODAY, source: "manual", weightValue: "100", weightUnit: "kg", weightMode: "total", reps: "5", rpe: "7", measure: "reps",
     nameEs: "Nombre", nameEn: "Name", descriptionEs: "", descriptionEn: "", category: "strength", equipment: "", defaultMeasure: "", defaultLoadRule: "",
     sleepHours: "7", sleepQuality: "3", sessionEffort: "6", digestiveTolerance: "3", notes: "ok", displayName: "Person", locale: "es", distanceUnit: "km", timeZone: "UTC",
@@ -180,7 +180,7 @@ const everyField = (value: string, name = "") => {
   };
   for (const [key, text] of Object.entries(base)) data.set(key, text);
   // The password forms type the new password twice
-  if (name === "updatePasswordAction") data.set("confirm", "NewPassword123!");
+  if (name === "updatePasswordAction") data.set("confirm", "a quiet river runs north");
   if (name === "importProgramAction") data.set("file", PROGRAM_FILE);
   // Merging needs a public exercise that is not the own one
   if (name === "mergeExerciseAction") data.set("targetId", OTHER_ROW);

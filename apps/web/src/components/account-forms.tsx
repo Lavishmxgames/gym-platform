@@ -31,7 +31,7 @@ export function PasswordForm({ askCurrent }: { askCurrent: boolean }) {
           {(control) => <input {...control} name="currentPassword" type="password" required autoComplete="current-password" maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
         </Field>
       ) : null}
-      <Field label={t("newPassword")} help={t("passwordHint", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })} describedBy={statusId} error={onNew && state.error ? t(`passwordErrors.${state.error}`, { minutes: 30 }) : undefined}>
+      <Field label={t("newPassword")} help={t("passwordHint", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })} describedBy={statusId} error={onNew && state.error ? (state.error === "weak_password" && state.passwordIssue ? t(`passwordIssues.${state.passwordIssue}`, { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH }) : t(`passwordErrors.${state.error}`, { minutes: 30 })) : undefined}>
         {(control) => <input {...control} name="password" type="password" required autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} className={inputClass} />}
       </Field>
       <Field label={t("confirmPassword")} describedBy={statusId}>

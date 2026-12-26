@@ -15,7 +15,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/i18n/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
 vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
-vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T,>(_ms: number, work: () => Promise<T>) => work() }));
+vi.mock("@/lib/min-latency", () => ({ MIN_RESPONSE_MS: 0, atLeast: <T,>(_ms: number, work: () => Promise<T>) => work(), waitUntil: async () => {} }));
 
 import { PRIVACY_NOTICE_VERSION } from "@gym/shared";
 import { requestPasswordResetAction, signInAction, signUpAction } from "./auth";
@@ -59,7 +59,7 @@ describe("closed sign up (invitation only pilot)", () => {
   });
 
   it("does not take other rejections for a closed sign up", async () => {
-    signUp.mockResolvedValue({ error: { status: 422, code: "weak_password", message: "Password is too weak" } });
+    signUp.mockResolvedValue({ error: { status: 422, code: "validation_failed", message: "Unable to validate" } });
     expect(await signUpAction({}, form(signupForm))).toEqual({ error: "signup_failed" });
     signUp.mockResolvedValue({ error: { status: 429, code: "over_email_send_rate_limit", message: "rate limit" } });
     expect(await signUpAction({}, form(signupForm))).toEqual({ error: "rate_limited" });
