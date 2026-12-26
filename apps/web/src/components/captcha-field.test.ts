@@ -68,7 +68,9 @@ describe("with NEXT_PUBLIC_TURNSTILE_SITE_KEY", () => {
         const html = render(locale, messages, child);
         expect(html).toMatch(new RegExp(`role="group" aria-label="${label}"`));
         expect(html).toMatch(/<input type="hidden" name="captcha_token" value=""\/>/);
-        expect(html).toMatch(/min-h-\[65px\]/);
+        expect(html).toMatch(/min-h-\[71px\]/);
+        // Two lines are reserved on a narrow screen and one from 520 px, so the button does not move when the text wraps
+        expect(html).toMatch(/min-h-10 min-\[520px\]:min-h-5/);
         expect(html).toMatch(/aria-live="polite"[^>]*>[^<]*Load|aria-live="polite"[^>]*>Cargando/);
         expect(html).toContain(loading);
         // The token is not in the markup and the site key is not either, the browser gets it from the bundle
