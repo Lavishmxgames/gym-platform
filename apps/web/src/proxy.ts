@@ -28,7 +28,8 @@ export default async function proxy(original: NextRequest) {
     applySession = await refreshSession(request);
   } catch (error) {
     // Refreshing the session is best effort, a failure must not take the whole site down
-    console.error("session refresh failed", error instanceof Error ? error.message : "unknown error");
+    // Only the kind of error: its message can carry a url, a token or a value
+    console.error("session refresh failed", error instanceof Error ? error.name : "unknown error");
   }
   const response = applySession(handleI18n(request));
   response.headers.set(header, csp);
