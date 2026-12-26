@@ -62,6 +62,10 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
 * `reviewer-qa-security` does the final independent review
 * The owner confirms and the pull request is squash merged
 * `reviewer-legal-privacy` and `reviewer-health` join before a feature with health data opens to the pilot
+  * `reviewer-legal-privacy` also joins for any change to the privacy notice, the consent box or the provider list
+* Both return the report to the caller
+  * The caller keeps the full private version outside the repository and posts only a summary safe for a public repository
+  * Human confirmation is recorded in the issue, never by the agent
 * Each step is asked for in plain words, for example "Work issue 64 with dev" or "Have the reviewer check pull request 80"
 
 ## Independent review

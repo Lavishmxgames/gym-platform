@@ -62,6 +62,10 @@ Los roles viven en `.claude/agents/*.md`. Cada archivo tiene un nombre, una desc
 * `reviewer-qa-security` hace la revisión final independiente
 * La persona dueña confirma y el pull request se fusiona con squash
 * `reviewer-legal-privacy` y `reviewer-health` participan antes de abrir al piloto una función con datos de salud
+  * `reviewer-legal-privacy` también participa en cualquier cambio del aviso de privacidad, la casilla de consentimiento o la lista de proveedores
+* Los dos devuelven el informe a quien los llama
+  * Esa persona guarda la versión privada completa fuera del repositorio y publica solo un resumen seguro para un repositorio público
+  * La confirmación humana se anota en el issue, nunca la hace el agente
 * Cada paso se pide con palabras simples, por ejemplo "Trabaja el issue 64 con dev" o "Que el revisor revise el pull request 80"
 
 ## Revisión independiente
