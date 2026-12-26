@@ -2,7 +2,7 @@
 
 English: [0041-totp-second-factor-for-coach-and-admin.md](0041-totp-second-factor-for-coach-and-admin.md)
 
-* Estado: propuesto
+* Estado: aceptado por la persona dueña el 2026-12-26. Se aprueba la opción B. La persona dueña aún decide la ruta de recuperación antes de empezar la construcción
 
 ## Resumen
 
