@@ -12,8 +12,11 @@ const sqlPath = join(import.meta.dirname, "..", "scripts", "audit-catalog.sql");
 const sqlText = readFileSync(sqlPath, "utf8");
 
 const PASS_FAIL = [
+  "a0_scope_floor",
   "a_default_privileges",
   "b_anon_relations",
+  "b2_anon_sequences",
+  "b3_anon_schema_rights",
   "c_anon_columns",
   "d_rls_enabled",
   "e_rls_not_forced",
@@ -52,13 +55,142 @@ function statusOf(rows: Row[]): Record<string, string> {
   return Object.fromEntries(rows.map((r) => [r.check_id, r.status]));
 }
 
-/** The text without comments and without the content of quoted strings, for the scans below */
-function stripped(text: string): string {
-  return text
-    .split("\n")
-    .map((line) => line.replace(/--.*$/, ""))
-    .join("\n")
-    .replace(/'(?:[^']|'')*'/g, "''");
+// The scanner is one pass: it removes comments (line and block) and string literals, then checks the rest against allow lists.
+// It is a second guard. The real one is BEGIN READ ONLY at the top of the file, plus the exact statement list below: a first statement
+// such as SET TRANSACTION READ WRITE would succeed inside the transaction, so the list is what keeps it out
+const WRITE_WORDS =
+  /\b(INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|GRANT|REVOKE|TRUNCATE|COPY|INTO|MERGE|VACUUM|ANALYZE|REINDEX|CLUSTER|LOCK|DO|CALL|EXECUTE|PREPARE|LISTEN|NOTIFY|COMMIT|ABORT|SAVEPOINT|RELEASE)\b/i;
+// Named on purpose although the allow list already refuses them, so the reason shows in the problem text
+const WRITE_FUNCTIONS =
+  /\b(nextval|setval|lastval|set_config|lo_[a-z_]+|lowrite|loread|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_notify|pg_switch_wal|pg_advisory[a-z_]*|pg_try_advisory[a-z_]*|pg_logical_emit_message|pg_stat_reset[a-z_]*|pg_export_snapshot|dblink[a-z_]*|pg_file_[a-z_]+|pg_read_[a-z_]+|pg_write_[a-z_]+|pg_replication_[a-z_]+|txid_[a-z_]+|pg_create_[a-z_]+|pg_drop_[a-z_]+)\b/i;
+// Functions the file may call: read only catalog functions and plain value functions
+const ALLOWED_FUNCTIONS = new Set([
+  "has_table_privilege", "has_column_privilege", "has_any_column_privilege", "has_function_privilege", "has_sequence_privilege", "has_schema_privilege",
+  "quote_ident", "regexp_replace", "coalesce", "lower", "replace", "left", "length", "md5", "oidvectortypes", "pg_get_userbyid", "aclexplode",
+  "unnest", "array_agg", "array_to_string", "string_agg", "count",
+]);
+// Words that can stand before a parenthesis without being a call, and the names the file gives to a CTE or a table alias with columns
+const BEFORE_PAREN = new Set([
+  "in", "as", "any", "all", "exists", "and", "or", "not", "on", "when", "then", "else", "select", "from", "join", "values", "where", "union",
+  "filter", "case", "using", "having", "by", "distinct", "lateral", "over", "with", "intersect", "except", "limit",
+]);
+const ALIASES_WITH_COLUMNS = new Set(["ids", "bad", "p", "v", "s"]);
+const EXPECTED_STATEMENTS = ["BEGIN READ ONLY", "SET LOCAL default_transaction_read_only = on", "SET LOCAL statement_timeout = ''"];
+
+/** Removes comments and string literals. A quoted name is unquoted, so pg_catalog."set_config"( reads as a call to set_config */
+function strip(text: string): { code: string; problems: string[] } {
+  const problems: string[] = [];
+  let code = "";
+  let i = 0;
+  while (i < text.length) {
+    const two = text.slice(i, i + 2);
+    const ch = text[i] ?? "";
+    if (two === "--") {
+      while (i < text.length && text[i] !== "\n") i++;
+      code += " ";
+    } else if (two === "/*") {
+      let depth = 1;
+      i += 2;
+      while (i < text.length && depth > 0) {
+        if (text.slice(i, i + 2) === "/*") {
+          depth++;
+          i += 2;
+        } else if (text.slice(i, i + 2) === "*/") {
+          depth--;
+          i += 2;
+        } else i++;
+      }
+      if (depth > 0) problems.push("unterminated block comment");
+      code += " ";
+    } else if (ch === "'") {
+      i++;
+      let closed = false;
+      while (i < text.length) {
+        if (text[i] === "'" && text[i + 1] === "'") i += 2;
+        else if (text[i] === "'") {
+          closed = true;
+          i++;
+          break;
+        } else i++;
+      }
+      if (!closed) problems.push("unterminated string literal");
+      code += "''";
+    } else if (ch === '"') {
+      i++;
+      let name = "";
+      while (i < text.length && text[i] !== '"') name += text[i++];
+      i++;
+      code += name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+    } else {
+      if (ch === "$") problems.push("dollar sign outside a string");
+      code += ch;
+      i++;
+    }
+  }
+  if (/\b[eEuU]&?''/.test(code)) problems.push("escape or unicode string literal");
+  return { code, problems };
+}
+
+/** The first token of every item after FROM, taking commas and JOIN as separators, at the depth of that FROM */
+function fromSources(code: string): string[] {
+  const out: string[] = [];
+  for (const m of code.matchAll(/\bfrom\b/gi)) {
+    let depth = 0;
+    let segment = "";
+    const parts: string[] = [];
+    for (let i = m.index + 4; i < code.length; i++) {
+      const ch = code[i] ?? "";
+      const atWordStart = !/\w/.test(code[i - 1] ?? " ");
+      if (depth === 0 && atWordStart && /^(where|group|order|having|union|limit|except|intersect|window)\b/i.test(code.slice(i))) break;
+      if (depth === 0 && ch === ";") break;
+      if (ch === ")" && depth === 0) break;
+      if (ch === "(") depth++;
+      if (ch === ")") depth--;
+      if (depth === 0 && ch === ",") {
+        parts.push(segment);
+        segment = "";
+      } else if (depth === 0 && atWordStart && /^join\b/i.test(code.slice(i))) {
+        parts.push(segment);
+        segment = "";
+        i += 3;
+      } else segment += ch;
+    }
+    parts.push(segment);
+    for (const part of parts) {
+      const item = part.trim().replace(/^lateral\s+/i, "");
+      if (item === "") continue;
+      out.push(item.startsWith("(") ? "(" : (/^[\w.]+/.exec(item)?.[0] ?? item).toLowerCase());
+    }
+  }
+  return out;
+}
+
+/** Everything the file must not do. An empty list means it is a read only catalog query inside the one allowed shape */
+function scanReadOnlySql(text: string): string[] {
+  const { code, problems } = strip(text);
+  const found = [...problems];
+  const verb = WRITE_WORDS.exec(code);
+  if (verb) found.push(`write verb ${verb[0]}`);
+  const writer = WRITE_FUNCTIONS.exec(code);
+  if (writer) found.push(`write function ${writer[0]}`);
+  const statements = code.split(";").map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean);
+  const head = statements.slice(0, 3);
+  if (JSON.stringify(head) !== JSON.stringify(EXPECTED_STATEMENTS)) found.push(`the first statements are ${JSON.stringify(head)}`);
+  if (statements.length !== 5 || !(statements[3] ?? "").startsWith("WITH ids(check_id) AS (") || statements[4] !== "ROLLBACK") {
+    found.push("the statements are not BEGIN READ ONLY, two SET LOCAL, one SELECT and ROLLBACK");
+  }
+  if (/\b(public|app|auth|storage)\./i.test(code)) found.push("a relation of an application schema");
+  const lower = code.toLowerCase();
+  const cteNames = [...lower.matchAll(/(?:\bwith|,)\s*(\w+)\s*(?:\([^)]*\))?\s*as\s*\(/g)].map((m) => m[1] ?? "");
+  for (const source of fromSources(lower)) {
+    if (!(source === "(" || source.startsWith("pg_catalog.") || cteNames.includes(source))) found.push(`source ${source} is not a catalog relation`);
+  }
+  for (const m of lower.matchAll(/([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)*)\s*\(/g)) {
+    const name = (m[1] ?? "").replace(/^pg_catalog\./, "");
+    if (BEFORE_PAREN.has(name) || ALIASES_WITH_COLUMNS.has(name) || cteNames.includes(name)) continue;
+    if (!ALLOWED_FUNCTIONS.has(name)) found.push(`function ${name} is not in the allow list`);
+  }
+  return found;
 }
 
 let db: PGlite;
@@ -72,42 +204,27 @@ afterAll(async () => {
 });
 
 describe("audit-catalog.sql text", () => {
-  const code = stripped(sqlText);
+  const code = strip(sqlText).code;
 
-  it("runs inside a read only transaction that ends with ROLLBACK", () => {
+  it("has nothing the scanner refuses", () => {
+    expect(scanReadOnlySql(sqlText)).toEqual([]);
+  });
+
+  it("starts with BEGIN READ ONLY and ends with ROLLBACK", () => {
     expect(code.trim().startsWith("BEGIN READ ONLY;")).toBe(true);
     expect(code.trim().endsWith("ROLLBACK;")).toBe(true);
-    expect(code).toMatch(/SET LOCAL default_transaction_read_only = on;/);
     expect(code.match(/\bBEGIN\b/g)).toHaveLength(1);
     expect(code.match(/\bROLLBACK\b/g)).toHaveLength(1);
-    expect(code).not.toMatch(/\b(COMMIT|SAVEPOINT|RELEASE)\b/i);
   });
 
-  it("has no verb that writes and no call to a function that writes", () => {
-    const verbs = /\b(INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|GRANT|REVOKE|TRUNCATE|COPY|INTO|MERGE|VACUUM|ANALYZE|REINDEX|CLUSTER|LOCK|DO|CALL|EXECUTE|PREPARE|LISTEN|NOTIFY)\b/i;
-    expect(code.match(verbs)).toBeNull();
-    const writers =
-      /\b(nextval|setval|set_config|lo_[a-z_]+|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_notify|pg_switch_wal|pg_advisory[a-z_]*|dblink[a-z_]*|pg_file_[a-z_]+|pg_read_[a-z_]+|pg_write_[a-z_]+|pg_replication_[a-z_]+|txid_[a-z_]+|pg_create_[a-z_]+|pg_drop_[a-z_]+)\s*\(/i;
-    expect(code.match(writers)).toBeNull();
-    // The only statements are BEGIN, SET LOCAL, one SELECT and ROLLBACK
-    const statements = code.split(";").map((s) => s.trim()).filter(Boolean);
-    expect(statements.map((s) => s.split(/\s+/).slice(0, 2).join(" "))).toEqual(["BEGIN READ", "SET LOCAL", "SET LOCAL", "WITH ids(check_id)", "ROLLBACK"]);
+  it("reads many catalog relations and calls several functions, so the scanner is not looking at nothing", () => {
+    expect(fromSources(code.toLowerCase()).length).toBeGreaterThan(30);
+    expect(code.match(/has_[a-z_]+_privilege\s*\(/gi)?.length).toBeGreaterThan(8);
   });
 
-  it("reads only pg_catalog, never a table of the application", () => {
-    expect(code).not.toMatch(/\b(public|app|auth|storage)\./i);
-    const cteNames = [...code.matchAll(/(?:\bWITH|,)\s*(\w+)\s*(?:\([^)]*\))?\s*AS\s*\(/gi)].map((m) => (m[1] ?? "").toLowerCase());
-    expect(cteNames).toEqual(["ids", "api", "sch", "rel", "fn", "dacl", "makers", "owners", "bad"]);
-    const sources = [...code.matchAll(/\b(?:FROM|JOIN)\s+(LATERAL\s+)?([\w.]+|\()/gi)].map((m) => (m[2] ?? "").toLowerCase());
-    expect(sources.length).toBeGreaterThan(30);
-    for (const source of sources) {
-      const ok = source === "(" || source.startsWith("pg_catalog.") || cteNames.includes(source);
-      expect(ok, `${source} is not a catalog relation or a CTE`).toBe(true);
-    }
-  });
-
-  it("keeps its allow lists equal to the ones of rls-audit.test.ts", () => {
+  it("keeps its allow lists equal to the ones of rls-audit.test.ts and definer-scope.test.ts", () => {
     const audit = readFileSync(join(import.meta.dirname, "rls-audit.test.ts"), "utf8");
+    const scope = readFileSync(join(import.meta.dirname, "definer-scope.test.ts"), "utf8");
     const listOf = (name: string, source: string): string[] => {
       const match = new RegExp(`${name}\\s*=\\s*new Set\\(\\[([^\\]]*)\\]\\)`).exec(source);
       expect(match, `${name} not found`).not.toBeNull();
@@ -124,8 +241,61 @@ describe("audit-catalog.sql text", () => {
     expect(fromSql(/NOT IN \(('public\.auth_attempts'[^)]*)\)/)).toEqual(noPolicy);
     expect(fromSql(/f\.sig NOT IN \(([^\n]*check_auth_throttle[^\n]*)\)\n/)).toEqual(anonRuns);
     expect(fromSql(/f\.sig <> ('public\.rls_auto_enable\(\)')/)).toEqual(supabase);
+    // definer-scope.test.ts classifies the same functions as exceptions, with the state the reason claims
+    for (const sig of anonRuns) {
+      const name = sig.replace(/\(.*$/, "").replace("public.", "");
+      expect(scope, `${name} is not an exception with API execution in definer-scope.test.ts`).toMatch(
+        new RegExp(`"public\\.${name}\\([^"]*\\)": \\{\\s*kind: "exception"[\\s\\S]*?apiCanRun: true`),
+      );
+    }
+    expect(scope).toMatch(/"public\.rls_auto_enable\(\)": \{\s*kind: "exception"[\s\S]*?apiCanRun: false/);
     // The open policies list of rls-audit.test.ts has to stay empty, this file has no allow list for it
     expect(audit).toMatch(/openPolicies = new Map<string, string>\(\);/);
+  });
+});
+
+describe("the scanner refuses what a read only file must not hold", () => {
+  const wrap = (body: string): string => `BEGIN READ ONLY;\nSET LOCAL default_transaction_read_only = on;\nSET LOCAL statement_timeout = '30s';\n${body};\nROLLBACK;`;
+  const good = "WITH ids(check_id) AS (VALUES ('a')) SELECT * FROM ids";
+  const cases: [string, string, RegExp][] = [
+    ["a quoted call to set_config", `${good} UNION ALL SELECT pg_catalog."set_config"('a', 'b', false)`, /set_config/],
+    ["a plain call to set_config", `${good} UNION ALL SELECT set_config('a', 'b', false)`, /set_config/],
+    ["an advisory lock", `${good} UNION ALL SELECT pg_try_advisory_lock(1)::text`, /pg_try_advisory_lock/],
+    ["lastval", `${good} UNION ALL SELECT lastval()::text`, /lastval/],
+    ["a large object write", `${good} UNION ALL SELECT lowrite(1, 'x')::text`, /lowrite/],
+    ["a logical message", `${good} UNION ALL SELECT pg_logical_emit_message(true, 'a', 'b')::text`, /pg_logical_emit_message/],
+    ["a statistics reset", `${good} UNION ALL SELECT pg_stat_reset()::text`, /pg_stat_reset/],
+    ["a snapshot export", `${good} UNION ALL SELECT pg_export_snapshot()`, /pg_export_snapshot/],
+    ["a function that is not in the allow list", `${good} UNION ALL SELECT pg_sleep(1)::text`, /pg_sleep/],
+    ["a table of the application after a comma", `WITH ids(check_id) AS (VALUES ('a')) SELECT * FROM ids, public.profiles`, /public\.profiles|application schema/],
+    ["a table of the application after a comma in a catalog join", `WITH ids(check_id) AS (VALUES ('a')) SELECT 1 FROM pg_catalog.pg_class c, app.t`, /app\.t|application schema/],
+    ["a table of the application after a JOIN", `WITH ids(check_id) AS (VALUES ('a')) SELECT 1 FROM pg_catalog.pg_class c CROSS JOIN other.t`, /other\.t/],
+    ["a table of the application inside a subquery", `WITH ids(check_id) AS (VALUES ('a')) SELECT 1 FROM ids WHERE EXISTS (SELECT 1 FROM health_logs)`, /health_logs/],
+    ["a DELETE after a dash dash inside a string", `${good}; SELECT '--'; DELETE FROM pg_catalog.pg_class; SELECT '--'`, /DELETE/],
+    ["a DROP after a block comment", `${good}; /* hidden */ DROP TABLE x`, /DROP/],
+    ["an unterminated string", `${good} UNION ALL SELECT 'abc`, /unterminated/],
+    ["a dollar quoted body", `${good}; SELECT $$ x $$`, /dollar/],
+  ];
+  for (const [name, body, expected] of cases) {
+    it(`refuses ${name}`, () => {
+      expect(scanReadOnlySql(wrap(body)).join("\n")).toMatch(expected);
+    });
+  }
+
+  it("refuses SET TRANSACTION READ WRITE as a first statement, through the statement list", () => {
+    const text = `BEGIN READ ONLY;\nSET TRANSACTION READ WRITE;\nSET LOCAL statement_timeout = '30s';\n${good};\nROLLBACK;`;
+    expect(scanReadOnlySql(text).join("\n")).toMatch(/first statements/);
+  });
+
+  it("refuses a file with a COMMIT, an extra statement or no ROLLBACK", () => {
+    expect(scanReadOnlySql(wrap(good).replace("ROLLBACK;", "COMMIT;")).length).toBeGreaterThan(0);
+    expect(scanReadOnlySql(wrap(`${good}; SELECT 1`)).length).toBeGreaterThan(0);
+    expect(scanReadOnlySql(wrap(good).replace("ROLLBACK;", "")).length).toBeGreaterThan(0);
+  });
+
+  it("accepts a dash dash inside a string, a comment with a write verb, and a catalog read", () => {
+    expect(scanReadOnlySql(wrap(`${good} UNION ALL SELECT '-- not a comment' -- DROP TABLE in a comment\n`))).toEqual([]);
+    expect(scanReadOnlySql(wrap(`${good} /* DELETE */ UNION ALL SELECT relname::text FROM pg_catalog.pg_class`))).toEqual([]);
   });
 });
 
@@ -347,6 +517,65 @@ const mutations: Mutation[] = [
     detail: /anon superuser=false bypassrls=true/,
   },
   {
+    name: "a default privilege that gives a new table to anon in a third schema",
+    fails: "a_default_privileges",
+    up: "CREATE SCHEMA zz_third; ALTER DEFAULT PRIVILEGES IN SCHEMA zz_third GRANT SELECT ON TABLES TO anon;",
+    down: "DROP SCHEMA zz_third CASCADE;",
+    detail: /in zz_third kind r to anon/,
+  },
+  {
+    name: "a sequence that anon can use",
+    fails: "b2_anon_sequences",
+    up: "CREATE SEQUENCE public.zz_seq; GRANT USAGE ON SEQUENCE public.zz_seq TO anon;",
+    down: "DROP SEQUENCE public.zz_seq;",
+    detail: /public\.zz_seq/,
+  },
+  {
+    name: "CREATE on the public schema for anon",
+    fails: "b3_anon_schema_rights",
+    up: "GRANT CREATE ON SCHEMA public TO anon;",
+    down: "REVOKE CREATE ON SCHEMA public FROM anon;",
+    detail: /public CREATE/,
+  },
+  {
+    name: "USAGE on the app schema for anon",
+    fails: "b3_anon_schema_rights",
+    up: "GRANT USAGE ON SCHEMA app TO anon;",
+    down: "REVOKE USAGE ON SCHEMA app FROM anon;",
+    detail: /app USAGE/,
+  },
+  {
+    name: "a view with a column privilege for anon and no table privilege",
+    fails: "h_views_invoker",
+    up: "CREATE VIEW public.zz_view AS SELECT 1 AS a; GRANT SELECT (a) ON public.zz_view TO anon;",
+    down: "DROP VIEW public.zz_view;",
+  },
+  {
+    name: "a view with a column privilege for authenticated and no table privilege",
+    fails: "h_views_invoker",
+    up: "CREATE VIEW public.zz_view AS SELECT 1 AS a; GRANT UPDATE (a) ON public.zz_view TO authenticated;",
+    down: "DROP VIEW public.zz_view;",
+  },
+  {
+    name: "a view with security_invoker set to false",
+    fails: "h_views_invoker",
+    up: "CREATE VIEW public.zz_view WITH (security_invoker = false) AS SELECT 1 AS a; GRANT SELECT ON public.zz_view TO anon;",
+    down: "DROP VIEW public.zz_view;",
+  },
+  {
+    name: "a view with the short spelling t, which PostgreSQL reads as true but the check fails on the safe side",
+    fails: "h_views_invoker",
+    up: "CREATE VIEW public.zz_view WITH (security_invoker = t) AS SELECT 1 AS a; GRANT SELECT ON public.zz_view TO anon;",
+    down: "DROP VIEW public.zz_view;",
+  },
+  {
+    name: "authenticator with BYPASSRLS",
+    fails: "k_api_roles_no_bypass",
+    up: "CREATE ROLE authenticator NOLOGIN BYPASSRLS;",
+    down: "DROP ROLE authenticator;",
+    detail: /authenticator superuser=false bypassrls=true/,
+  },
+  {
     name: "authenticated with SUPERUSER",
     fails: "k_api_roles_no_bypass",
     up: "ALTER ROLE authenticated SUPERUSER;",
@@ -356,7 +585,8 @@ const mutations: Mutation[] = [
 
 describe("audit-catalog.sql catches a deliberate mutation", () => {
   it("covers every pass or fail check with at least one mutation", () => {
-    expect([...new Set(mutations.map((m) => m.fails))].sort()).toEqual([...PASS_FAIL].sort());
+    // a0_scope_floor cannot be lowered on the shared database, it has its own case on an empty database below
+    expect([...new Set(mutations.map((m) => m.fails)), "a0_scope_floor"].sort()).toEqual([...PASS_FAIL].sort());
   });
 
   for (const m of mutations) {
@@ -445,6 +675,135 @@ describe("audit-catalog.sql catches a deliberate mutation", () => {
       expect(detail).not.toContain("not shown");
     } finally {
       await db.exec("DROP ROLE zz_authenticator;");
+    }
+  });
+});
+
+describe("audit-catalog.sql reads the database it was pointed at", () => {
+  it("fails the scope floor on an empty database, so an unmigrated one is not a false green", async () => {
+    // Only the Supabase shim, no migration: every other check passes because there is nothing to judge
+    const empty = await createTestDb({ migrate: false });
+    try {
+      const rows = await runAudit(empty);
+      const floor = rows.find((r) => r.check_id === "a0_scope_floor");
+      expect(floor?.status).toBe("fail");
+      expect(floor?.detail).toContain("tables of ours: 0 (floor 30)");
+      expect(floor?.detail).toContain("definer functions of ours: 1 (floor 20)");
+      expect(rows.find((r) => r.check_id === "z_info_scope")?.detail).toContain("ours_tables=0");
+    } finally {
+      await empty.close();
+    }
+  });
+
+  it("passes the scope floor on the migrated shim", () => {
+    expect(statusOf(baseline).a0_scope_floor).toBe("pass");
+  });
+
+  it("says plainly when rls_auto_enable is gone, and does not fail on it", async () => {
+    await db.exec("DROP FUNCTION public.rls_auto_enable();");
+    try {
+      const rows = await runAudit(db);
+      expect(rows.find((r) => r.check_id === "i_info_rls_auto_enable")?.detail).toMatch(/^NOT FOUND: /);
+    } finally {
+      await db.exec(`
+        CREATE FUNCTION public.rls_auto_enable() RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;
+        REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
+      `);
+    }
+    expect(await runAudit(db)).toEqual(baseline);
+  });
+});
+
+describe("audit-catalog.sql output stays on one line", () => {
+  const fields = (rows: Row[]) => rows.map((r) => [r.check_id, r.status, r.detail].join("|").split("|").length);
+
+  it("keeps three fields for a name with a pipe, a quote and a new line", async () => {
+    await db.exec(`CREATE TABLE public."zz|a'b
+c" (id int); GRANT SELECT ON public."zz|a'b
+c" TO anon;`);
+    try {
+      const rows = await runAudit(db);
+      const row = rows.find((r) => r.check_id === "b_anon_relations");
+      expect(row?.status).toBe("fail");
+      expect(row?.detail).not.toMatch(/[\n\r|]/);
+      expect(row?.detail).toContain("zz?a'b?c");
+      expect(new Set(fields(rows))).toEqual(new Set([3]));
+      for (const r of rows) expect(r.detail, r.check_id).not.toMatch(/[\n\r\t|]/);
+    } finally {
+      await db.exec(`DROP TABLE public."zz|a'b
+c";`);
+    }
+  });
+
+  it("shows the count and 10 names when more objects fail", async () => {
+    const names = Array.from({ length: 12 }, (_, i) => `zz_many_${String(i).padStart(2, "0")}`);
+    await db.exec(names.map((n) => `CREATE TABLE public.${n} (id int); GRANT SELECT ON public.${n} TO anon;`).join("\n"));
+    try {
+      const rows = await runAudit(db);
+      const detail = rows.find((r) => r.check_id === "b_anon_relations")?.detail ?? "";
+      expect(detail).toMatch(/^count=12 first=/);
+      expect(detail.replace(/^count=12 first=/, "").split(", ")).toHaveLength(10);
+    } finally {
+      await db.exec(names.map((n) => `DROP TABLE public.${n};`).join("\n"));
+    }
+  });
+});
+
+describe("audit-catalog.sql known limits are pinned", () => {
+  // check g sees only the literal true and 1 = 1. These shapes open a table and the check passes. What each policy lets an actor read
+  // is compared per table in rls-matrix.test.ts, which covers the health data tables. If the check learns one of them, change this case
+  it("does not see 2 > 1, auth.uid() IS NOT NULL, true OR x or a function that returns true", async () => {
+    await db.exec(`
+      ${scratchTable}
+      CREATE FUNCTION public.zz_true() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
+      CREATE POLICY zz_gt ON public.zz_scratch FOR SELECT TO authenticated USING (2 > 1);
+      CREATE POLICY zz_signed_in ON public.zz_scratch FOR UPDATE TO authenticated USING (auth.uid() IS NOT NULL);
+      CREATE POLICY zz_true_or ON public.zz_scratch FOR DELETE TO authenticated USING (true OR owner = auth.uid());
+      CREATE POLICY zz_fn ON public.zz_scratch FOR INSERT TO authenticated WITH CHECK (public.zz_true());
+    `);
+    try {
+      const rows = await runAudit(db);
+      expect(statusOf(rows).g_no_open_policy).toBe("pass");
+    } finally {
+      await db.exec(`${dropScratch} DROP FUNCTION public.zz_true();`);
+    }
+  });
+
+  it("does not judge what authenticated may do, because it has grants by design", async () => {
+    await db.exec(`
+      ${scratchTable}
+      GRANT SELECT, INSERT, UPDATE, DELETE ON public.zz_scratch TO authenticated;
+      CREATE SEQUENCE public.zz_seq; GRANT USAGE ON SEQUENCE public.zz_seq TO authenticated;
+    `);
+    try {
+      const rows = await runAudit(db);
+      expect(rows.filter((r) => PASS_FAIL.includes(r.check_id) && r.status !== "pass")).toEqual([]);
+    } finally {
+      await db.exec(`${dropScratch} DROP SEQUENCE public.zz_seq;`);
+    }
+  });
+
+  it("looks at the default privileges of the roles that own our objects only", async () => {
+    await db.exec("CREATE ROLE zz_other NOLOGIN; ALTER DEFAULT PRIVILEGES FOR ROLE zz_other IN SCHEMA public GRANT SELECT ON TABLES TO anon;");
+    try {
+      const rows = await runAudit(db);
+      expect(statusOf(rows).a_default_privileges).toBe("pass");
+      expect(rows.find((r) => r.check_id === "a_info_other_role_defaults")?.detail).toContain("zz_other");
+    } finally {
+      await db.exec("ALTER DEFAULT PRIVILEGES FOR ROLE zz_other IN SCHEMA public REVOKE SELECT ON TABLES FROM anon; DROP ROLE zz_other;");
+    }
+  });
+
+  it("lets a security_invoker view with the yes and on spellings pass", async () => {
+    await db.exec(`
+      CREATE VIEW public.zz_yes WITH (security_invoker = yes) AS SELECT 1 AS a;
+      CREATE VIEW public.zz_on WITH (security_invoker = on) AS SELECT 1 AS a;
+      GRANT SELECT ON public.zz_yes, public.zz_on TO anon, authenticated;
+    `);
+    try {
+      expect(statusOf(await runAudit(db)).h_views_invoker).toBe("pass");
+    } finally {
+      await db.exec("DROP VIEW public.zz_yes, public.zz_on;");
     }
   });
 });
