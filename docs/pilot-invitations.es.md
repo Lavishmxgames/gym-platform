@@ -182,6 +182,20 @@ English: [pilot-invitations.md](pilot-invitations.md)
 * [ ] Iniciar sesión probado, recuperar contraseña probado, cambiar contraseña en Mi cuenta probado
 * [ ] La Secret Key no está en el repositorio ni en Vercel
 
+## Reconocer un correo falso
+
+* Texto para las personas del piloto. La persona dueña rellena los marcadores antes de enviarlo: `<sender-name>` y `<app-domain>`
+* Cómo distinguir un correo real de uno falso
+  * Estos correos solo llegan después de que los pidas, por ejemplo "olvidé mi contraseña". Si no lo pediste, no uses el enlace
+  * El nombre de remitente `<sender-name>` por sí solo no prueba nada, porque cualquiera puede escribir un nombre
+  * Un correo real nunca te pide escribir tu contraseña en el correo ni enviarla respondiendo o por mensaje. La contraseña solo se escribe en la página de la app
+  * La página que se abre está en `<app-domain>`. Si es otra dirección, ciérrala
+* Si tienes dudas
+  * No pulses el enlace ni respondas al correo
+  * Escribe a la persona dueña por el canal de siempre. Cuéntanos qué decía o envía una captura de pantalla
+  * Si ya escribiste tu contraseña en una página que te pareció rara, avisa enseguida y cámbiala. Si usas esa contraseña en otro sitio, cámbiala también allí
+* Revisión más larga, SPF, DKIM, DMARC y reglas de los enlaces: [email-authentication.es.md](email-authentication.es.md)
+
 ## Qué queda manual
 
 * Todo lo de las partes 1, 2 y 3: los paneles de Supabase, Cloudflare y Vercel
