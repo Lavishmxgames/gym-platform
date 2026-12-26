@@ -59,3 +59,4 @@ Español: [README.es.md](README.es.md)
 | 0037 | Optional cycle tracking with owner only data and coach grants per field | accepted | [EN](0037-cycle-tracking.md) | [ES](0037-cycle-tracking.es.md) |
 | 0038 | Phases, batches and lanes | accepted | [EN](0038-phases-batches-and-lanes.md) | [ES](0038-phases-batches-and-lanes.es.md) |
 | 0039 | Storage buckets are private by default | proposed | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
+| 0040 | New device notice, proposal and why it is not built yet | proposed | [EN](0040-new-device-notice.md) | [ES](0040-new-device-notice.es.md) |

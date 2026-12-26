@@ -60,3 +60,4 @@ English: [README.md](README.md)
 | 0037 | Seguimiento opcional del ciclo con datos solo de la persona y permisos al entrenador por campo | aceptado | [EN](0037-cycle-tracking.md) | [ES](0037-cycle-tracking.es.md) |
 | 0038 | Fases, tandas y carriles | aceptado | [EN](0038-phases-batches-and-lanes.md) | [ES](0038-phases-batches-and-lanes.es.md) |
 | 0039 | Los buckets de almacenamiento son privados por defecto | propuesto | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
+| 0040 | Aviso de dispositivo nuevo, propuesta y por qué aún no se construye | propuesto | [EN](0040-new-device-notice.md) | [ES](0040-new-device-notice.es.md) |
