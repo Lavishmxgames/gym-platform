@@ -31,6 +31,7 @@ const CLASSIFIED: Record<string, { kind: Kind; reason?: string; expect?: Expecta
   "app.is_coach()": { kind: "caller" },
   "app.limit_pending_coach_requests()": { kind: "trigger" },
   "app.limit_program_rows()": { kind: "trigger" },
+  "app.limit_write_rate()": { kind: "trigger" },
   "app.line_fits_log(line uuid, lid uuid, eid uuid, m prescription_measure)": { kind: "caller" },
   "app.log_links_ok(lid uuid, wid uuid)": {
     kind: "exception",
