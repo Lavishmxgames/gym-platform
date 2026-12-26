@@ -73,6 +73,7 @@ describe("password policy", () => {
     expect(checkPassword("blue bridge mendez fox", context)).toBe("context");
     expect(checkPassword("lucía is my name plus more", context)).toBe("context");
     expect(checkPassword("welcome to gym-platform now", {})).toBe("context");
+    expect(checkPassword("j0hn-sm1th-and-a-long-walk", { displayName: "John Smith" })).toBe("context");
     expect(checkPassword(good, context)).toBeNull();
   });
 

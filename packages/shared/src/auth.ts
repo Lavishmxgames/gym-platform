@@ -43,8 +43,10 @@ export function newPasswordSchemaFor(context: PasswordContext = {}) {
 export const newPasswordSchema = newPasswordSchemaFor();
 
 /**
- * Sign in. The password only has to be there and fit bcrypt: an account made before the policy may have a shorter one,
- * and a wrong password must look the same whatever its shape.
+ * Sign in. The password only has to be there and be of a sane size: an account made before the policy may have a shorter one,
+ * and a wrong password must look the same whatever its shape. `.max(72)` counts UTF-16 units, which is only a size guard here.
+ * The HTML `minLength` and `maxLength` of the forms count the same way. The server is authoritative, and the 72 bytes of bcrypt
+ * are checked by the policy for new passwords.
  */
 export const signInSchema = z.object({ email: emailSchema, password: z.string().min(1).max(PASSWORD_MAX_LENGTH) });
 

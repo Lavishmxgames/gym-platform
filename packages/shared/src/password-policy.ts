@@ -113,7 +113,7 @@ function codePointLength(text: string): number {
   return Array.from(text).length;
 }
 
-/** One or two characters over and over, or a short unit repeated, such as `abababababababab`. */
+/** The whole text is one or a few characters, or one short unit repeated, such as `abababababababab`. A repeat inside a longer text is not looked for, on purpose. */
 function isRepetitive(password: string): boolean {
   const characters = Array.from(password);
   if (new Set(characters).size <= 3) return true;
@@ -193,7 +193,9 @@ export function checkPassword(password: string, context: PasswordContext = {}): 
   if (isSequence(folded)) return "repetitive";
   // A password of symbols or emoji folds to little or nothing, and then the lists have nothing to say about it
   if (folded.length >= 4 && (isCommon(folded) || isCommon(fold(unLeet(password))))) return "common";
-  if (contextTerms(context).some((term) => folded.includes(term))) return "context";
+  // The same swaps count here: `j0hn` is John
+  const swapped = fold(unLeet(password));
+  if (contextTerms(context).some((term) => folded.includes(term) || swapped.includes(term))) return "context";
   return null;
 }
 

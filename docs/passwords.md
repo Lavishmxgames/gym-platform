@@ -2,7 +2,10 @@ Español: [passwords.es.md](passwords.es.md)
 
 # Passwords
 
-* Issue 44, reviewed on 2026-12-25. Result: one shared policy enforced on the server, clearer messages, a legacy sign in fix and a floor on the time of a failed sign in. The Supabase panel settings are owner steps, listed below
+* One shared policy for new passwords is enforced on the server in sign up, change and reset (issue 44)
+* Messages say why a password is refused and never reveal whether an account exists
+* A failed sign in has a time floor, and sign in accepts older short passwords
+* The Supabase panel settings are owner steps, listed below
 * Related: [auth.md](auth.md), [security.md](security.md), [session-security.md](session-security.md), [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md)
 
 ## The policy
@@ -59,3 +62,6 @@ Español: [passwords.es.md](passwords.es.md)
 * The common password list has to be kept by hand. A bigger list can come with the HaveIBeenPwned check
 * Accounts created before this change keep their password until they change it. The policy is not applied at sign in
 * The time of a sign up for an existing address is not padded
+* The password is not Unicode normalized (NFC or NFKC). Supabase hashes the bytes it receives, so another keyboard or device may send an accent in decomposed form (NFD) and fail to match. Fixing it needs normalization at sign in and a plan for older accounts
+* The repeat check only looks at the whole text being one short unit repeated, not at a repeat inside a longer text, by design
+* The HTML `minLength` and `maxLength` of the forms count UTF-16 units. The server is authoritative

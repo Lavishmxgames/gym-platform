@@ -2,7 +2,10 @@ English: [passwords.md](passwords.md)
 
 # Contraseñas
 
-* Issue 44, revisado el 2026-12-25. Resultado: una política común aplicada en el servidor, mensajes más claros, una corrección al iniciar sesión con contraseñas antiguas y un tiempo mínimo en los inicios de sesión fallidos. Los ajustes del panel de Supabase los hace el propietario, están en la lista de abajo
+* Una política común para contraseñas nuevas se aplica en el servidor en el registro, el cambio y la recuperación (issue 44)
+* Los mensajes dicen por qué se rechaza una contraseña y nunca revelan si una cuenta existe
+* Un inicio de sesión fallido tiene un tiempo mínimo, y el inicio acepta contraseñas antiguas y cortas
+* Los ajustes del panel de Supabase los hace el propietario, están en la lista de abajo
 * Relacionado: [auth.md](auth.md), [security.md](security.md), [session-security.md](session-security.md), [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md)
 
 ## La política
@@ -59,3 +62,6 @@ English: [passwords.md](passwords.md)
 * La lista de contraseñas comunes se mantiene a mano. Una más grande puede llegar con la comprobación de HaveIBeenPwned
 * Las cuentas creadas antes de este cambio conservan su contraseña hasta que la cambien. La política no se aplica al iniciar sesión
 * El tiempo de un registro para una dirección que ya existe no tiene mínimo
+* La contraseña no se normaliza en Unicode (NFC o NFKC). Supabase procesa los bytes que recibe, así que otro teclado o dispositivo puede enviar un acento descompuesto (NFD) y no coincidir. Arreglarlo exige normalizar al iniciar sesión y un plan para las cuentas antiguas
+* La comprobación de repetición solo mira si todo el texto es una unidad corta repetida, no una repetición dentro de un texto más largo, a propósito
+* El `minLength` y el `maxLength` de HTML de los formularios cuentan unidades UTF-16. El servidor manda
