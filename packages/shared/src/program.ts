@@ -15,12 +15,30 @@ export type ProgramTemplateId = z.infer<typeof programTemplateSchema>;
 export const PROGRAM_NAME_MAX = 120;
 export const PROGRAM_GOAL_MAX = 500;
 
+/**
+ * Text that is stored and shown back: NUL and the other control characters (tab and line breaks are fine) and lone surrogates are refused, so the
+ * database never has to. Written here and not imported from program-import, which imports this file.
+ */
+function hasNoUnsafeText(value: string): boolean {
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    if ((code < 32 && code !== 9 && code !== 10 && code !== 13) || (code >= 127 && code <= 159)) return false;
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      index++;
+    } else if (code >= 0xdc00 && code <= 0xdfff) return false;
+  }
+  return true;
+}
+
 export const programInputSchema = z.object({
-  name: z.string().trim().min(1).max(PROGRAM_NAME_MAX),
+  name: z.string().trim().min(1).max(PROGRAM_NAME_MAX).refine(hasNoUnsafeText, "unsafe_text"),
   goal: z
     .string()
     .trim()
     .max(PROGRAM_GOAL_MAX)
+    .refine(hasNoUnsafeText, "unsafe_text")
     .nullish()
     .transform((value) => (value ? value : null)),
   template: programTemplateSchema,

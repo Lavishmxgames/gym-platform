@@ -65,6 +65,15 @@ describe("time zones, same rule as the database", () => {
   });
 });
 
+describe("profileSettingsSchema text safety", () => {
+  it.each(["a\u0000b", "a\u0007b", "a\u0085b", "a\ud800b"])("refuses control characters and lone surrogates in the display name (%#)", (displayName) => {
+    expect(profileSettingsSchema.safeParse({ ...valid, displayName }).success).toBe(false);
+  });
+  it("keeps quotes, SQL looking text and Unicode as typed", () => {
+    for (const displayName of ["O'Brien", "'; DROP TABLE profiles; --", "Ñandú 日本語 😀", "100% _x_"]) expect(profileSettingsSchema.parse({ ...valid, displayName }).displayName).toBe(displayName);
+  });
+});
+
 describe("toProfileUpdate", () => {
   it("maps the settings to the columns of the table and nothing else", () => {
     const update = toProfileUpdate(profileSettingsSchema.parse(valid));
