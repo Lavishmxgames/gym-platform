@@ -12,7 +12,7 @@ Español: [0014-design-direction-stone-and-royal-blue.es.md](0014-design-directi
 * The colors live only once, in the `@theme` block of `apps/web/src/app/globals.css`, with semantic names. A test computes the contrast of each text pair from those values and fails if it drops below 4.5 (3 for large text)
 * Typography: Playfair Display (serif) only in the h1, h2 and h3 headings of the public home page. Space Grotesk in the headings of the rest of the site and of the whole app, and Inter for the text. All with `next/font` (hosted on our server at build time, with no call to Google). The serif is declared on the home page, so the app does not download it
 * Motion exists only on the public home page, with CSS, and always inside `prefers-reduced-motion: no-preference`. The screens of the app stay still
-* Sage (calm greens) was a proposal and was dropped. There is no photography yet: the cover leaves the space ready, with no invented filler images
+* Sage (calm greens) was a proposal and was dropped. The cover left space for photography with no invented filler images, and the home page now shows six own gym photos, see the Photography section
 * First step of issue 84: design base and home page. The app screens are redesigned one by one in the next steps
 
 ## Context
@@ -116,7 +116,8 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 
 ### Photography
 
-* There is no photography yet. The home page keeps the space planned for it and uses no stock or invented filler images. Real photos will need an `alt` text, and the CSP rule `img-src 'self'` already allows them from our own origin
+* The home page uses no stock or invented filler images. Real photos need an `alt` text, and the CSP rule `img-src 'self'` allows them from our own origin
+* Addendum 2026-12-26 (issue 168): the home page shows six own gym photos in a strip between the marquee and the Train section. They are WebP in three widths with no metadata (no EXIF, no GPS), lazy loaded, with width, height, `srcSet`, `sizes` and a short alt text in es and en, and no text over them. It is a plain `img` and not `next/image`, because `next/image` writes a `style` attribute and ADR 0008 allows none. Origin and license notes are in `docs/image-credits.md`
 
 ### CSP
 
@@ -146,7 +147,7 @@ Computed with the WCAG 2.x formula from the token values, checked by `apps/web/s
 
 * Restyle the app screens one by one with the tokens and the shared components: today, check-in, programs, log, progress, maxes, account, settings, login, signup, privacy. Calm, no motion
 * Replace `text-xs` with a 14 px minimum, and the chart colours in `apps/web/src/lib/chart-theme.ts`
-* Add real photography to the home page
+* Add real photography to the home page: done on 2026-12-26 with six photos, see Photography. More photos or a crop of the visible brands wait for the owner
 * The exercise animations are issue 48
 * The mascot is issue 86
 
