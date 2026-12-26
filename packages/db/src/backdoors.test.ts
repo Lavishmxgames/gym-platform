@@ -283,8 +283,8 @@ describe("no account, role or password ships in a migration", () => {
   it("has no function of ours in the auth schema and no write to the auth tables except the deletes of erase_my_account", async () => {
     const result = await db.query<{ fn: string }>(`
       SELECT n.nspname || '.' || p.proname AS fn FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'auth'`);
-    // auth.uid is the stand in of the test database for the Supabase function
-    expect(result.rows.map((r) => r.fn)).toEqual(["auth.uid"]);
+    // auth.uid and auth.jwt are the stand ins of the test database for the two Supabase functions (the claim aal of ADR 0041 is read with auth.jwt)
+    expect(result.rows.map((r) => r.fn).sort()).toEqual(["auth.jwt", "auth.uid"]);
     const hits = code.flatMap(({ path, text }) => [
       ...[...text.matchAll(/\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+auth\./gi)].map(() => `${path}: function in auth`),
       ...[...text.matchAll(/\b(?:UPDATE\s+auth\.|INSERT\s+INTO\s+auth\.|ALTER\s+TABLE\s+auth\.|CREATE\s+TRIGGER[^;]*\bON\s+auth\.(?!users))/gi)].map(() => `${path}: write to auth`),

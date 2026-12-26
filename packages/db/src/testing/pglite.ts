@@ -37,8 +37,13 @@ const supabaseShim = `
       (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
     )::uuid
   $$;
+  -- Like Supabase: the claims of the request as jsonb, which is where the claim aal of the second factor (ADR 0041) is read
+  CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
+    SELECT coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+  $$;
   GRANT USAGE ON SCHEMA auth TO anon, authenticated;
   GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+  GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated;
 
   -- Supabase adds this helper when "Enable automatic RLS" is checked. Like on the real
   -- project it starts with the default PUBLIC execute grant, which a migration must remove.
@@ -67,18 +72,29 @@ export async function createTestDb(options: { migrate?: boolean; migrations?: nu
 
 type Role = "authenticated" | "anon";
 
-/** Runs the callback the way Supabase would for a request made by this person. */
+/**
+ * Runs the callback the way Supabase would for a request made by this person.
+ * The token is `aal2` by default (ADR 0041): most tests are about who owns a row, not about the second factor. A test of the second
+ * factor passes `{ aal: "aal1" }` or `{ aal: null }` (a token with no claim), see totp-second-factor.test.ts.
+ */
 export async function asUser<T>(
   db: PGlite,
   userId: string | null,
   fn: () => Promise<T>,
   role: Role = "authenticated",
+  options: { aal?: "aal1" | "aal2" | null } = {},
 ): Promise<T> {
+  const aal = options.aal === undefined ? "aal2" : options.aal;
   await db.query("SELECT set_config('request.jwt.claim.sub', $1, false)", [userId ?? ""]);
+  await db.query("SELECT set_config('request.jwt.claims', $1, false)", [
+    JSON.stringify({ sub: userId, role, ...(aal ? { aal } : {}) }),
+  ]);
   await db.exec(`SET ROLE ${role}`);
   try {
     return await fn();
   } finally {
     await db.exec("RESET ROLE");
+    // Per request on a real server: the claims of this person do not stay on the connection
+    await db.query("SELECT set_config('request.jwt.claims', '', false)");
   }
 }
