@@ -17,3 +17,10 @@
 /packages/*/package.json @Lavishmxgames
 /.gitleaksignore @Lavishmxgames
 /apps/web/vercel.json @Lavishmxgames
+
+# Where access is decided or a database can be reached: migrations, scripts with a connection string, the proxy and the end to end guard
+/packages/db/drizzle/ @Lavishmxgames
+/packages/db/scripts/ @Lavishmxgames
+/apps/web/src/proxy.ts @Lavishmxgames
+/apps/web/next.config.mjs @Lavishmxgames
+/apps/web/e2e/guard.ts @Lavishmxgames

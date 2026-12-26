@@ -74,6 +74,7 @@ English: [security.md](security.md)
 * Dependabot para npm y GitHub Actions, con las actualizaciones menores y de parche agrupadas en un PR por ecosistema. Las versiones fijadas del ADR 0033 quedan fuera del grupo
 * La política de dependencias está en el ADR 0033
 * Los controles de la cadena de suministro, cómo se prueba cada uno y la lista para el dueño: [supply-chain.es.md](supply-chain.es.md)
+* La auditoría de puertas traseras, con la lista de roles, funciones y variables con privilegios altos, y la lista para el dueño: [backdoors.es.md](backdoors.es.md)
 * pnpm niega por defecto los scripts de instalación de las dependencias
 * pnpm ignora las versiones publicadas en las últimas 24 horas (`minimumReleaseAge`)
 * Las GitHub Actions están fijadas a un SHA de commit completo y los workflows usan tokens de mínimo privilegio
