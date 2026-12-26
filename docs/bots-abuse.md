@@ -3,7 +3,7 @@ Español: [bots-abuse.es.md](bots-abuse.es.md)
 # Abuse by bots
 
 * Review of issue 49, item 18 of the threat list: programs that create accounts, guess passwords or flood the forms of sign up, sign in and recovery
-* Decision: [ADR 0044](adr/0044-attempt-limits-before-sign-in.md). Related: ADR 0020, issue 4 (CAPTCHA and sender), issue 100 (limits on write endpoints, not part of this work)
+* Decision: [ADR 0044](adr/0044-attempt-limits-before-sign-in.md). Related: ADR 0020, issue 4 (CAPTCHA and sender), issue 100 (limits on write endpoints, done in [write-limits.md](write-limits.md))
 * Reused, not repeated: [auth.md](auth.md), [passwords.md](passwords.md), [session-security.md](session-security.md), [backend-attacks.md](backend-attacks.md)
 * Also: [security.md](security.md), [pilot-invitations.md](pilot-invitations.md), [traffic-floods.md](traffic-floods.md), [secrets-inventory.md](secrets-inventory.md)
 * What the repository cannot show is marked "unverified". Those items are in the owner checklist
@@ -63,7 +63,7 @@ Español: [bots-abuse.es.md](bots-abuse.es.md)
 | Recovery, per address | 15 requests in 60 minutes, when the address is known | Database (0049) |
 | Recovery, Supabase | One email per minute per address, 30 requests per 5 minutes per IP, email quota of the sender | Supabase panel and Brevo, unverified |
 | Current password proof in My account | 5 per 30 minutes per account, signed in | Database, `begin_password_attempt` (0019) |
-| Write endpoints | Not limited here, issue 100 | Not done |
+| Write endpoints | Per person and bucket, 10 minute windows, see [write-limits.md](write-limits.md) | Database, triggers (0050) |
 
 * Windows are fixed, they start with the first count. A refused call changes nothing
 * Only a wrong password counts for sign in, and only after Supabase checked the CAPTCHA. A request with a fake token counts for nothing
@@ -113,5 +113,5 @@ Español: [bots-abuse.es.md](bots-abuse.es.md)
 * IPv6 prefixes and shared addresses (a gym wifi) are not handled
 * A person with solved challenges can lock one account for 15 minutes, accepted in ADR 0044
 * The check and the count are two calls, so requests at the same instant can pass together. Each one needs its own solved challenge
-* Limits for write endpoints: issue 100
+* Limits for write endpoints: [write-limits.md](write-limits.md)
 * Custom email sender and own domain: issue 4 and [email-authentication.md](email-authentication.md)

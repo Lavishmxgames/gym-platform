@@ -73,6 +73,6 @@ English: [backend-attacks.md](backend-attacks.md)
 
 ## Puntos abiertos
 
-* Limitar la frecuencia en los endpoints de escritura, más allá de Supabase y del contador de contraseña, sigue pendiente, ver [security.es.md](security.es.md) y el issue 100. La base de datos limita filas y tamaños, lo que reduce el daño de una sesión robada
+* Límite de frecuencia de las escrituras (issue 100): hecho en la base de datos con triggers por persona y grupo, ventanas de 10 minutos, ver [write-limits.es.md](write-limits.es.md) y el ADR 0045. Los borrados, los cambios de rol y consentimiento y las lecturas no cuentan. `/api/csp-report` tiene un tope por instancia, en memoria
 * La guarda lee el código con patrones. Una acción exportada de una forma que no ven requiere a quien revisa
 * El resultado va al boletín de ciberseguridad. Sin ADR: no cambió ninguna decisión

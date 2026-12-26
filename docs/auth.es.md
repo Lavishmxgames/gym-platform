@@ -223,5 +223,5 @@ English: [auth.md](auth.md)
 ## Pendiente
 
 * Autenticación de varios factores y passkeys. Ambas existen en Supabase
-* Límite de uso propio además del que aplica Supabase, salvo el contador de comprobaciones de contraseña de arriba y los límites de inicio de sesión y recuperación de [bots-abuse.es.md](bots-abuse.es.md). Endpoints de escritura: issue 100
+* Límite de uso propio además del que aplica Supabase, salvo el contador de comprobaciones de contraseña de arriba y los límites de inicio de sesión y recuperación de [bots-abuse.es.md](bots-abuse.es.md). Endpoints de escritura: [write-limits.es.md](write-limits.es.md) 100
 * Una prueba de extremo a extremo de todo el flujo con un buzón real. Hoy la cubren pruebas unitarias con la librería de sesión reemplazada

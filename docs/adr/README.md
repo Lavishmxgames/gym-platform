@@ -65,3 +65,4 @@ Español: [README.es.md](README.es.md)
 | 0043 | Rules for AI features and for untrusted text | proposed | [EN](0043-rules-for-ai-features-and-untrusted-text.md) | [ES](0043-rules-for-ai-features-and-untrusted-text.es.md) |
 | 0044 | Attempt limits per account and per address before sign in | proposed | [EN](0044-attempt-limits-before-sign-in.md) | [ES](0044-attempt-limits-before-sign-in.es.md) |
 | 0045 | Do not force row level security on the tables | proposed | [EN](0045-do-not-force-row-level-security.md) | [ES](0045-do-not-force-row-level-security.es.md) |
+| 0046 | Rate limit of writes, enforced in the database | proposed | [EN](0045-write-rate-limit-in-the-database.md) | [ES](0045-write-rate-limit-in-the-database.es.md) |

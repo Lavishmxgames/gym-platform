@@ -26,7 +26,7 @@ Español: [security.es.md](security.es.md)
 * The private area `/{es|en}/app/**` is sent with `Cache-Control: private, no-cache, no-store`
 * Content Security Policy with a nonce per request, see ADR 0008
   * It only reports violations until `CSP_ENFORCE=true` is set
-  * Reports go to `/api/csp-report`, which limits the body size and the number of log lines
+  * Reports go to `/api/csp-report`, which limits the body size, the number of requests per minute and the number of log lines
   * Checked on 2026-12-06 with a production build, `CSP_ENFORCE=true` and the Turnstile test key: only the sign in screen was opened, with no violation, and the widget completes. The test key always passes, so the real key still needs a check. `eval` is never allowed
   * Zod runs with `jitless` in the browser (`apps/web/src/instrumentation-client.ts`), so it no longer probes `new Function`. No `eval` violation showed on sign in with the change. See issue 366
   * Issue 18, second Turnstile script: the tag is created with the nonce and `strict-dynamic` trusts what Turnstile adds, so no code change is planned and the cause of the old message is unproven. A local page with the same enforced policy and the test key gave no report. See the addendum of ADR 0020
@@ -175,8 +175,16 @@ Español: [security.es.md](security.es.md)
 * Prompt injection (issue 36): no AI call exists today, imported text is data and four small gaps were fixed. Binding rules for any future AI feature are in [prompt-injection.md](prompt-injection.md) and [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md)
 * A guard test fails when an AI package, an AI service or a markup sink such as `dangerouslySetInnerHTML` appears without a reviewed entry
 
-## Abuse by bots
+## Rate limit of writes
 
+* A counter per person and bucket in the database, filled by triggers on the tables a person writes (issue 100, ADR 0045, migration 0050)
+  * 10 minute fixed windows, one write per transaction, edits count and deletes do not, fail closed
+  * It holds for any caller of the API, not only for our app. One person at the limit does not affect anyone else
+  * A refusal is the code `GY429` with a fixed message. The app shows a translated sentence and nothing else
+  * Limits and reasons: [write-limits.md](write-limits.md)
+* `/api/csp-report` answers 429 over 120 requests per minute per instance, kept in memory, before the body is read
+
+## Abuse by bots
 * Abuse by bots (issue 49): attempt limits per account and per address before sign in, CAPTCHA review, invite only pilot, owner checklist, see [bots-abuse.md](bots-abuse.md) and ADR 0044
 
 ## Session hijacking
@@ -267,7 +275,6 @@ Español: [security.es.md](security.es.md)
 
 ## Not done yet
 
-* Rate limiting on authentication and write endpoints beyond what Supabase applies and the password check counter (issue 100)
 * A consent screen before sharing data with a coach
 * Asking for consent again when the privacy notice changes in a way that matters, and a history of consents (ADR 0012)
 * Running the Supabase Security Advisor in the dashboard before every deploy and fixing what it reports

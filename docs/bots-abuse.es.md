@@ -3,7 +3,7 @@ English: [bots-abuse.md](bots-abuse.md)
 # Abuso por bots
 
 * Revisión del issue 49, punto 18 de la lista de amenazas: programas que crean cuentas, adivinan contraseñas o saturan los formularios de registro, inicio de sesión y recuperación
-* Decisión: [ADR 0044](adr/0044-attempt-limits-before-sign-in.es.md). Relacionados: ADR 0020, issue 4 (CAPTCHA y remitente), issue 100 (límites en endpoints de escritura, fuera de este trabajo)
+* Decisión: [ADR 0044](adr/0044-attempt-limits-before-sign-in.es.md). Relacionados: ADR 0020, issue 4 (CAPTCHA y remitente), issue 100 (límites en endpoints de escritura, hecho en [write-limits.es.md](write-limits.es.md))
 * Se reutiliza y no se repite: [auth.es.md](auth.es.md), [passwords.es.md](passwords.es.md), [session-security.es.md](session-security.es.md), [backend-attacks.es.md](backend-attacks.es.md)
 * También: [security.es.md](security.es.md), [pilot-invitations.es.md](pilot-invitations.es.md), [traffic-floods.es.md](traffic-floods.es.md), [secrets-inventory.es.md](secrets-inventory.es.md)
 * Lo que el repositorio no puede mostrar está marcado como "sin verificar". Esos puntos están en la lista del propietario
@@ -63,7 +63,7 @@ English: [bots-abuse.md](bots-abuse.md)
 | Recuperación, por dirección | 15 solicitudes en 60 minutos, si se conoce la dirección | Base de datos (0049) |
 | Recuperación, Supabase | Un correo por minuto por dirección, 30 solicitudes por 5 minutos por IP, cuota de correo del remitente | Panel de Supabase y Brevo, sin verificar |
 | Prueba de contraseña actual en Mi cuenta | 5 por 30 minutos por cuenta, con sesión | Base de datos, `begin_password_attempt` (0019) |
-| Endpoints de escritura | Sin límite aquí, issue 100 | Pendiente |
+| Endpoints de escritura | Por persona y grupo, ventanas de 10 minutos, ver [write-limits.es.md](write-limits.es.md) | Base de datos, triggers (0050) |
 
 * Las ventanas son fijas y empiezan con el primer conteo. Una llamada rechazada no cambia nada
 * En el inicio de sesión solo cuenta una contraseña incorrecta, y solo después de que Supabase comprobó el CAPTCHA. Una petición con token falso no cuenta nada
@@ -113,5 +113,5 @@ English: [bots-abuse.md](bots-abuse.md)
 * Los prefijos IPv6 y las direcciones compartidas (wifi de un gimnasio) no se tratan
 * Una persona con desafíos resueltos puede bloquear una cuenta 15 minutos, aceptado en el ADR 0044
 * La comprobación y el conteo son dos llamadas, así que peticiones en el mismo instante pueden pasar juntas. Cada una necesita su propio desafío resuelto
-* Límites para endpoints de escritura: issue 100
+* Límites para endpoints de escritura: [write-limits.es.md](write-limits.es.md)
 * Remitente de correo propio y dominio propio: issue 4 y [email-authentication.es.md](email-authentication.es.md)

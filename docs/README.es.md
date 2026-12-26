@@ -26,6 +26,7 @@ English: [README.md](README.md)
 * [cookie-theft.md](cookie-theft.md): Revisión del robo de cookies, orígenes de terceros y preparación de la CSP. Versión en español: Hecho
 * [backend-attacks.md](backend-attacks.md): Inventario de acciones y rutas, ataques directos. Versión en español: Hecho
 * [bots-abuse.md](bots-abuse.md): Abuso por bots, límites de intentos, revisión del CAPTCHA, lista del propietario. Versión en español: Hecho
+* [write-limits.md](write-limits.md): Límite de frecuencia de las escrituras en la base de datos, grupos y límites, lista del propietario. Versión en español: Hecho
 * [session-security.md](session-security.md): Cookies de sesión, duración, alcances de cierre, cambio de contraseña y correo. Versión en español: Hecho
 * [auth.md](auth.md): Autenticación. Versión en español: Hecho
 * [passwords.md](passwords.md): Política de contraseñas, revisión y lista del panel de Supabase. Versión en español: Hecho

@@ -73,6 +73,6 @@ Español: [backend-attacks.es.md](backend-attacks.es.md)
 
 ## Open points
 
-* Rate limiting on write endpoints beyond Supabase and the password counter is still not done, see [security.md](security.md) and issue 100. The database caps rows and sizes, which limits the damage of a stolen session
+* Rate limit of writes (issue 100): done in the database with triggers per person and bucket, 10 minute windows, see [write-limits.md](write-limits.md) and ADR 0045. Deletes, role and consent changes and reads are not counted. `/api/csp-report` has a budget per instance, in memory
 * The guard reads the source with patterns. An action exported in a way those patterns do not see needs a reviewer
 * The result goes to the cybersecurity bulletin. No ADR: no decision changed
