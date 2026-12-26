@@ -37,6 +37,7 @@ English: [README.md](README.md)
 * [supply-chain-and-installers.md](supply-chain-and-installers.md): Archivos que recibe la app, scripts e instaladores, medidas de integridad. Versión en español: Hecho
 * [supply-chain.md](supply-chain.md): Controles de la cadena de suministro del ADR 0033, cómo se prueba cada uno, acciones permitidas, dependencias a vigilar, lista para el dueño. Versión en español: Hecho
 * [backdoors.md](backdoors.md): Auditoría de puertas traseras, roles y funciones con privilegios con dueño y motivo, depuración y accesos ocultos, lista para el dueño. Versión en español: Hecho
+* [catalog-audit.md](catalog-audit.md): Auditoría de solo lectura del catálogo real, cómo la ejecuta y la informa la persona dueña. Versión en español: Hecho
 * [zero-day-response.md](zero-day-response.md): Respuesta ante día cero, interruptores, superficie mínima y mínimo de Node. Versión en español: Hecho
 * [backups.md](backups.md): Respaldos locales cifrados. Versión en español: Hecho
 * [breach-response.md](breach-response.md): Respuesta a una brecha, quién decide, a quién se avisa y cuándo. Versión en español: Hecho
