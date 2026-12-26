@@ -26,3 +26,10 @@ English: [0014-design-direction-stone-and-royal-blue.md](0014-design-direction-s
 * Todo botón Terminar es de contorno, así la página y Hoy conservan su único botón relleno. Terminar pregunta antes en un diálogo modal, donde "Sí, terminar" va relleno. El diálogo es su propia superficie
 * La etiqueta de estado de Hoy cuenta ahora las series del entrenamiento abierto. Es el único dato realizado que se añade a la tarjeta, aparte de la lista prescrita, que no cambia
 * La frase con los ejercicios que tienen series sigue igual. El dueño aprobó el diseño de estas pantallas
+
+## Adenda 2026-12-26: fotos del gimnasio en la página de inicio (issue 168)
+
+* Ya no falta la fotografía real: la página de inicio muestra seis fotos propias del gimnasio en una banda entre la cinta de palabras y la sección Entrena
+* Son WebP en tres anchos, sin metadatos (sin EXIF ni GPS), con carga diferida, ancho y alto, `srcSet`, `sizes` y un texto alternativo corto en es y en, sin texto sobre ellas
+* Se usa `img` simple y no `next/image`, porque `next/image` escribe un atributo `style` y el ADR 0008 no permite ninguno
+* Origen y licencia en `docs/image-credits.es.md`

@@ -26,6 +26,17 @@
       "available": "Disponible",
       "soon": "Pronto"
     },
+    "photos": {
+      "label": "Fotos del gimnasio",
+      "alt": {
+        "dumbbellFloor": "Una mancuerna sobre un piso de madera vista desde arriba, con dos tenis a los lados",
+        "barbellRack": "Un rack con barras y discos en un gimnasio",
+        "pulleys": "Dos poleas de cable en blanco y negro, de cerca",
+        "platesBox": "Discos de pesas en el piso de un box de entrenamiento con luz de ventana",
+        "machinesTeal": "Un gimnasio oscuro de tonos verde azulado con máquinas reflejadas en un espejo",
+        "dumbbellRack": "Un estante de mancuernas oscuras en un gimnasio"
+      }
+    },
     "marquee": {
       "label": "Lo que ofrece",
       "pause": "Pausar el movimiento de esta franja",

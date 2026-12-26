@@ -26,6 +26,17 @@
       "available": "Available",
       "soon": "Soon"
     },
+    "photos": {
+      "label": "Gym photos",
+      "alt": {
+        "dumbbellFloor": "A dumbbell on a wooden floor seen from above, with two sneakers at the edges",
+        "barbellRack": "A rack of barbells with weights in a gym",
+        "pulleys": "Two cable pulleys in black and white, close up",
+        "platesBox": "Barbell plates on the floor of a training box with window light",
+        "machinesTeal": "A dark teal gym with machines reflected in a mirror",
+        "dumbbellRack": "A rack of dark dumbbells in a gym"
+      }
+    },
     "marquee": {
       "label": "What it offers",
       "pause": "Pause the motion of this strip",
