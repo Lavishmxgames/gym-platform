@@ -187,6 +187,7 @@ Español: [auth.es.md](auth.es.md)
 * Authentication, Sign In / Providers, Email: keep Confirm email on and set the minimum password length to 15, the same rule as the app. The other password settings are in [passwords.md](passwords.md)
 * Turn on Secure email change in the Email provider settings. Keep Secure password change and Require current password off
 * Email uses a custom SMTP through Brevo. The default Supabase sender has a low hourly limit
+* Owner check, issue 53: [ ] Secure email change is on, so an email change sends a link to the old and to the new address. Checked on: ________
 
 ## Known limits
 

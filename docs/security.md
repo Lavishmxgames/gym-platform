@@ -183,6 +183,32 @@ Español: [security.es.md](security.es.md)
 * Strong passwords (issue 44): one shared policy enforced on the server, review of every place a password is set, owner checklist for the Supabase panel, see [passwords.md](passwords.md)
 * Result: minimum 15 characters, maximum 72 bytes, a check against common and context specific passwords, a legacy sign in fix. TOTP for coach and admin is proposed in [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md)
 
+## Impersonation
+
+* Impersonation (issue 53, dev part): someone pretends to be a person, a coach, the project or the sender of an invitation. The owner part is issue 142
+* Result: review of controls only. The email change, the coach consent and the link rules were read and no test was missing
+* Account recovery depends on the email, so the email change is the most sensitive step
+
+| Case | Control | Defined in | Test |
+| --- | --- | --- | --- |
+| Someone with a stolen session changes the email | Asks the current password, even in a recovery session, counts every try (5 per 30 minutes), closes the other sessions | `changeEmailAction` in `apps/web/src/app/actions/account.ts`, [auth.md](auth.md) | `apps/web/src/app/actions/account.test.ts`, group "change email": "asks for the current password and changes nothing without it or with a wrong one", "asks for the current password even in a recovery session, the email decides who recovers the account", "stops guessing the password after five wrong attempts", "checks the password before asking for the change, and closes the other sessions after the proof" |
+| Someone learns which emails have an account | The same answer for a taken address and for the email limit of Supabase | same action | same file: "answers the same for an address that already has an account", "gives the limit of emails the same answer as a sent link, it only applies to real addresses" |
+| A forged request or a forged link host | The link is built from the verified origin and nothing is sent when it cannot be trusted | `trustedOrigin()` in `apps/web/src/lib/origin.ts` | `account.test.ts`: "sends nothing when the origin cannot be trusted"; `apps/web/src/lib/origin.test.ts`: "rejects a forged origin"; `apps/web/src/email-authentication.test.ts`: "builds every email link from the trusted origin, file by file" |
+| Someone pretends to be a coach | Only an admin changes a role. A coach cannot accept a link, widen its scopes or insert an accepted link | `app.set_role` and the policies of `coach_clients`, see ADR 0006 | `packages/db/src/policies.test.ts`: "only an admin can change a role", "cannot ask to be the coach of someone when not a coach", "cannot accept a link or widen its scopes"; `packages/db/src/coverage.test.ts`: "does not let a coach touch the status or the scopes of their own link", "does not let a coach insert a link that is already accepted" |
+| A coach reads data without the permission of the person | Row level security: only an accepted link and only the granted scopes. Pending, revoked and demoted coaches read nothing. Nutrition is owner only | policies of every table, see [Row level security](#row-level-security) | `packages/db/src/rls-matrix.test.ts`: "who reads each table" (every table, every actor, every combination of scopes); `packages/db/src/coverage.test.ts`: "lets a coach read exactly the scopes that were granted", "gives no access at all to pending or revoked links"; `packages/db/src/policies.test.ts`: "does not see scopes the client did not allow" |
+| A coach keeps access after the person decided | The person revokes or erases the link. A coach cannot erase a revoked link to ask again | policies of `coach_clients` | `packages/db/src/coach-requests.test.ts`: "does not let a coach erase a revoked link to ask again", "lets the person erase the link, then the coach can ask again" |
+| A stranger signs up pretending to be a pilot person | Sign up is closed and answers the same for any email | `signUpAction` in `apps/web/src/app/actions/auth.ts`, ADR 0020, [pilot-invitations.md](pilot-invitations.md) | `apps/web/src/components/invite-only-copy.test.ts`: "says on the sign up page that it is by invitation, and points to sign in". The setting "Allow new users to sign up" is in the Supabase dashboard and has no test |
+| A fake email in the name of the project or of an invitation | There is no invitation email. People learn to recognise a fake one. The repository has no email template and every link comes from the verified origin | [pilot-invitations.md](pilot-invitations.md) ("Recognise a fake email"), [email-authentication.md](email-authentication.md) | `apps/web/src/email-authentication.test.ts`: "has no email template files or email config in the repository", "builds every email link from the trusted origin, file by file" |
+
+### Not covered by a test
+
+* Secure email change in Supabase (a link to the old and to the new address) is a dashboard setting. The owner check is in [auth.md](auth.md) and [session-security.md](session-security.md)
+* SPF, DKIM, DMARC, the Brevo state and the email templates in the dashboard are owner checks, see [email-authentication.md](email-authentication.md)
+* There is no own sending domain yet. The sender is one verified sender, so a fake copy is hard to tell apart by the address. Issue 142 tracks the domain, the templates and the bulletin entry
+* The second factor for coach and admin is only proposed, see ADR 0041 and issue 130. The second factor in the external admin dashboards is issue 136. The new device notice is issue 123
+* The explicit permission of the person for the cycle fields is designed and not built yet: the grants table is issue 101, the read function is issue 102 and the coach view is issue 113. Today the permission is the link and its scopes
+* The bulletin entry of issue 53 and the decision about the domain stay open
+
 ## Data leak review
 
 * Issue 41, reviewed on 2026-12-25. Result: one small hardening, no real leak of health data found
