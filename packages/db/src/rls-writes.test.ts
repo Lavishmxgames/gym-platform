@@ -10,8 +10,11 @@ import { createTestDb } from "./testing/pglite";
 // The rules come from the policies: only the person writes their data. The one exception is the tree of a program, which the coach
 // who created it also writes while the link is accepted, has the training scope and the coach is still a coach with a second factor.
 //
-// The owner is the control: the same statement works for them, so a refusal of somebody else is about who asks and not about a
-// broken statement. UPDATE and DELETE have no WHERE, so only the write policies decide, not the read ones.
+// The person is the control: the same statement works for them, so it is not a broken statement. UPDATE and DELETE have no WHERE,
+// so the read policies do not take part.
+//
+// A restrictive policy (a reference that must be visible to the actor) can refuse a stranger even when the permissive policy is open.
+// So every case runs twice: as the database is, and with the restrictive policies of the table dropped inside the transaction.
 //
 // Out of scope: moving a row of the actor onto another person (policies.test.ts), and tables without health data.
 
@@ -55,9 +58,10 @@ const PROGRAM_TREE = ["programs", "program_phases", "program_weeks", "workouts",
 
 const id = (n: number) => `00000000-0000-4000-d000-${String(n).padStart(12, "0")}`;
 // The same people as rls-matrix.test.ts
-const ids = { alice: id(1), bob: id(2), dan: id(3), carol: id(4), erin: id(5), rex: id(6), gus: id(7), root: id(8) };
+// and fay, a second coach with an accepted link and every scope who wrote none of the programs
+const ids = { alice: id(1), bob: id(2), dan: id(3), carol: id(4), erin: id(5), rex: id(6), gus: id(7), root: id(8), fay: id(9) };
 type Actor = keyof typeof ids | "anon";
-const OTHERS: Actor[] = ["bob", "dan", "carol", "erin", "rex", "gus", "root", "anon"];
+const OTHERS: Actor[] = ["bob", "dan", "carol", "erin", "rex", "gus", "root", "fay", "anon"];
 type Op = "insert" | "update" | "delete";
 const OPS: Op[] = ["insert", "update", "delete"];
 
@@ -105,13 +109,14 @@ beforeAll(async () => {
   db = await createTestDb();
   for (const [actor, uid] of Object.entries(ids)) await db.query("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [uid, `${actor}@example.test`]);
   await db.exec(`
-    UPDATE public.profiles SET role = 'coach' WHERE id IN ('${ids.dan}', '${ids.carol}', '${ids.erin}', '${ids.rex}', '${ids.gus}');
+    UPDATE public.profiles SET role = 'coach' WHERE id IN ('${ids.dan}', '${ids.carol}', '${ids.erin}', '${ids.rex}', '${ids.gus}', '${ids.fay}');
     UPDATE public.profiles SET role = 'admin' WHERE id = '${ids.root}';
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES
       ('${ids.carol}', '${ids.alice}', 'accepted', '{training,body_metrics,health_samples}'),
       ('${ids.erin}', '${ids.alice}', 'pending', '{training,body_metrics,health_samples}'),
       ('${ids.rex}', '${ids.alice}', 'revoked', '{training,body_metrics,health_samples}'),
-      ('${ids.gus}', '${ids.alice}', 'accepted', '{training,body_metrics,health_samples}');
+      ('${ids.gus}', '${ids.alice}', 'accepted', '{training,body_metrics,health_samples}'),
+      ('${ids.fay}', '${ids.alice}', 'accepted', '{training,body_metrics,health_samples}');
     UPDATE public.profiles SET role = 'user' WHERE id = '${ids.gus}';
   `);
   const person = await seedPerson(db, ids.alice, "alice");
@@ -152,21 +157,21 @@ afterAll(async () => {
   await db.close();
 });
 
-const columnsWith = async (table: string, privilege: "INSERT" | "UPDATE") =>
+const columnsWith = async (role: "authenticated" | "anon", table: string, privilege: "INSERT" | "UPDATE") =>
   (
     await db.query<{ name: string; type: string }>(
       `SELECT attname AS name, format_type(atttypid, atttypmod) AS type FROM pg_attribute
        WHERE attrelid = $1::regclass AND attnum > 0 AND NOT attisdropped AND attgenerated = ''
-         AND has_column_privilege('authenticated', attrelid, attnum, $2)
+         AND has_column_privilege($3, attrelid, attnum, $2)
        ORDER BY attname IN ('note', 'notes', 'name', 'title') DESC, attnum DESC`,
-      [`public.${table}`, privilege],
+      [`public.${table}`, privilege, role],
     )
   ).rows;
 
 /** The statement of one operation against the first row of alice. null when no column is granted for it */
-async function statement(table: string, op: Op, row: string): Promise<{ sql: string; params: unknown[] } | null> {
+async function statement(role: "authenticated" | "anon", table: string, op: Op, row: string, patch: Record<string, unknown>): Promise<{ sql: string; params: unknown[] } | null> {
   if (op === "delete") return { sql: `DELETE FROM public.${table}`, params: [] };
-  const columns = await columnsWith(table, op === "insert" ? "INSERT" : "UPDATE");
+  const columns = await columnsWith(role, table, op === "insert" ? "INSERT" : "UPDATE");
   if (columns.length === 0) return null;
   const current = (await db.query<{ r: Record<string, unknown> }>(`SELECT to_jsonb(t) AS r FROM public.${table} t WHERE ctid = $1::tid`, [row])).rows[0]!.r;
   if (op === "update") {
@@ -175,26 +180,47 @@ async function statement(table: string, op: Op, row: string): Promise<{ sql: str
     const value = (await db.query<{ v: string | null }>(`SELECT "${column.name}"::text AS v FROM public.${table} WHERE ctid = $1::tid`, [row])).rows[0]!.v;
     return { sql: `UPDATE public.${table} SET "${column.name}" = $1::text::${column.type}`, params: [value] };
   }
-  // A copy of the row of alice with a new id
+  // A copy of the row of alice with a new id, and with the columns of `patch` replaced
   if (table !== "profiles" && typeof current.id === "string") current.id = id(777);
+  Object.assign(current, patch);
   const list = columns.map((c) => `"${c.name}"`).join(", ");
   return { sql: `INSERT INTO public.${table} (${list}) SELECT ${list} FROM jsonb_populate_record(NULL::public.${table}, $1::jsonb)`, params: [JSON.stringify(current)] };
 }
 
-/** "yes", "no" or the unexpected error. `setup` runs first as the owner of the database, in the same transaction */
-async function attempt(actor: Actor, table: string, rows: string[], op: Op, options: { setup?: string; aal?: "aal1" } = {}): Promise<string> {
+type Options = {
+  /** Runs first as the owner of the database, in the same transaction */
+  setup?: string;
+  aal?: "aal1";
+  /** Drop the restrictive policies of the table, so only the permissive ones decide */
+  permissiveOnly?: boolean;
+  /** Columns of the inserted copy to replace */
+  patch?: Record<string, unknown>;
+};
+
+async function dropRestrictive(table: string): Promise<void> {
+  const found = await db.query<{ name: string }>(
+    "SELECT policyname AS name FROM pg_policies WHERE schemaname = 'public' AND tablename = $1 AND permissive = 'RESTRICTIVE'",
+    [table],
+  );
+  for (const { name } of found.rows) await db.exec(`DROP POLICY "${name}" ON public.${table}`);
+}
+
+/** "yes", "no" or the unexpected error */
+async function attempt(actor: Actor, table: string, rows: string[], op: Op, options: Options = {}): Promise<string> {
   await db.exec("BEGIN");
   try {
     if (TRIGGERS_OFF.has(table)) await db.exec(`ALTER TABLE public.${table} DISABLE TRIGGER USER`);
     if (options.setup) await db.exec(options.setup);
-    const run = await statement(table, op, rows[0]!);
+    if (options.permissiveOnly) await dropRestrictive(table);
+    const role = actor === "anon" ? "anon" : "authenticated";
+    const run = await statement(role, table, op, rows[0]!, options.patch ?? {});
     if (!run) return "no";
     const sub = actor === "anon" ? null : ids[actor];
     await db.query("SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)", [
       sub ?? "",
       JSON.stringify({ sub, aal: options.aal ?? "aal2" }),
     ]);
-    await db.exec(`SET LOCAL ROLE ${actor === "anon" ? "anon" : "authenticated"}`);
+    await db.exec(`SET LOCAL ROLE ${role}`);
     const result = await db.query(run.sql, run.params);
     await db.exec("RESET ROLE");
     if (op === "insert") return result.affectedRows ? "yes" : "no";
@@ -205,7 +231,8 @@ async function attempt(actor: Actor, table: string, rows: string[], op: Op, opti
     return left.rows[0]!.n === rows.length ? "no" : "yes";
   } catch (error) {
     const { code, message } = error as { code?: string; message: string };
-    if (/permission denied|violates row-level security/.test(message)) return "no";
+    // 42501 is both a missing grant on the table and a policy. A denied function has the same code and must not read as closed
+    if (code === "42501" && /permission denied for table|violates row-level security/.test(message)) return "no";
     // PostgreSQL checks row level security before NOT NULL and the unique indexes, so these two mean the policy let the row in.
     // The strangers get the policy error instead, on the very same statement
     if ((code === "23505" || code === "23502") && op === "insert") return "yes";
@@ -215,7 +242,7 @@ async function attempt(actor: Actor, table: string, rows: string[], op: Op, opti
   }
 }
 
-async function writes(actor: Actor, table: string, target: Target, options: { setup?: string; aal?: "aal1" } = {}): Promise<string> {
+async function writes(actor: Actor, table: string, target: Target, options: Options = {}): Promise<string> {
   const rows = target[table]!;
   let result = "";
   for (const op of OPS) {
@@ -236,17 +263,38 @@ describe("write matrix of health data", () => {
     expect(PROGRAM_TREE.filter((table) => coached[table]!.length === 0)).toEqual([]);
   });
 
+  const closed = (actors: Actor[]) => Object.fromEntries(actors.map((actor) => [actor, "---"]));
+  const found = async (actors: Actor[], table: string, target: Target, options: Options) => {
+    const result: Record<string, string> = {};
+    for (const actor of actors) result[actor] = await writes(actor, table, target, options);
+    return result;
+  };
+
   it.each(Object.keys(OWNER_WRITES))("%s: only the person writes their rows", async (table) => {
-    const found: Record<string, string> = { alice: await writes("alice", table, own) };
-    for (const actor of OTHERS) found[actor] = await writes(actor, table, own);
-    expect(found).toEqual({ alice: OWNER_WRITES[table], ...Object.fromEntries(OTHERS.map((actor) => [actor, "---"])) });
+    expect(await writes("alice", table, own)).toBe(OWNER_WRITES[table]);
+    expect(await found(OTHERS, table, own, {})).toEqual(closed(OTHERS));
+    expect(await found(OTHERS, table, own, { permissiveOnly: true })).toEqual(closed(OTHERS));
   });
 
   it.each(PROGRAM_TREE)("%s of a program a coach wrote: that coach and nobody else but the person", async (table) => {
+    const rest = OTHERS.filter((actor) => actor !== "carol");
     expect(await writes("carol", table, coached)).toBe("iud");
-    const found: Record<string, string> = {};
-    for (const actor of OTHERS.filter((a) => a !== "carol")) found[actor] = await writes(actor, table, coached);
-    expect(found).toEqual(Object.fromEntries(Object.keys(found).map((actor) => [actor, "---"])));
+    expect(await found(rest, table, coached, {})).toEqual(closed(rest));
+    expect(await found(rest, table, coached, { permissiveOnly: true })).toEqual(closed(rest));
+  });
+
+  // The copies above carry the author of the row, so they could be refused for that column alone. Here the actor signs as the author
+  it("programs: nobody adds a program for another person in their own name", async () => {
+    const forge = async (actor: Exclude<Actor, "anon">, origin: "coach" | "manual", permissiveOnly: boolean) =>
+      attempt(actor, "programs", coached.programs!, "insert", { permissiveOnly, patch: { created_by: ids[actor], origin } });
+    for (const permissiveOnly of [false, true]) {
+      // The control: the same forged statement works for the coaches with an accepted link and the training scope
+      expect([await forge("carol", "coach", permissiveOnly), await forge("fay", "coach", permissiveOnly)]).toEqual(["yes", "yes"]);
+      for (const actor of ["bob", "dan", "erin", "rex", "gus", "root"] as const) {
+        expect([actor, await forge(actor, "coach", permissiveOnly), await forge(actor, "manual", permissiveOnly)]).toEqual([actor, "no", "no"]);
+      }
+      expect([await forge("carol", "manual", permissiveOnly), await forge("fay", "manual", permissiveOnly)]).toEqual(["no", "no"]);
+    }
   });
 
   it.each(PROGRAM_TREE)("%s of a program a coach wrote: closed to the coach who lost the permission", async (table) => {

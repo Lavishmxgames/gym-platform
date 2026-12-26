@@ -143,8 +143,11 @@ Español: [security.es.md](security.es.md)
     * It compares reads. The classification lives in `testing/access-matrix.ts`, shared with the write matrix. Rows that everybody may read, such as the public exercise library, are not compared
   * `rls-writes.test.ts`: write matrix of health data. Each actor tries to insert, change and delete the rows of one person, inside a transaction that is rolled back
     * Only the person writes their data. The exception is the tree of a program, which the coach who created it also writes, and loses without the training scope, the link, the coach role or the second factor
+    * A second coach with the same access, who did not create the program, writes none of it. A coach with that access may add a program of their own for the person
     * The person is the control: the same statement works for them. A health data table with no write rule fails the test
+    * Each case also runs with the restrictive policies of the table dropped, so an open permissive policy cannot hide behind them
     * Triggers of `set_logs` and `workout_log_prescriptions` are off in that transaction, so the policy is what is tested
+    * It does not try to move a row of the actor onto another person, `policies.test.ts` covers cases of that
   * `definer-scope.test.ts`: every SECURITY DEFINER function outside the system schemas is classified. It either uses `auth.uid()` or a caller helper (`app.is_*`, `coach_can` and the like) before it changes anything, or it is a trigger no API role can run, or it is a listed exception with a reason and the state the reason claims (return type, who can run it, no write). An unclassified function fails the build
     * The check of the caller is a heuristic on the text of the body, with unit cases for the known ways around it. Tests that call each function as different people are issue 63
   * Result: every relation and every definer function is classified and the tests pass. Views, materialized views and foreign tables are covered by `rls-matrix.test.ts`. Policies that allow everything, the seven anon privileges and the `FORCE` decision (ADR 0045, proposed) are covered by `rls-audit.test.ts`. A read only audit of the real catalog is #151 and behaviour tests of two definer helpers are #152
