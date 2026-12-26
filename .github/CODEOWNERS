@@ -11,5 +11,9 @@
 /.github/ @Lavishmxgames
 /scripts/ @Lavishmxgames
 /pnpm-workspace.yaml @Lavishmxgames
+/pnpm-lock.yaml @Lavishmxgames
+/package.json @Lavishmxgames
+/apps/*/package.json @Lavishmxgames
+/packages/*/package.json @Lavishmxgames
 /.gitleaksignore @Lavishmxgames
 /apps/web/vercel.json @Lavishmxgames
