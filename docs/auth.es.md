@@ -169,7 +169,7 @@ English: [auth.md](auth.md)
   * `safeRedirectPath` solo deja pasar rutas de este sitio y rechaza URL absolutas, `//host`, barras invertidas y caracteres de control
 * Las contraseñas tienen entre 10 caracteres y 72 bytes
   * 72 bytes es el límite de bcrypt y cuenta bytes, así que una contraseña con acentos o emoji puede tener menos caracteres
-* Las cookies de sesión son httpOnly, lax y secure en producción (`src/lib/supabase/cookies.ts`)
+* Las cookies de sesión son httpOnly, lax y secure en producción, de 30 días como máximo (`src/lib/supabase/cookies.ts`), ver [session-security.es.md](session-security.es.md)
   * El navegador no tiene un cliente de Supabase, así que un script inyectado en una página no puede leer el refresh token
 * El matcher del proxy deja fuera los segmentos completos `/api`, `/auth`, `/trpc`, `/_next` y `/_vercel`. Las rutas que solo empiezan con las mismas letras, como `/authors`, sí se procesan
 * El callback no se localiza y pone sus propias cookies

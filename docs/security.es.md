@@ -152,6 +152,11 @@ English: [security.md](security.md)
 
 * Ataques directos al backend (issue 38): inventario de cada acción del servidor y ruta, y las pruebas que lo guardan, ver [backend-attacks.es.md](backend-attacks.es.md)
 
+## Secuestro de sesión
+
+* Secuestro de sesión (issue 45): cookies, duración, alcances de cierre, cambio de contraseña y de correo, aviso de dispositivo nuevo, lista del propietario para el panel de Supabase, ver [session-security.es.md](session-security.es.md)
+* Resultado: la duración de la cookie del navegador ahora es de 30 días en vez de 400. No se encontró fallo en el cierre de sesión ni en el cambio de contraseña y de correo
+
 ## Revisión de fugas de datos
 
 * Issue 41, revisado el 2026-12-25. Resultado: un refuerzo pequeño, no se encontró ninguna fuga real de datos de salud
