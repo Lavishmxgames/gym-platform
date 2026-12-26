@@ -20,3 +20,8 @@ English: [0020-invite-only-pilot-and-optional-turnstile-captcha.md](0020-invite-
 * Zod corre ahora con `jitless` en el navegador. Con ese cambio en el build no apareció ninguna violación de `eval` en el inicio de sesión. `jitless` se lee al crear un esquema, por eso el archivo corre antes de cualquier esquema del cliente. `'unsafe-eval'` sigue fuera de producción
 * La clave de prueba `1x00000000000000000000AA` siempre pasa. No demuestra el comportamiento con la clave real, así que `CSP_ENFORCE` sigue apagada hasta probar con la clave real
 * No comprobado todavía: registro y contraseña olvidada con la política aplicada. `CSP_ENFORCE` sigue apagada en Producción
+
+## Adenda 2026-12-26 (issue 18)
+
+* El segundo script de Turnstile es el mismo `api.js` tras una redirección. Ya se carga con el nonce y `strict-dynamic` confía en los scripts que añade Turnstile. En una página local con la misma política aplicada no hubo reportes. No hace falta cambiar el código ni añadir hosts a `script-src`
+* Falta, solo la persona dueña: en un despliegue de prueba con `CSP_ENFORCE=true`, probar acceso, registro y contraseña olvidada. `CSP_ENFORCE` sigue apagada en Producción
