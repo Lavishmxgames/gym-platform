@@ -2,7 +2,7 @@
 
 Español: [0045-do-not-force-row-level-security.es.md](0045-do-not-force-row-level-security.es.md)
 
-* Status: proposed, waits for the owner's decision
+* Status: accepted by the owner on 2026-12-27
 * Date: 2026-12-26
 * Issue: 63. Related: ADR 0011 (no service key), ADR 0042 (erasure log), ADR 0044 (attempt limits)
 
@@ -23,7 +23,7 @@ Español: [0045-do-not-force-row-level-security.es.md](0045-do-not-force-row-lev
 
 ## Decision
 
-* Option A, proposed. Do not force row level security
+* Option A. Do not force row level security
 * The protection that counts: no migration creates a role or changes an owner and none grants `SUPERUSER` or `BYPASSRLS` (`backdoors.test.ts` reads the migration text), every table has row level security on, and every table and definer function has the same owner, which is not an API role (`rls-audit.test.ts`). Which role the app connects as is a setting of the Supabase project, and the real ownership and role attributes are checked in the read only audit of the real catalog (issue 151)
 * `rls-audit.test.ts` pins `relforcerowsecurity = false` on every table, with a comment that it is deliberate. A change of this decision changes that test and this ADR together
 

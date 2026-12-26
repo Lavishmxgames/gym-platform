@@ -37,7 +37,7 @@ English: [catalog-audit.md](catalog-audit.md)
 | `b3_anon_schema_rights` | `anon` no tiene `CREATE` en ningún esquema ni `USAGE` en `app` |
 | `c_anon_columns` | `anon` no tiene permisos de columna, ni por un permiso de columna ni por uno de tabla |
 | `d_rls_enabled` | La seguridad por filas está activa en cada tabla de `public` y `app` |
-| `e_rls_not_forced` | `FORCE ROW LEVEL SECURITY` está apagado en cada tabla. Sigue el ADR 0045, que aún es propuesto. Si la persona dueña decide forzarlo, esta comprobación y el ADR cambian juntos |
+| `e_rls_not_forced` | `FORCE ROW LEVEL SECURITY` está apagado en cada tabla. Sigue el ADR 0045. Si esa decisión cambia, esta comprobación y el ADR cambian juntos |
 | `f_policy_present` | Cada tabla tiene una política, salvo `auth_attempts`, `auth_throttle` y `write_throttle`, la lista de `rls-audit.test.ts` |
 | `g_no_open_policy` | Ninguna política permisiva con `true` o `1 = 1` para `authenticated`, `anon` o PUBLIC. Ver los límites en la sección 7 |
 | `h_views_invoker` | Una vista es `security_invoker`, o `anon` y `authenticated` no tienen permisos sobre ella, ni en la vista ni en una columna. Una vista materializada no tiene esa opción, así que no debe tener permisos |
@@ -113,7 +113,7 @@ English: [catalog-audit.md](catalog-audit.md)
 * La comprobación `a_default_privileges` cubre los roles que hoy son dueños de nuestros objetos. Si un rol nuevo empieza a crear objetos, hay que revisarla
 * La comprobación `g_no_open_policy` solo ve `true` y `1 = 1` literales. No ve `2 > 1`, `auth.uid() IS NOT NULL`, `true OR x` ni una función que devuelva true, que es la forma abierta más probable. La prueba fija estas cuatro como límites conocidos, y `rls-matrix.test.ts` lee lo que cada política deja leer a cada actor en las tablas de datos de salud
 * La comprobación `h_views_invoker` lee el texto guardado de la opción `security_invoker`. Cuenta `true`, `yes`, `on` y `1`. PostgreSQL también acepta formas cortas como `t`. Una vista guardada con una de ellas falla por el lado seguro
-* La comprobación `e_rls_not_forced` depende del ADR 0045, que es propuesto
+* La comprobación `e_rls_not_forced` sigue el ADR 0045
 * Un esquema de Supabase solo se informa. La lista por defecto de esos esquemas está en el archivo SQL
 * La migración 0001 revoca permisos de ejecución por defecto sobre funciones en `public`, y eso no tiene efecto sobre PUBLIC: un permiso por defecto limitado a un esquema no puede quitar el valor por defecto de PostgreSQL que da el derecho de ejecutar a PUBLIC. Una función nueva conserva ese derecho hasta que una migración lo revoque. Las comprobaciones `i2_definer_anon_execute` e `i3_definer_public_execute`, y las pruebas por función de `function-grants.test.ts`, lo cubren
 * Las listas de excepciones permitidas repiten las de `rls-audit.test.ts`, y `definer-scope.test.ts` para las dos funciones que corren antes de iniciar sesión. La prueba falla cuando difieren
