@@ -39,6 +39,7 @@ English: [breach-response.md](breach-response.md)
    * regla de acceso mal puesta: apaga la función (por ejemplo `NUTRITION_ENABLED=false` en Vercel) o revoca el permiso, y conserva la evidencia
    * cuenta tomada: cambia la contraseña, cierra todas las sesiones, activa el segundo factor
    * acceso de un coach involucrado: termina el vínculo del coach con esa persona y sus alcances. Los pasos aún no están documentados, así que defínelos durante el incidente y anótalos aquí después. Para datos del ciclo, el ADR 0037 prevé revocar los permisos del coach con la función `revoke_cycle_access`. Si un coach es otro responsable del tratamiento es una pregunta abierta para la revisión legal. **LEGAL**
+   * registro de borrados filtrado (`erasures.log`, o la tabla `erasure_tombstones`): tiene ids opacos y fechas de cuentas borradas, sin correo, sin nombre y sin datos de salud. Solo dice poco. Junto a un respaldo señala a quién hay que volver a borrar. Trátalo como un respaldo: averigua qué copias estaban al alcance e informa a la revisión legal de que los ids son de personas que pidieron el borrado (ADR 0042)
    * respaldo filtrado: el archivo está cifrado, revisa que la frase nunca se guardó junto a él. Si se guardó, trata los datos como expuestos
 3. No borres registros ni filas que muestren lo ocurrido. Copia primero los hechos
 4. No pegues datos personales en issues, chat, Notion ni en un modelo. Usa solo ids opacos y conteos
@@ -205,5 +206,6 @@ Ya verificado en el repositorio, leyendo los scripts y con pruebas (`packages/db
 * Si aplican el RGPD o la regla de la FTC, y desde cuántas personas
 * Si el aviso de privacidad debe nombrar el procedimiento de brechas. Hoy el aviso no tiene ninguna línea sobre brechas. Si conviene agregarla es una pregunta para el abogado. No cambies el aviso antes de la revisión
 * Los respaldos que sobreviven al borrado de una cuenta, y qué significa eso tras una brecha
+* El registro de borrados (ADR 0042): si un id conservado cuenta como dato personal en una brecha, y si hay que avisar a esas personas
 * Los términos de brecha de Supabase, Vercel y Brevo, y la región de Brevo (issue #70)
 * La redacción de las plantillas de arriba

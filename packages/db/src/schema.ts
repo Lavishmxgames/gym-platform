@@ -1061,3 +1061,12 @@ export const roleAudit = pgTable(
     index("role_audit_actor").on(t.actorUserId),
   ],
 );
+
+// Erasure log for restores (migration 0048, ADR 0042). One row per erased account: the opaque id and the date, nothing
+// else. NO foreign key on purpose: the account is gone when the row is written. Written only by erase_my_account(),
+// read by admins only, purged by purge_erasure_tombstones(). Its only purpose is to erase the account again after a
+// restore of an older backup, see docs/backups.md
+export const erasureTombstones = pgTable("erasure_tombstones", {
+  userId: uuid("user_id").primaryKey(),
+  erasedAt: timestamp("erased_at", { withTimezone: true }).notNull().defaultNow(),
+});

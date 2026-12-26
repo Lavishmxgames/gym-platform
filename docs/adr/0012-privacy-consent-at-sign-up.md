@@ -82,3 +82,11 @@ Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-u
 * Decision of the owner, 2026-12-24: nobody is asked to tick the box again. The change adds no purpose and shares no more data, it states what already happened. The owner tells the five people directly that the notice changed and what changed
 * Open for the legal review: whether explicit consent for health data needs a fresh confirmation, the safeguards of each provider, and the restore then erase rule for the local copies
 * The `Privacy.backups` sentence about the provider plan stays as it is
+
+## Addendum 2026-12-26: the erasure log for restores (issue 84, ADR 0042)
+
+* The notice says what is kept after an erasure: an opaque identifier and the date, still personal data while a copy holds the account, only to erase the account again after a restore, readable by the administrators of the service, deleted by hand after about 180 days, with an encrypted copy of the list on the offline disk. It also gives about 150 days for the backups instead of "no fixed period". It replaces the sentence "we are defining how to erase those accounts again"
+* `PRIVACY_NOTICE_VERSION` and `PRIVACY_NOTICE_UPDATED` are raised to `2026-12-26`. Raising the version asks nobody again, the gate of ADR 0021 looks only for a missing consent
+* This is one more thing kept after an erasure, so it is more than a clarification. The owner tells the five people directly, as on 2026-12-24, and logs only the date. A change of the notice is not a consent
+* Open for the legal review (issue 21): the wording, the legal basis, the 180 day period and whether the consent must be asked again
+

@@ -97,6 +97,7 @@ Otras opciones:
 * Antes de cada migración a gym-dev
 * Al menos una vez por semana durante el piloto
 * Anota la fecha y el sha256 en el registro de Notion
+* Justo después de cada respaldo, ejecuta `pnpm db:erasures:export:dev` para que `erasures.log` sea tan nuevo como el respaldo
 
 ## Ensayar una restauración en este equipo
 
@@ -188,13 +189,16 @@ Un respaldo es una foto. Si una persona borró su cuenta después de la fecha de
 
 Estado:
 
-* El procedimiento de abajo es manual y usa solo lo que existe hoy: los ids de `auth.users` y el editor SQL
-* Aún no existe: un registro de borrados que se escriba solo. Hoy `erase_my_account()` no guarda quién borró, por diseño. Hasta que un issue de seguimiento lo construya, la persona responsable lleva el registro a mano (ver "Fuente B")
-* Aún no se ensayó en gym-QAE, ver la lista al final
+* Desde la migración 0048 (issue 84, [ADR 0042](adr/0042-erasure-log-for-restores.es.md), estado propuesto) `erase_my_account()` escribe el id y la fecha de cada borrado en la tabla `public.erasure_tombstones`. Solo la leen las admins
+* La tabla vive en la base de datos, así que una restauración de un respaldo hecho antes del borrado no trae la fila. La copia que sobrevive es el archivo `erasures.log` junto a los respaldos, escrito por `pnpm db:erasures:export:dev` (ver "Guarda el registro de borrados fuera de la base de datos")
+* Los borrados hechos antes de la migración 0048 no están en ninguna tabla. Los cubren el registro a mano de la persona responsable y la Fuente A
+* El procedimiento de abajo usa los ids de `auth.users` y el editor SQL
+* Aún no se ensayó en gym-QAE, ver la lista al final. La migración no se aplica a gym-dev hasta que la persona responsable la ensaye y la audite
+* LEGAL: si guardar un id tras un borrado es aceptable, la base legal y el plazo de 180 días quedan abiertos para la revisión legal (issues 21 y 70). El ADR 0042 explica la decisión
 
 Qué guardamos y qué no:
 
-* Solo ids opacos: el uuid `auth.users.id`, más la fecha y la hora del borrado
+* Solo ids opacos: el uuid `auth.users.id`, más la fecha y la hora del borrado. Es lo único que guardan la tabla y el archivo
 * Nunca un correo, un nombre ni datos de salud, ni en el repositorio, ni en un issue, ni en Notion, ni en el chat
 * Los ids no son secretos por sí solos, pero apuntan a una persona al cruzarlos con un respaldo. Guarda la lista junto a los archivos de respaldo, fuera del repositorio, y bórrala cuando se borre el último respaldo anterior a esos borrados
 * La lista es texto plano, una línea por cuenta: `<uuid> <fecha y hora ISO>`. Por ejemplo `3f2c0b9e-0000-0000-0000-000000000000 2026-12-01T10:15:00Z` es un id falso
@@ -207,12 +211,13 @@ Cómo saber qué cuentas borrar. Usa A si el proyecto vivo aún se puede leer, y
   * Las cuentas a borrar son los ids de `restored-ids.txt` que no están en `live-ids.txt`. Compara con `comm -13 <(sort live-ids.txt) <(sort restored-ids.txt)`
   * Las cuentas creadas después del respaldo están solo en `live-ids.txt`. La restauración las pierde y no se borran, esas personas deben registrarse otra vez
   * Si el proyecto vivo está caído o ya se reemplazó, esta fuente no existe
-* Fuente B, el registro de borrados, fuera del repositorio:
+* Fuente B, el registro de borrados, fuera de la base de datos y fuera del repositorio:
   * Un archivo de texto `erasures.log` en la misma carpeta que los respaldos (ver "Dónde viven los archivos"), con las líneas descritas arriba
-  * La persona responsable debe anotar el id en `erasures.log` ANTES del borrado, o en el momento en que la persona pide borrar. Después del borrado el id desaparece de la base, la pantalla `/{locale}/account-deleted` no muestra ningún id, y `erase_my_account()` borra las filas de la persona en `auth.audit_log_entries` (paso 4b). Hoy puede no haber una forma fiable de saber el id después
+  * Lo escribe la exportación (ver "Guarda el registro de borrados fuera de la base de datos"), que se ejecuta en el proyecto vivo después de cada respaldo. Contiene cada borrado hasta la última exportación. Es la única fuente cuando el proyecto vivo se perdió
+  * Los borrados hechos después de la última exportación y antes de perder el proyecto vivo no están. Ese riesgo se mantiene, así que exporta justo después de cada respaldo
+  * Los borrados anteriores a la migración 0048, o a la primera exportación, solo están si la persona responsable los anotó a mano. En un borrado así el id desaparece de la base, la pantalla `/{locale}/account-deleted` no muestra ningún id, y `erase_my_account()` borra las filas de la persona en `auth.audit_log_entries` (paso 4b)
   * Leer el id de una cuenta borrada en los registros de Auth del panel no está verificado. No cuentes con ello hasta que el ensayo lo demuestre
-  * Es manual y puede olvidar un borrado. Es la única fuente cuando el proyecto vivo se perdió
-* Mejor, no construido: una tabla `erasure_tombstones` con solo `user_id` y `erased_at`, escrita por `erase_my_account()` y fuera del alcance de la restauración. Necesitaría una migración, una política para que solo la persona responsable pueda leerla, y una decisión en un ADR sobre si guardar un id tras el borrado es aceptable para el aviso de privacidad. No supongas que existe. Se sigue en el issue #84
+* La Fuente A sigue siendo válida y conviene ejecutarla siempre que el proyecto vivo responda: no necesita exportación y detecta cualquier cuenta que el archivo no tenga. Une ambas listas
 
 Procedimiento, después del paso 5 de la restauración y antes de apuntar la app al proyecto restaurado:
 
@@ -221,6 +226,7 @@ Procedimiento, después del paso 5 de la restauración y antes de apuntar la app
 3. Comprueba que cada línea es un uuid válido (36 caracteres, `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`) antes de pegarla en SQL, y descarta cualquier otra cosa. Luego comprueba que cada id existe en el proyecto restaurado: `select id from auth.users where id = '<uuid>'`. Un id que no existe ya no está, sáltalo
 4. Borra cada cuenta en el editor SQL, con una transacción por cuenta. Pega y ejecuta de `begin` a `commit` como un solo lote, para que `set_config(..., true)` siga local a esa transacción. Hace lo mismo que `erase_my_account()`, sin la contraseña ni la comprobación de inicio de sesión reciente, que la persona responsable no puede dar por otra:
    * `begin;`
+   * Si el proyecto restaurado tiene la tabla (`select to_regclass('public.erasure_tombstones');` devuelve un nombre), ejecuta también aquí `insert into public.erasure_tombstones (user_id) values ('<uuid>') on conflict (user_id) do update set erased_at = now();`, para que el registro del proyecto restaurado quede completo. Una restauración de un respaldo anterior a la migración 0048 no tiene la tabla, omite esa línea
    * `select set_config('app.erasing_user', '<uuid>', true);`
    * `update public.role_audit set target_user_id = null where target_user_id = '<uuid>';`
    * `update public.role_audit set actor_user_id = null where actor_user_id = '<uuid>';`
@@ -236,7 +242,7 @@ Procedimiento, después del paso 5 de la restauración y antes de apuntar la app
      * `select * from (select c.table_name, c.column_name, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I where %I = %L', c.table_schema, c.table_name, c.column_name, '<uuid>'), false, true, '')))[1]::text::int as n from information_schema.columns c join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE' where c.table_schema = 'public' and c.data_type = 'uuid') x where n > 0;`
    * Ejecútala como `postgres` en el editor SQL, para que la seguridad por filas no oculte filas
    * `select (select count(*) from auth.users where id = '<uuid>') + (select count(*) from auth.identities where user_id = '<uuid>');` debe devolver 0
-   * Hay una excepción por diseño: `programs.created_by` queda en nulo en los programas que una coach hizo para un cliente, así que esas filas no coinciden. Ninguna otra fila puede coincidir
+   * Hay dos excepciones por diseño: `programs.created_by` queda en nulo en los programas que una coach hizo para un cliente, así que esas filas no coinciden, y `erasure_tombstones` guarda el id y la fecha del borrado (solo si ejecutaste el insert de arriba). Ninguna otra fila puede coincidir
    * La consulta solo encuentra columnas `uuid`. Un id guardado en una columna de texto o json no aparecería, y hoy no hay ninguno
 6. Tras todo el ciclo, ejecuta `select count(*) from public.profiles where role = 'admin';`. Debe ser al menos 1. Si es 0, promueve a una admin antes de seguir
 7. Solo ahora apunta la app al proyecto restaurado
@@ -246,16 +252,74 @@ Procedimiento, después del paso 5 de la restauración y antes de apuntar la app
 Recuerda también:
 
 * Los respaldos más viejos aún contienen esas cuentas. Cualquier restauración posterior desde ellos necesita este procedimiento otra vez, con el mismo registro
-* Guarda `erasures.log` al menos mientras guardes el respaldo más antiguo. Borra una línea cuando no exista ningún respaldo anterior a esa fecha
-* El aviso de privacidad dice que una cuenta borrada después de un respaldo podría reaparecer y que estamos definiendo cómo borrarla otra vez. Sigue siendo cierto hasta que se haga el ensayo y el registro sea automático, así que aquí no se cambian el aviso ni su versión. Cuando eso esté listo, actualiza la frase y sube la versión
+* Cuánto viven una línea, una fila y un respaldo lo fija la regla de retención de abajo. No apliques ningún otro plazo
+* El aviso de privacidad (versión 2026-12-26) dice que una cuenta borrada después de un respaldo podría reaparecer, y que guardamos un id opaco y la fecha del borrado durante unos 180 días, a mano, para volver a borrarla. La redacción espera la revisión legal (issue 21)
+* Un id opaco no es anónimo. Sigue siendo dato personal mientras cualquier respaldo tenga a esa persona, y quizá después. LEGAL: para la revisión legal
+* Nadie puede usar la tabla ni el archivo para otra cosa, por ejemplo para impedir un registro nuevo con el mismo correo. Es solo una regla, la base de datos no la hace cumplir
+
+### Regla de retención del registro de borrados
+
+Este es el único lugar donde se escriben los plazos. Los demás documentos enlazan aquí.
+
+* R1. Una fila de `erasure_tombstones`, una línea de `erasures.log` y la misma línea en cada copia del archivo (`erasures.log.bak` y la copia cifrada del disco sin conexión) se eliminan cuando cumplen 180 días, contados desde la fecha del borrado. Se hace a mano, así que la edad real puede ser algo mayor
+* R2. Un archivo de respaldo se borra cuando cumple 150 días, lo que deja un margen de 30 días bajo R1. `pnpm db:backup:prune` conserva los tres más nuevos sin límite de edad, así que no hace cumplir R2 y hay que seguirla a mano. La exportación avisa con el número de archivos de respaldo de más de 150 días (lee solo nombres y no borra nada)
+* R3. Un respaldo de más de 180 días no se restaura con el procedimiento normal. Las cuentas borradas después de él pueden haber perdido ya sus líneas. Si hay que usarlo, no ejecutes `--expire` ni la purga hasta terminar la restauración, y usa la Fuente A. Anótalo en el registro de Notion
+* 180 días es la interpretación de la persona responsable: el respaldo más antiguo que guardamos, unos 4 meses (ver [ransomware.es.md](ransomware.es.md)), más un margen. No es un plazo legal. LEGAL: el abogado decide el plazo y puede pedir uno más corto
+* El disco de la máquina debe estar cifrado (BitLocker o su equivalente), porque `erasures.log` es texto plano. La copia que sale de la máquina se cifra con gpg
+
+Paso de la persona responsable, con fecha: el primer lunes de cada mes, y después de cada restauración:
+
+1. Haz el respaldo y ejecuta `pnpm db:erasures:export:dev`
+2. Ejecuta `pnpm db:erasures:export:dev -- --dry-run --expire`, lee el conteo y vuelve a ejecutarlo sin `--dry-run`. Quita de `erasures.log` las líneas de más de 180 días
+3. Borra `erasures.log.bak`, que aún tiene las líneas viejas
+4. Purga la tabla (ver "Purga la tabla")
+5. Borra los archivos de respaldo de más de 150 días
+6. Vuelve a hacer la copia cifrada del disco sin conexión a partir del nuevo `erasures.log`: `gpg --symmetric --cipher-algo AES256 erasures.log`. Luego borra la copia cifrada anterior y cualquier copia en texto plano del disco sin conexión
+7. Anota en el registro de Notion la fecha y los conteos. Nunca los ids
+
+Cuando una persona pide quitar su fila:
+
+* El costo es que, si se restaura un respaldo que tiene la cuenta, esa cuenta vuelve y nadie lo sabe. Díselo a la persona. LEGAL: el abogado decide qué responder
+* Borra la fila: `delete from public.erasure_tombstones where user_id = '<uuid>';` como `postgres` en el editor SQL
+* Borra la línea de `erasures.log` y borra `erasures.log.bak`
+* La copia sin conexión está cifrada: descífrala en una carpeta temporal, quita la línea, cífrala otra vez, y borra el archivo cifrado anterior y el de texto plano
+* Los respaldos de la base de datos, y los respaldos del lado de Supabase si el plan los tiene, también guardan la fila. No se editan. La fila sale de ellos cuando caducan
+
+Paso de la persona responsable, una vez: avisa directamente a las cinco personas de que el aviso cambió y de qué cambió (versión 2026-12-26). Registra en Notion solo la fecha y que se hizo, nunca el contenido de la conversación. Un cambio del aviso no es un consentimiento. Si hay que pedir el consentimiento otra vez queda abierto para el abogado (ADR 0012, ADR 0042).
+
+Abierto para la revisión legal, además del plazo: si el registro de actividades de tratamiento (artículo 30 del RGPD) debe incluir este registro, y si hace falta una evaluación de impacto en protección de datos (artículo 35), porque son datos de salud. LEGAL: no se decide aquí.
+
+### Guarda el registro de borrados fuera de la base de datos
+
+* Después de cada respaldo, en el proyecto vivo, desde `packages/db`: `pnpm db:erasures:export:dev` (o `:qae`). Necesita el mismo archivo con `DATABASE_URL` que `db:backup:dev`, que es de la persona responsable, y el rol dueño del proyecto
+* Lee `public.erasure_tombstones` en una transacción de solo lectura y une las filas en `erasures.log` de la carpeta de respaldos. Solo agrega y renueva líneas, y quita algunas solo con `--expire` (R1). Mismo formato de línea de arriba
+* `--out <carpeta>` cambia la carpeta (por defecto `%USERPROFILE%/Backups/gym`, la misma de los respaldos). La carpeta no puede estar en ningún repositorio git
+* `--dry-run` lee y cuenta y no escribe nada. Ejecútalo primero la primera vez
+* El archivo se escribe con modo 600 en sistemas POSIX (en Windows aplica la ACL del perfil), mediante un archivo temporal creado de forma exclusiva y renombrado, así que un fallo nunca deja un registro a medias. Un enlace en lugar de `erasures.log`, de su copia o de su archivo temporal se rechaza
+* Antes de cada escritura el archivo anterior se copia a `erasures.log.bak` (modo 600), para poder deshacer una mala ejecución
+* Una línea del archivo anterior que no sea `<uuid> <fecha>` detiene la exportación antes de escribir nada, y el mensaje da el número de línea y ningún contenido. Corrígela a mano, o añade `--keep-invalid` para copiar esas líneas sin cambios al final del archivo. Un id en mayúsculas se lee como minúsculas
+* La salida solo tiene conteos: filas en la base, líneas que ya estaban en el archivo, líneas agregadas, líneas ahora. Nunca un id, nunca la URL ni la contraseña
+* Se detiene con un mensaje claro cuando el rol de la URL ni es dueño de la tabla ni se salta la seguridad por filas (la lectura parecería vacía), cuando la tabla no existe (la migración 0048 no está aplicada) o cuando la carpeta está en un repositorio
+* Copia `erasures.log` con los respaldos al disco sin conexión, cifrado con gpg: `gpg --symmetric --cipher-algo AES256 erasures.log`. Luego borra cualquier copia en texto plano del disco sin conexión. Nunca copies ahí el archivo sin cifrar
+
+### Purga la tabla
+
+* Una admin llama `rpc("purge_erasure_tombstones")` con una sesión de admin iniciada (un `p_older_than_days` opcional, 180 o más). Borra las filas de al menos esos días de antigüedad y devuelve cuántas. Rechaza menos de 180 días y nunca recibe un id. No se puede llamar desde el editor SQL, donde nadie ha iniciado sesión (`auth.uid()` está vacío)
+* La persona responsable, en el editor SQL como `postgres`, puede hacer lo mismo a mano: `delete from public.erasure_tombstones where erased_at < now() - interval '180 days';`
+* Cuándo ejecutarla lo fija el paso de la persona responsable de la regla de retención (R1), después de la exportación. Anota solo el conteo en el registro de Notion
+* No purgues antes de exportar. Una fila purgada que nunca se exportó se pierde para una restauración
 
 Ensayo en gym-QAE. Pendiente para la persona responsable, porque necesita el `DATABASE_URL` de administración de QAE, que solo ella tiene. No lo pongas en el repositorio:
 
 * [ ] Haz un respaldo de gym-QAE: `pnpm db:backup:qae`
-* [ ] Crea una cuenta desechable en gym-QAE y anota su id en un `erasures.log` fuera del repositorio, con la hora
-* [ ] Borra esa cuenta en la app (o con `erase_my_account()`) y confirma que ya no está en `auth.users`
+* [ ] Aplica la migración 0048 a gym-QAE (`pnpm db:migrate:qae`) con las auditorías de su encabezado. Comprueba que el dueño de `erase_my_account` es el dueño de la tabla (auditoría 3b del encabezado de la migración)
+* [ ] Crea una cuenta desechable en gym-QAE
+* [ ] Borra esa cuenta en la app (o con `erase_my_account()`) y confirma que ya no está en `auth.users` y que `erasure_tombstones` tiene una fila con su id
+* [ ] Haz un respaldo de gym-QAE ANTES del borrado de arriba, para que la restauración traiga la cuenta de vuelta (si el respaldo fue después, repite con una segunda cuenta desechable)
+* [ ] Ejecuta `pnpm db:erasures:export:qae --dry-run` y luego sin la opción. Revisa el modo del archivo, el formato de línea y que la salida no tenga ningún id
 * [ ] Restaura el respaldo en un proyecto de prueba vacío, con los pasos de este documento, para que la cuenta vuelva
-* [ ] Ejecuta la Fuente A y la Fuente B. Confirma que ambas listas nombran la cuenta desechable
+* [ ] Ejecuta la Fuente A y la Fuente B (el archivo exportado). Confirma que ambas listas nombran la cuenta desechable
+* [ ] Comprueba, por la API con cuentas desechables, que una cuenta normal no lee ninguna fila de `erasure_tombstones` ni puede insertar, actualizar o borrar, que una admin la lee, que anon es rechazado y que `purge_erasure_tombstones()` se rechaza a quien no es admin
 * [ ] Ejecuta el paso 4 para ese id. Confirma en el paso 5 que no queda ninguna fila en `public`, `auth.users` ni `auth.identities`
 * [ ] Confirma que las filas de `role_audit` sobre ese id tienen la persona en nulo y se conservan
 * [ ] Anota lo que falló o sorprendió en este documento y en el registro de Notion

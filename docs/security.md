@@ -110,6 +110,7 @@ Español: [security.es.md](security.es.md)
   * They are SECURITY INVOKER with an empty `search_path`, so the policies of the caller apply
   * Two helpers in `app` are SECURITY DEFINER on purpose: a count that must see rows the caller cannot read, and the update of the prescription copies
   * Both act on `auth.uid()` only. All four are closed to anon and PUBLIC. `function-grants.test.ts` pins the definer flags
+* `erasure_tombstones` (migration 0048, ADR 0042) keeps only the opaque id and the date of an erased account. Row level security is enabled, not forced like the other tables, only admins read it, no API role writes it, only `erase_my_account()` inserts and `purge_erasure_tombstones()` (admin only) deletes. The Supabase role `service_role` keeps its default access, the app uses no service key (ADR 0011). `erasure-tombstones.test.ts` pins this
 * Other SECURITY DEFINER functions include `begin_password_attempt`, `begin_export_attempt`, `erase_my_account`, `record_privacy_consent`, `activate_meal_plan` and `finish_meal_plan`
   * Each one sets an empty `search_path`, uses schema qualified names and takes no user id to forge
 * Function grants were swept by migration 0020

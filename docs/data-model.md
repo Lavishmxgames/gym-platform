@@ -23,7 +23,7 @@ Español: [data-model.es.md](data-model.es.md)
 
 ## Schemas
 
-* `public` holds the 34 tables and the functions the app can call
+* `public` holds the 35 tables and the functions the app can call
 * `app` holds helper functions used by policies and triggers. It is never exposed through the API
 * `app` has `USAGE` for `authenticated` only (migration 0001). `anon` has no privilege on any table or function
 * Rule for a new function: if the app calls it, create it in `public`. If only a policy or a trigger calls it, create it in `app`
@@ -85,6 +85,7 @@ Español: [data-model.es.md](data-model.es.md)
 
 * `role_audit`: append only record of every role change
 * `auth_attempts`: counters for password checks and exports. No policy and no grant for the API roles
+* `erasure_tombstones`: the opaque `user_id` and `erased_at` of every erased account, nothing else. No foreign key. Written only by `erase_my_account()`, purged by `purge_erasure_tombstones()` (migration 0048, [ADR 0042](adr/0042-erasure-log-for-restores.md))
 
 ### Enums
 
@@ -213,6 +214,7 @@ erDiagram
 * `bars`: everyone signed in reads system bars and the own bars. Owner writes own bars. Admin writes system bars
 * `role_audit`: admin reads. Nobody writes through the API
 * `auth_attempts`: no policy and no grant. Only the functions below touch it
+* `erasure_tombstones`: row level security enabled, not forced. Admin reads. Nobody writes through the API. Anon has nothing
 
 ### Policy rules
 
@@ -246,6 +248,7 @@ erDiagram
 * `activate_meal_plan(p_plan, p_starts_on)` and `finish_meal_plan(p_plan)`: definer. They write `status`, `starts_on` and `ends_on`, which the API roles cannot update (migration 0040)
 * `begin_password_attempt(p_action)` and `begin_export_attempt()`: definer. They count attempts in `auth_attempts`
 * `erase_my_account()`: definer. See the erase section
+* `purge_erasure_tombstones(p_older_than_days)`: definer, admin only. Deletes rows of the erasure log at least 180 days old and returns how many
 * `record_privacy_consent(p_version)`: definer. Writes the consent only when the profile has none (ADR 0021)
 * `pending_coach_requests()`: definer. Lists the pending requests of the caller as a client
 * `admin_support_profiles(p_limit, p_offset)`: definer. Admin only, at most 100 rows per call
@@ -360,6 +363,7 @@ erDiagram
 * Definer, no argument, acts on `auth.uid()` only. Needs a password sign in within the last 60 seconds
 * Refuses to erase the last admin (code 55000)
 * Sets the person ids in `role_audit` to NULL, so the audit rows stay but are anonymous
+* Writes the opaque id and the date to `erasure_tombstones`, in the same transaction, right before the delete. It is the only thing that keeps the id (ADR 0042)
 * Cleans `auth.audit_log_entries` and `auth.flow_state` for the person on a best effort basis
 * Deletes the row in `auth.users`. A trigger first deletes the workout logs, so the finished workout guard does not block the cascades
 * Every other table is removed by its foreign key cascade

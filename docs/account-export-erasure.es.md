@@ -58,7 +58,7 @@ English: [account-export-erasure.md](account-export-erasure.md)
     * `meal_plans`, cada uno con sus `items`
 * Las líneas y las series llevan `exercise_slug`, así que el archivo se lee sin la biblioteca
 * El slug solo se da para ejercicios públicos y los privados de la persona (migración 0024). Cualquier otro ejercicio da `null`
-* No incluye: `auth_attempts`, `role_audit`, la biblioteca pública de ejercicios, las barras del sistema ni nada que pertenezca a otra persona
+* No incluye: `auth_attempts`, `role_audit`, `erasure_tombstones`, la biblioteca pública de ejercicios, las barras del sistema ni nada que pertenezca a otra persona
 * Las filas conservan las columnas de la base de datos. Los números y las fechas son como PostgreSQL los escribe en JSON. Las unidades son las guardadas (kilogramos), no las que se ven en pantalla
 * Cuando agregues una tabla con datos personales, haz las tres cosas, o la prueba falla:
   * Agrégala a `export_my_data` en una migración nueva
@@ -95,7 +95,7 @@ English: [account-export-erasure.md](account-export-erasure.md)
   * `rpc("erase_my_account")`
   * Cerrar sesión y luego redirigir a `/{locale}/account-deleted`
 * Función de la base de datos: `public.erase_my_account()`, SECURITY DEFINER, sin parámetros, solo `auth.uid()`
-  * Una transacción: inicio de sesión reciente, candado de aviso, candado de fila, revisión del último admin, `role_audit` anonimizado, `DELETE FROM auth.users`
+  * Una transacción: inicio de sesión reciente, candado de aviso, candado de fila, revisión del último admin, `role_audit` anonimizado, el id y la fecha escritos en `erasure_tombstones`, `DELETE FROM auth.users`
 * Errores:
   * `55000`: último admin. La persona debe nombrar otro admin primero
   * `28000`: sin inicio de sesión con contraseña en los últimos 60 segundos
@@ -116,6 +116,10 @@ English: [account-export-erasure.md](account-export-erasure.md)
   * Las líneas de esos programas que usan un ejercicio privado del entrenador borrado desaparecen
 * Se anonimiza: las filas de `role_audit`. El id de la persona pasa a NULL y los roles y las fechas se quedan
   * Solo el borrado de esa persona puede hacerlo. La guarda de la tabla revisa el ajuste `app.erasing_user`
+* Se conserva a propósito, la única fila que guarda el id: `erasure_tombstones` tiene el id opaco y la fecha del borrado (migración 0048, [ADR 0042](adr/0042-erasure-log-for-restores.es.md))
+  * Para qué: volver a borrar la cuenta tras restaurar un respaldo más antiguo, ver [backups.es.md](backups.es.md). Nada más, ni correo ni nombre
+  * La leen las administradoras del servicio, nadie la escribe por la API y se purga a mano a los 180 días más o menos. Una copia `erasures.log` queda junto a los respaldos, fuera de la base de datos. La regla de retención única está en [backups.es.md](backups.es.md)
+  * LEGAL: la base legal, el plazo y la redacción del aviso esperan la revisión legal (issues 21 y 70)
 * Mejor esfuerzo: las filas de la persona en `auth.audit_log_entries` y `auth.flow_state` también se borran, cada una en una subtransacción
   * Un permiso que falta nunca bloquea el borrado. Lanza un NOTICE sin datos personales y esas filas se quedan
 * No está en la exportación a propósito: las filas de `role_audit` sobre la persona

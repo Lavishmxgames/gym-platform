@@ -97,6 +97,7 @@ Other options:
 * Before every migration to gym-dev
 * At least once a week during the pilot
 * Note the date and the sha256 in the Notion log
+* Right after each backup, run `pnpm db:erasures:export:dev` so `erasures.log` is as new as the backup
 
 ## Rehearse a restore on this machine
 
@@ -188,13 +189,16 @@ A backup is a snapshot. If a person erased their account after the date of the b
 
 Status:
 
-* The procedure below is manual and uses only things that exist today: the `auth.users` ids and the SQL editor
-* Not built yet: an erasure log that is written by itself. Today `erase_my_account()` records nothing about who erased, by design. Until a follow up issue builds one, the owner keeps the log by hand (see "Source B")
-* Not rehearsed yet on gym-QAE, see the checklist at the end
+* Since migration 0048 (issue 84, [ADR 0042](adr/0042-erasure-log-for-restores.md), status proposed) `erase_my_account()` writes the id and the date of every erasure to the table `public.erasure_tombstones`. Only admins read it
+* The table lives in the database, so a restore of a backup made before the erasure does not bring the row. The copy that survives is the file `erasures.log` next to the backups, written by `pnpm db:erasures:export:dev` (see "Keep the erasure log outside the database")
+* Erasures made before migration 0048 are in no table. The owner log by hand and Source A cover them
+* The procedure below uses the `auth.users` ids and the SQL editor
+* Not rehearsed yet on gym-QAE, see the checklist at the end. The migration is not applied to gym-dev until the owner rehearses and audits it
+* LEGAL: whether keeping an id after an erasure is acceptable, the legal basis and the 180 day period are open for the legal review (issues 21 and 70). ADR 0042 explains the choice
 
 What we keep, and what we never keep:
 
-* Only opaque ids: the `auth.users.id` uuid, plus the date and time of the erasure
+* Only opaque ids: the `auth.users.id` uuid, plus the date and time of the erasure. It is what the table and the file hold, nothing else
 * Never an email, a name or any health data, in the repository, in an issue, in Notion or in chat
 * The ids are not secret by themselves, but they point to a person once joined with a backup. Keep the list with the backup files, outside the repository, and delete it when the last backup older than those erasures is deleted
 * The list is plain text, one line per account: `<uuid> <ISO date time>`. For example `3f2c0b9e-0000-0000-0000-000000000000 2026-12-01T10:15:00Z` is a fake id
@@ -207,12 +211,13 @@ How to know which accounts to erase. Use A when the live project can still be re
   * The accounts to erase are the ids in `restored-ids.txt` that are not in `live-ids.txt`. Compare with `comm -13 <(sort live-ids.txt) <(sort restored-ids.txt)`
   * Accounts created after the backup are in `live-ids.txt` only. They are lost by the restore and are not erased, the people must sign up again
   * If the live project is down or was already replaced, this source does not exist
-* Source B, the erasure log, kept outside the repository:
+* Source B, the erasure log, kept outside the database and outside the repository:
   * A text file `erasures.log` in the same folder as the backups (see "Where the files live"), with the lines described above
-  * The owner must note the id in `erasures.log` BEFORE the erasure, or at the moment the person asks to erase. After the erasure the id is gone from the database, the screen `/{locale}/account-deleted` shows no id, and `erase_my_account()` deletes the rows of the person in `auth.audit_log_entries` (step 4b). Today there may be no reliable way to learn the id afterwards
+  * It is written by the export (see "Keep the erasure log outside the database"), run on the live project after every backup. It holds every erasure up to the last export. It is the only source when the live project is lost
+  * Erasures made after the last export and before the live project was lost are not in it. That risk stays, so export right after every backup
+  * Erasures made before migration 0048, or before the first export, are in it only if the owner noted them by hand. After an erasure of that kind the id is gone from the database, the screen `/{locale}/account-deleted` shows no id, and `erase_my_account()` deletes the rows of the person in `auth.audit_log_entries` (step 4b)
   * Reading the id of a deleted account from the Auth logs of the dashboard is unverified. Do not count on it until the rehearsal proves it
-  * This is manual and can miss an erasure. It is the only source when the live project is lost
-* Better, not built: a table `erasure_tombstones` with only `user_id` and `erased_at`, written by `erase_my_account()` and left out of the restore scope. It would need a migration, a policy that nobody can read it but the owner, and a decision in an ADR on whether an id kept after erasure is acceptable for the privacy notice. Do not assume it exists. It is tracked in issue #84
+* Source A stays valid and is worth running every time the live project still answers: it needs no export and catches any account the file missed. Join both lists
 
 Procedure, after step 5 of the restore and before pointing the app to the restored project:
 
@@ -221,6 +226,7 @@ Procedure, after step 5 of the restore and before pointing the app to the restor
 3. Check each line is a valid uuid (36 characters, `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`) before pasting it into SQL, and discard anything else. Then check each id exists in the restored project: `select id from auth.users where id = '<uuid>'`. An id that does not exist is already gone, skip it
 4. Erase each account in the SQL editor, with one transaction per account. Paste and run `begin` to `commit` as one batch, so that `set_config(..., true)` stays local to that transaction. This does the same as `erase_my_account()`, without the password and the recent sign in check, which the owner cannot give for someone else:
    * `begin;`
+   * If the restored project has the table (`select to_regclass('public.erasure_tombstones');` returns a name), also run `insert into public.erasure_tombstones (user_id) values ('<uuid>') on conflict (user_id) do update set erased_at = now();` here, so the log of the restored project stays complete. A restore of a backup made before migration 0048 has no table, skip the line
    * `select set_config('app.erasing_user', '<uuid>', true);`
    * `update public.role_audit set target_user_id = null where target_user_id = '<uuid>';`
    * `update public.role_audit set actor_user_id = null where actor_user_id = '<uuid>';`
@@ -236,7 +242,7 @@ Procedure, after step 5 of the restore and before pointing the app to the restor
      * `select * from (select c.table_name, c.column_name, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I where %I = %L', c.table_schema, c.table_name, c.column_name, '<uuid>'), false, true, '')))[1]::text::int as n from information_schema.columns c join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE' where c.table_schema = 'public' and c.data_type = 'uuid') x where n > 0;`
    * Run it as `postgres` in the SQL editor, so row level security does not hide rows
    * `select (select count(*) from auth.users where id = '<uuid>') + (select count(*) from auth.identities where user_id = '<uuid>');` must return 0
-   * One exception is by design: `programs.created_by` becomes null for programs a coach made for a client, so those rows do not match. No other row may match
+   * Two exceptions are by design: `programs.created_by` becomes null for programs a coach made for a client, so those rows do not match, and `erasure_tombstones` holds the id and the date of the erasure (only if you ran the insert above). No other row may match
    * The query only finds `uuid` columns. An id kept in a text or json column would not show up, and none exists today
 6. After the whole loop, run `select count(*) from public.profiles where role = 'admin';`. It must be at least 1. If it is 0, promote an admin before going on
 7. Only now point the app to the restored project
@@ -246,16 +252,74 @@ Procedure, after step 5 of the restore and before pointing the app to the restor
 Also remember:
 
 * The older backups still hold those accounts. Any later restore from them needs this procedure again, with the same log
-* Keep `erasures.log` at least as long as the oldest backup you keep. Delete a line when no backup older than that date exists
-* The privacy notice says that an account erased after a backup could reappear and that we are defining how to erase it again. It stays accurate until the rehearsal is done and the log is automatic, so the notice and its version are not changed here. When that is done, update the sentence and raise the version
+* How long a line, a row and a backup live is the retention rule below. Do not apply any other period
+* The privacy notice (version 2026-12-26) says that an account erased after a backup could reappear, and that we keep an opaque id and the date of the erasure for about 180 days, by hand, to erase it again. The wording is pending the legal review (issue 21)
+* An opaque id is not anonymous. It stays personal data while any backup holds that person, and arguably after. LEGAL: for the legal review
+* Nobody may use the table or the file for anything else, for example to block a new sign up with the same email. This is a rule only, the database does not enforce it
+
+### Retention rule of the erasure log
+
+This is the only place where the periods are written. Other documents link here.
+
+* R1. A row of `erasure_tombstones`, a line of `erasures.log` and the same line in every copy of the file (`erasures.log.bak` and the encrypted copy on the offline disk) are removed when they are 180 days old, counted from the erasure date. It is done by hand, so the real age can be a little longer
+* R2. A backup file is deleted when it is 150 days old, which leaves a margin of 30 days under R1. `pnpm db:backup:prune` keeps the newest three with no age limit, so it does not enforce R2 and must be followed by hand. The export prints a warning with the number of backup files older than 150 days (it reads names only and deletes nothing)
+* R3. A backup older than 180 days is not restored by the normal procedure. The accounts erased after it may already have lost their lines. If it must be used, do not run `--expire` or the purge until the restore is finished, and use Source A. Say it in the Notion log
+* 180 days is the owner interpretation: the oldest backup we keep, about 4 months (see [ransomware.md](ransomware.md)), plus a margin. It is not a legal period. LEGAL: the lawyer decides the period and may ask for a shorter one
+* The disk of the machine must be encrypted (BitLocker or the system equivalent), because `erasures.log` is plain text. The copy that leaves the machine is encrypted with gpg
+
+Owner step, with a date: on the first Monday of every month, and after every restore:
+
+1. Make the backup and run `pnpm db:erasures:export:dev`
+2. Run `pnpm db:erasures:export:dev -- --dry-run --expire`, read the count, then run it again without `--dry-run`. It removes the lines older than 180 days from `erasures.log`
+3. Delete `erasures.log.bak`, which still holds the old lines
+4. Purge the table (see "Purge the table")
+5. Delete the backup files older than 150 days
+6. Make the encrypted offline copy again from the new `erasures.log`: `gpg --symmetric --cipher-algo AES256 erasures.log`. Then delete the old encrypted copy and any plain text copy on the offline disk
+7. Note in the Notion log the date and the counts. Never the ids
+
+When a person asks to remove their row:
+
+* The cost is that if a backup that holds the account is restored, that account comes back and nobody is told. Tell the person. LEGAL: the lawyer decides what to answer
+* Delete the row: `delete from public.erasure_tombstones where user_id = '<uuid>';` as `postgres` in the SQL editor
+* Delete the line from `erasures.log` and delete `erasures.log.bak`
+* The offline copy is encrypted: decrypt it to a temporary folder, remove the line, encrypt it again, then delete the old encrypted file and the plain text one
+* Backups of the database, and the Supabase side backups if the plan has them, also hold the row. They are not edited. The row leaves them when they expire
+
+Owner step, once: tell the five people directly that the notice changed and what the change is (version 2026-12-26). Log in Notion only the date and that it was done, never the content of the conversation. A change of the notice is not a consent. Whether the consent must be asked again is open for the lawyer (ADR 0012, ADR 0042).
+
+Open for the legal review, besides the period: whether the record of processing (GDPR article 30) must list this log, and whether a data protection impact assessment is needed (article 35), since the data is health data. LEGAL: not decided here.
+
+### Keep the erasure log outside the database
+
+* After every backup, on the live project, from `packages/db`: `pnpm db:erasures:export:dev` (or `:qae`). It needs the same `DATABASE_URL` file as `db:backup:dev`, owned by the owner, and the owner role of the project
+* It reads `public.erasure_tombstones` in a read only transaction and merges the rows into `erasures.log` in the backup folder. It only adds and refreshes lines, and removes some only with `--expire` (R1). Same line format as above
+* `--out <folder>` changes the folder (default `%USERPROFILE%/Backups/gym`, the same as the backups). The folder may not be in any git repository
+* `--dry-run` reads and counts and writes nothing. Run it first the first time
+* The file is written with mode 600 on POSIX systems (the profile ACL applies on Windows), through a temporary file created exclusively and renamed, so a failure never leaves half a log. A link in place of `erasures.log`, its copy or its temporary file is refused
+* Before every write the old file is copied to `erasures.log.bak` (mode 600), so one bad run can be undone
+* A line of the old file that is not `<uuid> <date>` stops the export before anything is written, and the message gives the line number and no content. Fix it by hand, or add `--keep-invalid` to copy such lines unchanged at the end of the file. An upper case id is read as lower case
+* The output has counts only: rows in the database, lines already in the file, lines added, lines now. Never an id, never the URL or the password
+* It stops with a clear message when the role of the URL neither owns the table nor bypasses row level security (the read would look empty), when the table does not exist (migration 0048 is not applied) or when the folder is in a repository
+* Copy `erasures.log` with the backups to the offline disk, encrypted with gpg: `gpg --symmetric --cipher-algo AES256 erasures.log`. Then delete any plain text copy on the offline disk. Never copy the plain file there
+
+### Purge the table
+
+* An admin calls `rpc("purge_erasure_tombstones")` with a signed in admin session (an optional `p_older_than_days`, 180 or more). It deletes the rows at least that many days old and returns how many. It refuses less than 180 days and never takes an id. It cannot be called from the SQL editor, where nobody is signed in (`auth.uid()` is empty)
+* The owner in the SQL editor, as `postgres`, can do the same by hand: `delete from public.erasure_tombstones where erased_at < now() - interval '180 days';`
+* When to run it is the owner step of the retention rule (R1), after the export. Note only the count in the Notion log
+* Do not purge before the export. A purged row that was never exported is lost for a restore
 
 Rehearsal on gym-QAE. Pending for the owner, because it needs the QAE admin `DATABASE_URL`, which only the owner has. Do not put it in the repository:
 
 * [ ] Make a backup of gym-QAE: `pnpm db:backup:qae`
-* [ ] Create a throwaway account in gym-QAE and note its id in a `erasures.log` outside the repository, with the time
-* [ ] Erase that account in the app (or with `erase_my_account()`) and confirm that it is gone from `auth.users`
+* [ ] Apply migration 0048 to gym-QAE (`pnpm db:migrate:qae`) with the audits of its header. Check that the owner of `erase_my_account` is the owner of the table (audit 3b of the migration header)
+* [ ] Create a throwaway account in gym-QAE
+* [ ] Erase that account in the app (or with `erase_my_account()`) and confirm that it is gone from `auth.users` and that `erasure_tombstones` has one row with its id
+* [ ] Make a backup of gym-QAE BEFORE the erasure above, so the restore brings the account back (if the backup was made after, repeat with a second throwaway account)
+* [ ] Run `pnpm db:erasures:export:qae --dry-run`, then without the flag. Check the file mode, the line format and that the output has no id
 * [ ] Restore the backup into an empty test project, with the steps of this document, so the account is back
-* [ ] Run Source A and Source B. Confirm that both lists name the throwaway account
+* [ ] Run Source A and Source B (the exported file). Confirm that both lists name the throwaway account
+* [ ] Check, through the API with throwaway accounts, that an ordinary account reads no row of `erasure_tombstones`, cannot insert, update or delete, that an admin reads it, that anon is refused, and that `purge_erasure_tombstones()` is refused to a non admin
 * [ ] Run step 4 for that id. Confirm in step 5 that no row is left in `public`, `auth.users` or `auth.identities`
 * [ ] Confirm that `role_audit` rows about that id have a null person and are kept
 * [ ] Note what failed or surprised you in this document and in the Notion log

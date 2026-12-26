@@ -8,7 +8,7 @@ Español: [README.es.md](README.es.md)
 
 ## Layout
 
-* `src/schema.ts`: the 34 tables and 29 enums
+* `src/schema.ts`: the 35 tables and 29 enums
 * `drizzle/`: 42 SQL migrations (0000 to 0041) and the journal in `drizzle/meta/_journal.json`
 * `src/*.test.ts`: tests that run on an in memory PostgreSQL
 * `src/testing/`: the test harness (`pglite.ts`, `session.ts`, `person-data.ts`)
@@ -29,6 +29,7 @@ Español: [README.es.md](README.es.md)
 * `pnpm db:migrate:dev`: applies the migrations to gym-dev with the connection in `packages/db/.env.dev.local`
 * `pnpm db:backup:dev` and `pnpm db:backup:qae`: make an encrypted local backup
 * `pnpm db:backup:verify -- <file>`: checks that a backup file can be opened
+* `pnpm db:erasures:export:dev` and `pnpm db:erasures:export:qae`: write the erasure log next to the backups, read only, `--dry-run` writes nothing, see [docs/backups.md](../../docs/backups.md)
 * `pnpm db:restore:check -- <file>`: restores a backup into a throwaway local database, counts rows and deletes it, see [docs/backups.md](../../docs/backups.md)
 * `pnpm e2e:seed` and `pnpm e2e:cleanup`: create and remove the synthetic accounts of the end to end tests
 
