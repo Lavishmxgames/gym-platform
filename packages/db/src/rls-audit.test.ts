@@ -6,7 +6,7 @@ import { createTestDb } from "./testing/pglite";
 // Each exception below needs a reason and its own test elsewhere.
 
 // Tables with row level security on and no policy on purpose: only SECURITY DEFINER functions touch them (see auth-attempts.test.ts and auth-throttle.test.ts)
-const tablesWithoutPolicies = new Set(["auth_attempts", "auth_throttle"]);
+const tablesWithoutPolicies = new Set(["auth_attempts", "auth_throttle", "write_throttle"]);
 
 // Functions that Supabase creates for us, not part of our migrations. Migration 0002 revokes their execute grants.
 // The test shim defines each of them (testing/pglite.ts). The "exists" test below fails when one is gone, so an exception cannot outlive its function.

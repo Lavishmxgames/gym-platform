@@ -208,8 +208,12 @@ describe("what was already logged does not change", () => {
     await activate(who, seeded.program, await shift(day, -10));
 
     const after = await pictureOfDatabase(db);
-    const { programs: programsBefore, ...restBefore } = before;
-    const { programs: programsAfter, ...restAfter } = after;
+    const programsBefore = before.programs;
+    const programsAfter = after.programs;
+    // write_throttle (0050) counts the activations themselves, it is not data that must stay as it was
+    const rest = (picture: typeof before) => Object.fromEntries(Object.entries(picture).filter(([table]) => table !== "programs" && table !== "write_throttle"));
+    const restBefore = rest(before);
+    const restAfter = rest(after);
     expect(restAfter).toEqual(restBefore);
     expect(programsAfter!.filter((text) => !text.includes(seeded.program))).toEqual(programsBefore!.filter((text) => !text.includes(seeded.program)));
   });

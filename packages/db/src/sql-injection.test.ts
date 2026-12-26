@@ -149,6 +149,8 @@ describe("hostile text in every entry point of the database", () => {
       it("stores every hostile text literally and nothing else runs", async () => {
         const before = await fingerprint();
         for (const text of STORED) {
+          // Each text is one more write of the same person: the rate limit (0050) is not what this test is about
+          await db.exec("DELETE FROM public.write_throttle");
           await entry.write(text);
           const got = await entry.read(text);
           expect(got.length, `${entry.name}: ${text}`).toBeGreaterThan(0);
