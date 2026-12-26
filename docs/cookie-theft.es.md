@@ -15,7 +15,8 @@ English: [cookie-theft.md](cookie-theft.md)
 
 * Ambas son de todo el sitio (`Path=/`) y no llevan `Domain`, así que se quedan en el host que las puso
 * Las opciones de sesión están en un solo lugar, `sessionCookieOptions` en `apps/web/src/lib/supabase/cookies.ts`. La prueba falla si se crea un cliente de Supabase sin ellas
-* Ningún código lee o escribe `document.cookie`, `localStorage`, `sessionStorage` ni IndexedDB, y no hay cliente de Supabase en el navegador. Los tokens nunca se leen desde JavaScript
+* El código de la app nunca lee ni escribe `document.cookie`, `localStorage`, `sessionStorage` ni IndexedDB, y no hay cliente de Supabase en el navegador. Los tokens de sesión nunca se leen desde JavaScript
+* Esto no cubre la cookie de idioma: next-intl escribe `NEXT_LOCALE` con `document.cookie` en la navegación del lado del cliente. Solo guarda `es` o `en`
 * La cookie de idioma no es un secreto. Su valor solo puede ser un idioma conocido. Es Secure en producción desde esta revisión
 * Un lugar nuevo que ponga una cookie debe agregarse a la prueba con su motivo
 
@@ -33,7 +34,7 @@ English: [cookie-theft.md](cookie-theft.md)
 ## Preparación de la Content Security Policy
 
 * Hoy la política solo reporta. El cambio es una variable: `CSP_ENFORCE=true`. Quitarla lo revierte
-* Hecho en esta revisión: `script-src-attr 'none'`, porque la app no tiene atributos de eventos en línea. No puede romper una página
+* Hecho en esta revisión: `script-src-attr 'none'`, porque la app no tiene atributos de eventos en línea. No cubre las URL `javascript:`, y las acciones de formulario de React contienen una cadena así, por eso la revisión de registro y olvidé mi contraseña de abajo debe cubrirlo
 * Ya existe: nonce por petición, `strict-dynamic`, sin `unsafe-inline`, sin `unsafe-eval` en producción, `object-src 'none'`, `base-uri`, `form-action` y `frame-ancestors` cerrados
 * La app no usa atributos `style={}`, por eso `style-src` puede quedarse solo con nonce
 * Zod corre con `jitless` en el navegador, así que la prueba de `eval` del issue 18 ya no aparece. Se confirmó con una compilación de producción el 2026-12-06
@@ -41,7 +42,7 @@ English: [cookie-theft.md](cookie-theft.md)
 
 ### Qué falta antes de aplicarla
 
-* No se revisaron en modo de bloqueo las pantallas de registro y de olvidé mi contraseña
+* No se revisaron en modo de bloqueo las pantallas de registro y de olvidé mi contraseña, incluido el envío del formulario y `script-src-attr`
 * No se probó la clave real de Turnstile, la clave de prueba siempre pasa
 * No se juntaron reportes de producción. El endpoint registra líneas `csp violation` en Vercel
 

@@ -28,6 +28,20 @@ function sourceFiles(dir: string): string[] {
 }
 
 const files = sourceFiles(SRC).map((path) => ({ name: relative(SRC, path).replaceAll("\\", "/"), text: readFileSync(path, "utf8") }));
+/** Stylesheets and the public folder are scanned too: they can load a remote font, image or script */
+function cssAndPublic() {
+  const out: { name: string; text: string }[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(css|html|js|json|webmanifest|svg|txt)$/.test(name)) out.push({ name: relative(ROOT, path).replaceAll("\\", "/"), text: readFileSync(path, "utf8") });
+    }
+  };
+  walk(SRC);
+  walk(join(ROOT, "public"));
+  return out;
+}
 const withText = (pattern: RegExp) => files.filter((file) => pattern.test(file.text)).map((file) => file.name).sort();
 
 beforeEach(() => {
@@ -42,11 +56,13 @@ afterEach(() => {
 describe("every cookie the app sets", () => {
   it("is written in a known place only", () => {
     // A new place that writes a cookie must be reviewed for HttpOnly, Secure, SameSite and what it stores, then added here with the reason
-    expect(withText(/cookies\(\)\.set|cookieStore\.set|\.cookies\.set\(|cookies\.set\(/)).toEqual([
+    expect(withText(/cookies\(\)\.set|cookieStore\.set|\.cookies\.set\(|cookies\.set\(|set-cookie/i)).toEqual([
       "lib/supabase/proxy.ts", // session cookies of the proxy, options from sessionCookieOptions
       "lib/supabase/server.ts", // session cookies of server actions and routes, options from sessionCookieOptions
     ]);
     // The locale cookie is written by next-intl in the proxy, see the test below
+    // Reading the cookie store is also limited to the same two files (the Supabase clients)
+    expect(withText(/\bcookies\(\)/)).toEqual(["lib/supabase/server.ts"]);
   });
 
   it("is never set or read from the browser with document.cookie, localStorage or sessionStorage", () => {
@@ -126,8 +142,12 @@ describe("third party origins and scripts", () => {
 
   it("has no external URL in the source outside the allowed list", () => {
     const found = new Set<string>();
-    for (const file of files) {
-      for (const url of file.text.match(/https?:\/\/[A-Za-z0-9.-]+/g) ?? []) found.add(url);
+    const all = [...files, ...cssAndPublic()];
+    for (const file of all) {
+      for (const url of file.text.match(/(?:https?|wss?):\/\/[A-Za-z0-9.-]+/g) ?? []) found.add(url.replace(/^wss?/, "https"));
+      // Protocol relative urls and css imports pull code or images from a host too
+      expect(file.text, file.name).not.toMatch(/(?:["'(=\s])\/\/[A-Za-z0-9-]+\.[A-Za-z]{2,}/);
+      expect(file.text, file.name).not.toMatch(/@import\s+(?:url\()?["']?(?:https?:)?\/\//);
     }
     const unknown = [...found].filter((url) => !(url in ALLOWED_ORIGINS) && !/^https?:\/\/(localhost|127\.0\.0\.1|example\.com)$/.test(url));
     expect(unknown).toEqual([]);
@@ -144,8 +164,8 @@ describe("third party origins and scripts", () => {
   });
 
   it("depends on no analytics, tag manager, chat or tracking package", () => {
-    const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { dependencies?: Record<string, string> };
+    const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
     const banned = /analytics|gtag|google-tag|segment|mixpanel|posthog|hotjar|sentry|intercom|crisp|fullstory|clarity|plausible|amplitude|datadog|logrocket|@vercel\/(analytics|speed-insights)/i;
-    expect(Object.keys(manifest.dependencies ?? {}).filter((name) => banned.test(name))).toEqual([]);
+    expect(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }).filter((name) => banned.test(name))).toEqual([]);
   });
 });
