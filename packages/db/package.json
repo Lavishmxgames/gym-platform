@@ -16,6 +16,7 @@
     "db:migrate:qae": "node --env-file=.env.qae.local node_modules/drizzle-kit/bin.cjs migrate",
     "db:backup:dev": "node --env-file=.env.dev.local scripts/backup.mjs dev",
     "db:backup:qae": "node --env-file=.env.qae.local scripts/backup.mjs qae",
+    "db:backup:prune": "node scripts/backup-prune.mjs",
     "db:backup:verify": "node scripts/verify.mjs",
     "db:restore:check": "node scripts/restore-check.mjs",
     "e2e:seed": "node scripts/e2e-seed.mjs",
