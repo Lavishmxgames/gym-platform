@@ -21,6 +21,7 @@ Español: [README.es.md](README.es.md)
 * [migrations.md](migrations.md): Procedure for migrations. Spanish counterpart: Done
 * [runbooks.md](runbooks.md): Operational runbooks. Spanish counterpart: Done
 * [security.md](security.md): Security baseline. Spanish counterpart: Done
+* [image-credits.md](image-credits.md): Origin and license notes of the photos on the home page. Spanish counterpart: Done
 * [providers.md](providers.md): Providers, regions and safeguards, work file for the legal review. Spanish counterpart: Done
 * [emotes.md](emotes.md): Brief, license checklist and usage rules for the emote set. Spanish counterpart: Done
 * [cookie-theft.md](cookie-theft.md): Cookie theft review, third party origins and CSP readiness. Spanish counterpart: Done
