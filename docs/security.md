@@ -30,6 +30,7 @@ Español: [security.es.md](security.es.md)
   * Checked on 2026-12-06 with a production build, `CSP_ENFORCE=true` and the Turnstile test key: only the sign in screen was opened, with no violation, and the widget completes. The test key always passes, so the real key still needs a check. `eval` is never allowed
   * Zod runs with `jitless` in the browser (`apps/web/src/instrumentation-client.ts`), so it no longer probes `new Function`. No `eval` violation showed on sign in with the change. See issue 366
   * `CSP_ENFORCE` stays off in Production until the sign up and forgot password screens are checked the same way
+  * Readiness plan, third party list and owner steps: [cookie-theft.md](cookie-theft.md)
 * Cloudflare Turnstile CAPTCHA is optional, see ADR 0020 and [pilot-invitations.md](pilot-invitations.md)
   * The widget and the token exist only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set
   * The policy names `https://challenges.cloudflare.com` only then, in `frame-src` and `connect-src`

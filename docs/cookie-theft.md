@@ -3,7 +3,7 @@ Español: [cookie-theft.es.md](cookie-theft.es.md)
 # Cookie theft review
 
 * Issue 42, item 11 of 23 of the threat list. Whoever steals a session cookie signs in as that person
-* The guard test is `apps/web/src/cookie-theft.test.ts`. Session lifetime and hijacking are in the session security page of issue 45
+* The guard test is `apps/web/src/cookie-theft.test.ts`. Session lifetime and hijacking are in [session-security.md](session-security.md)
 * Related: [security.md](security.md), ADR 0007 (server only session), ADR 0008 (CSP), ADR 0020 (Turnstile)
 
 ## Cookies the app sets

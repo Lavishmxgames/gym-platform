@@ -3,7 +3,7 @@ English: [cookie-theft.md](cookie-theft.md)
 # Revisión del robo de cookies
 
 * Issue 42, punto 11 de 23 de la lista de amenazas. Quien roba una cookie de sesión entra como esa persona
-* La prueba de guardia es `apps/web/src/cookie-theft.test.ts`. La duración de la sesión y el secuestro están en la página de seguridad de sesión del issue 45
+* La prueba de guardia es `apps/web/src/cookie-theft.test.ts`. La duración de la sesión y el secuestro están en [session-security.es.md](session-security.es.md)
 * Relacionado: [security.es.md](security.es.md), ADR 0007 (sesión solo en servidor), ADR 0008 (CSP), ADR 0020 (Turnstile)
 
 ## Cookies que pone la app
