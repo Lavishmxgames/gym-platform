@@ -20,6 +20,7 @@ English: [secrets-inventory.md](secrets-inventory.md)
 | `CONCURRENCY_DATABASE_URL`, `EXPORT_TIMING_DATABASE_URL` | Secretas, cadenas de conexión con contraseña | Terminal del dueño, solo bases desechables o de prueba | `packages/db/scripts` | Bases desechables, rota o borra junto con ellas |
 | Service role o clave secreta de Supabase | Secreta | No se usa. No la crees | Nadie | No aplica. Bórrala si existe |
 | Credenciales SMTP de Brevo | Secreta | Panel de Supabase, SMTP propio | Supabase Auth, para enviar correos | Cada 12 meses, o si se expone |
+| `AUTH_THROTTLE_SECRET` | Secreto, servidor | Vercel Producción y Preview, archivo de entorno local (opcional) | `apps/web/src/lib/auth-throttle.ts`, claves de los límites de intentos, ADR 0044 | Cada 12 meses, o si se expone. Rotarlo solo reinicia los contadores |
 | `CSP_ENFORCE` | Bandera, servidor | Vercel, archivo de entorno local | `apps/web/src/lib/csp.ts` | No es secreta, sin rotación |
 | `NUTRITION_ENABLED` | Bandera, servidor | Vercel Production, archivo de entorno local | `apps/web/src/lib/nutrition-switch.ts` | No es secreta, sin rotación |
 | `E2E_SUPABASE_URL`, `E2E_SUPABASE_PUBLISHABLE_KEY` | Valores públicos de gym-QAE | `apps/web/.env.e2e.local` | Pruebas de extremo a extremo | Con la clave de gym-QAE |

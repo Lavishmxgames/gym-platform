@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   attemptGateSchema,
+  AUTH_THROTTLE_ACTIONS,
+  authThrottleSecretSchema,
   credentialsSchema,
   currentPasswordSchema,
   emailChangeSchema,
@@ -166,5 +168,16 @@ describe("current password and recovery sessions", () => {
       [null, 7, "x"],
     ];
     for (const amr of bad) expect(isRecoveryAmr(amr, now), JSON.stringify(amr)).toBe(false);
+  });
+});
+
+describe("attempt limit settings", () => {
+  it("names the two flows the database accepts", () => {
+    expect([...AUTH_THROTTLE_ACTIONS]).toEqual(["sign_in", "recovery"]);
+  });
+
+  it("asks for a secret of at least 32 characters", () => {
+    expect(authThrottleSecretSchema.safeParse("a".repeat(32)).success).toBe(true);
+    for (const bad of [undefined, "", "a".repeat(31), "a".repeat(257), 42]) expect(authThrottleSecretSchema.safeParse(bad).success, String(bad)).toBe(false);
   });
 });

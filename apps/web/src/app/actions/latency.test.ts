@@ -72,7 +72,9 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "alice@example.com" } }, error: null });
   mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "user-1", amr: [] } }, error: null });
   mocks.rpc.mockImplementation(async (name: string) =>
-    name === "begin_password_attempt" ? { data: [{ allowed: true, retry_after_seconds: 0 }], error: null } : { data: null, error: null },
+    name === "begin_password_attempt" || name === "check_auth_throttle"
+      ? { data: [{ allowed: true, retry_after_seconds: 0 }], error: null }
+      : { data: null, error: null },
   );
   mocks.signInWithPassword.mockResolvedValue({ error: null });
   mocks.signOut.mockResolvedValue({ error: null });

@@ -58,6 +58,8 @@ export default defineConfig<TestOptions>({
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: config.publishableKey,
       // No CAPTCHA widget: the QAE project must have CAPTCHA protection off (docs/e2e.md)
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
+      // A made up value for the local run against gym-QAE, it keys the attempt limit hashes only (docs/bots-abuse.md). Needs migration 0049 on gym-QAE
+      AUTH_THROTTLE_SECRET: "e2e-only-attempt-limit-secret-0123456789",
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

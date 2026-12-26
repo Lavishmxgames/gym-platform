@@ -10,10 +10,15 @@ import { asUser, createTestDb, migrationFiles } from "./testing/pglite";
 // person must keep working because they call the helpers as the caller.
 
 /**
- * Functions that anon or PUBLIC may run on purpose. It is empty: nothing in this project is callable without
- * signing in. Adding a name here is a security decision, explain it in the pull request and in docs/security.md.
+ * Functions that anon or PUBLIC may run on purpose. Nothing else in this project is callable without signing in.
+ * Adding a name here is a security decision, explain it in the pull request and in docs/security.md.
+ * The two throttle functions of migration 0049 (issue 49, ADR 0044) run before a person has a session, so they have to be open to anon.
+ * They take only keyed hashes that the server of the app makes, and they touch only the table auth_throttle, see auth-throttle.test.ts.
  */
-const ALLOWED_OPEN: string[] = [];
+const ALLOWED_OPEN: string[] = [
+  "public.check_auth_throttle(p_action text, p_account_key text, p_client_key text)",
+  "public.record_auth_failure(p_action text, p_account_key text, p_client_key text)",
+];
 
 const AUDIT = `
   SELECT n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' AS fn,
@@ -154,7 +159,7 @@ describe("anon cannot call any function", () => {
     // Worst case: USAGE on the schemas, so the only thing left to refuse the call is the function grant itself
     await after.exec("GRANT USAGE ON SCHEMA app TO anon");
     try {
-      const callable = afterRows.filter((r) => r.returns !== "trigger" && r.returns !== "event_trigger");
+      const callable = afterRows.filter((r) => r.returns !== "trigger" && r.returns !== "event_trigger" && !ALLOWED_OPEN.includes(r.fn));
       expect(callable.length).toBeGreaterThan(15);
       for (const row of callable) {
         const args = row.arg_types ? row.arg_types.split(", ").map((t) => `NULL::${t}`).join(", ") : "";
@@ -501,7 +506,11 @@ describe("the guard for new functions", () => {
     await db.close();
   });
 
-  it("keeps the allow list empty unless someone documents why", () => {
-    expect(ALLOWED_OPEN).toEqual([]);
+  it("keeps the allow list to the two documented throttle functions", () => {
+    // Anything else needs a written reason, see the comment on ALLOWED_OPEN and ADR 0044
+    expect(ALLOWED_OPEN).toEqual([
+      "public.check_auth_throttle(p_action text, p_account_key text, p_client_key text)",
+      "public.record_auth_failure(p_action text, p_account_key text, p_client_key text)",
+    ]);
   });
 });

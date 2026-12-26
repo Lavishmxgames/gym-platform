@@ -23,7 +23,7 @@ Español: [backend-attacks.es.md](backend-attacks.es.md)
 
 | Area | Actions | Ids | Ownership in the database | Abuse protection |
 | --- | --- | --- | --- | --- |
-| Sign in and out (`auth.ts`) | signIn, signUp, requestPasswordReset, signOut (public) | none | none, they create or close the session of the caller | Supabase rate limits, CAPTCHA when on, same answer for any email, invite only pilot |
+| Sign in and out (`auth.ts`) | signIn, signUp, requestPasswordReset, signOut (public) | none | none, they create or close the session of the caller | attempt limits per account and per address in the database (0049), Supabase rate limits, CAPTCHA when on, same answer for any email, invite only pilot |
 | Account (`account.ts`) | updatePassword, changeEmail, eraseAccount | none | Supabase Auth acts on the session user, `erase_my_account` uses `auth.uid()` | current password proof, attempt counter in the database, CAPTCHA when on |
 | Account (`sign-out-everywhere.ts`, `consent.ts`, `profile.ts`) | signOutEverywhere, recordConsent, saveProfile | none | session only, `record_privacy_consent` uses `auth.uid()`, no column grant for role or consent | caps and size limits |
 | Check in (`check-in.ts`) | saveCheckIn, saveWeeklyWeight, deleteCheckIn | checkInId | `save_check_in` uses `auth.uid()`, RLS | day window of 14 days, caps |

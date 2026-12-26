@@ -41,6 +41,10 @@ Estado configurado a mano en el panel de Vercel:
 * `CSP_ENFORCE`
   * Opcional. Con el texto exacto `true` la política de contenido bloquea las violaciones. Si no, solo las reporta
   * Código: `apps/web/src/lib/csp.ts`. Decisión: ADR 0008
+* `AUTH_THROTTLE_SECRET`
+  * Obligatoria, solo de servidor, nunca `NEXT_PUBLIC_`. Al menos 32 caracteres aleatorios. Da clave a los hashes de los límites de intentos de inicio de sesión y recuperación
+  * Sin ella, inicio de sesión y recuperación responden "no disponible". No hay valor por defecto. Defínela en Vercel para Production y Preview y en `apps/web/.env.local`
+  * Código: `apps/web/src/lib/auth-throttle.ts`. Decisión: ADR 0044. No es una contraseña de base de datos, rotarla solo reinicia los contadores
 * `NUTRITION_ENABLED`
   * Opcional, solo del servidor, nunca `NEXT_PUBLIC_`. Toda la función de nutrición se enciende solo cuando el valor es exactamente `true`
   * Código: `apps/web/src/lib/nutrition-switch.ts`. Decisión: ADR 0029, adenda

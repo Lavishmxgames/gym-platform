@@ -20,6 +20,7 @@ Español: [secrets-inventory.es.md](secrets-inventory.es.md)
 | `CONCURRENCY_DATABASE_URL`, `EXPORT_TIMING_DATABASE_URL` | Secret, connection strings with a password | Shell of the owner, throwaway or test databases only | `packages/db/scripts` | Throwaway databases, rotate or delete with them |
 | Supabase service role or secret key | Secret | Not used. Do not create it | Nobody | Not applicable. Delete it if one exists |
 | Brevo SMTP credentials | Secret | Supabase dashboard, custom SMTP | Supabase Auth, to send emails | Every 12 months, or on exposure |
+| `AUTH_THROTTLE_SECRET` | Secret, server | Vercel Production and Preview, local env file (optional) | `apps/web/src/lib/auth-throttle.ts`, keys of the attempt limits, ADR 0044 | Every 12 months, or on exposure. Rotating it only resets the counters |
 | `CSP_ENFORCE` | Flag, server | Vercel, local env file | `apps/web/src/lib/csp.ts` | Not a secret, no rotation |
 | `NUTRITION_ENABLED` | Flag, server | Vercel Production, local env file | `apps/web/src/lib/nutrition-switch.ts` | Not a secret, no rotation |
 | `E2E_SUPABASE_URL`, `E2E_SUPABASE_PUBLISHABLE_KEY` | Public values of gym-QAE | `apps/web/.env.e2e.local` | End to end tests | With the gym-QAE key |

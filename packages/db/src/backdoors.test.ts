@@ -20,6 +20,11 @@ type Kind =
   | "policy-helper-id"
   /** A function the web app calls as the person: it must act on auth.uid() */
   | "own-data-rpc"
+  /**
+   * The only kind that anon may execute, on purpose (ADR 0044). Runs before there is a session, so it cannot read auth.uid(). It takes keyed hashes
+   * (64 hex characters, checked in the body), touches only the private table auth_throttle and returns nothing about any account
+   */
+  | "pre-session-throttle"
   /** A function that changes or lists accounts: it must check app.is_admin() itself */
   | "admin"
   /** A trigger function: it must not be executable by any API role */
@@ -58,6 +63,8 @@ const SECURITY_DEFINER: Record<string, Entry> = {
   "public.record_privacy_consent": { kind: "own-data-rpc", migration: "0031", reason: "Stores the consent date with the database clock on the own profile. The column has no grant for the API" },
   "public.erase_my_account": { kind: "own-data-rpc", migration: "0022", reason: "Erases the own account. Password proof and fresh sign in, the last admin is kept (ADR 0011). Since 0048 it also writes the id and date to the erasure log (ADR 0042)" },
   "public.purge_erasure_tombstones": { kind: "admin", migration: "0048", reason: "Deletes rows of the erasure log older than 180 days, admin only, takes no id. The API roles have no DELETE on the table (ADR 0042)" },
+  "public.check_auth_throttle": { kind: "pre-session-throttle", migration: "0049", reason: "Says whether a sign in or recovery attempt may go on, from keyed hashes of the account and the address. Reads only auth_throttle, open to anon on purpose (ADR 0044)" },
+  "public.record_auth_failure": { kind: "pre-session-throttle", migration: "0049", reason: "Counts one failed sign in or one recovery request for two keyed hashes. Writes only auth_throttle, bounded rows, open to anon on purpose (ADR 0044)" },
   "app.set_role": { kind: "admin", migration: "0001", reason: "The only writer of profiles.role. Admin only, never the own role, advisory lock, leaves at least one admin, audited (ADR 0006, ADR 0011)" },
   "public.admin_support_profiles": { kind: "admin", migration: "0022", reason: "Support list for admins with five basic columns, at most 100 rows. An admin cannot read profiles directly" },
   "app.handle_new_user": { kind: "trigger", migration: "0001", reason: "Creates the profile of a new account with role user, never from user metadata" },
@@ -142,8 +149,9 @@ describe("functions with high privilege have an owner and a reason", () => {
     expect(result.rows).toEqual([]);
   });
 
-  it("gives anon no execute on any function we own, SECURITY DEFINER or not", () => {
-    expect(functions.filter((f) => f.anon).map((f) => f.fn)).toEqual([]);
+  it("gives anon no execute on any function we own except the two throttle functions of ADR 0044, which run before a session exists", () => {
+    expect(functions.filter((f) => f.anon).map((f) => f.fn).sort()).toEqual(["public.check_auth_throttle", "public.record_auth_failure"]);
+    for (const [name, entry] of Object.entries(SECURITY_DEFINER)) expect(functions.find((f) => f.fn === name)?.anon ?? false, name).toBe(entry.kind === "pre-session-throttle");
   });
 
   it("holds each kind to its rule", () => {
@@ -163,6 +171,11 @@ describe("functions with high privilege have an owner and a reason", () => {
         case "policy-helper-id":
           expect(row.authenticated, row.fn).toBe(true);
           expect(row.returns, `${row.fn} returns a boolean only`).toBe("boolean");
+          break;
+        case "pre-session-throttle":
+          expect(row.uid, `${row.fn} has no session, it must not read auth.uid()`).toBe(false);
+          expect(row.anon, row.fn).toBe(true);
+          expect(row.authenticated, row.fn).toBe(true);
           break;
         case "admin":
           expect(row.admin, `${row.fn} must check app.is_admin() itself`).toBe(true);
@@ -261,7 +274,9 @@ describe("no account, role or password ships in a migration", () => {
     );
     expect(grantees.length).toBeGreaterThan(20);
     // A grant inside a DO block is built with format(), its target is the text 'authenticated' followed by arguments
-    expect(grantees.filter((g) => !/: authenticated(?:'|$)/i.test(g) && !/: (?:r\.tbl|fn\.sig)\)?$/.test(g))).toEqual([]);
+    // The one exception is migration 0049, which also opens its two throttle functions to anon (ADR 0044, the kind pre-session-throttle above)
+    const open = (g: string) => /0049_auth_throttle[^:]*: (?:anon|authenticated)$/i.test(g);
+    expect(grantees.filter((g) => !open(g) && !/: authenticated(?:'|$)/i.test(g) && !/: (?:r\.tbl|fn\.sig)\)?$/.test(g))).toEqual([]);
   });
 
   it("has no function of ours in the auth schema and no write to the auth tables except the deletes of erase_my_account", async () => {

@@ -15,6 +15,7 @@ import {
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
+import { beginThrottle } from "@/lib/auth-throttle";
 import { captchaRefusalAnswer, isCaptchaRefusal, isSignupClosed, readCaptcha } from "@/lib/captcha";
 import { atLeast, MIN_RESPONSE_MS, waitUntil } from "@/lib/min-latency";
 import { trustedOrigin } from "@/lib/origin";
@@ -64,11 +65,18 @@ export async function signInAction(_previous: AuthState, formData: FormData): Pr
   if (!captcha.ok) return { error: "captcha_required" };
 
   const supabase = await createClient();
+  // The limit per account and per address comes before the call, and answers the same for an email with an account and one without
+  // (migration 0049, ADR 0044). A refused attempt is not sent to Supabase at all
+  const throttle = await beginThrottle(supabase, "sign_in", parsed.data.email, await headers());
+  if (!throttle.ok) return { error: throttle.reason };
   const started = Date.now();
   const { data, error } = await supabase.auth.signInWithPassword({ ...parsed.data, ...(captcha.options.captchaToken ? { options: captcha.options } : {}) });
   if (error) {
     if (isCaptchaRefusal(error)) return { error: captchaRefusalAnswer() };
     const failure = classify(error, "invalid_credentials");
+    // Supabase checks the CAPTCHA before the password, so a wrong password here means a solved challenge was spent on it.
+    // An unknown email and a wrong password both count, so the counter says nothing about which emails exist
+    if (failure === "invalid_credentials") await throttle.record();
     // An unknown email and a wrong password both end here. The rejection waits for the floor, so the time does not tell
     // them apart if Supabase answers one faster than the other. A successful sign in is never slowed
     if (failure === "invalid_credentials") await waitUntil(started, MIN_RESPONSE_MS);
@@ -161,6 +169,9 @@ export async function requestPasswordResetAction(_previous: AuthState, formData:
   const next = encodeURIComponent(`/${locale}/app/account?reset=1`);
 
   const supabase = await createClient();
+  // At most 5 requests per email and 15 per address in an hour, kept in the database. The same answer for every email, see ADR 0044
+  const throttle = await beginThrottle(supabase, "recovery", parsed.data.email, await headers());
+  if (!throttle.ok) return { error: throttle.reason };
   // An address with an account makes Supabase send an email, which takes longer than answering for one without it.
   // The answer waits for a floor so that the time does not tell them apart, see lib/min-latency.ts
   const { error } = await atLeast(MIN_RESPONSE_MS, () =>
@@ -169,6 +180,8 @@ export async function requestPasswordResetAction(_previous: AuthState, formData:
       ...captcha.options,
     }),
   );
+  // A request that Supabase refused for the CAPTCHA does not count: no solved challenge, no cost for the account
+  if (!(error && isCaptchaRefusal(error))) await throttle.record();
   if (error) {
     // Supabase checks the CAPTCHA before it looks at the email, so refusing it says nothing about who has an account
     if (isCaptchaRefusal(error)) return { error: captchaRefusalAnswer() };

@@ -23,7 +23,7 @@ English: [backend-attacks.md](backend-attacks.md)
 
 | Área | Acciones | Ids | Propiedad en la base de datos | Protección contra abuso |
 | --- | --- | --- | --- | --- |
-| Entrar y salir (`auth.ts`) | signIn, signUp, requestPasswordReset, signOut (públicas) | ninguno | ninguna, crean o cierran la sesión de quien llama | límites de Supabase, CAPTCHA si está activo, misma respuesta para cualquier correo, piloto solo con invitación |
+| Entrar y salir (`auth.ts`) | signIn, signUp, requestPasswordReset, signOut (públicas) | ninguno | ninguna, crean o cierran la sesión de quien llama | límites de intentos por cuenta y por dirección en la base de datos (0049), límites de Supabase, CAPTCHA si está activo, misma respuesta para cualquier correo, piloto solo con invitación |
 | Cuenta (`account.ts`) | updatePassword, changeEmail, eraseAccount | ninguno | Supabase Auth actúa sobre la persona con sesión, `erase_my_account` usa `auth.uid()` | prueba de la contraseña actual, contador de intentos en la base de datos, CAPTCHA si está activo |
 | Cuenta (`sign-out-everywhere.ts`, `consent.ts`, `profile.ts`) | signOutEverywhere, recordConsent, saveProfile | ninguno | solo la sesión, `record_privacy_consent` usa `auth.uid()`, sin permiso de columna para rol o consentimiento | topes y límites de tamaño |
 | Chequeo diario (`check-in.ts`) | saveCheckIn, saveWeeklyWeight, deleteCheckIn | checkInId | `save_check_in` usa `auth.uid()`, RLS | ventana de 14 días, topes |

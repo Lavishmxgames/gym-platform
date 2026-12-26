@@ -188,6 +188,16 @@ describe("the functions that take a text as an argument", () => {
     await expectNothingElseRan(before);
   });
 
+  it("the throttle functions treat the action and the keys as values: hostile ones are refused, never run", async () => {
+    const before = await fingerprint();
+    const hostile = ["sign_in'; DROP TABLE public.canary; --", "x' OR '1'='1", "%", "_"];
+    for (const text of hostile) {
+      await expect(asUser(db, null, () => db.query("SELECT * FROM public.check_auth_throttle($1, $2, NULL)", [text, "0".repeat(64)]), "anon")).rejects.toThrow(/unknown action/);
+      await expect(asUser(db, null, () => db.query("SELECT public.record_auth_failure('sign_in', $1, NULL)", [text]), "anon")).rejects.toThrow(/bad key/);
+    }
+    await expectNothingElseRan(before);
+  });
+
   it("record_privacy_consent treats the version as a value: a hostile one records nothing", async () => {
     const before = await fingerprint();
     for (const text of ["1'; UPDATE public.profiles SET role='admin'; --", "' OR 1=1 --", "%", "9".repeat(10_000)]) {
