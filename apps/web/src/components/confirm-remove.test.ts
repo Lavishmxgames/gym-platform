@@ -25,7 +25,9 @@ describe("the confirmation before removing a row of performed data", () => {
     expect(html).not.toMatch(/<details[^>]* open/);
     // The only form is the Yes one, and it sits after the summary that opens the details
     expect(html.match(/<form\b/g)).toHaveLength(1);
-    expect(html.indexOf("<summary")).toBeLessThan(html.indexOf("<form"));
+    // The form is inside the details and after the summary closes, never inside the summary
+    expect(html.indexOf("</summary>")).toBeLessThan(html.indexOf("<form"));
+    expect(html.indexOf("<form")).toBeLessThan(html.indexOf("</details>"));
     expect(action).not.toHaveBeenCalled();
   });
 
@@ -42,5 +44,23 @@ describe("the confirmation before removing a row of performed data", () => {
     const html = render("text");
     expect(html).toContain('<span aria-hidden="true">Remove</span><span class="sr-only">Remove set 2 of Bench</span>');
     expect(html).toContain("min-h-11");
+  });
+
+  it.each(["text", "button"] as const)("hides the disclosure marker in the %s look, also in Safari", (look) => {
+    const html = render(look);
+    expect(html).toMatch(/<summary[^>]*list-none[^>]*-webkit-details-marker/);
+  });
+
+  it("escapes a hostile name in the screen reader name, the question and the hidden value", () => {
+    const hostile = `Bench "x" <b>&</b> it's 😀`;
+    const html = renderToStaticMarkup(
+      createElement(ConfirmRemove, { action, fields: { setId: hostile }, triggerLabel: "Remove", triggerName: hostile, question: hostile, confirmLabel: "Yes", cancelLabel: "No", look: "text" }),
+    );
+    expect(html).not.toContain("<b>");
+    expect(html).not.toContain(`"x"`);
+    expect(html).toContain("&lt;b&gt;&amp;&lt;/b&gt;");
+    expect(html).toContain("&quot;x&quot;");
+    expect(html).toContain("it&#x27;s 😀");
+    expect(html.match(/&lt;b&gt;/g)).toHaveLength(3);
   });
 });

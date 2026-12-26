@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { textButtonClass } from "@/components/ui/text-link";
+import { summaryTextButtonClass } from "@/components/ui/text-link";
 
 // The outlined look of the secondary button, for a trigger that sits in a row of its own
 const buttonTriggerClass =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-2 border-royal px-6 text-center font-semibold text-royal hover:bg-royal hover:text-surface";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-2 border-royal px-6 text-center font-semibold text-royal hover:bg-royal hover:text-surface list-none [&::-webkit-details-marker]:hidden";
 
 /**
  * Asks before a row of performed data is removed, with the same pattern as the discard of a workout: a native `details`, so
@@ -33,7 +33,7 @@ export function ConfirmRemove({
 }) {
   return (
     <details className="group flex flex-col items-end gap-2">
-      <summary className={look === "text" ? textButtonClass : buttonTriggerClass}>
+      <summary className={look === "text" ? summaryTextButtonClass : buttonTriggerClass}>
         <span className="group-open:hidden">
           <span aria-hidden="true">{triggerLabel}</span>
           <span className="sr-only">{triggerName}</span>

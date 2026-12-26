@@ -190,10 +190,22 @@ describe("maxes screen", () => {
     expect(confirmation).not.toMatch(/<details[^>]* open/);
     expect(confirmation).toContain("deleteMaxQuestion");
     expect(confirmation.match(/<form\b/g)).toHaveLength(1);
-    expect(confirmation.indexOf("<summary")).toBeLessThan(confirmation.indexOf("<form"));
+    expect(confirmation.indexOf("</summary>")).toBeLessThan(confirmation.indexOf("<form"));
+    expect(confirmation.indexOf("<form")).toBeLessThan(confirmation.indexOf("</details>"));
     expect(confirmation).toContain(`name="maxId" value="${rowId(1)}"`);
     // No form outside the confirmation removes a max
     expect(html.match(/name="maxId"/g)).toHaveLength(1);
+  });
+
+  it("escapes a special exercise name in the names and the question of the remove control", async () => {
+    mocks.results.set("one_rep_maxes", [{ data: [maxRow({ id: rowId(1), value_kg: 100, entered_value: 100, entered_unit: "kg", day: "2026-11-04", created: "2026-11-04T09:00:00+00:00" })] }, { data: [] }]);
+    mocks.results.set("exercises", [{ data: [{ ...exercises.data[0], exercise_translations: [{ locale: "es", name: `Press "x" <b>&</b> it's 😀` }, { locale: "en", name: `Press "x" <b>&</b> it's 😀` }] }] }]);
+    mocks.results.set("profiles", [profile("kg")]);
+    const element = await MaxesPage({ params: Promise.resolve({ locale: "es" }), searchParams: Promise.resolve({}) });
+    const html = renderToStaticMarkup(element);
+    expect(html).not.toContain("<b>");
+    expect(html).toContain("&lt;b&gt;&amp;&lt;/b&gt;");
+    expect(html).toContain("it&#x27;s 😀");
   });
 
   it("throws to the error page when the query for corrections fails", async () => {

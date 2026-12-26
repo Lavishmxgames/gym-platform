@@ -348,8 +348,8 @@ describe("the open workout pages (issue 202)", () => {
     expect(source).not.toMatch(/className="[^"]*\bunderline\b/);
     // The three delete controls are the shared confirmation, which uses the shared text button class (a bare submit button never removes a set)
     expect(source.match(/<ConfirmRemove\b/g)).toHaveLength(3);
-    expect(source).not.toContain("textButtonClass");
-    expect(read("components/confirm-remove.tsx")).toContain("textButtonClass");
+    expect(source).not.toContain("summaryTextButtonClass");
+    expect(read("components/confirm-remove.tsx")).toContain("summaryTextButtonClass");
     expect(source.match(/className=\{summaryLinkClass\}/g)).toHaveLength(1);
     expect(source.match(/className=\{summaryButtonClass\}/g)).toHaveLength(1);
     const link = read("components/ui/text-link.tsx");

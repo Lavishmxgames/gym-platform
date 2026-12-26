@@ -361,15 +361,15 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                             </span>
                             {cell.set ? (
                               <ConfirmRemove
- action={deleteSetAction}
- fields={{ setId: cell.set.id, workoutLogId: logId }}
- triggerLabel={t("delete")}
- triggerName={t("deleteSetNamed", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}
- question={t("deleteSetQuestion", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}
- confirmLabel={tc("confirm")}
- cancelLabel={tc("cancel")}
- look="text"
- />
+                                action={deleteSetAction}
+                                fields={{ setId: cell.set.id, workoutLogId: logId }}
+                                triggerLabel={t("delete")}
+                                triggerName={t("deleteSetNamed", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}
+                                question={t("deleteSetQuestion", { number: cell.set.set_number, name: nameOf(item.exerciseId) })}
+                                confirmLabel={tc("confirm")}
+                                cancelLabel={tc("cancel")}
+                                look="text"
+                              />
                             ) : null}
                           </div>
                           {cell.state === "next" && item.line !== null ? (
@@ -458,15 +458,15 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                                         {standing && standing.load !== "unknown" ? ` · ${t("loadStanding", { standing: t(`standing.${standing.load}`) })}` : ""}
                                       </span>
                                       <ConfirmRemove
- action={deleteSetAction}
- fields={{ setId: set.id, workoutLogId: log.data.id }}
- triggerLabel={t("delete")}
- triggerName={t("deleteSetNamed", { number: set.set_number, name: nameOf(item.exerciseId) })}
- question={t("deleteSetQuestion", { number: set.set_number, name: nameOf(item.exerciseId) })}
- confirmLabel={tc("confirm")}
- cancelLabel={tc("cancel")}
- look="text"
- />
+                                        action={deleteSetAction}
+                                        fields={{ setId: set.id, workoutLogId: log.data.id }}
+                                        triggerLabel={t("delete")}
+                                        triggerName={t("deleteSetNamed", { number: set.set_number, name: nameOf(item.exerciseId) })}
+                                        question={t("deleteSetQuestion", { number: set.set_number, name: nameOf(item.exerciseId) })}
+                                        confirmLabel={tc("confirm")}
+                                        cancelLabel={tc("cancel")}
+                                        look="text"
+                                      />
                                     </li>
                                   );
                                 })}
@@ -515,15 +515,15 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                       {set.rpe !== null ? ` · RPE ${set.rpe}` : ""}
                     </span>
                     <ConfirmRemove
- action={deleteSetAction}
- fields={{ setId: set.id, workoutLogId: log.data.id }}
- triggerLabel={t("delete")}
- triggerName={t("deleteSetNamed", { number: set.set_number, name: nameOf(exerciseId) })}
- question={t("deleteSetQuestion", { number: set.set_number, name: nameOf(exerciseId) })}
- confirmLabel={tc("confirm")}
- cancelLabel={tc("cancel")}
- look="text"
- />
+                      action={deleteSetAction}
+                      fields={{ setId: set.id, workoutLogId: log.data.id }}
+                      triggerLabel={t("delete")}
+                      triggerName={t("deleteSetNamed", { number: set.set_number, name: nameOf(exerciseId) })}
+                      question={t("deleteSetQuestion", { number: set.set_number, name: nameOf(exerciseId) })}
+                      confirmLabel={tc("confirm")}
+                      cancelLabel={tc("cancel")}
+                      look="text"
+                    />
                   </li>
                 ))}
               </ol>
