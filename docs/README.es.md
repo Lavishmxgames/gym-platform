@@ -22,6 +22,7 @@ English: [README.md](README.md)
 * [runbooks.md](runbooks.md): Guías operativas. Versión en español: Hecho
 * [security.md](security.md): Base de seguridad. Versión en español: Hecho
 * [backend-attacks.md](backend-attacks.md): Inventario de acciones y rutas, ataques directos. Versión en español: Hecho
+* [session-security.md](session-security.md): Cookies de sesión, duración, alcances de cierre, cambio de contraseña y correo. Versión en español: Hecho
 * [auth.md](auth.md): Autenticación. Versión en español: Hecho
 * [threat-notes.md](threat-notes.md): Notas de amenazas. Versión en español: Hecho
 * [SECURITY.md](../SECURITY.md): Cómo reportar una vulnerabilidad. Versión en español: Hecho

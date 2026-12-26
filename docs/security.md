@@ -149,6 +149,11 @@ Español: [security.es.md](security.es.md)
 
 * Direct attacks on the backend (issue 38): inventory of every server action and route, and the tests that guard it, see [backend-attacks.md](backend-attacks.md)
 
+## Session hijacking
+
+* Session hijacking (issue 45): cookies, lifetime, sign out scopes, password and email changes, new device notice, owner checklist for the Supabase dashboard, see [session-security.md](session-security.md)
+* Result: the browser cookie lifetime is now 30 days instead of 400. No gap found in sign out or in the password and email changes
+
 ## Data leak review
 
 * Issue 41, reviewed on 2026-12-25. Result: one small hardening, no real leak of health data found

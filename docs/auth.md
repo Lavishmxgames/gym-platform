@@ -162,7 +162,7 @@ Español: [auth.es.md](auth.es.md)
 * The redirect target of the callback comes from a query string. `safeRedirectPath` only lets paths of this site through and rejects absolute URLs, `//host`, backslashes and control characters
 * Passwords have between 10 characters and 72 bytes
   * 72 bytes is the limit of bcrypt and it counts bytes, so a password with accents or emoji can be shorter in characters
-* Session cookies are httpOnly, lax and secure in production (`src/lib/supabase/cookies.ts`)
+* Session cookies are httpOnly, lax and secure in production, kept 30 days at most (`src/lib/supabase/cookies.ts`), see [session-security.md](session-security.md)
   * The browser has no Supabase client, so a script injected into a page cannot read the refresh token
 * The proxy matcher leaves out the whole segments `/api`, `/auth`, `/trpc`, `/_next` and `/_vercel`. Routes that only start with the same letters, like `/authors`, are still handled
 * The callback is not localized and sets its own cookies
