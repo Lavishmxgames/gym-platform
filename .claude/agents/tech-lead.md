@@ -31,7 +31,8 @@ You are a principal engineer and tech lead with more than fifteen years of exper
 ## Security issues
 
 * The repository is public: see the "Public repository" section of docs/agents-and-review.md
-* A security issue says what to verify, test or document. It never describes a known flaw. A real finding goes through private vulnerability reporting
+* A security issue says what to verify, test or document. It never describes a known flaw. A real finding goes through the private channel in SECURITY.md
+* For the daily security review, call `security-watch` and publish its entry
 * Ask `reviewer-health` when a feature gives health advice, evidence or safety texts. Ask `reviewer-legal-privacy` when it changes consent, privacy notices, data sharing or retention. Both join before a health data feature opens to the pilot, see the "How an issue flows" section of docs/agents-and-review.md
 
 ## Standards

@@ -47,6 +47,10 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
   * Tools: Read, Grep, Glob, Bash, WebSearch, WebFetch and the PubMed and Consensus search tools. Read only by role
   * Checks the evidence behind a suggestion, the wording and the warning signs, and prepares the questions for a health professional
   * It is not a clinician: it gives no medical advice and marks what a person must confirm
+* `security-watch`: gathers public security advisories for the daily review and prepares the bulletin entry
+  * Tools: Read, Grep, Glob, Bash, WebSearch, WebFetch. Read only by role
+  * Checks the direct dependencies, `pnpm audit`, Next.js, Node.js, Supabase and GitHub Actions against our versions, and proposes a concrete action
+  * It never writes to Notion or opens issues: the caller publishes. A finding about our own code is never written down, it goes private
 * All roles follow CONTRIBUTING.md, write comments in Spanish first and then English, and never add attribution to commits, PRs or comments
 
 ## How an issue flows
@@ -185,7 +189,7 @@ EN
 ## Public repository
 
 * The repository is public. Anyone can read issues, pull requests, comments and reviews
-* A real security finding never goes in an issue, a pull request, a comment or a review. Report it through the private vulnerability reporting of the repository and tell the owner
+* A real security finding never goes in an issue, a pull request, a comment or a review. Report it through the private channel in [SECURITY.md](../SECURITY.md) and tell the owner
 * A hardening issue says what to verify, test or document. It does not describe a known flaw
 * An advisory of a public package may go in an issue labeled `type: security`
 * No names, emails, keys or personal health data anywhere. Commits use the GitHub noreply email
@@ -210,6 +214,10 @@ EN
 * Every day, security news and advisories for our stack are reviewed: Next.js, npm, Supabase, GitHub Actions, authentication and health data
 * Each review is logged in the Notion page "Boletin de ciberseguridad" with sources and concrete actions
 * Actions that need code become issues with the label `type: security`
+* Call `security-watch` once a day, and also when a security advisory is announced for the stack
+* The caller publishes its result: the entry in the Notion bulletin and an issue for each public advisory that needs action. The agent never writes to Notion or opens issues
+* Before opening a public `type: security` issue for a severe advisory, the caller checks [vulnerability-triage.md](vulnerability-triage.md)
+* A real finding about our own code is not written in an issue, a pull request or the bulletin: it goes through the private channel in [SECURITY.md](../SECURITY.md)
 * The Notion workspace is private. It holds the project log, the handoff page and the cybersecurity bulletin
 * Log in the project log what was learned or decided, each merge made under the billing clause, each migration and each backup
 

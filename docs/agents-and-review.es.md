@@ -47,6 +47,10 @@ Los roles viven en `.claude/agents/*.md`. Cada archivo tiene un nombre, una desc
   * Herramientas: Read, Grep, Glob, Bash, WebSearch, WebFetch y las búsquedas de PubMed y Consensus. Es de solo lectura por rol
   * Revisa la evidencia detrás de una sugerencia, la redacción y las señales de alerta, y prepara las preguntas para un profesional de la salud
   * No es clínico: no da consejo médico y marca lo que debe confirmar una persona
+* `security-watch`: reúne los avisos públicos de seguridad para la revisión diaria y prepara la entrada del boletín
+  * Herramientas: Read, Grep, Glob, Bash, WebSearch, WebFetch. Es de solo lectura por rol
+  * Revisa las dependencias directas, `pnpm audit`, Next.js, Node.js, Supabase y GitHub Actions contra nuestras versiones, y propone una acción concreta
+  * Nunca escribe en Notion ni abre issues: quien lo llama publica. Un hallazgo sobre nuestro propio código no se escribe, va por el canal privado
 * Todos los roles siguen CONTRIBUTING.es.md, escriben los comentarios primero en español y luego en inglés, y nunca agregan atribución a commits, PRs ni comentarios
 
 ## Flujo de un issue
@@ -186,7 +190,7 @@ EN
 ## Repositorio público
 
 * El repositorio es público. Cualquier persona puede leer issues, pull requests, comentarios y reviews
-* Un hallazgo real de seguridad nunca va en un issue, un pull request, un comentario ni una review. Se reporta por el reporte privado de vulnerabilidades del repositorio y se avisa a la persona dueña
+* Un hallazgo real de seguridad nunca va en un issue, un pull request, un comentario ni una review. Se reporta por el canal privado de [SECURITY.es.md](../SECURITY.es.md) y se avisa a la persona dueña
 * Un issue de refuerzo dice qué verificar, probar o documentar. No describe un fallo conocido
 * Un aviso de un paquete público puede ir en un issue con la etiqueta `type: security`
 * Sin nombres, correos, claves ni datos de salud personales en ningún sitio. Los commits usan el correo noreply de GitHub
@@ -212,6 +216,10 @@ EN
 * Cada día se revisan noticias y avisos de seguridad de nuestro stack: Next.js, npm, Supabase, GitHub Actions, autenticación y datos de salud
 * Cada revisión se anota en la página de Notion "Boletin de ciberseguridad" con fuentes y acciones concretas
 * Las acciones que necesitan código se vuelven issues con la etiqueta `type: security`
+* Llama a `security-watch` una vez al día, y también cuando se anuncie un aviso de seguridad para el stack
+* Quien lo llama publica el resultado: la entrada en el boletín de Notion y un issue por cada aviso público que necesite acción. El agente nunca escribe en Notion ni abre issues
+* Antes de abrir un issue público `type: security` por un aviso grave, quien lo llama revisa [vulnerability-triage.es.md](vulnerability-triage.es.md)
+* Un hallazgo real sobre nuestro propio código no se escribe en un issue, un pull request ni el boletín: va por el canal privado de [SECURITY.es.md](../SECURITY.es.md)
 * El espacio de Notion es privado. Contiene el registro del proyecto, la página de traspaso y el boletín de ciberseguridad
 * Anota en el registro del proyecto lo aprendido o decidido, cada fusión hecha bajo la cláusula de facturación, cada migración y cada respaldo
 

@@ -114,6 +114,7 @@ The end to end suite runs only on your machine, against gym-QAE. See [e2e.md](e2
   * `reviewer-qa-security` reviews quality, tests and security before a PR is merged
   * `reviewer-legal-privacy` does a first pass legal and privacy review of features with health data, it does not replace a lawyer
   * `reviewer-health` does a first pass review of health content and evidence, it does not replace a health professional
+  * `security-watch` gathers public security advisories for the daily review, read only, the caller publishes
 
 ## Team rules
 
