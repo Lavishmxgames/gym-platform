@@ -74,6 +74,7 @@ Español: [security.es.md](security.es.md)
 * Dependabot for npm and GitHub Actions, with minor and patch updates grouped in one PR per ecosystem. Exact pins of ADR 0033 stay out of the group
 * The dependency policy is in ADR 0033
 * The controls of the supply chain, how each is tested and the owner checklist: [supply-chain.md](supply-chain.md)
+* The audit for backdoors, with the list of high privilege roles, functions and variables, and the owner checklist: [backdoors.md](backdoors.md)
 * pnpm denies dependency install scripts by default
 * pnpm ignores package versions published in the last 24 hours (`minimumReleaseAge`)
 * GitHub Actions are pinned to full commit SHAs and the workflows use least privilege tokens

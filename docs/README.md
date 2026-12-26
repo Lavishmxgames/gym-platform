@@ -34,6 +34,7 @@ Español: [README.es.md](README.es.md)
 * [traffic-floods.md](traffic-floods.md): Plan for traffic floods, provider limits, alerts and response. Spanish counterpart: Done
 * [supply-chain-and-installers.md](supply-chain-and-installers.md): Files the app receives, scripts and installers, integrity measures. Spanish counterpart: Done
 * [supply-chain.md](supply-chain.md): Supply chain controls of ADR 0033, how each is tested, allowed actions, dependencies to watch, owner checklist. Spanish counterpart: Done
+* [backdoors.md](backdoors.md): Audit for backdoors, privileged roles and functions with owner and reason, debug and hidden access, owner checklist. Spanish counterpart: Done
 * [zero-day-response.md](zero-day-response.md): Zero day response, kill switches, smallest surface and the Node floor. Spanish counterpart: Done
 * [backups.md](backups.md): Encrypted local backups. Spanish counterpart: Done
 * [breach-response.md](breach-response.md): Breach response, who decides, who is told and when. Spanish counterpart: Done
