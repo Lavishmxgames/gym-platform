@@ -25,12 +25,14 @@ Los roles viven en `.claude/agents/*.md`. Cada archivo tiene un nombre, una desc
 * `dev`: implementa issues en el monorepo con pruebas, migraciones y commits pequeños
   * Herramientas: Read, Write, Edit, Grep, Glob, Bash
   * Sigue los patrones existentes, mantiene el cambio pequeño y valida las entradas con zod
-  * Abre el pull request con la plantilla y lo mantiene en verde
+  * Abre el pull request con la plantilla y lo mantiene en verde, con etiquetas e hito puestos al crearlo
+  * Antes del último push corre `git fetch`, hace rebase sobre `origin/main`, repite los checks del área tocada y clasifica las tablas, vistas y funciones definer nuevas en las pruebas de la matriz RLS y del alcance definer
 * `tech-lead`: planea el trabajo, escribe ADR y revisa el diseño de los pull requests
   * Herramientas: Read, Grep, Glob, Bash, WebSearch, WebFetch
   * Convierte metas en issues pequeños con criterios de aceptación, etiquetas e hito
   * Escribe un ADR con al menos dos alternativas para cada decisión costosa de revertir
   * Rechaza pull requests sin pruebas para el comportamiento nuevo y avisa de todo cambio que obligue a un servicio de pago
+  * Cierra un issue de prueba de uso solo con un comentario que nombra los insumos y la evidencia de cada criterio, y en la revisión de listo dice qué puntos ya cubren pruebas o documentos existentes
 * `qa`: diseña el plan de pruebas, busca casos límite y verifica los resultados contra una referencia independiente
   * Herramientas: Read, Write, Edit, Grep, Glob, Bash
   * Solo escribe y edita pruebas y no cambia el código que prueba: reporta el defecto a `dev`
@@ -138,6 +140,23 @@ EN
 * Thanks for the change. Could you validate this field before saving it?
 ```
 
+## Forma de un hallazgo
+
+* Los revisores, `qa` y `tech-lead` (cuando revisa) reportan cada hallazgo con los mismos campos:
+  * id
+  * hallazgo
+  * evidencia, con archivo y línea
+  * severidad: bloqueante, sugerencia o pregunta
+  * quién confirma
+  * público o privado
+* `reviewer-health` y `reviewer-legal-privacy` mantienen su tabla y suman sus propias columnas (fuente y fecha, riesgo) a estos campos
+* Todo informe termina con un veredicto de una línea en español y en inglés
+* `reviewer-health` y `reviewer-legal-privacy` terminan además con "Inputs read" (rutas), "Searches made" (consultas genéricas o ninguna), "Not reviewed" y "Open sign-offs"
+  * Las confirmaciones pendientes se listan y el agente nunca las marca como confirmadas: quien lo llama pregunta a la persona
+* Un hallazgo privado: un fallo real va solo por el canal privado de [SECURITY.es.md](../SECURITY.es.md)
+  * El resumen público dice solo "existe un hallazgo privado", sin detalle
+  * Los informes describen controles, nunca fallos, porque el repositorio es público. Vale para todos los revisores y para `security-watch`
+
 ## Entrega sin pull request
 
 * Cuando quien llama aún no tiene un pull request, el informe da:
@@ -167,7 +186,7 @@ EN
 * Lee el último resultado de cada check y no el resumen del pull request. `gh pr view N --json statusCheckRollup` lista cada ejecución, y cuenta la última de cada nombre
 * `policy` puede fallar en la primera ejecución cuando empieza antes de que GitHub aplique las etiquetas. Las siguientes pasan. Comprueba que la última esté en verde antes de fusionar
 * `mergeable` puede decir `UNKNOWN` unos segundos después de que `main` cambia. Pregunta de nuevo
-* Agrega etiquetas a un pull request con la API REST: `gh api -X POST repos/OWNER/REPO/issues/N/labels -f 'labels[]=NAME'`. `gh pr edit` falla con un error de GraphQL sobre proyectos clásicos
+* Agrega etiquetas a un pull request con la API REST: `gh api -X POST repos/OWNER/REPO/issues/N/labels -f 'labels[]=NAME'`. `gh pr edit` falla con un error de GraphQL sobre proyectos clásicos. `gh issue view` puede fallar igual: usa `gh api repos/OWNER/REPO/issues/N`
 
 ## Cuando el CI no puede correr por facturación
 
@@ -283,3 +302,4 @@ Nunca:
 * El hook también rechaza una primera línea que no tenga la forma `type(scope): subject`, con un asunto de al menos 3 caracteres
 * El scope usa solo letras minúsculas, dígitos y guiones
 * En los archivos, los archivos de rol de `.claude/agents` y este documento pueden describir el rol del agente revisor de forma objetiva, con palabras comunes
+* En commits y texto de PR nunca escribas la ruta de la carpeta de agentes ni esas palabras, ni para describir el cambio. Di "definiciones de agentes"

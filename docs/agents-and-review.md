@@ -25,12 +25,14 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
 * `dev`: implements issues in the monorepo with tests, migrations and small commits
   * Tools: Read, Write, Edit, Grep, Glob, Bash
   * Follows the existing patterns, keeps the change small and validates inputs with zod
-  * Opens the pull request with the template and keeps it green
+  * Opens the pull request with the template and keeps it green, with labels and milestone set at creation
+  * Before the last push it runs `git fetch`, rebases on `origin/main`, reruns the checks of the touched area and classifies new tables, views and definer functions in the RLS matrix and definer scope tests
 * `tech-lead`: plans work, writes ADRs and reviews pull requests for design
   * Tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
   * Turns goals into small issues with acceptance criteria, labels and a milestone
   * Writes an ADR with at least two alternatives for each decision that is costly to reverse
   * Rejects pull requests without tests for new behavior and flags any change that forces a paid service
+  * Closes a usage test issue only with a comment that names the inputs and the evidence for each criterion, and says in the readiness check which items existing tests or docs already cover
 * `qa`: designs the test plan, finds edge cases and checks results against an independent reference
   * Tools: Read, Write, Edit, Grep, Glob, Bash
   * Writes and edits tests only and does not change the code under test: it reports the defect to `dev`
@@ -137,6 +139,23 @@ EN
 * Thanks for the change. Could you validate this field before saving it?
 ```
 
+## Finding shape
+
+* Reviewers, `qa` and `tech-lead` (when reviewing) report each finding with the same fields:
+  * id
+  * finding
+  * evidence, with file and line
+  * severity: blocking, suggestion or question
+  * who confirms
+  * public or private
+* `reviewer-health` and `reviewer-legal-privacy` keep their table and add their own columns (source and date, risk) to these fields
+* Every report ends with a one line verdict in Spanish and in English
+* `reviewer-health` and `reviewer-legal-privacy` also end with "Inputs read" (paths), "Searches made" (generic queries or none), "Not reviewed" and "Open sign-offs"
+  * Open sign-offs are listed and never marked as confirmed by the agent: the caller asks the human
+* A private finding: a real flaw goes only through the private channel in [SECURITY.md](../SECURITY.md)
+  * The public summary says only "a private finding exists", with no detail
+  * Reports describe controls, never flaws, because the repository is public. This holds for every reviewer and for `security-watch`
+
 ## Hand off without a pull request
 
 * When the caller has no pull request yet, the report gives:
@@ -166,7 +185,7 @@ EN
 * Read the latest result of each check and not the summary of the pull request. `gh pr view N --json statusCheckRollup` lists every run, and the latest run of each name counts
 * `policy` can fail on the first run when it starts before GitHub applies the labels. The later runs pass. Check that the latest one is green before merging
 * `mergeable` can say `UNKNOWN` for a few seconds after `main` moves. Ask again
-* Add labels to a pull request with the REST API: `gh api -X POST repos/OWNER/REPO/issues/N/labels -f 'labels[]=NAME'`. `gh pr edit` fails with a GraphQL error about classic projects
+* Add labels to a pull request with the REST API: `gh api -X POST repos/OWNER/REPO/issues/N/labels -f 'labels[]=NAME'`. `gh pr edit` fails with a GraphQL error about classic projects. `gh issue view` can fail the same way: use `gh api repos/OWNER/REPO/issues/N`
 
 ## When CI cannot run because of billing
 
@@ -281,3 +300,4 @@ Never:
 * The hook also rejects a first line that is not in the form `type(scope): subject`, with a subject of at least 3 characters
 * The scope uses only lowercase letters, digits and hyphens
 * In files, the `.claude/agents` role files and this document may describe the reviewer agent role factually, with plain words
+* In commits and PR text, never write the agents folder path or those words, even to describe the change. Say "agent definitions"
