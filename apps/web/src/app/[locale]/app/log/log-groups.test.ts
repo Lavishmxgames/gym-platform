@@ -344,6 +344,70 @@ describe("the open workout with groups", () => {
   });
 });
 
+describe("the delete control of a set asks first, at the three places that draw a set", () => {
+  /** Each form that removes a set, with the hidden fields it posts, in the order of the page */
+  const removeForms = (html: string) =>
+    [...html.matchAll(/<form\b[^>]*>((?:\s*<input[^>]*\/?>)+)/g)]
+      .map((match) => Object.fromEntries([...match[1]!.matchAll(/name="(\w+)" value="([^"]*)"/g)].map((pair) => [pair[1]!, pair[2]!])))
+      .filter((fields) => "setId" in fields);
+
+  it("gives each set of a round, of a plain line and of a free workout its own form, with its own set id and the id of the log", async () => {
+    // Sites 1 and 2: a round of a group (Dumbbell row, Push-up) and a plain line (Squat)
+    const inRound = [set(1, lRow, xRow), set(1, lPush, xPush)];
+    const inPlain = [set(1, lSquat, xSquat), set(2, lSquat, xSquat)];
+    arrange(groupedPlan, [...inRound, ...inPlain]);
+    const planned = await draw();
+    const forms = removeForms(planned);
+    expect(forms.map((fields) => fields.setId).sort()).toEqual([...inRound, ...inPlain].map((row) => row.id).sort());
+    expect(new Set(forms.map((fields) => fields.setId)).size).toBe(4);
+    for (const fields of forms) expect(fields.workoutLogId).toBe(log);
+    // Site 3: a workout with no plan lists the sets by exercise
+    const free = [set(1, "", xSquat), set(2, "", xSquat), set(1, "", xRow)].map((row) => ({ ...row, workout_exercise_id: null, planned_line_id: null }));
+    arrange(null, free);
+    const freeForms = removeForms(await draw());
+    expect(freeForms.map((fields) => fields.setId).sort()).toEqual(free.map((row) => row.id).sort());
+    for (const fields of freeForms) expect(fields.workoutLogId).toBe(log);
+  });
+
+  it("opens a question first at every site: the form comes after the summary, inside the details, and nothing is open", async () => {
+    arrange(groupedPlan, [set(1, lRow, xRow), set(1, lSquat, xSquat)]);
+    const planned = await draw();
+    arrange(null, [{ ...set(1, "", xSquat), workout_exercise_id: null, planned_line_id: null }]);
+    const free = await draw();
+    for (const html of [planned, free]) {
+      const details = [...html.matchAll(/<details class="group flex[\s\S]*?<\/details>/g)].map((match) => match[0]);
+      expect(details.length).toBeGreaterThan(0);
+      for (const block of details) {
+        expect(block).not.toMatch(/^<details[^>]* open/);
+        expect(block.indexOf("</summary>")).toBeLessThan(block.indexOf("<form"));
+        expect(block.match(/<form\b/g)).toHaveLength(1);
+      }
+    }
+  });
+
+  it("says the real words in English and in Spanish, with the name of the exercise and that it cannot be undone", async () => {
+    arrange(groupedPlan, [set(1, lRow, xRow)]);
+    const english = plain(await draw());
+    expect(english).toContain("Remove set 1 of Dumbbell row? It cannot be undone.");
+    expect(english).toContain("Yes, remove");
+    arrange(groupedPlan, [set(1, lRow, xRow)]);
+    const spanish = plain(await draw("es"));
+    expect(spanish).toContain("¿Quitar la serie 1 de Dumbbell row? No se puede deshacer.");
+    expect(spanish).toContain("Sí, quitar");
+  });
+
+  it("escapes an exercise name with quotes, angle brackets, an ampersand, an apostrophe and an emoji", async () => {
+    arrange(groupedPlan, [set(1, lRow, xRow)]);
+    const hostile = `Row "x" <b>&</b> it's 😀`;
+    mocks.results.set("exercises", [{ data: [exercise(xSquat, "Squat"), exercise(xRow, hostile), exercise(xPush, "Push-up"), exercise(xCurl, "Cable curl"), exercise(xPress, "Pike press")] }]);
+    const html = await draw();
+    expect(html).not.toContain("<b>");
+    expect(html).toContain("&lt;b&gt;&amp;&lt;/b&gt;");
+    expect(html).toContain("it&#x27;s 😀");
+    expect(html).toContain("&quot;x&quot;");
+  });
+});
+
 describe("the weight of each planned exercise is in view (issue 326)", () => {
   /** Whether a `details` is still open around that position of the page */
   const insideDetails = (html: string, at: number) => {

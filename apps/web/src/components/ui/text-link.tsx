@@ -20,6 +20,8 @@ const tones: Record<TextLinkTone, string> = {
  * of the outlined button (royal on stone 8.31 to 1). Each one is a whole literal so the scan tests can read it.
  */
 export const textButtonClass = "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-2 text-sm font-semibold text-danger underline underline-offset-4 hover:text-ink";
+/** The text button as the trigger of a `details`: no disclosure triangle in Safari or older WebKit */
+export const summaryTextButtonClass = "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-2 text-sm font-semibold text-danger underline underline-offset-4 hover:text-ink list-none [&::-webkit-details-marker]:hidden";
 export const summaryLinkClass = "inline-flex min-h-11 cursor-pointer items-center font-semibold text-royal underline underline-offset-4 hover:text-ink";
 export const summaryButtonClass = "flex min-h-12 cursor-pointer list-none items-center justify-center rounded-full border-2 border-royal px-6 py-2 text-center font-semibold text-royal hover:bg-royal hover:text-surface [&::-webkit-details-marker]:hidden";
 

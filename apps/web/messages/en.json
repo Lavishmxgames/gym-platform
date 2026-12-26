@@ -446,6 +446,7 @@
     },
     "extraExerciseOpen": "Add an exercise outside the routine",
     "deleteSetNamed": "Remove set {number} of {name}",
+    "deleteSetQuestion": "Remove set {number} of {name}? It cannot be undone.",
     "openWorkoutLink": "Go to the workout in progress"
   },
   "BarSelector": {
@@ -534,6 +535,7 @@
     "corrected": "Correction saved",
     "truncated": "The latest {count} maxes are shown. Older ones may be missing, so some exercises show no Current label and no Correct button",
     "deleteMaxOf": "Remove the max of {exercise} from {day}",
+    "deleteMaxQuestion": "Remove the max of {exercise} from {day}? It cannot be undone.",
     "correctOf": "Correct the max of {exercise} from {day}",
     "correctDateHint": "If you change the date to one before another max of the same exercise, the correction will not be the current max"
   },
@@ -1334,6 +1336,10 @@
     "datedFinal": "It will be saved with the date {day}.",
     "confirm": "Yes, finish",
     "keep": "Keep logging"
+  },
+  "ConfirmRemove": {
+    "confirm": "Yes, remove",
+    "cancel": "Cancel"
   },
   "DiscardWorkout": {
     "discard": "Discard this log",

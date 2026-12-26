@@ -11,6 +11,7 @@ import {
   type WeightUnit,
 } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
+import { ConfirmRemove } from "@/components/confirm-remove";
 import { deleteMaxAction } from "@/app/actions/maxes";
 import { MaxAnnouncer } from "@/components/max-announcer";
 import { MaxCorrectionForm } from "@/components/max-correction-form";
@@ -88,6 +89,7 @@ export default async function MaxesPage({ params, searchParams }: Props) {
     }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
   const t = await getTranslations("Maxes");
+  const tc = await getTranslations("ConfirmRemove");
   const nameOf = (exerciseId: string) => options.find((option) => option.id === exerciseId)?.name ?? t("unknownExercise");
 
   const weightText = (max: MaxRow) => maxWeightText(max, unit);
@@ -198,12 +200,16 @@ export default async function MaxesPage({ params, searchParams }: Props) {
                     <span className={`min-w-0 flex-1 basis-56 text-base [overflow-wrap:anywhere] ${isReplaced ? "text-gray line-through" : ""}`}>
                       {formatDay(max.measured_on, locale)} · {nameOf(max.exercise_id)} · {weightText(max)} · {t(`sources.${max.source}`)}
                     </span>
-                    <form action={deleteMaxAction}>
-                      <input type="hidden" name="maxId" value={max.id} />
-                      <Button type="submit" variant="secondary" aria-label={t("deleteMaxOf", { exercise: nameOf(max.exercise_id), day: formatDay(max.measured_on, locale) })}>
-                        {t("delete")}
-                      </Button>
-                    </form>
+                    <ConfirmRemove
+                      action={deleteMaxAction}
+                      fields={{ maxId: max.id }}
+                      triggerLabel={t("delete")}
+                      triggerName={t("deleteMaxOf", { exercise: nameOf(max.exercise_id), day: formatDay(max.measured_on, locale) })}
+                      question={t("deleteMaxQuestion", { exercise: nameOf(max.exercise_id), day: formatDay(max.measured_on, locale) })}
+                      confirmLabel={tc("confirm")}
+                      cancelLabel={tc("cancel")}
+                      look="button"
+                    />
                   </div>
                   {isCurrent || isReplaced || max.corrects_id ? (
                     <p className="text-sm font-semibold text-navy">
