@@ -46,4 +46,12 @@ describe("the proxy wires the Turnstile switch into the policy", () => {
     expect(response.headers.get("content-security-policy")).toContain(HOST);
     expect(response.headers.get("content-security-policy-report-only")).toBeNull();
   });
+
+  it("forbids framing in the policy, in report only mode and when enforced", async () => {
+    const report = await proxy(new NextRequest("http://localhost:3000/es/login"));
+    expect(report.headers.get("content-security-policy-report-only")).toContain("frame-ancestors 'none'");
+    vi.stubEnv("CSP_ENFORCE", "true");
+    const enforced = await proxy(new NextRequest("http://localhost:3000/en/app"));
+    expect(enforced.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+  });
 });
