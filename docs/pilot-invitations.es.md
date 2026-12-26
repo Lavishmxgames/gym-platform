@@ -25,7 +25,7 @@ English: [pilot-invitations.md](pilot-invitations.md)
   * El seguimiento anónimo de Brevo está activo. La cuenta gratuita no puede desactivar el seguimiento. El enlace sigue pasando por un dominio de seguimiento de Brevo y el clic se registra con el destinatario anonimizado
   * La entrega a una dirección de Hotmail tardó de unos segundos a cerca de 5 horas en las pruebas. El enlace de un correo tardío ya caducó
   * La política en modo reporte señala `unsafe-eval` en `/es/login`. Viene de Zod y hoy es inofensivo
-  * En la consola del navegador, el script de Turnstile también incumple `script-src`. `CSP_ENFORCE` sigue apagado hasta terminar el issue 366
+  * En la consola del navegador, el script de Turnstile también incumplió `script-src`. No se pudo reproducir y no requiere cambios de código, ver la adenda del ADR 0020. `CSP_ENFORCE` sigue apagado hasta que pasen las dos pruebas de la persona dueña del issue 18 (clave de prueba en Preview y luego la clave real), ver `docs/security.es.md`. Hoy no es seguro activarla
   * Cookies de `challenges.cloudflare.com`, las dos seguras, contadas desde el 2026-12-06: `__cf_logged_in` dura unos 26 días y `CF_VERIFIED_DEVICE_...` unos 6 meses y es HttpOnly
   * El almacenamiento local de `challenges.cloudflare.com` tiene una clave, `cf.turnstile.u`. El almacenamiento de sesión está vacío
 * Antes de activar el CAPTCHA en otro entorno, prueba el widget en un navegador real

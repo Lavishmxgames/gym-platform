@@ -29,7 +29,11 @@ Español: [security.es.md](security.es.md)
   * Reports go to `/api/csp-report`, which limits the body size and the number of log lines
   * Checked on 2026-12-06 with a production build, `CSP_ENFORCE=true` and the Turnstile test key: only the sign in screen was opened, with no violation, and the widget completes. The test key always passes, so the real key still needs a check. `eval` is never allowed
   * Zod runs with `jitless` in the browser (`apps/web/src/instrumentation-client.ts`), so it no longer probes `new Function`. No `eval` violation showed on sign in with the change. See issue 366
-  * `CSP_ENFORCE` stays off in Production until the sign up and forgot password screens are checked the same way
+  * Issue 18, second Turnstile script: the tag is created with the nonce and `strict-dynamic` trusts what Turnstile adds, so no code change is planned and the cause of the old message is unproven. A local page with the same enforced policy and the test key gave no report. See the addendum of ADR 0020
+  * Owner test 1, test key, Preview only: the site key is set only in Production today, so in Vercel set `NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA` (Cloudflare test key) and `CSP_ENFORCE=true` for Preview only and redeploy. Without the key the widget does not exist and the test proves nothing
+  * On that preview, sign in, sign up and forgot password must complete the widget and submit. Read the Vercel logs of that preview deployment and filter by `csp violation`: expect no line. Vercel protection on previews can give false alarms, so judge the lines by their `blocked-uri`
+  * Owner test 2, real key: the test key always passes, so test 1 is not enough. Before `CSP_ENFORCE` is turned on in Production, repeat the three flows with the real site key (Cloudflare dashboard, Turnstile, the production widget) and see no reports
+  * Passing both tests does not turn anything on by itself. `CSP_ENFORCE` stays off in Production and only the owner sets it. Today it is not safe to enable
   * Readiness plan, third party list and owner steps: [cookie-theft.md](cookie-theft.md)
 * Cloudflare Turnstile CAPTCHA is optional, see ADR 0020 and [pilot-invitations.md](pilot-invitations.md)
   * The widget and the token exist only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set

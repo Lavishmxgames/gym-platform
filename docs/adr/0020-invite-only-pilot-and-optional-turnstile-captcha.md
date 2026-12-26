@@ -62,7 +62,7 @@ Español: [0020-invite-only-pilot-and-optional-turnstile-captcha.es.md](0020-inv
 * The CSP names `https://challenges.cloudflare.com` only with the key set, in `frame-src` and `connect-src` (not `script-src`: the script carries the nonce and `strict-dynamic` ignores host lists), and keeps the nonce, `strict-dynamic` and the report only switch
 * Order matters: deploy the site key first, enable CAPTCHA in Supabase last. No migration, no dashboard setting changed from code
 
-## Addendum 2026-12-06 (issue 366)
+## Addendum 2026-12-06 (issue 366 of the previous repository, now issue 18)
 
 * A production build with `CSP_ENFORCE=true` and the Turnstile test key was opened in a normal browser. The sign in screen showed no violation and the widget finished with success. So the Turnstile scripts are not blocked by `script-src` with the nonce and `strict-dynamic`
 * The report seen on 2026-12-06 came from report only mode in Production. It is not a sign of blocking, and no host is added to `script-src`
@@ -70,3 +70,12 @@ Español: [0020-invite-only-pilot-and-optional-turnstile-captcha.es.md](0020-inv
 * Zod now runs with `jitless` in the browser. With that change in the build, no `eval` violation showed on the sign in screen. `jitless` is read when a schema is created, so the file runs before any client schema. `'unsafe-eval'` stays out of production
 * The test key `1x00000000000000000000AA` always passes. It does not prove the behavior with the real key, so `CSP_ENFORCE` stays off until the real key is tested
 * Not checked yet: sign up and forgot password with the widget under an enforced policy. `CSP_ENFORCE` stays off in Production until they are
+
+## Addendum 2026-12-26 (issue 18)
+
+* Question: why was the second Turnstile script (`/turnstile/v0/g/.../api.js`) reported against `script-src`
+* How we load it: `loadTurnstile` in `apps/web/src/lib/turnstile.ts` creates the script tag with `script.nonce` set to the nonce of the page. `/turnstile/v0/api.js` answers with a redirect to the versioned `g/<hash>/api.js`, so the second URL is the same script after the redirect
+* Check: a local page with the same policy as ours, enforced (`script-src 'self' 'nonce-...' 'strict-dynamic'`, `frame-src` and `connect-src` with the Cloudflare host) and the test key. Chrome loaded the script, rendered the widget and sent no report. It also sent none when the tag had no nonce, because the tag was added by a script that has the nonce and `strict-dynamic` trusts what a trusted script adds
+* Conclusion: the code is right and needs no change. The nonce is already passed, the redirect and the scripts that Turnstile adds are trusted by `strict-dynamic`. We could not reproduce the 2026-12-06 console message. The cause is not proven, and a content blocker, an extension or a page served before the nonce existed are possible. The check used a plain page, not the full app
+* Decision: no code change, no host in `script-src`, no `'unsafe-eval'`, no `'unsafe-inline'`. Zod `jitless` (the commit `fix(web): clear the eval CSP report with Zod jitless`, issue 366 of the previous repository) already removed the `eval` report and a test fails if it is not set
+* Still open and owner only: on a preview deployment with `CSP_ENFORCE=true` and the test key, sign in, sign up and forgot password must work with no line in `/api/csp-report`. `CSP_ENFORCE` stays off in Production until then
