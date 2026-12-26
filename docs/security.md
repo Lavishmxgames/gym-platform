@@ -126,6 +126,14 @@ Español: [security.es.md](security.es.md)
   * They are the only way an API role writes `status`, `starts_on` and `ends_on` of a program. A new program is inserted as a draft with no dates (ADR 0036)
 * Tests cover owners, coaches with and without consent, revocation, demoted coaches, admins, anonymous visitors, references to rows of others, forged provenance and account deletion
 * `packages/db/src/review-findings.test.ts` pins the findings of the independent review of the first migration
+* Audit of every table, issue 52. Three tests read the catalog, so a new table or function is covered without editing a list of names
+  * `rls-audit.test.ts`: row level security is on in every table of the public schema, each one has a policy (one listed table has none and no API role can touch it), anon has no privilege
+  * `rls-matrix.test.ts`: access matrix. Two fictional people get data in every table, then each actor reads every table and the rows seen are compared with the rule of the table
+    * Actors: the owner, another user, an admin, a coach with no link, a coach with a pending link and a coach with an accepted link. The accepted link is also tried with no scope and with each scope removed
+    * Rules: owner only, owner plus a coach with the scope, links, admin only, and closed to every API role
+    * The test fails when a table of the public schema is neither in the matrix nor listed there as not health data with a one line reason. To add a table, add one entry
+  * `definer-scope.test.ts`: every SECURITY DEFINER function is classified. It either uses `auth.uid()` or an `app.is_*` helper before it changes anything, or it is a trigger no API role can run, or it is a listed exception with a reason. An unclassified function fails the build
+  * Result: every table and every definer function is classified and the tests pass. Deeper hardening is tracked in #63
 * See [data-model.md](data-model.md) for how access works
 
 ## SQL injection review

@@ -129,6 +129,14 @@ English: [security.md](security.md)
   * Admins y visitantes anónimos
   * Referencias a filas ajenas, procedencia falsificada y borrado de cuenta
 * `packages/db/src/review-findings.test.ts` fija los hallazgos de la revisión independiente de la primera migración
+* Auditoría de cada tabla, issue 52. Tres pruebas leen el catálogo, así que una tabla o función nueva queda cubierta sin editar una lista de nombres
+  * `rls-audit.test.ts`: la seguridad por filas está activa en cada tabla del esquema público, cada una tiene política (una tabla listada no tiene y ningún rol de la API puede tocarla), anon no tiene privilegios
+  * `rls-matrix.test.ts`: matriz de acceso. Dos personas ficticias reciben datos en cada tabla, luego cada actor lee cada tabla y las filas vistas se comparan con la regla de la tabla
+    * Actores: la persona dueña, otro usuario, un admin, un coach sin vínculo, un coach con vínculo pendiente y un coach con vínculo aceptado. El vínculo aceptado se prueba también sin alcances y quitando cada alcance
+    * Reglas: solo la persona dueña, la dueña más un coach con el alcance, vínculos, solo admin, y cerrada a todo rol de la API
+    * La prueba falla cuando una tabla del esquema público no está en la matriz ni listada como no datos de salud con una razón de una línea. Para añadir una tabla, se añade una entrada
+  * `definer-scope.test.ts`: cada función SECURITY DEFINER está clasificada. O usa `auth.uid()` o un auxiliar `app.is_*` antes de cambiar nada, o es un disparador que ningún rol de la API puede ejecutar, o es una excepción listada con su razón. Una función sin clasificar rompe la compilación
+  * Resultado: cada tabla y cada función definer está clasificada y las pruebas pasan. El refuerzo más profundo se sigue en #63
 * Ver [data-model.es.md](data-model.es.md) para saber cómo funciona el acceso
 
 ## Revisión de inyección SQL
