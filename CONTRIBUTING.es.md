@@ -81,7 +81,7 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 * Si todos los jobs de GitHub Actions fallan al iniciar con el mensaje de pagos fallidos o del límite de gasto, es un bloqueo de facturación y no un fallo del código
 * Los minutos gratuitos del mes pueden agotarse. Se renuevan en la fecha del ciclo de facturación
-* El agente decide si fusiona o espera. Puede fusionar solo si todo lo siguiente se cumple, y si algo falla espera:
+* Sin el OK de la persona dueña para ese pull request, o una delegación por escrito, el agente espera. Con él, puede fusionar solo si todo lo siguiente se cumple, y si algo falla espera:
   * lint, typecheck, todas las pruebas y el build pasan en local con el commit exacto de la cabeza del PR, después de fusionar el último `main` en la rama
   * una revisión independiente aprobó el PR y sus puntos bloqueantes están corregidos
   * las líneas agregadas se revisaron en busca de secretos, datos personales de salud y `Ejemplo referencia/`, y los commits y el cuerpo del PR cumplen las reglas de commits y atribución

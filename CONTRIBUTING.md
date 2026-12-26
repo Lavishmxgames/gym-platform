@@ -81,7 +81,7 @@ Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 
 * If every GitHub Actions job fails to start with the message about failed payments or the spending limit, it is a billing block and not a code failure
 * The monthly free minutes can run out. They reset on the billing cycle date
-* The agent decides whether to merge or wait. It may merge only if all of this holds, and waits if anything fails:
+* Without the owner's OK for that pull request, or a written delegation, the agent waits. With it, the agent may merge only if all of this holds, and waits if anything fails:
   * lint, typecheck, all tests and build pass locally on the exact head commit of the PR, after merging the latest `main` into the branch
   * an independent review approved the PR and its blocking items are fixed
   * the added lines were scanned for secrets, personal health data and `Ejemplo referencia/`, and the commits and the PR body follow the commit and attribution rules
