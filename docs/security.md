@@ -150,7 +150,7 @@ Español: [security.es.md](security.es.md)
     * It does not try to move a row of the actor onto another person, `policies.test.ts` covers cases of that
   * `definer-scope.test.ts`: every SECURITY DEFINER function outside the system schemas is classified. It either uses `auth.uid()` or a caller helper (`app.is_*`, `coach_can` and the like) before it changes anything, or it is a trigger no API role can run, or it is a listed exception with a reason and the state the reason claims (return type, who can run it, no write). An unclassified function fails the build
     * The check of the caller is a heuristic on the text of the body, with unit cases for the known ways around it. Tests that call each function as different people are issue 63
-  * Result: every relation and every definer function is classified and the tests pass. Views, materialized views and foreign tables are covered by `rls-matrix.test.ts`. Policies that allow everything, the seven anon privileges and the `FORCE` decision (ADR 0045, proposed) are covered by `rls-audit.test.ts`. A read only audit of the real catalog is #151 and behaviour tests of two definer helpers are #152
+  * Result: every relation and every definer function is classified and the tests pass. Views, materialized views and foreign tables are covered by `rls-matrix.test.ts`. Policies that allow everything, the seven anon privileges and the `FORCE` decision (ADR 0045) are covered by `rls-audit.test.ts`. A read only audit of the real catalog is #151 and behaviour tests of two definer helpers are #152
 * See [data-model.md](data-model.md) for how access works
 
 ## SQL injection review

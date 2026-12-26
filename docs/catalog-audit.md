@@ -37,7 +37,7 @@ Español: [catalog-audit.es.md](catalog-audit.es.md)
 | `b3_anon_schema_rights` | `anon` has no `CREATE` on any schema and no `USAGE` on `app` |
 | `c_anon_columns` | `anon` has no column privilege, from a column grant or a table grant |
 | `d_rls_enabled` | Row level security is on in every table of `public` and `app` |
-| `e_rls_not_forced` | `FORCE ROW LEVEL SECURITY` is off in every table. This follows ADR 0045, which is still proposed. If the owner decides to force it, this check and the ADR change together |
+| `e_rls_not_forced` | `FORCE ROW LEVEL SECURITY` is off in every table. This follows ADR 0045. If that decision changes, this check and the ADR change together |
 | `f_policy_present` | Every table has a policy, except `auth_attempts`, `auth_throttle` and `write_throttle`, the list of `rls-audit.test.ts` |
 | `g_no_open_policy` | No permissive policy with `true` or `1 = 1` for `authenticated`, `anon` or PUBLIC. See the limits in section 7 |
 | `h_views_invoker` | A view is `security_invoker`, or `anon` and `authenticated` have no privilege on it, not on the view and not on a column. A materialized view has no such option, so it needs no privilege |
@@ -113,7 +113,7 @@ Español: [catalog-audit.es.md](catalog-audit.es.md)
 * Check `a_default_privileges` covers the roles that own our objects today. If a new role starts to create objects, review the check
 * Check `g_no_open_policy` sees only the literal `true` and `1 = 1`. It does not see `2 > 1`, `auth.uid() IS NOT NULL`, `true OR x` or a function that returns true, which is the likeliest open shape. The test pins these four as known limits, and `rls-matrix.test.ts` reads what each policy lets an actor read on the health data tables
 * Check `h_views_invoker` reads the stored text of the `security_invoker` option. It counts `true`, `yes`, `on` and `1`. PostgreSQL also accepts short spellings such as `t`. A view stored with one of them fails on the safe side
-* Check `e_rls_not_forced` depends on ADR 0045, which is proposed
+* Check `e_rls_not_forced` follows ADR 0045
 * A schema owned by Supabase is only reported. The default list of such schemas is in the SQL file
 * The migration 0001 revokes default execute privileges on functions in `public`, and that has no effect on PUBLIC: a default privilege limited to one schema cannot remove the PostgreSQL default that gives PUBLIC the execute right. A new function keeps that right until a migration revokes it. Checks `i2_definer_anon_execute` and `i3_definer_public_execute`, and the per function tests of `function-grants.test.ts`, cover it
 * The lists of the allowed exceptions repeat the ones of `rls-audit.test.ts`, and `definer-scope.test.ts` for the two functions that run before sign in. The test fails when they differ

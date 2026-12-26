@@ -2,7 +2,7 @@
 
 English: [0045-do-not-force-row-level-security.md](0045-do-not-force-row-level-security.md)
 
-* Estado: propuesto, espera la decisión de la persona dueña
+* Estado: aceptado por la persona dueña el 2026-12-27
 
 ## Resumen
 
@@ -10,4 +10,4 @@ English: [0045-do-not-force-row-level-security.md](0045-do-not-force-row-level-s
 
 ## Decisión
 
-* Propuesta: no forzar. La protección real es que ninguna migración crea roles ni cambia dueños ni da `SUPERUSER` o `BYPASSRLS`, y todas las tablas y funciones definer tienen la misma dueña, que no es un rol de la API. La dueña real se revisa en el #151. `rls-audit.test.ts` fija que ninguna tabla está forzada
+* No forzar. La protección real es que ninguna migración crea roles ni cambia dueños ni da `SUPERUSER` o `BYPASSRLS`, y todas las tablas y funciones definer tienen la misma dueña, que no es un rol de la API. La dueña real se revisa en el #151. `rls-audit.test.ts` fija que ninguna tabla está forzada
