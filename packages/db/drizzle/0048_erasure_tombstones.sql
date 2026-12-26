@@ -8,7 +8,7 @@
 --
 -- WHAT.
 --   1. public.erasure_tombstones (user_id uuid primary key, erased_at timestamptz not null default now()). NO foreign key to auth.users or
---      profiles: the account is gone when the row is written. Row level security enabled AND forced. The only policy is SELECT for
+--      profiles: the account is gone when the row is written. Row level security enabled, NOT forced (as role_audit and every other table of the project). The only policy is SELECT for
 --      admins (app.is_admin()). There is no insert, update or delete policy and no such grant, for any API role. anon has nothing.
 --   2. public.erase_my_account(): CREATE OR REPLACE with the body of 0022 unchanged, plus ONE statement: the insert into the table,
 --      right before the delete of auth.users, in the same transaction. If the erasure fails or is rolled back, no row stays. If the same id
@@ -31,13 +31,13 @@
 --   SELECT (SELECT count(*)::int FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relname = 'erasure_tombstones') AS table_exists,
 --          (SELECT count(*)::int FROM pg_proc WHERE proname = 'purge_erasure_tombstones') AS purge_exists,
 --          (SELECT count(*)::int FROM pg_proc WHERE proname = 'erase_my_account' AND prosecdef) AS erase_is_definer;
---   -- B. The migrating role bypasses row level security (expected: true). Without it, a forced table would block the insert of erase_my_account
+--   -- B. The migrating role owns the objects it creates, so it will own the table and erase_my_account (expected: the role name, and rolbypassrls true on Supabase)
 --   SELECT rolname, rolbypassrls FROM pg_roles WHERE rolname = current_user;
 --   -- C. Accounts and admins (informational, must stay as they are)
 --   SELECT (SELECT count(*)::int FROM auth.users) AS accounts, (SELECT count(*)::int FROM public.profiles WHERE role = 'admin') AS admins;
 --
 -- AUDIT AFTER APPLYING (compare with the numbers above):
---   -- 1. RLS enabled and forced, one policy, SELECT only, admin only (expected: true, true, 1, SELECT)
+--   -- 1. RLS enabled and not forced, one policy, SELECT only, admin only (expected: true, false, 1, SELECT)
 --   SELECT c.relrowsecurity, c.relforcerowsecurity, (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies,
 --          (SELECT string_agg(DISTINCT p.polcmd::text, ',') FROM pg_policy p WHERE p.polrelid = c.oid) AS commands
 --   FROM pg_class c WHERE c.oid = 'public.erasure_tombstones'::regclass;
@@ -50,6 +50,11 @@
 --          has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can,
 --          EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a WHERE a.grantee = 0) AS public_can
 --   FROM pg_proc p WHERE p.proname IN ('erase_my_account', 'purge_erasure_tombstones') ORDER BY 1;
+--   -- 3b. The owner of erase_my_account is the owner of the table, so the insert is not blocked by row level security without a policy (expected: same_owner true).
+--   --     The owner bypasses RLS because the table is not forced. rolbypassrls is informational (true on Supabase for postgres)
+--   SELECT pg_get_userbyid(p.proowner) AS function_owner, pg_get_userbyid(c.relowner) AS table_owner, p.proowner = c.relowner AS same_owner, r.rolbypassrls
+--   FROM pg_proc p JOIN pg_class c ON c.oid = 'public.erasure_tombstones'::regclass JOIN pg_roles r ON r.oid = p.proowner
+--   WHERE p.proname IN ('erase_my_account', 'purge_erasure_tombstones') ORDER BY p.proname;
 --   -- 4. The table is empty and the accounts are as before (expected: 0, then the numbers of audit C)
 --   SELECT count(*)::int AS tombstones FROM public.erasure_tombstones;
 --
@@ -129,13 +134,13 @@ CREATE TABLE "erasure_tombstones" (
 -- Custom SQL (issue 84). Everything below is written by hand, the part above comes from drizzle-kit.
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- 1. Row level security from day one, enabled and forced. The only policy is SELECT for admins. There is NO insert, update or
+-- 1. Row level security from day one, enabled and NOT forced: the owner of the table (the owner of the two functions) is exempt, like every
+-- other table here, so erase_my_account() never depends on a policy or on the BYPASSRLS flag of the role. The Supabase role service_role
+-- keeps its default access (the app uses no service key, ADR 0011, and a migration may not name that role, see backdoors.test.ts). The only policy is SELECT for admins. There is NO insert, update or
 -- delete policy and NO such grant, so the API can never write: only erase_my_account() (insert) and purge_erasure_tombstones()
 -- (delete) write, both as the owner of the table. The owner of the database can still change the table: that is the limit of the guarantee.
 -- The column grant lists both columns on purpose, a column added later is closed until someone grants it.
 ALTER TABLE public.erasure_tombstones ENABLE ROW LEVEL SECURITY;
---> statement-breakpoint
-ALTER TABLE public.erasure_tombstones FORCE ROW LEVEL SECURITY;
 --> statement-breakpoint
 REVOKE ALL ON public.erasure_tombstones FROM PUBLIC, anon, authenticated;
 --> statement-breakpoint

@@ -215,7 +215,7 @@ erDiagram
 * `bars`: toda persona con sesión lee las barras del sistema y las propias. El dueño escribe sus barras. El admin escribe las barras del sistema
 * `role_audit`: lee el admin. Nadie escribe por la API
 * `auth_attempts`: sin política y sin permisos. Solo las funciones de abajo la tocan
-* `erasure_tombstones`: seguridad por filas activada y forzada. Lee el admin. Nadie escribe por la API. Anon no tiene nada
+* `erasure_tombstones`: seguridad por filas activada, no forzada. Lee el admin. Nadie escribe por la API. Anon no tiene nada
 
 ### Reglas de las políticas
 
@@ -249,7 +249,7 @@ erDiagram
 * `activate_meal_plan(p_plan, p_starts_on)` y `finish_meal_plan(p_plan)`: definer. Escriben `status`, `starts_on` y `ends_on`, que los roles de la API no pueden actualizar (migración 0040)
 * `begin_password_attempt(p_action)` y `begin_export_attempt()`: definer. Cuentan intentos en `auth_attempts`
 * `erase_my_account()`: definer. Ver la sección de borrado
-* `purge_erasure_tombstones(p_older_than_days)`: definer, solo admin. Borra las filas del registro de borrados de 180 días o más y devuelve cuántas
+* `purge_erasure_tombstones(p_older_than_days)`: definer, solo admin. Borra las filas del registro de borrados de al menos 180 días de antigüedad y devuelve cuántas
 * `record_privacy_consent(p_version)`: definer. Escribe el consentimiento solo cuando el perfil no tiene ninguno (ADR 0021)
 * `pending_coach_requests()`: definer. Lista las solicitudes pendientes de quien llama como cliente
 * `admin_support_profiles(p_limit, p_offset)`: definer. Solo admin, como máximo 100 filas por llamada

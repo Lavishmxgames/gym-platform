@@ -214,7 +214,7 @@ erDiagram
 * `bars`: everyone signed in reads system bars and the own bars. Owner writes own bars. Admin writes system bars
 * `role_audit`: admin reads. Nobody writes through the API
 * `auth_attempts`: no policy and no grant. Only the functions below touch it
-* `erasure_tombstones`: row level security enabled and forced. Admin reads. Nobody writes through the API. Anon has nothing
+* `erasure_tombstones`: row level security enabled, not forced. Admin reads. Nobody writes through the API. Anon has nothing
 
 ### Policy rules
 
@@ -248,7 +248,7 @@ erDiagram
 * `activate_meal_plan(p_plan, p_starts_on)` and `finish_meal_plan(p_plan)`: definer. They write `status`, `starts_on` and `ends_on`, which the API roles cannot update (migration 0040)
 * `begin_password_attempt(p_action)` and `begin_export_attempt()`: definer. They count attempts in `auth_attempts`
 * `erase_my_account()`: definer. See the erase section
-* `purge_erasure_tombstones(p_older_than_days)`: definer, admin only. Deletes rows of the erasure log older than 180 days or more and returns how many
+* `purge_erasure_tombstones(p_older_than_days)`: definer, admin only. Deletes rows of the erasure log at least 180 days old and returns how many
 * `record_privacy_consent(p_version)`: definer. Writes the consent only when the profile has none (ADR 0021)
 * `pending_coach_requests()`: definer. Lists the pending requests of the caller as a client
 * `admin_support_profiles(p_limit, p_offset)`: definer. Admin only, at most 100 rows per call

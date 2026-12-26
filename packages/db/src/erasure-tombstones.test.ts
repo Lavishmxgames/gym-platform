@@ -43,7 +43,7 @@ afterAll(async () => {
 });
 
 describe("the table", () => {
-  it("has two columns only, no foreign key and row level security enabled and forced", async () => {
+  it("has two columns only, no foreign key and row level security enabled and not forced", async () => {
     const columns = (await db.query<{ column_name: string; data_type: string; is_nullable: string }>(
       "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'erasure_tombstones' ORDER BY ordinal_position",
     )).rows;
@@ -56,7 +56,7 @@ describe("the table", () => {
     const flags = (await db.query<{ relrowsecurity: boolean; relforcerowsecurity: boolean }>(
       "SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'public.erasure_tombstones'::regclass",
     )).rows[0];
-    expect(flags).toEqual({ relrowsecurity: true, relforcerowsecurity: true });
+    expect(flags).toEqual({ relrowsecurity: true, relforcerowsecurity: false });
   });
 
   it("has one policy, a SELECT for admins, and no write privilege for any API role", async () => {

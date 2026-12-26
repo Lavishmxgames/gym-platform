@@ -110,7 +110,7 @@ English: [security.md](security.md)
   * Son SECURITY INVOKER con `search_path` vacío, así que se aplican las políticas de quien llama
   * Dos ayudantes en `app` son SECURITY DEFINER a propósito: un conteo que debe ver filas que quien llama no puede leer, y la actualización de las copias de la prescripción
   * Ambos actúan solo por `auth.uid()`. Los cuatro están cerrados a anon y PUBLIC. `function-grants.test.ts` fija las marcas definer
-* `erasure_tombstones` (migración 0048, ADR 0042) guarda solo el id opaco y la fecha de una cuenta borrada. La seguridad por filas está activada y forzada, solo la leen las admins, ningún rol de la API la escribe, solo `erase_my_account()` inserta y `purge_erasure_tombstones()` (solo admin) borra. `erasure-tombstones.test.ts` lo fija
+* `erasure_tombstones` (migración 0048, ADR 0042) guarda solo el id opaco y la fecha de una cuenta borrada. La seguridad por filas está activada, no forzada como en las demás tablas, solo la leen las admins, ningún rol de la API la escribe, solo `erase_my_account()` inserta y `purge_erasure_tombstones()` (solo admin) borra. El rol `service_role` de Supabase conserva su acceso por defecto, la app no usa llave de servicio (ADR 0011). `erasure-tombstones.test.ts` lo fija
 * Otras funciones SECURITY DEFINER son `begin_password_attempt`, `begin_export_attempt`, `erase_my_account`, `record_privacy_consent`, `activate_meal_plan` y `finish_meal_plan`, entre otras
   * Cada una fija un `search_path` vacío, usa nombres con esquema y no recibe un id de usuario que se pueda falsificar
 * Los permisos de funciones se revisaron en la migración 0020
