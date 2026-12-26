@@ -166,7 +166,7 @@ English: [security.md](security.md)
 
 ## Pendiente
 
-* Límite de uso en autenticación y en escrituras, más allá de lo que aplica Supabase y del contador de comprobaciones de contraseña
+* Límite de uso en autenticación y en escrituras, más allá de lo que aplica Supabase y del contador de comprobaciones de contraseña (issue 100)
 * Una pantalla de consentimiento antes de compartir datos con un entrenador
 * Pedir de nuevo el consentimiento cuando el aviso de privacidad cambie de forma relevante, y un historial de consentimientos (ADR 0012)
 * Ejecutar el Security Advisor de Supabase en el panel antes de cada despliegue y corregir lo que reporte

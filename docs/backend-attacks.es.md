@@ -73,6 +73,6 @@ English: [backend-attacks.md](backend-attacks.md)
 
 ## Puntos abiertos
 
-* Limitar la frecuencia en los endpoints de escritura, más allá de Supabase y del contador de contraseña, sigue pendiente, ver [security.es.md](security.es.md). La base de datos limita filas y tamaños, lo que reduce el daño de una sesión robada
+* Limitar la frecuencia en los endpoints de escritura, más allá de Supabase y del contador de contraseña, sigue pendiente, ver [security.es.md](security.es.md) y el issue 100. La base de datos limita filas y tamaños, lo que reduce el daño de una sesión robada
 * La guarda lee el código con patrones. Una acción exportada de una forma que no ven requiere a quien revisa
 * El resultado va al boletín de ciberseguridad. Sin ADR: no cambió ninguna decisión

@@ -163,7 +163,7 @@ Español: [security.es.md](security.es.md)
 
 ## Not done yet
 
-* Rate limiting on authentication and write endpoints beyond what Supabase applies and the password check counter
+* Rate limiting on authentication and write endpoints beyond what Supabase applies and the password check counter (issue 100)
 * A consent screen before sharing data with a coach
 * Asking for consent again when the privacy notice changes in a way that matters, and a history of consents (ADR 0012)
 * Running the Supabase Security Advisor in the dashboard before every deploy and fixing what it reports
