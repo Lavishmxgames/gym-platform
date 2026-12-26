@@ -30,6 +30,7 @@ English: [README.md](README.md)
 * `pnpm db:backup:dev` y `pnpm db:backup:qae`: hacen un respaldo local cifrado
 * `pnpm db:backup:verify -- <archivo>`: comprueba que un archivo de respaldo se puede abrir
 * `pnpm db:erasures:export:dev` y `pnpm db:erasures:export:qae`: escriben el registro de borrados junto a los respaldos, solo lectura, `--dry-run` no escribe nada, ver [docs/backups.es.md](../../docs/backups.es.md)
+* `pnpm db:audit:dev` y `pnpm db:audit:qae`: auditoría de solo lectura de la base real. Comprueba que cada migración del repositorio esté aplicada y ejecuta las comprobaciones de catálogo de `scripts/audit-catalog.sql`. Imprime `check_id|status` por línea, `--detail` añade conteos y nombres, nunca filas de datos. La ejecuta la persona dueña, ver [docs/catalog-audit.es.md](../../docs/catalog-audit.es.md)
 * `pnpm db:restore:check -- <archivo>`: restaura un respaldo en una base local desechable, cuenta filas y la borra, ver [docs/backups.es.md](../../docs/backups.es.md)
 * `pnpm e2e:seed` y `pnpm e2e:cleanup`: crean y quitan las cuentas sintéticas de las pruebas de extremo a extremo
 
