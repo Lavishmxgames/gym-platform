@@ -139,7 +139,8 @@ Español: [security.es.md](security.es.md)
   * `apps/web/src/app/actions/sql-injection.test.ts`: the same text goes through each server action that stores text. It must arrive whole as a value and never in the table, function, column, select, order or filter. A null byte and a very long text must stop before the database
   * `packages/db/src/sql-guard.test.ts`: fails on `unsafe`, `sql.raw`, `.or()`, a non literal table or function name, an unescaped `ilike` and SQL joined with `${}` or `+` outside a tagged template. Exceptions are listed with a reason. It also pins the dynamic SQL of the migrations
 * Open points
-  * The display name of the profile and the name and goal of a program do not refuse a null byte in the zod schema. The database refuses it, and the action answers with a generic failure. It is not an injection path. A clean `invalid_input` answer can come with a later change of those schemas
+  * The zod schemas of the display name of the profile and of the name and goal of a program refuse a null byte, other control characters and lone surrogates, and the action answers `invalid_input`. The database refuses them too
+  * The guard test reads one line at a time and only knows clients named `supabase` or `client`. A call split over lines or a client with another name is not seen, so a reviewer still reads new data access code
   * Actions that take only identifiers, numbers, dates or fixed lists (maxes, workouts, targets, menus, water) are covered by the zod validation and by the guard. They have no free text to try
   * Sign in, sign up, password and email actions send text to Supabase Auth (GoTrue), not to our SQL
 * The result goes to the cybersecurity bulletin. No ADR: no decision changed

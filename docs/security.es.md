@@ -142,7 +142,8 @@ English: [security.md](security.md)
   * `apps/web/src/app/actions/sql-injection.test.ts`: el mismo texto pasa por cada acción del servidor que guarda texto. Debe llegar entero como valor y nunca en la tabla, la función, la columna, el select, el order o el filtro. Un byte nulo y un texto muy largo deben detenerse antes de la base
   * `packages/db/src/sql-guard.test.ts`: falla con `unsafe`, `sql.raw`, `.or()`, un nombre de tabla o función que no sea literal, un `ilike` sin escapar y SQL unido con `${}` o `+` fuera de una plantilla etiquetada. Las excepciones se listan con su razón. También fija el SQL dinámico de las migraciones
 * Puntos abiertos
-  * El nombre visible del perfil y el nombre y la meta de un programa no rechazan un byte nulo en el esquema zod. La base de datos lo rechaza y la acción responde con un fallo genérico. No es un camino de inyección. Una respuesta limpia `invalid_input` puede llegar con un cambio posterior de esos esquemas
+  * Los esquemas zod del nombre visible del perfil y del nombre y la meta de un programa rechazan un byte nulo, otros caracteres de control y sustitutos sueltos, y la acción responde `invalid_input`. La base de datos también los rechaza
+  * La prueba guarda lee una línea a la vez y solo conoce clientes llamados `supabase` o `client`. Una llamada partida en varias líneas o un cliente con otro nombre no se ve, así que quien revisa sigue leyendo el código nuevo de acceso a datos
   * Las acciones que solo reciben identificadores, números, fechas o listas fijas (máximos, entrenamientos, metas, menús, agua) quedan cubiertas por la validación zod y por la guarda. No tienen texto libre que probar
   * Las acciones de inicio de sesión, registro, contraseña y correo envían texto a Supabase Auth (GoTrue), no a nuestro SQL
 * El resultado va al boletín de ciberseguridad. Sin ADR: no cambió ninguna decisión
