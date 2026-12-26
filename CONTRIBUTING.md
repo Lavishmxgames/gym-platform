@@ -112,6 +112,18 @@ EN
 * GitHub Actions are pinned to a full commit SHA with the version in a comment
 * New dependency versions wait 24 hours before being installed, see `minimumReleaseAge` in `pnpm-workspace.yaml`
 
+## Database access rule
+
+* No SQL concatenation, parameters only. A reviewer rejects a change that joins text into a query
+* The app talks to PostgreSQL through the Supabase client (`from`, `rpc`, with values as arguments) and the scripts use tagged templates of postgres.js. Both send every value as a parameter
+* Not allowed: `unsafe`, `sql.raw`, `.or()` or `.filter()` strings with a person's text, a table or function name taken from input, a SQL string built with `${}` or `+`
+* In SQL functions, never run a text built from an argument. If dynamic SQL is truly needed, use `format` with `%I` for names and `%L` for values, and say why in the PR
+* Every `SECURITY DEFINER` function sets `search_path = ''`
+* A LIKE pattern from a person escapes `\`, `%` and `_` first
+* `packages/db/src/sql-guard.test.ts` fails on these shapes. An exception goes into its allowlist with a written reason
+* A new server action that stores free text adds its case to `apps/web/src/app/actions/sql-injection.test.ts`. A new table or function that takes free text adds its case to `packages/db/src/sql-injection.test.ts`
+* Details: [docs/security.md](docs/security.md)
+
 ## Issues and labels
 
 * Use the templates, one per type

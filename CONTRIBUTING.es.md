@@ -112,6 +112,18 @@ EN
 * Las GitHub Actions se fijan a un SHA de commit completo, con la versión en un comentario
 * Las versiones nuevas de dependencias esperan 24 horas antes de instalarse, ver `minimumReleaseAge` en `pnpm-workspace.yaml`
 
+## Regla de acceso a la base de datos
+
+* Sin concatenar SQL, solo parámetros. Quien revisa rechaza un cambio que une texto en una consulta
+* La app habla con PostgreSQL por el cliente de Supabase (`from`, `rpc`, con los valores como argumentos) y los scripts usan plantillas etiquetadas de postgres.js. Ambos envían cada valor como parámetro
+* No se permite: `unsafe`, `sql.raw`, cadenas de `.or()` o `.filter()` con texto de una persona, un nombre de tabla o de función tomado de la entrada, una cadena SQL armada con `${}` o `+`
+* En las funciones SQL, nunca ejecutes un texto armado con un argumento. Si de verdad hace falta SQL dinámico, usa `format` con `%I` para nombres y `%L` para valores, y explica el motivo en el PR
+* Toda función `SECURITY DEFINER` fija `search_path = ''`
+* Un patrón LIKE que viene de una persona escapa antes `\`, `%` y `_`
+* `packages/db/src/sql-guard.test.ts` falla con estas formas. Una excepción va en su lista permitida con una razón escrita
+* Una acción del servidor nueva que guarda texto libre añade su caso a `apps/web/src/app/actions/sql-injection.test.ts`. Una tabla o función nueva que recibe texto libre añade su caso a `packages/db/src/sql-injection.test.ts`
+* Detalle: [docs/security.es.md](docs/security.es.md)
+
 ## Issues y etiquetas
 
 * Usa las plantillas, una por tipo
