@@ -200,6 +200,10 @@
       "headline": "Get back in.",
       "line": "We help you return to your account, no rush."
     },
+    "secondFactor": {
+      "headline": "One more step.",
+      "line": "Your role or your choice asks for a code from your authenticator app."
+    },
     "deleted": {
       "headline": "See you soon.",
       "line": "Thank you for trying the pilot."
@@ -1468,6 +1472,9 @@
     "intro": "Your details, your preferences and your security in one place",
     "profileTitle": "Profile",
     "preferencesTitle": "Preferences",
+    "twoFactorTitle": "Two step verification",
+    "twoFactorHelp": "A code from an authenticator app, on top of your password. Required for coaches and admins.",
+    "twoFactorOpen": "Manage two step verification",
     "securityTitle": "Security",
     "privacyDataTitle": "Privacy and data",
     "emailLabel": "Email",
@@ -2420,6 +2427,67 @@
       "portionAdd": "Add portion",
       "save": "Save food",
       "backToList": "My foods"
+    }
+  },
+  "TwoFactor": {
+    "title": "Two step verification",
+    "intro": "Add a code from an authenticator app on your phone to your password. It is optional for athletes and required for coaches and admins.",
+    "required": "Your role needs a second factor. Set it up before you use coach or admin screens.",
+    "requiredOn": "Your role needs a second factor, and it is on.",
+    "statusOn": "On. You have {count, plural, one {# authenticator app} other {# authenticator apps}}.",
+    "statusOff": "Off. Only your password protects this account.",
+    "backupHint": "Add a second phone as a backup. If you lose every phone, only the owner of the project can remove the factor, and it takes time.",
+    "backLink": "Back to my account",
+    "factorsTitle": "Your authenticator apps",
+    "factorsEmpty": "None yet.",
+    "addedOn": "Added {date}",
+    "addTitle": "Add an authenticator app",
+    "labelLabel": "Name of this phone (optional)",
+    "labelHelp": "So you can tell your phones apart. Up to 32 characters.",
+    "start": "Show the code to scan",
+    "starting": "Preparing",
+    "scanTitle": "Scan and confirm",
+    "scanHelp": "Open an authenticator app on your phone, add an account and scan this image.",
+    "qrAlt": "QR code to add this account to your authenticator app",
+    "secretLabel": "If you cannot scan it, type this secret in the app",
+    "codeLabel": "Six digit code",
+    "codeHelp": "The app shows a new code every 30 seconds.",
+    "confirm": "Confirm and turn on",
+    "confirming": "Checking",
+    "enrolled": "The second factor is on. Add a second phone as a backup if you have not yet.",
+    "removed": "The authenticator app was removed.",
+    "remove": "Remove",
+    "removeName": "Remove {name}",
+    "removeQuestion": "Remove this authenticator app? It will stop working to sign in.",
+    "removeYes": "Yes, remove it",
+    "removeCancel": "Cancel",
+    "removing": "Removing",
+    "errors": {
+      "consent_required": "Record your privacy consent first, then try again.",
+      "unavailable": "We could not do it now. Try again in a moment.",
+      "invalid_input": "Check the data and try again.",
+      "too_many": "You already have the most authenticator apps allowed. Remove one first.",
+      "needs_second_factor": "Sign in again with your code first, then repeat this.",
+      "name_taken": "You already have an app with that name. Use another name.",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again.",
+      "invalid_code": "That code did not work. Check the time on your phone and type the new code.",
+      "keep_one": "Your role needs a second factor. Add another phone first, then remove this one."
+    }
+  },
+  "SecondFactor": {
+    "title": "Enter your code",
+    "intro": "Open your authenticator app and type the six digit code.",
+    "codeLabel": "Six digit code",
+    "submit": "Continue",
+    "working": "Checking",
+    "lost": "Lost your phone? Ask the owner of the project to remove the factor. The app cannot do it for you.",
+    "signOut": "Use another account",
+    "errors": {
+      "invalid_code": "That code did not work. Check the time on your phone and type the new code.",
+      "rate_limited": "Too many attempts. Wait a few minutes and try again.",
+      "unavailable": "We could not check it now. Try again in a moment.",
+      "invalid_input": "Type the six digit code from your app.",
+      "session_expired": "Your session ended. Sign in again."
     }
   }
 }

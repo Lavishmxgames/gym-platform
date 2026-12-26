@@ -19,6 +19,7 @@ import { beginThrottle } from "@/lib/auth-throttle";
 import { captchaRefusalAnswer, isCaptchaRefusal, isSignupClosed, readCaptcha } from "@/lib/captcha";
 import { atLeast, MIN_RESPONSE_MS, waitUntil } from "@/lib/min-latency";
 import { trustedOrigin } from "@/lib/origin";
+import { SECOND_FACTOR_PATH, verifiedTotpFactors } from "@/lib/second-factor";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
@@ -88,6 +89,12 @@ export async function signInAction(_previous: AuthState, formData: FormData): Pr
   // reproduced on a production build and fixed in the layout (issue 231). This avoids the extra step. Only the destination is chosen here, the gate in the layout
   // and in every page still decides, and a read that fails falls back to /app
   const locale = await getLocale();
+  // A person with a verified second factor has a session at aal1 right now. The code comes before anything else (issue 130, ADR 0041). The
+  // consent gate still runs in the app afterwards. The layout of the app asks again, so a person who skips this step is stopped there too
+  if (verifiedTotpFactors(data?.user).length > 0) {
+    redirect({ href: SECOND_FACTOR_PATH, locale });
+    return {};
+  }
   redirect({ href: (await consentMissing(supabase, data?.user?.id)) ? "/app/consent" : "/app", locale });
   return {};
 }

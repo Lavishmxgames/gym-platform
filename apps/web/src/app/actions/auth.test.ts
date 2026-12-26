@@ -117,6 +117,21 @@ describe("sign in", () => {
     expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
   });
 
+  it("asks for the code of the second factor before anything else when the person has a verified factor", async () => {
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1", factors: [{ id: "f1", factor_type: "totp", status: "verified" }] } }, error: null });
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledTimes(1);
+    expect(redirect).toHaveBeenCalledWith({ href: "/second-factor", locale: "en" });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("does not ask for a code for an unfinished enrollment, or for a factor that is not a totp", async () => {
+    signInWithPassword.mockResolvedValue({ data: { user: { id: "u1", factors: [{ id: "f1", factor_type: "totp", status: "unverified" }, { id: "f2", factor_type: "phone", status: "verified" }] } }, error: null });
+    profile.mockResolvedValue({ data: { privacy_consent_at: "2026-11-01T00:00:00Z" }, error: null });
+    await signInAction({}, form(good));
+    expect(redirect).toHaveBeenCalledWith({ href: "/app", locale: "en" });
+  });
+
   it("goes to the app, without reading the profile, when the sign in answer has no user", async () => {
     signInWithPassword.mockResolvedValue({ data: { user: null }, error: null });
     await signInAction({}, form(good));

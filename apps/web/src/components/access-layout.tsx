@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 // Every new access screen uses it. From 1024 px it is a split screen, below it a navy band on top and the form under it.
 // Calm on purpose: no motion here. No `style=` attribute, so the CSP of ADR 0008 holds.
 
-export type AccessScreen = "login" | "signup" | "forgot" | "deleted";
+export type AccessScreen = "login" | "signup" | "forgot" | "deleted" | "secondFactor";
 
 const TITLE_ID = "access-title";
 

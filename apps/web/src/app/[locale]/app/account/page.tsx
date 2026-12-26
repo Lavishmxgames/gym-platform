@@ -123,6 +123,13 @@ export default async function AccountPage({ params, searchParams }: Props) {
               <EmailForm current={data.user.email ?? null} />
             </div>
           </details>
+          <div className="flex flex-col gap-3 border-t border-gray/25 pt-5">
+            <h3 className="text-card font-semibold tracking-tight text-ink">{t("twoFactorTitle")}</h3>
+            <p className="text-sm text-gray">{t("twoFactorHelp")}</p>
+            <TextLink href="/app/account/two-factor" className="self-start">
+              {t("twoFactorOpen")}
+            </TextLink>
+          </div>
           <SignOutEverywhere />
         </AccountCard>
 
