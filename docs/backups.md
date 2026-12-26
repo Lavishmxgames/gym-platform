@@ -201,23 +201,24 @@ What we keep, and what we never keep:
 How to know which accounts to erase. Use A when the live project can still be read, and B when it is lost. If both exist, use both and join the lists:
 
 * Source A, compare ids with the live project (before anything is overwritten):
-  * Right before the restore, if the live project still answers, run in its SQL editor `select id from auth.users order by id` and save the result as `live-ids.txt` next to the backup
-  * After the restore, run the same query in the restored project and save `restored-ids.txt`
+  * Right before the restore, if the live project still answers, run in its SQL editor `select id from auth.users order by id` and save the result as `live-ids.txt` next to the backup. Export it as plain text, one uuid per line, with no header line and no quotes
+  * After the restore, run the same query in the restored project and save `restored-ids.txt` the same way
   * The accounts to erase are the ids in `restored-ids.txt` that are not in `live-ids.txt`. Compare with `comm -13 <(sort live-ids.txt) <(sort restored-ids.txt)`
   * Accounts created after the backup are in `live-ids.txt` only. They are lost by the restore and are not erased, the people must sign up again
   * If the live project is down or was already replaced, this source does not exist
 * Source B, the erasure log, kept outside the repository:
   * A text file `erasures.log` in the same folder as the backups (see "Where the files live"), with the lines described above
-  * The owner adds a line each time an erasure is known: by the confirmation the person gets in the app, or by reading the id of the deleted account in the Supabase Auth logs of the dashboard
+  * The owner must note the id in `erasures.log` BEFORE the erasure, or at the moment the person asks to erase. After the erasure the id is gone from the database, the screen `/{locale}/account-deleted` shows no id, and `erase_my_account()` deletes the rows of the person in `auth.audit_log_entries` (step 4b). Today there may be no reliable way to learn the id afterwards
+  * Reading the id of a deleted account from the Auth logs of the dashboard is unverified. Do not count on it until the rehearsal proves it
   * This is manual and can miss an erasure. It is the only source when the live project is lost
-* Better, not built: a table `erasure_tombstones` with only `user_id` and `erased_at`, written by `erase_my_account()` and left out of the restore scope. It would need a migration, a policy that nobody can read it but the owner, and a decision in an ADR on whether an id kept after erasure is acceptable for the privacy notice. Do not assume it exists
+* Better, not built: a table `erasure_tombstones` with only `user_id` and `erased_at`, written by `erase_my_account()` and left out of the restore scope. It would need a migration, a policy that nobody can read it but the owner, and a decision in an ADR on whether an id kept after erasure is acceptable for the privacy notice. Do not assume it exists. It is tracked in issue #84
 
 Procedure, after step 5 of the restore and before pointing the app to the restored project:
 
 1. Keep the restored project closed: do not point the app to it, and do not let anyone sign in
 2. Build the list of ids to erase from source A, source B, or both. Save it outside the repository
-3. Check each id exists in the restored project: `select id from auth.users where id = '<uuid>'`. An id that does not exist is already gone, skip it
-4. Erase each account in the SQL editor, with one transaction per account. This does the same as `erase_my_account()`, without the password and the recent sign in check, which the owner cannot give for someone else:
+3. Check each line is a valid uuid (36 characters, `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`) before pasting it into SQL, and discard anything else. Then check each id exists in the restored project: `select id from auth.users where id = '<uuid>'`. An id that does not exist is already gone, skip it
+4. Erase each account in the SQL editor, with one transaction per account. Paste and run `begin` to `commit` as one batch, so that `set_config(..., true)` stays local to that transaction. This does the same as `erase_my_account()`, without the password and the recent sign in check, which the owner cannot give for someone else:
    * `begin;`
    * `select set_config('app.erasing_user', '<uuid>', true);`
    * `update public.role_audit set target_user_id = null where target_user_id = '<uuid>';`
@@ -225,12 +226,20 @@ Procedure, after step 5 of the restore and before pointing the app to the restor
    * `select set_config('app.erasing_user', '', true);`
    * `delete from auth.users where id = '<uuid>';`
    * `commit;`
+   * The foreign keys give the same cascades and set nulls as the function, for example `programs.created_by` becomes null by design
    * The trigger `on_auth_user_deleted` (step 5 of the restore) clears the workout logs first, then the foreign keys cascade to everything of the person
    * The best effort cleanup of `auth.audit_log_entries` and `auth.flow_state` is skipped here. The restore does not bring those tables, so there is nothing to clean
    * If the erased account was the last admin, this procedure does not stop you, unlike the function. Make sure another admin exists first
-5. Check that nothing is left, for each id, with the same queries as "Check on the real project" in [account-export-erasure.md](account-export-erasure.md): no row with that id in `public` and none in `auth.users` and `auth.identities`
-6. Only now point the app to the restored project
-7. Write in the Notion log the date, the number of accounts erased again and the sha256 of the backup used. Never write the ids there
+5. Check that nothing is left, for each id:
+   * Run this query in the SQL editor, replacing the uuid. It walks every `uuid` column of every table of `public` and lists the ones that still hold the id. It must return no rows:
+     * `select * from (select c.table_name, c.column_name, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I where %I = %L', c.table_schema, c.table_name, c.column_name, '<uuid>'), false, true, '')))[1]::text::int as n from information_schema.columns c join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE' where c.table_schema = 'public' and c.data_type = 'uuid') x where n > 0;`
+   * Run it as `postgres` in the SQL editor, so row level security does not hide rows
+   * `select (select count(*) from auth.users where id = '<uuid>') + (select count(*) from auth.identities where user_id = '<uuid>');` must return 0
+   * One exception is by design: `programs.created_by` becomes null for programs a coach made for a client, so those rows do not match. No other row may match
+6. After the whole loop, run `select count(*) from public.profiles where role = 'admin';`. It must be at least 1. If it is 0, promote an admin before going on
+7. Only now point the app to the restored project
+8. Write in the Notion log the date, the number of accounts erased again and the sha256 of the backup used. Never write the ids there
+9. When step 5 is verified for every id, delete `live-ids.txt` and `restored-ids.txt`. Keep only `erasures.log`
 
 Also remember:
 
