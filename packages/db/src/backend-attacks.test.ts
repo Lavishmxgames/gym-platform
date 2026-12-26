@@ -80,6 +80,8 @@ describe("Bob calls with the ids of Alice", () => {
     }
     // Profiles, exercises and foods: only his own rows and the public ones
     expect((await as(bob, "SELECT id FROM public.profiles WHERE id = $1", [alice])).rows).toEqual([]);
+    // The policies are not just closed: Bob still reads his own row
+    expect((await as(bob, "SELECT id FROM public.profiles WHERE id = $1", [bob])).rows).toEqual([{ id: bob }]);
     expect((await as(bob, "SELECT id FROM public.exercises WHERE id = $1", [ids.exercise!])).rows).toEqual([]);
     expect((await as(bob, "SELECT id FROM public.foods WHERE id = $1", [ids.food!])).rows).toEqual([]);
   });
@@ -149,9 +151,13 @@ describe("Bob calls with the ids of Alice", () => {
 
   it("cannot reach the data of Alice through the account functions", async () => {
     const before = await fingerprint();
-    // export_my_data gives only the data of the caller, and the password sign in rule is checked by the database
+    // export_my_data needs a password sign in of the last 60 seconds: the default session of the helper has one, so it works and gives only Bob's data
     const exported = await attempt(bob, "SELECT public.export_my_data() AS doc");
-    if (!exported.error) expect(JSON.stringify(exported.rows)).not.toContain("private note");
+    expect(exported.error).toBeNull();
+    const text = JSON.stringify(exported.rows);
+    expect(text).toContain(bob);
+    expect(text).not.toContain("private note");
+    expect(text).not.toContain(alice);
     expect(await fingerprint()).toBe(before);
   });
 
