@@ -5,7 +5,7 @@
 // It does three things in one read only transaction that ends in a rollback:
 //   1. m_migrations_applied: the migrations of drizzle/meta/_journal.json against drizzle.__drizzle_migrations. A missing one fails.
 //      This is the check that would have caught the attempt limit code deployed before its migration (0049).
-//   2. n_storage_buckets_private: no bucket of Supabase Storage is public (ADR 0039, issue 40).
+//   2. n_storage_buckets_private: no bucket of Supabase Storage is public and storage.objects has no policy (ADR 0039, issue 40).
 //   3. the catalog checks of scripts/audit-catalog.sql, the same statement the owner can run with psql.
 // Output: one line per check as `check_id|status`. With --detail a third column holds counts and object names, never row data.
 // It never reads a table of the application. It never prints the URL or the password. The exit code is 1 when any check fails.

@@ -70,31 +70,44 @@ describe("judgeMigrations", () => {
 });
 
 describe("storage buckets of the real project", () => {
-  const readable = { present: true, hidden: false };
-  it("passes with no bucket or only private ones", () => {
-    expect(judgeBuckets(readable, [])).toMatchObject({ status: "pass", detail: "buckets 0, public 0" });
-    expect(judgeBuckets(readable, [{ id: "a", public: false }]).status).toBe("pass");
+  const readable = { present: true, allowed: true, hidden: false };
+  it("passes with no bucket or only private ones, and no object policy", () => {
+    expect(judgeBuckets(readable, [], [])).toMatchObject({ status: "pass", detail: "buckets 0, public 0, object policies 0" });
+    expect(judgeBuckets(readable, [{ id: "a", public: false }], []).status).toBe("pass");
   });
   it("fails on a public bucket, or on one with no value", () => {
-    const row = judgeBuckets(readable, [{ id: "a", public: false }, { id: "photos", public: true }, { id: "x|y", public: null }]);
-    expect(row).toMatchObject({ status: "fail", detail: "buckets 3, public 2 (photos, x?y)" });
+    const row = judgeBuckets(readable, [{ id: "a", public: false }, { id: "photos", public: true }, { id: "x|y", public: null }], []);
+    expect(row).toMatchObject({ status: "fail", detail: "buckets 3, public 2 (photos, x?y), object policies 0" });
+  });
+  it("fails on a policy of storage.objects, also with every bucket private", () => {
+    const row = judgeBuckets(readable, [{ id: "a", public: false }], [{ policyname: "read all" }]);
+    expect(row).toMatchObject({ status: "fail", detail: "buckets 1, public 0, object policies 1 (read all)" });
   });
   it("fails when it cannot see the buckets", () => {
-    expect(judgeBuckets({ present: false, hidden: null }, []).status).toBe("fail");
-    expect(judgeBuckets({ present: true, hidden: true }, []).status).toBe("fail");
-    expect(judgeBuckets(undefined, []).status).toBe("fail");
+    for (const table of [undefined, { present: false, allowed: false, hidden: null }, { present: true, allowed: false, hidden: false }, { present: true, allowed: true, hidden: true }])
+      expect(judgeBuckets(table, [], []).status).toBe("fail");
   });
-  it("reads them from a real catalog, also when the table is missing or row level security hides the rows", async () => {
+  it("reads them from a real catalog, and reports a role without rights instead of breaking the audit", async () => {
     const db = await createTestDb({ migrate: false });
     const sql = async (strings: TemplateStringsArray) => (await db.query<object>(strings.join(""))).rows;
+    const asUser = async (setup: string) => {
+      await db.exec(setup);
+      await db.exec("BEGIN READ ONLY; SET LOCAL ROLE authenticated");
+      const row = await readBuckets(sql);
+      // The transaction is still usable, so the other checks of the audit still run
+      await db.query("SELECT 1");
+      await db.exec("ROLLBACK");
+      return row.detail;
+    };
     try {
       expect((await readBuckets(sql)).status).toBe("fail");
-      await db.exec("CREATE SCHEMA storage; CREATE TABLE storage.buckets (id text PRIMARY KEY, public boolean DEFAULT false)");
+      await db.exec("CREATE SCHEMA storage; CREATE TABLE storage.buckets (id text PRIMARY KEY, public boolean DEFAULT false); CREATE TABLE storage.objects (id int)");
       expect(await readBuckets(sql)).toMatchObject({ status: "pass" });
-      await db.exec("INSERT INTO storage.buckets VALUES ('photos', true)");
-      expect(await readBuckets(sql)).toMatchObject({ status: "fail", detail: "buckets 1, public 1 (photos)" });
-      await db.exec("ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY; GRANT USAGE ON SCHEMA storage TO authenticated; GRANT SELECT ON storage.buckets TO authenticated; SET ROLE authenticated");
-      expect((await readBuckets(sql)).detail).toContain("hides");
+      await db.exec("INSERT INTO storage.buckets VALUES ('photos', true); CREATE POLICY everyone ON storage.objects FOR SELECT USING (true)");
+      expect(await readBuckets(sql)).toMatchObject({ status: "fail", detail: "buckets 1, public 1 (photos), object policies 1 (everyone)" });
+      expect(await asUser("SELECT 1")).toContain("no right");
+      expect(await asUser("GRANT USAGE ON SCHEMA storage TO authenticated")).toContain("no right");
+      expect(await asUser("GRANT SELECT ON storage.buckets TO authenticated; ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY")).toContain("hides");
     } finally {
       await db.close();
     }

@@ -41,25 +41,39 @@ function citesExistingAdr(sql: string, adrFiles: string[]): boolean {
 }
 
 // The app stores no files. The first use of Storage must come with its policies, their tests and short lived signed links (ADR 0039),
-// so it fails here until whoever adds it replaces this guard with those tests
-const STORAGE_USE = /\.storage\s*\.\s*(from|createBucket|updateBucket)\s*\(|\bgetPublicUrl\b|\/storage\/v1\//;
-const sourceDirs = ["apps/web/src", "packages/shared/src", "packages/db/src", "packages/db/scripts"];
+// so it fails here until whoever adds it replaces this guard with those tests. It reads text: a use hidden on purpose can get past it.
+// The folders outside this package are inputs of its test task in turbo.json, so a cached run cannot hide a new use
+const STORAGE_USE = /(?<!navigator\??)\.storage\b|\[\s*["'`]storage["'`]\s*\]|\bstorage\s*\??\.\s*(from|createBucket|updateBucket)\b|[{,]\s*storage\s*[,}:][^=;]*=\s*\w*supabase|\bgetPublicUrl\b|\/storage\/v1\b|@supabase\/storage-js|client-s3|\bStorageClient\b/i;
+const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const sourceDirs = ["apps/web/src", "apps/web/e2e", "packages/shared/src", "packages/db/src", "packages/db/scripts", "scripts"];
 
 function filesUsingStorage(): string[] {
   const repo = join(root, "..", "..");
-  return sourceDirs.flatMap((dir) =>
-    readdirSync(join(repo, dir), { recursive: true, encoding: "utf8" })
-      .filter((f) => /\.(ts|tsx|mjs|js)$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .filter((f) => STORAGE_USE.test(readFileSync(join(repo, dir, f), "utf8")))
-      .map((f) => `${dir}/${f}`),
-  );
+  const under = (dir: string, recursive: boolean) => readdirSync(join(repo, dir), { recursive, encoding: "utf8" }).map((f) => `${dir}/${f}`);
+  return [...sourceDirs.flatMap((dir) => under(dir, true)), ...under("apps/web", false)]
+    .filter((f) => SOURCE.test(f) && !/\.test\.[a-z]+$/.test(f))
+    .filter((f) => STORAGE_USE.test(readFileSync(join(repo, f), "utf8")));
 }
 
 describe("no code uses Storage yet (ADR 0039)", () => {
   it("recognizes a use of Storage and leaves the browser storage alone", () => {
-    for (const code of ['supabase.storage.from("a")', "client.storage\n  .from(b)", "x.getPublicUrl(path)", '"/storage/v1/object/public/a"'])
-      expect(STORAGE_USE.test(code), code).toBe(true);
-    for (const code of ["window.localStorage.getItem(k)", "sessionStorage.setItem(k, v)", "navigator.storage.estimate()"]) expect(STORAGE_USE.test(code), code).toBe(false);
+    const uses = [
+      'supabase.storage.from("a")',
+      "client.storage\n  .from(b)",
+      'supabase.storage?.from("a")',
+      'supabase["storage"].from("a")',
+      "const s = supabase.storage;",
+      "const { storage } = supabase;",
+      'storage.from("a")',
+      "x.getPublicUrl(path)",
+      '"/storage/v1/object/public/a"',
+      "`${url}/storage/v1`",
+      'import { StorageClient } from "@supabase/storage-js"',
+      'import { S3Client } from "@aws-sdk/client-s3"',
+    ];
+    for (const code of uses) expect(STORAGE_USE.test(code), code).toBe(true);
+    const others = ["window.localStorage.getItem(k)", "sessionStorage.setItem(k, v)", "navigator.storage.estimate()", "navigator?.storage.persist()", "await page.context().storageState()"];
+    for (const code of others) expect(STORAGE_USE.test(code), code).toBe(false);
   });
 
   it("finds no use in the code", () => {
