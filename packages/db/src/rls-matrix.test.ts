@@ -66,6 +66,7 @@ const MATRIX: Record<string, Entry> = {
   workouts: { rule: "coach", scope: "training", health: true },
   // Not health data, still personal: they follow the same matrix
   auth_attempts: { rule: "closed", health: false, why: "counters of failed password checks, reached only through definer functions" },
+  auth_throttle: { rule: "closed", health: false, why: "hashed keys and failure counters of sign in, reached only through definer functions" },
   bars: { rule: "owner", health: false, why: "names and weights of the bars of a person, equipment and no body value", allowColumns: ["weight_kg"] },
   coach_clients: { rule: "links", health: false, why: "who coaches whom and the scopes granted, no health value" },
   erasure_tombstones: { rule: "admin", health: false, why: "opaque id and date of an erased account, no name, email or health value" },
@@ -209,12 +210,20 @@ beforeAll(async () => {
     UPDATE public.profiles SET role = 'user' WHERE id = '${ids.gus}';
     INSERT INTO public.erasure_tombstones (user_id) VALUES ('${id(99)}');
   `);
+  // A row of the sign in throttle for each person, so the closed table has something to protect (a hash of a fictional key)
+  const throttleRow = (tag: string) =>
+    db.query("INSERT INTO public.auth_throttle (scope, action, key_hash, failures) VALUES ('account', 'sign_in', $1, 1)", [
+      Buffer.from(tag).toString("hex").padEnd(64, "0"),
+    ]);
   const afterStaff = await picture(db, tables);
   await seedPerson(db, ids.alice, "alice");
+  await throttleRow("alice");
   const afterAlice = await picture(db, tables);
   await seedPerson(db, ids.bob, "bob");
+  await throttleRow("bob");
   const afterBob = await picture(db, tables);
   await seedPerson(db, ids.carol, "carol");
+  await throttleRow("carol");
   const afterCarol = await picture(db, tables);
   for (const table of tables) {
     rows.alice[table] = added(afterAlice, afterStaff, table);

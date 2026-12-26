@@ -56,6 +56,16 @@ const CLASSIFIED: Record<string, { kind: Kind; reason?: string; expect?: Expecta
   "public.admin_support_profiles(p_limit integer, p_offset integer)": { kind: "caller" },
   "public.begin_export_attempt()": { kind: "caller" },
   "public.begin_password_attempt(p_action text)": { kind: "caller" },
+  "public.check_auth_throttle(p_action text, p_account_key text, p_client_key text)": {
+    kind: "exception",
+    reason: "runs before sign in so there is no caller, takes only hashed keys, validates the action and the key shape, returns a flag and a delay",
+    expect: { returns: ["record"], apiCanRun: true },
+  },
+  "public.record_auth_failure(p_action text, p_account_key text, p_client_key text)": {
+    kind: "exception",
+    reason: "runs before sign in so there is no caller, takes only hashed keys, validates the action and the key shape, returns nothing",
+    expect: { returns: ["void"], apiCanRun: true },
+  },
   "public.erase_my_account()": { kind: "caller" },
   "public.finish_meal_plan(p_plan uuid)": { kind: "caller" },
   "public.finish_program(p_program uuid)": { kind: "caller" },
