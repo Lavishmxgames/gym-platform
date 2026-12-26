@@ -12,13 +12,13 @@ English: [admin-access.md](admin-access.md)
 ## El único camino para asignar un rol
 
 * La función es `app.set_role(target uuid, new_role role)`, definida en `packages/db/drizzle/0001_rls_policies.sql`
-  * reemplazada por un cuerpo más estricto en `packages/db/drizzle/0022_account_export_erasure.sql`
+* Fue reemplazada por un cuerpo más estricto en `packages/db/drizzle/0022_account_export_erasure.sql`
 * La tabla `role_audit` y su disparador están en el mismo archivo de la migración 0022
 * Cómo se cumple cada punto y qué prueba lo cubre:
 
 | Punto | Dónde | Prueba |
 | --- | --- | --- |
-| Corre como la dueña de la función (`SECURITY DEFINER`) con un `search_path` vacío y fijo | 0022, `app.set_role` | `role-audit.test.ts`, "takes the same lock as the erasure and checks the admin again after it" lee la definición (bloqueo, dos comprobaciones de admin, comprobación final). Las líneas `SECURITY DEFINER` y `search_path` salen del texto de la migración, ninguna prueba las lee |
+| Corre como la dueña de la función (`SECURITY DEFINER`) con un `search_path` vacío y fijo | 0022, `app.set_role` | `rls-audit.test.ts`, "security definer audit" (revisión del catálogo de toda función definer en `public` y `app`: `search_path` vacío, nada para anon ni PUBLIC). `role-audit.test.ts`, "takes the same lock as the erasure and checks the admin again after it" lee la definición (bloqueo, dos comprobaciones de admin, comprobación final) |
 | Solo un admin puede llamarla, un usuario o coach es rechazado, y la comprobación de admin se repite tras el bloqueo | 0022, `app.set_role` | `role-audit.test.ts`, "records nothing when the change is refused" y "takes the same lock as the erasure". `policies.test.ts`, "only an admin can change a role" |
 | Un admin no puede cambiar su propio rol | 0022, `app.set_role` | `role-audit.test.ts`, "records nothing when the change is refused" |
 | Un perfil desconocido es rechazado | 0022, `app.set_role` | `role-audit.test.ts`, la misma prueba |
@@ -36,37 +36,49 @@ English: [admin-access.md](admin-access.md)
 
 * `function-grants.test.ts` cubre en general los permisos de todas las funciones: ninguna es ejecutable por anon ni PUBLIC
   * No tiene un caso con el nombre de `app.set_role`. El caso de `set_role` está en `review-findings.test.ts` y `account-migration.test.ts`
-* Borrar una cuenta anonimiza sus filas de `role_audit` (el id de la persona pasa a NULL) y nunca las elimina. La prueba está en `role-audit.test.ts`, "append only"
+* Borrar una cuenta anonimiza sus filas de `role_audit` (el id de la persona pasa a NULL) y nunca las elimina
+  * Lo cubre `account-erasure.test.ts`: la prueba cerca de la línea 100 ("the audit rows stay and are anonymised") y la atómica cerca de la línea 294
+  * La regla de que solo el ajuste de `erase_my_account` puede poner un id en NULL está en `role-audit.test.ts`, "append only"
 * Un cambio hecho por quien tiene acceso directo a la base de datos (el editor SQL) se registra sin actor, así que ese acceso es tan sensible como el rol de admin. Mira la fila de Supabase más abajo
 
 ## La app nunca envía un rol
 
 * Comprobado con una búsqueda el 2026-12-26 sobre `apps`, `packages/shared`, `scripts` y `.github`: el nombre `set_role` no aparece fuera de `packages/db`
-* La actualización de perfil que envía la app la arma `toProfileUpdate` en `packages/shared/src/profile.ts`.
-  * Nombra nombre visible, idioma, unidades, zona horaria y la opción de ocultar el peso. Nunca un rol
+* La actualización de perfil que envía la app la arma `toProfileUpdate` en `packages/shared/src/profile.ts`. Nombra nombre visible, idioma, unidades, zona horaria y la opción de ocultar el peso. Nunca un rol
 * La base de datos también lo rechaza: el permiso de actualizar `profiles` lista columnas y `role` no es una de ellas
-* Repite la comprobación tras un cambio con `grep -rn "set_role" apps packages/shared scripts .github`. Un resultado vacío significa que la app sigue sin llamarla
-* Sin prueba automática: no hay una guardia en el lado de la app para esta búsqueda. Si alguien añade una llamada, solo la revisión la detecta
+* Guardia: `apps/web/src/default-passwords.test.ts` falla si el nombre `set_role` aparece en un archivo de código fuera de `packages/db` y `supabase/migrations`
+  * La búsqueda lee los archivos de código versionados, pruebas incluidas. Una llamada que oculta el nombre (armado por partes, leído de un archivo) no se encuentra, así que la revisión sigue importando
+  * El propio archivo de la prueba es el único otro archivo que puede contener el nombre
 
 ## Ninguna contraseña por defecto, compartida o temporal en el repositorio
 
-* La prueba es `apps/web/src/default-passwords.test.ts`. Lee los archivos de texto versionados y falla si encuentra:
-  * un literal de contraseña en código o configuración, por ejemplo una clave que termina en password con un valor entre comillas, o `NOMBRE_PASSWORD=valor` en un archivo env, de shell o yaml
+* La prueba es `apps/web/src/default-passwords.test.ts` y el detector es `apps/web/src/lib/password-guard.ts` (una ayuda que ningún código de la app importa). Lee los archivos de texto versionados y falla si encuentra:
+  * un literal de contraseña entre comillas en código o configuración: una clave que termina en password, passwd, pwd o passphrase (`DB_PASSWORD="x"`, `user_password: 'x'`, `password: string = "x"`)
+  * una línea de env, shell, yaml, ini o Docker con valor: `KEY=value`, `KEY: value`, `- KEY=value`, `ENV KEY value`, `ENV KEY=value`, `ARG KEY=value`
+  * una contraseña SQL: `CREATE ROLE ... PASSWORD 'x'`, `ALTER USER ... WITH PASSWORD 'x'`, `ENCRYPTED PASSWORD 'x'`
   * un valor por defecto común (admin, changeme, postgres y parecidos) usado como contraseña
-  * una contraseña dentro de una URL de conexión
-  * en documentos, una línea que da el valor de una contraseña temporal, por defecto, inicial o compartida
-  * un script que crea un usuario o fija una contraseña con la API de administración
+  * una contraseña dentro de una URL de conexión, también con usuario vacío, o como `?password=` o `&password=`
+  * en documentos, en inglés y en español, una línea que da el valor de una contraseña temporal, por defecto, inicial, compartida o de fábrica, entre comillas inversas, comillas, negrita o sola
+  * bloques de código delimitados en `.md` y `.mdx`, con las mismas reglas que el código
+  * un script o ayuda que nombra las llamadas de la API de administración que crean un usuario o fijan una contraseña (`createUser`, `updateUserById` y la ruta REST de los usuarios de administración), en todo archivo de código versionado que no sea una prueba, incluidas las ayudas de extremo a extremo
+* Se aceptan como marcadores: vacío, `<nombre>`, `${NOMBRE}`, `${{ secrets.X }}`, `{{ nombre }}`, un `$NOMBRE` en mayúsculas, `$(comando)`, `your-password` y `your_password`. Un `$nombre` en minúsculas es un literal
 * Informa el archivo y la línea, nunca el valor
-* Omitidos a propósito: los archivos de prueba y las carpetas de pruebas de extremo a extremo (usan valores inventados), los archivos de bloqueo y los de mensajes i18n
-* Lista de excepciones: `ALLOWED` en la prueba, vacía hoy. Cada entrada pide el archivo y un motivo, y la prueba comprueba ambos
+* Omitidos a propósito: los archivos de prueba y las carpetas de extremo a extremo (valores inventados, pero sus ayudas sí se revisan por los nombres de la API de administración), los archivos de bloqueo, los de mensajes i18n y todo archivo JSON
+* Los JSON no se revisan. Revisarlos llenaría la guardia de textos de la interfaz como "Contraseña"
+* Lista de excepciones: `ALLOWED` en la prueba, vacía hoy. Cada entrada pide el archivo y un motivo, y la prueba comprueba ambos. Una entrada omite el archivo completo, así que úsala solo para un archivo que tenga únicamente datos inventados
 * Resultado de la comprobación del 2026-12-26 sobre la línea de [pilot-invitations.es.md](pilot-invitations.es.md) que habla de una contraseña temporal fijada con la API de administración:
   * La línea dice que la persona dueña usa un script local que nunca se versiona
   * Una búsqueda en los archivos versionados no encontró ese script ni ningún valor
   * La prueba lo mantiene así
 * Límites de la guardia
-  * Busca formas evidentes. Una contraseña armada por partes, codificada o en un tipo de archivo que no lee no se encuentra
+  * Busca formas evidentes. Una contraseña armada por partes, codificada (base64, hex) o decodificada al ejecutar no se encuentra
+  * Mira una línea a la vez. Un valor en la línea siguiente no se encuentra
+  * Un parámetro de línea de comandos como `mysql -p...` o `--password x` no se encuentra
+  * Un valor por defecto como `process.env.X ?? "literal"` no se encuentra, porque la clave no va seguida de un literal
+  * Una línea comentada en un archivo env se omite, así que un valor real dejado en un comentario no se encuentra
+  * Una clave en snake case con una comilla detrás y un espacio antes de los dos puntos se lee como texto, para evitar falsos avisos con un ternario
+  * Una palabra suelta en un documento cuenta solo si tiene un dígito o un símbolo, así que una palabra común usada como contraseña en prosa no se encuentra
   * No lee el historial de Git. Si un valor se subió alguna vez, rótalo, mira [secrets-inventory.es.md](secrets-inventory.es.md)
-  * Una clave en snake case con comillas (`"db_password": "x"`) no se detecta, para evitar falsos avisos con textos como un código de error. La forma de archivo env sí se detecta
   * No sabe si un literal es real. Lo decide quien revisa, y un dato inventado va en un archivo de prueba
   * La guardia no revisa los paneles, solo el repositorio
 
