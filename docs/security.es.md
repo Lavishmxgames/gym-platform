@@ -187,6 +187,7 @@ English: [security.md](security.md)
 | Respaldos | Cifrados con AES256, sin archivo legible en disco, frase y contraseña nunca en argumentos. El script ahora abre la carpeta y el archivo solo al dueño en sistemas POSIX. La prueba real de restauración en gym-QAE está pendiente para el dueño, ver [breach-response.es.md](breach-response.es.md) |
 | Salida de los scripts de respaldo y restauración | Imprimen nombre de archivo, tamaño, sha256, nombres de tablas y conteos. La salida de errores va redactada |
 | Procedimiento de brechas | Nuevo, ver [breach-response.es.md](breach-response.es.md). Los puntos legales esperan a la revisión legal |
+| Ransomware | Copias 3 2 1, lista de cuentas y plan de recuperación, ver [ransomware.es.md](ransomware.es.md). La prueba real y las cuentas esperan al dueño |
 
 * Pruebas
   * `apps/web/src/data-leaks.test.ts`: falla con una llamada a `console` que no esté en la lista permitida con su razón, con un mensaje de error, cuerpo o fila en un registro, con un error lanzado armado con datos, con una respuesta que lleve `error.message`, y con analítica, scripts de terceros o source maps del navegador

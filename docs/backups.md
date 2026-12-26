@@ -89,8 +89,8 @@ Other options:
 * Never in the repository, never in git, never in a synced or shared folder (OneDrive, Drive, Dropbox)
 * The script warns when the path looks like a synced folder. The file is encrypted, but still avoid those folders
 * Turn on BitLocker (or the disk encryption of your system). It is a second layer, because the file is already encrypted
-* Keep a copy on a second device. Compare it with the noted sha256
-* Delete old files by hand. Keep at least the last three
+* Keep a copy on a second device that is unplugged when not in use. Compare it with the noted sha256. The 3 2 1 plan, retention and recovery targets are in [ransomware.md](ransomware.md)
+* Old files: `pnpm db:backup:prune -- <folder>` lists what it would delete and deletes nothing. Add `--apply` to delete. It keeps the newest three of each target
 
 ## How often
 
