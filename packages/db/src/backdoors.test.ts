@@ -56,7 +56,8 @@ const SECURITY_DEFINER: Record<string, Entry> = {
   "public.begin_password_attempt": { kind: "own-data-rpc", migration: "0019", reason: "Counts the password attempts of the session user. Writes the private auth_attempts table" },
   "public.pending_coach_requests": { kind: "own-data-rpc", migration: "0009", reason: "Lists the requests addressed to the session user as a coach, with no email" },
   "public.record_privacy_consent": { kind: "own-data-rpc", migration: "0031", reason: "Stores the consent date with the database clock on the own profile. The column has no grant for the API" },
-  "public.erase_my_account": { kind: "own-data-rpc", migration: "0022", reason: "Erases the own account. Password proof and fresh sign in, the last admin is kept (ADR 0011)" },
+  "public.erase_my_account": { kind: "own-data-rpc", migration: "0022", reason: "Erases the own account. Password proof and fresh sign in, the last admin is kept (ADR 0011). Since 0048 it also writes the id and date to the erasure log (ADR 0042)" },
+  "public.purge_erasure_tombstones": { kind: "admin", migration: "0048", reason: "Deletes rows of the erasure log older than 180 days, admin only, takes no id. The API roles have no DELETE on the table (ADR 0042)" },
   "app.set_role": { kind: "admin", migration: "0001", reason: "The only writer of profiles.role. Admin only, never the own role, advisory lock, leaves at least one admin, audited (ADR 0006, ADR 0011)" },
   "public.admin_support_profiles": { kind: "admin", migration: "0022", reason: "Support list for admins with five basic columns, at most 100 rows. An admin cannot read profiles directly" },
   "app.handle_new_user": { kind: "trigger", migration: "0001", reason: "Creates the profile of a new account with role user, never from user metadata" },
@@ -182,8 +183,8 @@ describe("functions with high privilege have an owner and a reason", () => {
     }
   });
 
-  it("keeps the admin gate a short list: only two functions are kind admin", () => {
-    expect(Object.entries(SECURITY_DEFINER).filter(([, e]) => e.kind === "admin").map(([name]) => name).sort()).toEqual(["app.set_role", "public.admin_support_profiles"]);
+  it("keeps the admin gate a short list: only three functions are kind admin", () => {
+    expect(Object.entries(SECURITY_DEFINER).filter(([, e]) => e.kind === "admin").map(([name]) => name).sort()).toEqual(["app.set_role", "public.admin_support_profiles", "public.purge_erasure_tombstones"]);
   });
 });
 

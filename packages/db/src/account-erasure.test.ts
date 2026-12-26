@@ -16,6 +16,9 @@ const dave = uid(4);
 const erin = uid(5); // coach
 const frank = uid(6); // client of erin
 
+// The erasure log keeps the opaque id and the date of an erased account on purpose (migration 0048, ADR 0042, erasure-tombstones.test.ts)
+const KEPT_BY_DESIGN = ["role_audit", "erasure_tombstones"];
+
 const erase = (user: string | null, options: Parameters<typeof asSession>[3] = {}) =>
   asSession(db, user, () => db.query("SELECT public.erase_my_account()"), options);
 
@@ -53,7 +56,7 @@ describe("what an erasure removes", () => {
 
     // The fixture must cover the whole schema: a table with no row of Alice is a table the test would not look at
     const tables = await publicTables(db);
-    const uncovered = tables.filter((table) => (seeded[table]?.length ?? 0) === (baseline[table]?.length ?? 0));
+    const uncovered = tables.filter((table) => !KEPT_BY_DESIGN.includes(table)).filter((table) => (seeded[table]?.length ?? 0) === (baseline[table]?.length ?? 0));
     expect(uncovered, "tables without data of Alice: add them to src/testing/person-data.ts").toEqual([]);
 
     const mine = "SELECT (SELECT count(*) FROM public.daily_check_ins WHERE digestive_tolerance IS NOT NULL AND user_id = $1)::int + (SELECT count(*) FROM public.body_metrics WHERE weight_kg IS NOT NULL AND user_id = $1)::int AS n";
@@ -68,7 +71,7 @@ describe("what an erasure removes", () => {
     const tokens = new Set<string>([alice]);
     for (const table of tables) {
       // The audit rows stay on purpose (anonymised), their own ids say nothing about a person
-      if (table === "role_audit") continue;
+      if (KEPT_BY_DESIGN.includes(table)) continue;
       const before = new Set(baseline[table]);
       for (const row of seeded[table] ?? []) {
         if (before.has(row)) continue;
@@ -83,13 +86,14 @@ describe("what an erasure removes", () => {
     expect(tokens.size).toBeGreaterThan(20);
 
     for (const table of tables) {
+      if (table === "erasure_tombstones") continue;
       const text = (after[table] ?? []).join("\n");
       for (const token of tokens) expect(text.includes(token), `${table} still holds ${token}`).toBe(false);
     }
 
     // Bob and the others: every table is exactly as it was, except what pointed at Alice (her links and her audit rows)
     for (const table of tables) {
-      if (table === "role_audit" || table === "profiles" || table === "coach_clients") continue;
+      if (KEPT_BY_DESIGN.includes(table) || table === "profiles" || table === "coach_clients") continue;
       expect(after[table], table).toEqual(baseline[table]);
     }
     // Carol, Dave and Bob keep their profile. Dave lost nothing, only the role the audit says Alice gave him
@@ -114,7 +118,7 @@ describe("what an erasure removes", () => {
     await erase(bob);
     expect(await exists(bob)).toBe(false);
     for (const table of await publicTables(db)) {
-      if (table === "role_audit") continue;
+      if (KEPT_BY_DESIGN.includes(table)) continue;
       const picture = (await db.query<{ row: string }>(`SELECT to_jsonb(t)::text AS row FROM public.${table} t`)).rows.map((row) => row.row);
       expect(picture.filter((row) => row.includes(bob)), table).toEqual([]);
     }
