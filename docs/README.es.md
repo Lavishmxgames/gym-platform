@@ -21,6 +21,7 @@ English: [README.md](README.md)
 * [migrations.md](migrations.md): Procedimiento de migraciones. Versión en español: Hecho
 * [runbooks.md](runbooks.md): Guías operativas. Versión en español: Hecho
 * [security.md](security.md): Base de seguridad. Versión en español: Hecho
+* [image-credits.md](image-credits.md): Origen y licencia de las fotos de la página de inicio. Versión en español: Hecho
 * [providers.md](providers.md): Proveedores, regiones y garantías, archivo de trabajo para la revisión legal. Versión en español: Hecho
 * [emotes.md](emotes.md): Guía, lista de licencia y reglas de uso del conjunto de emotes. Versión en español: Hecho
 * [cookie-theft.md](cookie-theft.md): Revisión del robo de cookies, orígenes de terceros y preparación de la CSP. Versión en español: Hecho
