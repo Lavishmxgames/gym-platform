@@ -3,7 +3,7 @@
 // Node 24.22.1 (October 2026) fixed an out of bounds write in the Brotli decoder. 24.22.3 (November 10, 2026) fixes high severity HTTP/2 and TLS server flaws. 24.24.0 (December 7, 2026) fixes four more high severity flaws: HTTP/2 use after free, TLS renegotiation with an invalid certificate, bracketed IPv6 that skips the SAN check, and a PEM key that blocks the event loop.
 import { pathToFileURL } from "node:url";
 
-const MIN_NODE = "24.24.0";
+export const MIN_NODE = "24.24.0";
 
 const parse = (version) => version.replace(/^v/, "").split(".").map((part) => Number.parseInt(part, 10));
 
