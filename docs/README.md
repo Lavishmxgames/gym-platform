@@ -26,6 +26,7 @@ Español: [README.es.md](README.es.md)
 * [SECURITY.md](../SECURITY.md): How to report a vulnerability. Spanish counterpart: Done
 * [vulnerability-triage.md](vulnerability-triage.md): Vulnerability triage, target times and notice template. Spanish counterpart: Done
 * [secrets-inventory.md](secrets-inventory.md): Secrets inventory, rotation and exposure response. Spanish counterpart: Done
+* [traffic-floods.md](traffic-floods.md): Plan for traffic floods, provider limits, alerts and response. Spanish counterpart: Done
 * [backups.md](backups.md): Encrypted local backups. Spanish counterpart: Done
 * [e2e.md](e2e.md): End to end tests. Spanish counterpart: Done
 * [agents-and-review.md](agents-and-review.md): Agents, roles and independent review. Spanish counterpart: Done
