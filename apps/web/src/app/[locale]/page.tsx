@@ -25,6 +25,17 @@ const footerLink = "inline-flex min-h-11 items-center text-base text-surface und
 const marqueeList = "marquee-list font-display text-[1.375rem] font-semibold";
 
 const MARQUEE_ITEMS = ["routines", "logging", "max", "checkin", "progress", "yourData"] as const;
+// The gym photos, see docs/image-credits.md. Every file exists in 480, 960 and 1440 px wide, all 2:3 portrait
+const PHOTOS = ["dumbbellFloor", "barbellRack", "pulleys", "platesBox", "machinesTeal", "dumbbellRack"] as const;
+const PHOTO_FILES: Record<(typeof PHOTOS)[number], string> = {
+  dumbbellFloor: "gym-dumbbell-floor",
+  barbellRack: "gym-barbell-rack",
+  pulleys: "gym-pulleys-bw",
+  platesBox: "gym-plates-box",
+  machinesTeal: "gym-machines-teal",
+  dumbbellRack: "gym-dumbbell-rack",
+};
+const PHOTO_WIDTHS = [480, 960, 1440] as const;
 const TRAIN_CARDS = ["planned", "done", "max", "progress"] as const;
 
 export default async function HomePage() {
@@ -117,6 +128,29 @@ export default async function HomePage() {
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section aria-label={t("photos.label")} className="bg-surface">
+          <div className={`${container} py-10 sm:py-14`}>
+            {/* Plain img and not next/image: next/image writes style="color:transparent" and the CSP of ADR 0008 allows no style attribute. The files are already optimized, so srcSet points at them. No text over photos */}
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+              {PHOTOS.map((key) => (
+                <li key={key} className="aspect-[2/3] overflow-hidden rounded-3xl bg-ink">
+                  <img
+                    src={`/images/home/${PHOTO_FILES[key]}-960.webp`}
+                    srcSet={PHOTO_WIDTHS.map((width) => `/images/home/${PHOTO_FILES[key]}-${width}.webp ${width}w`).join(", ")}
+                    sizes="(min-width: 1024px) 180px, (min-width: 640px) 33vw, 50vw"
+                    width={960}
+                    height={1440}
+                    loading="lazy"
+                    decoding="async"
+                    alt={t(`photos.alt.${key}`)}
+                    className="size-full object-cover"
+                  />
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
