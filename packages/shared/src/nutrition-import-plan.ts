@@ -19,7 +19,7 @@ export type FoodDecision = { action: "use"; foodId: string } | { action: "create
 export type FoodDecisions = ReadonlyMap<string, FoodDecision>;
 
 export const MAX_FOOD_DECISIONS = 400;
-const decisionSchema = z.discriminatedUnion("action", [z.object({ action: z.literal("use"), foodId: z.uuid() }), z.object({ action: z.literal("create") }), z.object({ action: z.literal("text") })]);
+const decisionSchema = z.discriminatedUnion("action", [z.strictObject({ action: z.literal("use"), foodId: z.uuid() }), z.strictObject({ action: z.literal("create") }), z.strictObject({ action: z.literal("text") })]);
 
 /** The decisions as the form sends them (JSON text). A malformed one is null. Keys like `__proto__` are harmless because the result is a Map */
 export function parseFoodDecisions(json: unknown): FoodDecisions | null {

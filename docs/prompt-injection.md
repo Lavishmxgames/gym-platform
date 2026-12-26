@@ -15,7 +15,9 @@ Español: [prompt-injection.es.md](prompt-injection.es.md)
   * The program import screen shows a text the person can copy and give to an assistant of their own, to write a routine file. The app never sends it. It holds the format and a made up example, and it asks the assistant not to write the 1RM or the body weight
   * The nutrition import screen tells the person not to paste the file into a third party assistant
   * The commit hook and the Policy workflow look for AI attribution text in commits
-* The guard test `apps/web/src/prompt-injection-guard.test.ts` fails when an AI package, an AI service host or an AI key appears in the manifests or the source, without a reviewed entry in its allowlist. The allowlist is empty
+* The database enums `program_origin` and `nutrition_source` already reserve the value `ai` (`packages/db/src/schema.ts`). Nothing in the app writes it. The nutrition import test (`packages/db/src/nutrition-import-statements.test.ts`) checks that a row with source `ai` is refused, and the origin and the source of an import come from the database function, never from the file
+* One indirect path exists today: the paste-back loop. The person gives the sample text to an assistant of their own, and pastes the file it wrote into the import. That file is untrusted like any other. It is covered by treating the text as data and by the preview, which the person confirms before anything is saved
+* The guard test `apps/web/src/prompt-injection-guard.test.ts` fails when an AI package, an AI service host or an AI key appears in the manifests, the source, the lockfile (transitive packages too) or `.env.example`, without a reviewed entry in its allowlist. The allowlist is empty. The workflows and the other environment docs were checked by hand on 2026-12-26 and the test does not cover them
 * The future features that would add one: the PDF import (issue 12) and the weekly review rules (issue 6, phase 3). Neither is built
 
 ## What was reviewed
@@ -114,7 +116,7 @@ These rules are binding. A pull request that adds an AI call must say how each o
 ## Tests
 
 * `packages/shared/src/prompt-injection-corpus.ts`: 39 entries of known attack text in ten families: instruction override, role play, delimiter break, markup, links and URL schemes (`javascript:`, `data:`, `file:`, markdown images), template and shell text, SQL looking text, reserved names, invisible characters (zero width, bidirectional, tag block, operators, BOM, NUL, C1, lone surrogate), and one very long text
-* `packages/shared/src/prompt-injection.test.ts`: every entry goes into every text field of the routine file in JSON, and into the title, cue and day of the markdown, and into the name, notes, food name and item text of the nutrition file in JSON and markdown. The result must be one of two: kept as it is, or refused. The shape of the document does not change and the prototype stays clean. It also covers nested JSON up to a million levels, `__proto__` keys, keys such as `role` and `user_id`, huge and exponent numbers, huge lists, a file above the limit, and a prompt that is not a file. A new exercise needs the decision of the person
+* `packages/shared/src/prompt-injection.test.ts`: every entry goes into every text field of the routine file in JSON, and into the title, cue and day of the markdown, and into the name, notes, food name and item text of the nutrition file in JSON and markdown. The result must be one of two: kept as it is, or refused. The shape of the document does not change and the prototype stays clean. It also covers nested JSON up to 5000 levels that reach the depth counter, a file of a million levels that the byte limit stops first, `__proto__` keys, keys such as `role` and `user_id`, huge and exponent numbers, huge lists, a file above the limit, and a prompt that is not a file. A new exercise needs the decision of the person
 * `apps/web/src/components/prompt-injection-render.test.ts`: the same text goes through the real preview screens and the list of problems, in Spanish and English. It must come out escaped, with no live tag, no link and no image
 * `apps/web/src/prompt-injection-guard.test.ts`: fails if an AI package, AI host or AI key appears, or `dangerouslySetInnerHTML`, `innerHTML`, `document.write`, `eval`, `new Function`, or a markdown or HTML library. Each exception needs a file and a written reason. The test builds paths with `join`, so it runs the same on Windows and Linux
 * Run with `pnpm --filter @gym/shared test` and `pnpm --filter web test`
@@ -133,6 +135,7 @@ These rules are binding. A pull request that adds an AI call must say how each o
 
 * ADR 0042 is a proposal until the owner accepts it
 * Soft hyphen, variation selectors and some other invisible characters are still accepted in imports, because they appear in real text. They are removed or refused by rule 8 before any model sees text
+* Zero width joiner and non joiner (U+200C, U+200D) are refused in imports. That is a usability trade-off for emoji sequences and for Persian or Indic text, and it predates this review. Form text accepts them, see F5
 * The weekly review (issue 6) and the PDF import (issue 12) need their own issues for the legal review and the consent screen
 * A coach template path does not exist yet, so its text is not tested. Add it to the corpus when it is built
 * An automatic scan of stored free text for hidden characters is not built. It is only needed if text is read by an assistant

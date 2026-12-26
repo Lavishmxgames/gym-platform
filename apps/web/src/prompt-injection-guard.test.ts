@@ -94,6 +94,13 @@ describe("no model call without a review", () => {
     expect(found, "an AI call needs a review: docs/prompt-injection.md").toEqual([]);
   });
 
+  it("has no AI package anywhere in the lockfile, transitive packages included", () => {
+    const lock = readFileSync(join(ROOT, "pnpm-lock.yaml"), "utf8");
+    const names = new Set([...lock.matchAll(/^ {2}'?((?:@[^/\s'@]+\/)?[^@\s'/][^@\s']*)@\d/gm)].map((match) => match[1]!));
+    expect(names.size, "the lockfile lists packages").toBeGreaterThan(100);
+    expect([...names].filter((name) => AI_PACKAGE.test(name)), "an AI package in the lockfile needs a review: docs/prompt-injection.md").toEqual([]);
+  });
+
   it("has no key of an AI service in the example environment file", () => {
     const example = readFileSync(join(ROOT, ".env.example"), "utf8");
     expect(example).not.toMatch(AI_ENV);

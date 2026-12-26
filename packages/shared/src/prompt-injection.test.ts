@@ -202,8 +202,9 @@ describe("the structure of a routine file", () => {
     }
   });
 
-  it("refuses nesting deeper than the limit without recursion, even a million levels deep", () => {
-    for (const depth of [MAX_IMPORT_DEPTH + 1, 200, 1_000_000]) {
+  it("refuses nesting deeper than the limit, counted without recursion", () => {
+    // These reach the depth counter. A million levels is above the byte limit and stops there first, see the next test
+    for (const depth of [MAX_IMPORT_DEPTH + 1, 200, 5000]) {
       const open = "[".repeat(depth);
       refused(`{"version":1,"name":"x","deep":${open}${"]".repeat(depth)}}`);
       refused(`{"version":1,"name":"x","deep":${open}`);
@@ -267,7 +268,7 @@ const NUTRITION_FIELDS: { name: string; max: number; multiline: boolean; build: 
   { name: "name", max: NUTRITION_IMPORT_LIMITS.nameMax, multiline: false, build: (value) => JSON.stringify({ version: 1, name: value }) },
   { name: "notes", max: NUTRITION_IMPORT_LIMITS.notesMax, multiline: true, build: (value) => JSON.stringify({ version: 1, name: "N", notes: value }) },
   { name: "menu item text", max: NUTRITION_IMPORT_LIMITS.nameMax, multiline: false, build: (value) => JSON.stringify({ version: 1, name: "N", menu: [{ meals: [{ meal: "lunch", items: [{ text: value }] }] }] }) },
-  { name: "food name", max: NUTRITION_IMPORT_LIMITS.nameMax, multiline: false, build: (value) => JSON.stringify({ version: 1, name: "N", foods: [{ name: value, kcal: 100, proteinG: 1, carbsG: 1, fatG: 1 }] }) },
+  { name: "food name", max: NUTRITION_IMPORT_LIMITS.nameMax, multiline: false, build: (value) => JSON.stringify({ version: 1, name: "N", foods: [{ name: value, kcalPer100g: 100, proteinPer100g: 1, carbsPer100g: 1, fatPer100g: 1 }] }) },
 ];
 
 describe("a nutrition file in JSON", () => {
@@ -278,10 +279,11 @@ describe("a nutrition file in JSON", () => {
         it(`${entry.id}: ${keeps ? "is kept as inert data" : "is refused with a code"}`, () => {
           const outcome = parseNutritionText(field.build(entry.text));
           if (keeps) {
-            // A food may be refused for its numbers in this test document, never for its text
-            if (!outcome.ok) expect(outcome.errors.map((error) => error.code), entry.id).not.toContain("text_unsafe");
-            else expect(JSON.stringify(outcome.doc)).toContain(JSON.stringify(entry.text).slice(1, -1));
-            if (outcome.ok) expect(Object.keys(outcome.doc).sort()).toEqual(Object.keys(outcome.doc).filter((key) => ["version", "name", "notes", "targets", "foods", "menu"].includes(key)).sort());
+            // The fixtures are valid apart from the text, so a kept text must be accepted
+            expect(outcome.ok, JSON.stringify(outcome.ok ? [] : outcome.errors)).toBe(true);
+            if (!outcome.ok) return;
+            expect(JSON.stringify(outcome.doc)).toContain(JSON.stringify(entry.text).slice(1, -1));
+            expect(Object.keys(outcome.doc).sort()).toEqual(Object.keys(outcome.doc).filter((key) => ["version", "name", "notes", "targets", "foods", "menu"].includes(key)).sort());
           } else {
             expect(outcome.ok, entry.id).toBe(false);
             if (!outcome.ok) {
@@ -339,6 +341,7 @@ describe("the structure of a nutrition file", () => {
   });
 
   it("refuses nesting that is too deep, a huge file and a huge number of lines", () => {
+    // 5000 levels fit in the byte limit and reach the depth counter. A million levels is stopped earlier by the byte limit, without recursion either way
     for (const depth of [MAX_IMPORT_DEPTH + 1, 5000, 1_000_000]) refused(`{"version":1,"name":"N","x":${"[".repeat(depth)}${"]".repeat(depth)}}`);
     refused("{".repeat(100_000));
     refused(JSON.stringify({ version: 1, name: "a".repeat(NUTRITION_IMPORT_LIMITS.maxBytes + 1) }));
@@ -374,9 +377,7 @@ describe("the decisions of the person", () => {
 
   it("refuse decisions that are not the three actions, with any extra key", () => {
     for (const text of ['{"a":{"action":"delete"}}', '{"a":{"action":"use","foodId":"not-a-uuid"}}', '{"a":"create"}', "[]", "null", "not json", '{"a":{"action":"create","role":"admin"}}']) {
-      const result = parseFoodDecisions(text);
-      if (text.includes('"role"')) expect(result?.get("a")).toEqual({ action: "create" });
-      else expect(result, text).toBeNull();
+      expect(parseFoodDecisions(text), text).toBeNull();
     }
   });
 });
