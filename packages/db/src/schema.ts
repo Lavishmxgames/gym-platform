@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   char,
   check,
@@ -1059,6 +1060,32 @@ export const authThrottle = pgTable(
     check("auth_throttle_key_shape", sql`${t.keyHash} ~ '^[0-9a-f]{64}$'`),
     check("auth_throttle_failures_range", sql`${t.failures} BETWEEN 0 AND 1000`),
     index("auth_throttle_window_idx").on(t.windowStartedAt),
+  ],
+);
+
+// Counter of the writes of a signed in person, per bucket (migration 0050, issue 100, ADR 0046). A trigger on each table that a person
+// writes counts one write per transaction and refuses the write over the limit, so the limit holds for any caller of the API, not
+// only for our app. Like auth_attempts it has row level security, no policy and no grant: only the trigger function touches it. The
+// only personal data is the user id, with cascade, so an account erasure removes the rows. Rows are bounded: one per person and bucket.
+export const writeThrottle = pgTable(
+  "write_throttle",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    bucket: text("bucket").notNull(),
+    writes: integer("writes").notNull().default(0),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
+    // The id of the last transaction that counted, so many statements of one action (a program import) count once
+    lastXid: bigint("last_xid", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ name: "write_throttle_pk", columns: [t.userId, t.bucket] }),
+    check(
+      "write_throttle_bucket_known",
+      sql`${t.bucket} IN ('workout_sets', 'workout_logs', 'check_ins', 'maxes', 'food_log', 'water', 'nutrition_setup', 'profile', 'library', 'health_samples', 'coach_links')`,
+    ),
+    check("write_throttle_writes_range", sql`${t.writes} BETWEEN 0 AND 100000`),
   ],
 );
 

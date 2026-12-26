@@ -88,6 +88,7 @@ English: [data-model.md](data-model.md)
 * `auth_attempts`: contadores de verificaciones de contraseña y de exportaciones. Sin política y sin permisos para los roles de la API
 * `erasure_tombstones`: el `user_id` opaco y `erased_at` de cada cuenta borrada, nada más. Sin clave foránea. Solo la escribe `erase_my_account()` y la purga `purge_erasure_tombstones()` (migración 0048, [ADR 0042](adr/0042-erasure-log-for-restores.es.md))
 * `auth_throttle`: hashes con clave de un correo o una dirección con contadores de inicios de sesión fallidos y solicitudes de recuperación, migración 0049. Sin relación con una persona, sin política y sin permisos
+* `write_throttle`: una fila por persona y grupo con un conteo de escrituras, el inicio de una ventana de 10 minutos y la última transacción que contó, migración 0050 ([ADR 0046](adr/0046-write-rate-limit-in-the-database.es.md)). `user_id` con cascada, así que un borrado la quita. Sin política, sin permisos, fuera de la exportación
 
 ### Enumeraciones
 
@@ -218,6 +219,7 @@ erDiagram
 * `auth_attempts`: sin política y sin permisos. Solo las funciones de abajo la tocan
 * `erasure_tombstones`: seguridad por filas activada, no forzada. Lee el admin. Nadie escribe por la API. Anon no tiene nada
 * `auth_throttle`: sin política y sin permisos. Solo `check_auth_throttle` y `record_auth_failure` la tocan
+* `write_throttle`: sin política y sin permisos. Solo la función de trigger `app.limit_write_rate` la toca
 
 ### Reglas de las políticas
 
@@ -251,6 +253,7 @@ erDiagram
 * `activate_meal_plan(p_plan, p_starts_on)` y `finish_meal_plan(p_plan)`: definer. Escriben `status`, `starts_on` y `ends_on`, que los roles de la API no pueden actualizar (migración 0040)
 * `begin_password_attempt(p_action)` y `begin_export_attempt()`: definer. Cuentan intentos en `auth_attempts`
 * `check_auth_throttle(p_action, p_account_key, p_client_key)` y `record_auth_failure(...)`: definer, abiertas a anon a propósito, ver ADR 0044
+* `app.limit_write_rate(grupo)`: función de trigger, definer, cerrada a todo rol de la API. Trigger por sentencia en las tablas que una persona escribe. Cuenta una escritura por transacción para `auth.uid()` y rechaza sobre el límite con el SQLSTATE `GY429`, ver [write-limits.es.md](write-limits.es.md)
 * `erase_my_account()`: definer. Ver la sección de borrado
 * `purge_erasure_tombstones(p_older_than_days)`: definer, solo admin. Borra las filas del registro de borrados de al menos 180 días de antigüedad y devuelve cuántas
 * `record_privacy_consent(p_version)`: definer. Escribe el consentimiento solo cuando el perfil no tiene ninguno (ADR 0021)

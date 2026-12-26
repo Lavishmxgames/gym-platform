@@ -38,7 +38,7 @@ English: [catalog-audit.md](catalog-audit.md)
 | `c_anon_columns` | `anon` no tiene permisos de columna, ni por un permiso de columna ni por uno de tabla |
 | `d_rls_enabled` | La seguridad por filas está activa en cada tabla de `public` y `app` |
 | `e_rls_not_forced` | `FORCE ROW LEVEL SECURITY` está apagado en cada tabla. Sigue el ADR 0045, que aún es propuesto. Si la persona dueña decide forzarlo, esta comprobación y el ADR cambian juntos |
-| `f_policy_present` | Cada tabla tiene una política, salvo `auth_attempts` y `auth_throttle`, la lista de `rls-audit.test.ts` |
+| `f_policy_present` | Cada tabla tiene una política, salvo `auth_attempts`, `auth_throttle` y `write_throttle`, la lista de `rls-audit.test.ts` |
 | `g_no_open_policy` | Ninguna política permisiva con `true` o `1 = 1` para `authenticated`, `anon` o PUBLIC. Ver los límites en la sección 7 |
 | `h_views_invoker` | Una vista es `security_invoker`, o `anon` y `authenticated` no tienen permisos sobre ella, ni en la vista ni en una columna. Una vista materializada no tiene esa opción, así que no debe tener permisos |
 | `i1_definer_search_path` | Toda función `SECURITY DEFINER` tiene `search_path` vacío. El ayudante de Supabase `public.rls_auto_enable` se lee en `i_info_rls_auto_enable` |

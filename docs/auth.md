@@ -216,5 +216,5 @@ Español: [auth.es.md](auth.es.md)
 ## Not done yet
 
 * Multi factor authentication and passkeys. Both exist in Supabase
-* Rate limiting of our own on top of the one Supabase applies, except the counter of password checks above and the limits of sign in and recovery in [bots-abuse.md](bots-abuse.md). Write endpoints: issue 100
+* Rate limiting of our own on top of the one Supabase applies, except the counter of password checks above and the limits of sign in and recovery in [bots-abuse.md](bots-abuse.md). Write endpoints: [write-limits.md](write-limits.md)
 * An end to end test of the whole flow with a real inbox. Today it is covered by unit tests with the session library replaced

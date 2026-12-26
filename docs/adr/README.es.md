@@ -66,3 +66,4 @@ English: [README.md](README.md)
 | 0043 | Reglas para funciones de IA y para texto no confiable, propuesta | propuesto | [EN](0043-rules-for-ai-features-and-untrusted-text.md) | [ES](0043-rules-for-ai-features-and-untrusted-text.es.md) |
 | 0044 | Límites de intentos por cuenta y por dirección antes de iniciar sesión | propuesto | [EN](0044-attempt-limits-before-sign-in.md) | [ES](0044-attempt-limits-before-sign-in.es.md) |
 | 0045 | No forzar la seguridad por filas en las tablas | propuesto | [EN](0045-do-not-force-row-level-security.md) | [ES](0045-do-not-force-row-level-security.es.md) |
+| 0046 | Límite de frecuencia de las escrituras, aplicado en la base de datos | propuesto | [EN](0046-write-rate-limit-in-the-database.md) | [ES](0046-write-rate-limit-in-the-database.es.md) |

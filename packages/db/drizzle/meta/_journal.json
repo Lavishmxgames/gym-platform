@@ -351,6 +351,13 @@
       "when": 1798267183718,
       "tag": "0049_auth_throttle",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798270634714,
+      "tag": "0050_write_throttle",
+      "breakpoints": true
     }
   ]
 }

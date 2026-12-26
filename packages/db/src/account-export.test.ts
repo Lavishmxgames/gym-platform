@@ -129,7 +129,7 @@ describe("the document", () => {
       health_samples: ["health_samples"],
     };
     // Security bookkeeping that is not data of the person and stays out on purpose
-    const left_out = ["auth_attempts", "role_audit", "erasure_tombstones"];
+    const left_out = ["auth_attempts", "role_audit", "erasure_tombstones", "write_throttle"];
     const tables = await publicTables(db);
     const unknown = tables.filter((table) => !(table in where) && !left_out.includes(table));
     expect(unknown, "a table with personal data is not in export_my_data: add it to the function and to this map").toEqual([]);

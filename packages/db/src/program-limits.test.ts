@@ -14,8 +14,11 @@ const check = /check constraint/i;
 
 let db: PGlite;
 
-const q = <T extends object>(userId: string, sql: string, params: unknown[] = []) =>
-  asUser(db, userId, () => db.query<T>(sql, params));
+// These tests fill the caps with many calls of one person: the write rate limit (0050) is not what they check, so the counter starts empty each call
+const q = async <T extends object>(userId: string, sql: string, params: unknown[] = []) => {
+  await db.exec("DELETE FROM public.write_throttle");
+  return asUser(db, userId, () => db.query<T>(sql, params));
+};
 
 async function payloadFor(template: "full_body_3" | "blank") {
   const plan = buildProgramPlan(template, "es");

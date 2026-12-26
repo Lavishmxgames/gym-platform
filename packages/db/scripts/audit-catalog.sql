@@ -162,7 +162,7 @@ bad(check_id, obj) AS (
   FROM rel r
   WHERE r.ours AND r.relkind IN ('r', 'p')
     AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_policy p WHERE p.polrelid = r.oid)
-    AND r.nspname || '.' || r.relname NOT IN ('public.auth_attempts', 'public.auth_throttle')
+    AND r.nspname || '.' || r.relname NOT IN ('public.auth_attempts', 'public.auth_throttle', 'public.write_throttle')
   UNION ALL
   -- g: no permissive policy that matches every row for authenticated, anon or PUBLIC. Same limit as rls-audit.test.ts: only the literal true and 1 = 1.
   -- Known limits, pinned in the test: 2 > 1, auth.uid() IS NOT NULL, true OR x, a function that returns true. rls-matrix.test.ts reads what each policy lets an actor read

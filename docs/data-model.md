@@ -87,6 +87,7 @@ Español: [data-model.es.md](data-model.es.md)
 * `auth_attempts`: counters for password checks and exports. No policy and no grant for the API roles
 * `erasure_tombstones`: the opaque `user_id` and `erased_at` of every erased account, nothing else. No foreign key. Written only by `erase_my_account()`, purged by `purge_erasure_tombstones()` (migration 0048, [ADR 0042](adr/0042-erasure-log-for-restores.md))
 * `auth_throttle`: keyed hashes of an email or an address with counters of failed sign ins and recovery requests, migration 0049. No link to a person, no policy, no grant
+* `write_throttle`: one row per person and bucket with a count of writes, the start of a 10 minute window and the last transaction that counted, migration 0050 ([ADR 0046](adr/0046-write-rate-limit-in-the-database.md)). `user_id` with cascade, so an erasure removes it. No policy, no grant, not part of the export
 
 ### Enums
 
@@ -217,6 +218,7 @@ erDiagram
 * `auth_attempts`: no policy and no grant. Only the functions below touch it
 * `erasure_tombstones`: row level security enabled, not forced. Admin reads. Nobody writes through the API. Anon has nothing
 * `auth_throttle`: no policy and no grant. Only `check_auth_throttle` and `record_auth_failure` touch it
+* `write_throttle`: no policy and no grant. Only the trigger function `app.limit_write_rate` touches it
 
 ### Policy rules
 
@@ -250,6 +252,7 @@ erDiagram
 * `activate_meal_plan(p_plan, p_starts_on)` and `finish_meal_plan(p_plan)`: definer. They write `status`, `starts_on` and `ends_on`, which the API roles cannot update (migration 0040)
 * `begin_password_attempt(p_action)` and `begin_export_attempt()`: definer. They count attempts in `auth_attempts`
 * `check_auth_throttle(p_action, p_account_key, p_client_key)` and `record_auth_failure(...)`: definer, open to anon on purpose, see ADR 0044
+* `app.limit_write_rate(bucket)`: trigger function, definer, closed to every API role. Statement level trigger on the tables a person writes. Counts one write per transaction for `auth.uid()` and refuses over the limit with SQLSTATE `GY429`, see [write-limits.md](write-limits.md)
 * `erase_my_account()`: definer. See the erase section
 * `purge_erasure_tombstones(p_older_than_days)`: definer, admin only. Deletes rows of the erasure log at least 180 days old and returns how many
 * `record_privacy_consent(p_version)`: definer. Writes the consent only when the profile has none (ADR 0021)

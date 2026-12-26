@@ -120,6 +120,11 @@ export async function seedPerson(db: PGlite, user: string, tag: string, options:
     [user, `ext-${tag}`],
   );
   await db.query("INSERT INTO public.auth_attempts (user_id, action, failures) VALUES ($1, 'current_password', 2), ($1, 'export_data', 1)", [user]);
+  // The counter of the write limit (0050) is removed with the account by its foreign key
+  // Only when the table exists: the upgrade tests seed a database that is older than 0050 on purpose
+  if ((await db.query<{ t: string | null }>("SELECT to_regclass('public.write_throttle')::text AS t")).rows[0]?.t) {
+    await db.query("INSERT INTO public.write_throttle (user_id, bucket, writes) VALUES ($1, 'water', 3)", [user]);
+  }
 
   return { user, bar, exercise, program, week, workout, section, line, log, maxFirst, maxCorrection, checkIn, food };
 }

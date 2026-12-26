@@ -26,7 +26,7 @@ English: [security.md](security.md)
 * El área privada `/{es|en}/app/**` se envía con `Cache-Control: private, no-cache, no-store`
 * Política de seguridad de contenido con un nonce por petición, ver el ADR 0008
   * Solo reporta violaciones hasta que se define `CSP_ENFORCE=true`
-  * Los reportes van a `/api/csp-report`, que limita el tamaño del cuerpo y el número de líneas de registro
+  * Los reportes van a `/api/csp-report`, que limita el tamaño del cuerpo, las solicitudes por minuto y el número de líneas de registro
   * Comprobado el 2026-12-06 con un build de producción, `CSP_ENFORCE=true` y la clave de prueba de Turnstile: solo se abrió el inicio de sesión, sin violaciones, y el widget termina. La clave de prueba siempre pasa, así que falta probar la clave real. `eval` nunca se permite
   * Zod corre con `jitless` en el navegador (`apps/web/src/instrumentation-client.ts`), así que ya no prueba `new Function`. Con el cambio no apareció ninguna violación de `eval` en el inicio de sesión. Ver el issue 366
   * Issue 18, segundo script de Turnstile: la etiqueta se crea con el nonce y `strict-dynamic` confía en lo que añade Turnstile, así que no se planea ningún cambio de código y la causa del mensaje anterior no está probada. Una página local con la misma política aplicada y la clave de prueba no dio ningún reporte. Ver la adenda del ADR 0020
@@ -178,6 +178,15 @@ English: [security.md](security.md)
 * Inyección de prompts (issue 36): hoy no existe ninguna llamada a IA, el texto importado es dato y se corrigieron cuatro huecos pequeños. Las reglas obligatorias para cualquier función de IA futura están en [prompt-injection.es.md](prompt-injection.es.md) y en el [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md)
 * Una prueba guarda falla cuando aparece un paquete de IA, un servicio de IA o un punto de marcado como `dangerouslySetInnerHTML` sin una entrada revisada
 
+## Límite de frecuencia de las escrituras
+
+* Un contador por persona y grupo en la base de datos, llenado por triggers en las tablas que una persona escribe (issue 100, ADR 0046, migración 0050)
+  * Ventanas fijas de 10 minutos, una escritura por transacción, las ediciones cuentan y los borrados no, falla en cerrado
+  * Vale para cualquier llamada a la API, no solo para nuestra app. Una persona en su límite no afecta a nadie más
+  * Un rechazo es el código `GY429` con un mensaje fijo. La app muestra una frase traducida y nada más
+  * Límites y razones: [write-limits.es.md](write-limits.es.md)
+* `/api/csp-report` responde 429 por encima de 120 solicitudes por minuto por instancia, en memoria, antes de leer el cuerpo
+
 ## Abuso por bots
 
 * Abuso por bots (issue 49): límites de intentos por cuenta y por dirección antes de iniciar sesión, revisión del CAPTCHA, piloto por invitación, lista del propietario, ver [bots-abuse.es.md](bots-abuse.es.md) y el ADR 0044
@@ -270,7 +279,6 @@ English: [security.md](security.md)
 
 ## Pendiente
 
-* Límite de uso en autenticación y en escrituras, más allá de lo que aplica Supabase y del contador de comprobaciones de contraseña (issue 100)
 * Una pantalla de consentimiento antes de compartir datos con un entrenador
 * Pedir de nuevo el consentimiento cuando el aviso de privacidad cambie de forma relevante, y un historial de consentimientos (ADR 0012)
 * Ejecutar el Security Advisor de Supabase en el panel antes de cada despliegue y corregir lo que reporte
