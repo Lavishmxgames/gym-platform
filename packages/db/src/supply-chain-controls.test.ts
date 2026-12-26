@@ -262,6 +262,17 @@ describe("Dependabot and CODEOWNERS", () => {
   });
 });
 
+describe("the daily review table", () => {
+  it("lists every direct dependency in docs/supply-chain.md and its Spanish counterpart", () => {
+    const names = new Set(manifests.flatMap(({ json }) => ["dependencies", "devDependencies"].flatMap((field) => Object.keys((json[field] as Record<string, string> | undefined) ?? {}))));
+    names.delete("@gym/shared");
+    for (const doc of ["docs/supply-chain.md", "docs/supply-chain.es.md"]) {
+      const text = read(doc);
+      expect([...names].filter((name) => !text.includes(`\`${name}\``)), doc).toEqual([]);
+    }
+  });
+});
+
 describe("the detectors", () => {
   it("find an action without a version comment or outside the list", () => {
     const sha = "a".repeat(40);
