@@ -38,6 +38,7 @@ Español: [breach-response.es.md](breach-response.es.md)
    * exposed secret: rotate it with [secrets-inventory.md](secrets-inventory.md). The database password and the Supabase keys come first
    * wrong access rule: turn the feature off (for example `NUTRITION_ENABLED=false` in Vercel) or revoke the grant, and keep the evidence
    * hijacked account: change the password, end all sessions, turn on two factor
+   * coach access involved: revoke the coach link and its permissions of that person (see ADR 0037 and [account-export-erasure.md](account-export-erasure.md)). Whether a coach is a separate controller is an open question for the legal reviewer. **LEGAL**
    * leaked backup: the file is encrypted, check that the passphrase was never stored next to it. If it was, treat the data as exposed
 3. Do not delete logs or rows that show what happened. Copy the facts first
 4. Do not paste personal data into issues, chat, Notion or a model. Use opaque ids and counts only
@@ -49,7 +50,7 @@ Español: [breach-response.es.md](breach-response.es.md)
 * How many people, and which. In the pilot this is a small list: name them in the private note only
 * How long it was open, and whether anyone actually accessed it
 * Was the data encrypted or unreadable for the one who got it (for example an encrypted backup without the passphrase)
-* Could the person be harmed: discrimination, embarrassment, money, safety. Health data is high risk by default
+* Could the person be harmed: discrimination, embarrassment, money, safety. Health data is treated as high risk by default. This is our reading of the EDPB guidance on special categories (Guidelines 9/2022, para 59), to confirm. **LEGAL**
 * Where the people live. This decides which law applies. **LEGAL**
 
 ## Time limits, as they apply
@@ -61,10 +62,14 @@ Only the facts we have checked are written as facts. Everything else is marked f
 | GDPR art. 33 (EU and EEA) | The controller notifies the supervisory authority without undue delay and, where feasible, within 72 hours of becoming aware, unless the breach is unlikely to risk the people. A late report says why | Known rule. Whether it applies to us depends on where the people live and on who the controller is. **LEGAL** |
 | GDPR art. 34 | Tell the affected people without undue delay when the breach is likely to be a high risk to them. Health data usually is | Known rule. **LEGAL** |
 | GDPR art. 33(2) | The processor (Supabase, Vercel, Brevo) tells the controller without undue delay. Ask each provider for its notice process | Known rule. Provider terms to be checked, see issue #70. **LEGAL** |
-| Mexico, LFPDPPP | Obligation to tell the holders when a breach seriously affects their property or moral rights. The text and its deadline changed with the law of 2025 and its regulation | We have not confirmed the current wording, the deadline or the authority to notify. Do not invent a number. **LEGAL** |
+| Mexico, LFPDPPP (law of 2025), art. 19 | Tell the holders immediately when a breach significantly affects their patrimonial or moral rights. The text has no fixed number of hours and we found no duty to notify the authority in it | The Reglamento is not confirmed. Do not invent a number. **LEGAL** |
 | USA, FTC Health Breach Notification Rule | May apply to health apps that are not covered by HIPAA, with its own notice times | Applies only if people in the USA use the app. **LEGAL** |
 
-* Plan with the strictest clock: 72 hours from awareness, until the legal reviewer says otherwise
+* Tell the people immediately. The notice to the authority, if it is required, runs at most 72 hours from awareness (GDPR art. 33), until the legal reviewer says otherwise
+* Notifying in phases is allowed when not everything is known yet (art. 33(4), from memory, to confirm)
+* If GDPR applies because we offer the app to people in the EU (art. 3(2)), art. 27 asks for a representative in the EU and there is no one stop shop: each authority where affected people live may need a notice (EDPB Guidelines 9/2022, paras 72 and 73). From memory, to confirm. **LEGAL**
+* Art. 34(3) lists exceptions to telling people, for example when the data was encrypted and unreadable, as in the leaked backup scenario. The legal reviewer decides if it applies. We do not rely on it
+* Minors: if an affected person is a minor, ask the legal reviewer who is told. **LEGAL**
 * The pilot has five close people who know the owner. Telling them directly and fast is the first duty, whatever the law says
 * Which authority and which form: **LEGAL**. Nothing is filed before the owner and the legal reviewer agree
 
@@ -86,6 +91,8 @@ Authorities and providers:
 
 ## Record, without personal data
 
+* Record every incident, including false alarms and breaches that are not notified (GDPR art. 33(5), from memory, to confirm)
+* Retention of the private note: to be set by the legal reviewer. Only the owner and the legal reviewer may open it
 Keep this record outside the repository. In Notion, write only the lines that are safe.
 
 * Incident id and short name
@@ -103,6 +110,9 @@ Keep this record outside the repository. In Notion, write only the lines that ar
 
 Fill the brackets. Keep it short. Review with the owner before sending. Never add the data itself.
 
+* The templates are examples only, the legal reviewer approves the final wording. **LEGAL**
+* An EU authority will want its own language, not only Spanish or English
+
 ### To affected people
 
 ```
@@ -111,7 +121,8 @@ Hola [nombre]. Te escribo porque el [fecha] detectamos un problema de seguridad 
 * Qué datos pudieron verse: [categorías, por ejemplo peso y notas de chequeo]
 * Qué hicimos: [medida, por ejemplo cambiamos las claves y cerramos el acceso]
 * Qué puedes hacer: [por ejemplo cambiar tu contraseña, exportar o borrar tu cuenta]
-* Si tienes dudas, escríbeme a [contacto]
+* Qué podría pasar por esto: [consecuencias probables]
+* Punto de contacto: [nombre, correo o teléfono] para dudas
 Lamento lo ocurrido y te cuento cualquier novedad.
 
 EN
@@ -119,7 +130,8 @@ Hi [name]. I am writing because on [date] we found a security problem in the app
 * What data could have been seen: [categories, for example weight and check in notes]
 * What we did: [action, for example we changed the keys and closed the access]
 * What you can do: [for example change your password, export or delete your account]
-* If you have questions, write to me at [contact]
+* What could happen because of this: [likely consequences]
+* Contact point: [name, email or phone] for questions
 I am sorry about this and I will tell you any news.
 ```
 
@@ -130,6 +142,8 @@ EN
 * Controller and contact: [owner, email]
 * Nature of the breach and categories of data and people, with approximate numbers: [text]
 * Likely consequences: [text]
+* Contact point: [name, email, phone]
+* Whether this is a first notice with more to follow (notice in phases): [text]
 * Measures taken or proposed: [text]
 * Date and time of awareness and of this notice: [text]
 * Reason for delay, if past 72 hours: [text]
@@ -181,8 +195,14 @@ Already verified in the repository, by reading the scripts and by tests (`packag
 ## Pending for the legal reviewer
 
 * Who the controller is and which law applies to each person of the pilot (issue #70, issue #21)
-* The current Mexican wording and deadline (LFPDPPP and its regulation), and the authority to notify
+* The Mexican authority (Secretaría Anticorrupción y Buen Gobierno, which replaced the references to INAI) and whether it must be told
+* The Reglamento of the LFPDPPP and any deadline in it
+* The GDPR points written from memory in this document: art. 3(2), 27, 33(4), 33(5), 34(3) and the EDPB paragraphs
+* Retention of the incident record, and who may open it
+* Who is told when an affected person is a minor
+* Whether a coach is a separate controller (ADR 0037)
 * Whether GDPR or the FTC rule applies, and from which number of people
-* Whether the privacy notice must name the breach procedure
+* Whether the privacy notice must name the breach procedure. Today the notice has a line about telling people directly of a breach. Do not change the notice before the review
+* Backups that outlive an account erasure, and what that means after a breach
 * The breach terms of Supabase, Vercel and Brevo, and the region of Brevo (issue #70)
 * The wording of the templates above

@@ -38,6 +38,7 @@ English: [breach-response.md](breach-response.md)
    * secreto expuesto: rótalo con [secrets-inventory.es.md](secrets-inventory.es.md). Primero la contraseña de la base y las claves de Supabase
    * regla de acceso mal puesta: apaga la función (por ejemplo `NUTRITION_ENABLED=false` en Vercel) o revoca el permiso, y conserva la evidencia
    * cuenta tomada: cambia la contraseña, cierra todas las sesiones, activa el segundo factor
+   * acceso de un coach involucrado: revoca el vínculo del coach y sus permisos sobre esa persona (ver ADR 0037 y [account-export-erasure.es.md](account-export-erasure.es.md)). Si un coach es otro responsable del tratamiento es una pregunta abierta para la revisión legal. **LEGAL**
    * respaldo filtrado: el archivo está cifrado, revisa que la frase nunca se guardó junto a él. Si se guardó, trata los datos como expuestos
 3. No borres registros ni filas que muestren lo ocurrido. Copia primero los hechos
 4. No pegues datos personales en issues, chat, Notion ni en un modelo. Usa solo ids opacos y conteos
@@ -49,7 +50,7 @@ English: [breach-response.md](breach-response.md)
 * A cuántas personas y a cuáles. En el piloto es una lista corta: nómbralas solo en la nota privada
 * Cuánto tiempo estuvo abierto y si alguien accedió de verdad
 * Si los datos estaban cifrados o ilegibles para quien los obtuvo (por ejemplo un respaldo cifrado sin la frase)
-* Si la persona puede sufrir daño: discriminación, vergüenza, dinero, seguridad. Los datos de salud son de riesgo alto por defecto
+* Si la persona puede sufrir daño: discriminación, vergüenza, dinero, seguridad. Tratamos los datos de salud como de riesgo alto por defecto. Es nuestra interpretación de la guía del EDPB (Directrices 9/2022, párr. 59), por confirmar. **LEGAL**
 * Dónde viven las personas. Eso decide qué ley aplica. **LEGAL**
 
 ## Plazos, según aplican
@@ -61,10 +62,14 @@ Solo está escrito como hecho lo que verificamos. Lo demás está marcado para l
 | RGPD art. 33 (UE y EEE) | El responsable avisa a la autoridad de control sin dilación indebida y, de ser posible, dentro de 72 horas desde que lo supo, salvo que sea improbable que haya riesgo para las personas. Un aviso tardío explica el motivo | Norma conocida. Que nos aplique depende de dónde viven las personas y de quién es el responsable. **LEGAL** |
 | RGPD art. 34 | Avisar a las personas afectadas sin dilación indebida cuando la brecha probablemente entrañe un riesgo alto. Los datos de salud suelen serlo | Norma conocida. **LEGAL** |
 | RGPD art. 33(2) | El encargado (Supabase, Vercel, Brevo) avisa al responsable sin dilación indebida. Pide a cada proveedor su proceso de aviso | Norma conocida. Falta revisar los términos de cada proveedor, ver issue #70. **LEGAL** |
-| México, LFPDPPP | Obligación de avisar a las personas titulares cuando una vulneración afecta de forma importante sus derechos patrimoniales o morales. El texto y su plazo cambiaron con la ley de 2025 y su reglamento | No confirmamos el texto vigente, el plazo ni la autoridad a la que se avisa. No inventes un número. **LEGAL** |
+| México, LFPDPPP (ley de 2025), art. 19 | Avisar de inmediato a las personas titulares cuando una vulneración afecta de forma significativa sus derechos patrimoniales o morales. El texto no fija un número de horas y no encontramos en él la obligación de avisar a la autoridad | El Reglamento no está confirmado. No inventes un número. **LEGAL** |
 | EE. UU., Health Breach Notification Rule de la FTC | Puede aplicar a apps de salud que no cubre HIPAA, con plazos propios | Aplica solo si hay personas en EE. UU. que usan la app. **LEGAL** |
 
-* Planea con el plazo más estricto: 72 horas desde que lo supiste, hasta que la revisión legal diga otra cosa
+* Avisa a las personas de inmediato. El aviso a la autoridad, si es obligatorio, corre como máximo 72 horas desde que lo supiste (RGPD art. 33), hasta que la revisión legal diga otra cosa
+* Se puede avisar por fases cuando aún no se sabe todo (art. 33(4), de memoria, por confirmar)
+* Si aplica el RGPD porque ofrecemos la app a personas en la UE (art. 3(2)), el art. 27 pide un representante en la UE y no hay ventanilla única: puede hacer falta avisar a cada autoridad del lugar donde viven las personas afectadas (Directrices 9/2022 del EDPB, párr. 72 y 73). De memoria, por confirmar. **LEGAL**
+* El art. 34(3) lista excepciones a avisar a las personas, por ejemplo cuando los datos estaban cifrados e ilegibles, como en el caso del respaldo filtrado. La revisión legal decide si aplica. No nos apoyamos en ella
+* Menores: si una persona afectada es menor de edad, pregunta a la revisión legal a quién se avisa. **LEGAL**
 * El piloto son cinco personas cercanas que conocen al dueño. Avisarles directo y rápido es el primer deber, diga lo que diga la ley
 * Qué autoridad y qué formulario: **LEGAL**. No se presenta nada hasta que el dueño y la revisión legal estén de acuerdo
 
@@ -86,6 +91,8 @@ Autoridades y proveedores:
 
 ## Registrar, sin datos personales
 
+* Registra cada incidente, también las falsas alarmas y las brechas que no se notifican (RGPD art. 33(5), de memoria, por confirmar)
+* Retención de la nota privada: la fija la revisión legal. Solo el dueño y la revisión legal pueden abrirla
 Guarda este registro fuera del repositorio. En Notion escribe solo las líneas seguras.
 
 * Id y nombre corto del incidente
@@ -103,6 +110,9 @@ Guarda este registro fuera del repositorio. En Notion escribe solo las líneas s
 
 Llena los corchetes. Que sea corto. Revísalo con el dueño antes de enviar. Nunca agregues los datos.
 
+* Las plantillas son solo ejemplos, la revisión legal aprueba la redacción final. **LEGAL**
+* Una autoridad de la UE querrá su propio idioma, no solo español o inglés
+
 ### A las personas afectadas
 
 ```
@@ -111,7 +121,8 @@ Hola [nombre]. Te escribo porque el [fecha] detectamos un problema de seguridad 
 * Qué datos pudieron verse: [categorías, por ejemplo peso y notas de chequeo]
 * Qué hicimos: [medida, por ejemplo cambiamos las claves y cerramos el acceso]
 * Qué puedes hacer: [por ejemplo cambiar tu contraseña, exportar o borrar tu cuenta]
-* Si tienes dudas, escríbeme a [contacto]
+* Qué podría pasar por esto: [consecuencias probables]
+* Punto de contacto: [nombre, correo o teléfono] para dudas
 Lamento lo ocurrido y te cuento cualquier novedad.
 
 EN
@@ -119,7 +130,8 @@ Hi [name]. I am writing because on [date] we found a security problem in the app
 * What data could have been seen: [categories, for example weight and check in notes]
 * What we did: [action, for example we changed the keys and closed the access]
 * What you can do: [for example change your password, export or delete your account]
-* If you have questions, write to me at [contact]
+* What could happen because of this: [likely consequences]
+* Contact point: [name, email or phone] for questions
 I am sorry about this and I will tell you any news.
 ```
 
@@ -130,6 +142,8 @@ ES
 * Responsable y contacto: [dueño, correo]
 * Naturaleza de la brecha y categorías de datos y de personas, con cifras aproximadas: [texto]
 * Consecuencias probables: [texto]
+* Punto de contacto: [nombre, correo, teléfono]
+* Si es un primer aviso al que seguirán más (aviso por fases): [texto]
 * Medidas tomadas o propuestas: [texto]
 * Fecha y hora en que se supo y de este aviso: [texto]
 * Motivo del retraso, si pasaron más de 72 horas: [texto]
@@ -181,8 +195,14 @@ Ya verificado en el repositorio, leyendo los scripts y con pruebas (`packages/db
 ## Pendiente para la revisión legal
 
 * Quién es el responsable y qué ley aplica a cada persona del piloto (issue #70, issue #21)
-* El texto y el plazo vigentes en México (LFPDPPP y su reglamento) y la autoridad a la que se avisa
+* La autoridad mexicana (Secretaría Anticorrupción y Buen Gobierno, que sustituyó las referencias al INAI) y si hay que avisarle
+* El Reglamento de la LFPDPPP y cualquier plazo que contenga
+* Los puntos del RGPD escritos de memoria en este documento: art. 3(2), 27, 33(4), 33(5), 34(3) y los párrafos del EDPB
+* La retención del registro del incidente y quién puede abrirlo
+* A quién se avisa cuando una persona afectada es menor de edad
+* Si un coach es otro responsable del tratamiento (ADR 0037)
 * Si aplican el RGPD o la regla de la FTC, y desde cuántas personas
-* Si el aviso de privacidad debe nombrar el procedimiento de brechas
+* Si el aviso de privacidad debe nombrar el procedimiento de brechas. Hoy el aviso tiene una línea sobre avisar directamente a las personas de una brecha. No cambies el aviso antes de la revisión
+* Los respaldos que sobreviven al borrado de una cuenta, y qué significa eso tras una brecha
 * Los términos de brecha de Supabase, Vercel y Brevo, y la región de Brevo (issue #70)
 * La redacción de las plantillas de arriba

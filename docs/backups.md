@@ -85,7 +85,7 @@ Other options:
 ## Where the files live
 
 * By default in `%USERPROFILE%/Backups/gym` on Windows, and in `$HOME/Backups/gym` elsewhere
-* On POSIX systems the script creates the folder with mode 700 and the file with mode 600, so only your user opens them. On Windows the permissions of your user profile apply
+* On POSIX systems the script creates the folder with mode 700 and the file with mode 600, so only your user opens them. On Windows the permissions of your user profile apply. A folder that already exists keeps its mode, so check it. Files made by the script are always owner only (umask 077)
 * Never in the repository, never in git, never in a synced or shared folder (OneDrive, Drive, Dropbox)
 * The script warns when the path looks like a synced folder. The file is encrypted, but still avoid those folders
 * Turn on BitLocker (or the disk encryption of your system). It is a second layer, because the file is already encrypted
