@@ -40,7 +40,7 @@ Español: [migrations.es.md](migrations.es.md)
    * Details and the passphrase rules: [backups.md](backups.md)
 7. Apply to gym-dev from a clean checkout of the branch, before you merge the PR
    * Check that `git status` shows no changes
-   * Run `pnpm db:migrate:dev`
+   * Run `pnpm db:migrate:dev`, then `pnpm db:audit:dev`. The check `m_migrations_applied` must pass before you merge, see [catalog-audit.md](catalog-audit.md)
    * Do it before merging the PR whose app code depends on the migration. Vercel Production deploys on every merge to `main`, so the migration must exist first
 8. Verify
    * Run the audit after on gym-dev and compare it with the numbers from step 5

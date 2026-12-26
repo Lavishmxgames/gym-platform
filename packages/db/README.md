@@ -30,6 +30,7 @@ Español: [README.es.md](README.es.md)
 * `pnpm db:backup:dev` and `pnpm db:backup:qae`: make an encrypted local backup
 * `pnpm db:backup:verify -- <file>`: checks that a backup file can be opened
 * `pnpm db:erasures:export:dev` and `pnpm db:erasures:export:qae`: write the erasure log next to the backups, read only, `--dry-run` writes nothing, see [docs/backups.md](../../docs/backups.md)
+* `pnpm db:audit:dev` and `pnpm db:audit:qae`: read only audit of the real database. It checks that every migration of the repository is applied and runs the catalog checks of `scripts/audit-catalog.sql`. It prints `check_id|status` per line, `--detail` adds counts and names, never row data. The owner runs it, see [docs/catalog-audit.md](../../docs/catalog-audit.md)
 * `pnpm db:restore:check -- <file>`: restores a backup into a throwaway local database, counts rows and deletes it, see [docs/backups.md](../../docs/backups.md)
 * `pnpm e2e:seed` and `pnpm e2e:cleanup`: create and remove the synthetic accounts of the end to end tests
 

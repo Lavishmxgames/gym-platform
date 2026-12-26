@@ -40,7 +40,7 @@ English: [migrations.md](migrations.md)
    * Detalles y reglas de la frase de paso: [backups.md](backups.md)
 7. Aplica a gym-dev desde una copia limpia de la rama, antes de unir el PR
    * Revisa que `git status` no muestre cambios
-   * Corre `pnpm db:migrate:dev`
+   * Corre `pnpm db:migrate:dev` y luego `pnpm db:audit:dev`. La comprobación `m_migrations_applied` debe pasar antes de fusionar, ver [catalog-audit.es.md](catalog-audit.es.md)
    * Hazlo antes de unir el PR cuyo código de la aplicación depende de la migración. Vercel Production despliega en cada unión a `main`, así que la migración debe existir primero
 8. Verifica
    * Corre la auditoría de después en gym-dev y compárala con los números del paso 5

@@ -23,12 +23,13 @@ const isTest = (path: string) => /\.test\.(ts|tsx)$/.test(path) || /\/(e2e|__tes
 const files = ["apps", "packages", "scripts"].flatMap((dir) => walk(join(root, dir))).filter(isCode);
 const source = files.filter((path) => !isTest(path)).map((path) => ({ path: rel(path), lines: readFileSync(path, "utf8").split("\n") }));
 
-/** Local maintenance scripts for a throwaway database. They call `unsafe` with text that is a constant of the script or a number of the script, never a value from a person or from the app */
+/** Local maintenance scripts for a throwaway database, and the read only audit of the owner. They call `unsafe` with text that is a constant of the script or a number of the script, never a value from a person or from the app */
 const UNSAFE_ALLOWED: Record<string, string> = {
   "packages/db/scripts/admin-concurrency.mjs": "rehearsal on a local or QAE database: runs the migration files and fixed statements",
   "packages/db/scripts/exercise-concurrency.mjs": "rehearsal on a local or QAE database: runs the migration files and fixed statements",
   "packages/db/scripts/restore-check.mjs": "creates the throwaway database of the restore check and its roles from a constant list",
   "packages/db/scripts/export-timing.mjs": "timing run on a local database: builds fixture rows with numbers of the script",
+  "packages/db/scripts/audit.mjs": "read only audit: sends the one SELECT of audit-catalog.sql, a file of the repository checked by selectOnly, inside a read only transaction",
 };
 
 const stripComments = (line: string) => line.replace(/^\s*(\/\/|\*|\/\*).*$/, "");

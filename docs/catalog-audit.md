@@ -66,6 +66,7 @@ Español: [catalog-audit.es.md](catalog-audit.es.md)
 * Never send the output to a file inside the repository
 
 1. Open a terminal in the repository folder
+   * Shortest way: `pnpm --filter @gym/db db:audit:qae` (then `db:audit:dev`). It runs the same SELECT inside a read only transaction that is rolled back, and it adds the check `m_migrations_applied`, which fails when a migration of the repository is not applied. It prints `check_id|status` and exits with 1 on any fail. Add `-- --detail` to see the detail column on your screen only. It needs no `psql`. The steps below do the same by hand
 2. Run it on gym-QAE. Node reads the file as plain settings and does not run it as shell code, so prefer this one:
    * `node --env-file=packages/db/.env.qae.local -e "process.exit(require('node:child_process').spawnSync('psql',[process.env.DATABASE_URL,'-X','-q','-A','-t','-v','ON_ERROR_STOP=1','-f','packages/db/scripts/audit-catalog.sql'],{stdio:'inherit'}).status ?? 1)" | cut -d'|' -f1,2`
 3. Or with the shell. The parentheses keep `DATABASE_URL` out of your session when it ends. This runs the file as shell code, so use it only with a file you wrote yourself:
