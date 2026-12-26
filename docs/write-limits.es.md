@@ -28,19 +28,23 @@ English: [write-limits.md](write-limits.md)
 | Grupo | Tablas | Límite por 10 minutos | Por qué este número |
 | --- | --- | --- | --- |
 | `workout_sets` | `set_logs` | 200 | Una sesión pesada tiene unas 100 series. 200 permite registrarla tarde, con ediciones, a una cada 3 segundos |
-| `workouts` | `workout_logs` | 40 | Iniciar, terminar y descartar algunos entrenamientos |
+| `workouts` | `workout_logs`, `run_logs` | 40 | Iniciar, terminar y descartar algunos entrenamientos |
 | `check_ins` | `daily_check_ins`, `check_in_discomforts`, `body_metrics` | 40 | Un check in es una llamada. 40 permite muchas correcciones |
 | `maxes` | `one_rep_maxes`, `test_results`, `goals` | 60 | Una persona anota varios máximos de golpe, uno por ejercicio |
 | `food_log` | `food_logs` | 200 | Un día de comida anotado por la noche, o un menú copiado línea por línea |
 | `water` | `water_logs` | 100 | El tope diario es de 50 adiciones por día (ADR 0030), esto frena la velocidad |
 | `nutrition_setup` | `nutrition_targets`, `nutrition_preferences` | 60 | Los objetivos y los interruptores cambian poco |
 | `profile` | `profiles`, solo los ajustes propios | 30 | Nombre, unidades, estatura, zona horaria. El rol y el consentimiento no cuentan, tienen sus propios topes |
-| `library` | `exercises`, `exercise_translations`, `foods`, `food_portions`, `programs`, `meal_plans` | 60 | Crear ejercicios, alimentos, programas y menús, incluidas las importaciones (una llamada cuenta una vez) |
+| `library` | `exercises`, `exercise_translations`, `foods`, `food_portions`, `bars`, `meal_plans`, `programs` y sus partes (`program_phases`, `program_weeks`, `workouts`, `workout_sections`, `workout_exercises`, `run_plans`, `plan_revisions`) | 60 | Crear y editar ejercicios, alimentos, programas y menús, incluidas las importaciones (una llamada cuenta una vez). Revisar con uso real |
+| `health_samples` | `health_samples` | 200 | Una sincronización envía un lote. Una llamada con muchas filas cuenta una vez |
 
 * El uso normal queda muy por debajo. El más alto, 200 series en 10 minutos, es más de una serie cada 3 segundos durante 10 minutos
 * Un script que repite una escritura se detiene en segundos, y una sesión robada puede añadir como mucho 200 series, 60 alimentos y así por cada 10 minutos
 * El límite es por persona y grupo. Una persona en su límite no afecta a nadie más ni a los otros grupos de la misma persona
-* Las tablas nuevas que una persona escribe deben entrar en un grupo con un trigger. `write-throttle.test.ts` y el inventario se lo recuerdan a quien revisa
+* Las tablas nuevas que una persona escribe deben entrar en un grupo con un trigger. `write-throttle.test.ts` falla cuando una tabla con permiso INSERT o UPDATE para `authenticated` no tiene trigger ni excepción escrita (la lista de excepciones está vacía)
+* Reintentos y repeticiones sin conexión: el cliente debe enviarlos en UNA llamada con muchas filas (una transacción cuenta una vez), no en muchas llamadas
+* Un entrenador que actúa por sus atletas cuenta en su propio contador, no en el del atleta. Hoy ningún entrenador escribe por un atleta
+* Una función que escribe muchas tablas como la persona (`create_program`) cuenta una vez por grupo, con prueba
 
 ## Qué ve la persona
 
@@ -81,6 +85,7 @@ English: [write-limits.md](write-limits.md)
 ## Puntos abiertos
 
 * La ventana es fija, así que hasta el doble del límite puede pasar en el borde de una ventana
+* El límite de `library` cubre muchas tablas y las ediciones de programas. Revisarlo con uso real
 * Los límites son una primera elección para un piloto de cinco personas. Se suben con una migración si el uso real los alcanza
 * El límite de la ruta de CSP es por instancia. Una inundación repartida en muchas instancias es trabajo del WAF
 * Los borrados y los cambios de rol y consentimiento no cuentan
