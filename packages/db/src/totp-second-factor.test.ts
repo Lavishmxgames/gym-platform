@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asUser, createTestDb } from "./testing/pglite";
 
-// The second factor for coach and admin is enforced by the database, migration 0050 (issue 130, ADR 0041, option B).
+// The second factor for coach and admin is enforced by the database, migration 0051 (issue 130, ADR 0041, option B).
 // Supabase puts the claim `aal` in the token: 'aal1' after the password, 'aal2' after a verified TOTP code. These tests act as
 // each person with each level and try to read or change something. Invented people only.
 
@@ -165,7 +165,7 @@ describe("role changes need aal2", () => {
   });
 });
 
-describe("the shape of migration 0050", () => {
+describe("the shape of migration 0051", () => {
   const sql = readFileSync(join(import.meta.dirname, "..", "drizzle", "0051_totp_second_factor.sql"), "utf8");
 
   it("has a rollback note, an audit before and after, a rehearsal and says an agent does not apply it", () => {

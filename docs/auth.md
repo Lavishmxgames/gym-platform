@@ -153,7 +153,7 @@ Español: [auth.es.md](auth.es.md)
 
 ## Second factor (TOTP)
 
-* Optional for athletes, required for coach and admin (issue 130, ADR 0041, migration 0050). Full page: [mfa.md](mfa.md)
+* Optional for athletes, required for coach and admin (issue 130, ADR 0041, migration 0051). Full page: [mfa.md](mfa.md)
 * Sign in: `signInAction` sends a person with a verified factor to `/second-factor` (`src/app/[locale]/second-factor/page.tsx`). `verifySecondFactorAction` calls `mfa.challengeAndVerify` and the session becomes `aal2`
 * The layout of `/app` sends a session at `aal1` that has a verified factor to the same page on a full page load, so the session opened by a reset link (`recovery`, `aal1`) also types the code before the app. It is the experience and not the authority
 * My account, Security, opens `/app/account/two-factor`: list, add (QR image and text secret, then a code) and remove with a question first. The actions are in `src/app/actions/two-factor.ts`

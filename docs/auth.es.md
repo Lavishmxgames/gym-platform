@@ -159,7 +159,7 @@ English: [auth.md](auth.md)
 
 ## Segundo factor (TOTP)
 
-* Opcional para quien entrena, obligatorio para coach y administración (issue 130, ADR 0041, migración 0050). Página completa: [mfa.md](mfa.md)
+* Opcional para quien entrena, obligatorio para coach y administración (issue 130, ADR 0041, migración 0051). Página completa: [mfa.md](mfa.md)
 * Inicio de sesión: `signInAction` manda a quien tiene un factor verificado a `/second-factor` (`src/app/[locale]/second-factor/page.tsx`). `verifySecondFactorAction` llama a `mfa.challengeAndVerify` y la sesión pasa a `aal2`
 * El layout de `/app` manda a esa misma página, en una carga completa, a una sesión en `aal1` que tiene un factor verificado. Así la sesión que abre un enlace de restablecer (`recovery`, `aal1`) también escribe el código antes de la app. Es la experiencia y no la autoridad
 * Mi cuenta, Seguridad, abre `/app/account/two-factor`: lista, agregar (imagen QR y secreto en texto, luego un código) y quitar con una pregunta antes. Las acciones están en `src/app/actions/two-factor.ts`

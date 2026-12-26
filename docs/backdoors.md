@@ -170,7 +170,7 @@ Ready to paste into the Notion page "Boletin de ciberseguridad":
 2. `app.phase_in_program` and `app.log_links_ok` are ungated booleans: they say whether two ids are linked, for any ids given. The ids are random uuids and the answer is one bit, never a row. The five lookups (`program_user`, `program_of_week`, `program_of_workout`, `program_of_section`, `program_of_workout_exercise`) are gated and return NULL unless the caller can read the program. Today the policies need all seven to run as the owner, so they stay. The trial in section 10 recommends moving `phase_in_program` to invoker. A future change could gate the two booleans too. The trial and the recommendation are in section 10
 3. Anything the repository cannot show (dashboards, tokens, members) depends on the checklist above
 4. A backdoor inside a package that only runs when imported is not stopped by the install script ban, see [supply-chain.md](supply-chain.md). The review above is a point in time
-5. TOTP for coach and admin is built (issue 130, ADR 0041, migration 0050, [mfa.md](mfa.md)). It makes a stolen admin or coach password worth less once the factor is enrolled. Until then the password is the only protection of that account
+5. TOTP for coach and admin is built (issue 130, ADR 0041, migration 0051, [mfa.md](mfa.md)). It makes a stolen admin or coach password worth less once the factor is enrolled. Until then the password is the only protection of that account
 
 ## 10. Trial of SECURITY INVOKER for the two boolean helpers (issue 152)
 

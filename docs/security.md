@@ -115,7 +115,7 @@ Español: [security.es.md](security.es.md)
   * Two helpers in `app` are SECURITY DEFINER on purpose: a count that must see rows the caller cannot read, and the update of the prescription copies
   * Both act on `auth.uid()` only. All four are closed to anon and PUBLIC. `function-grants.test.ts` pins the definer flags
 * `erasure_tombstones` (migration 0048, ADR 0042) keeps only the opaque id and the date of an erased account. Row level security is enabled, not forced (no table is, see [ADR 0045](adr/0045-do-not-force-row-level-security.md)), only admins read it, no API role writes it, only `erase_my_account()` inserts and `purge_erasure_tombstones()` (admin only) deletes. The Supabase role `service_role` keeps its default access, the app uses no service key (ADR 0011). `erasure-tombstones.test.ts` pins this
-* Migration 0050 (issue 130, ADR 0041) makes `app.coach_can`, `app.set_role`, `admin_support_profiles` and the policies `coach_clients_select` and `role_audit_select` require the claim `aal2` of the token (`auth.jwt()`). A coach or admin at `aal1`, or with no claim, reads nothing of other people. `totp-second-factor.test.ts` pins it. The test helpers `asUser` and `asSession` issue `aal2` by default, a test of the second factor passes `aal1`
+* Migration 0051 (issue 130, ADR 0041) makes `app.coach_can`, `app.set_role`, `admin_support_profiles` and the policies `coach_clients_select` and `role_audit_select` require the claim `aal2` of the token (`auth.jwt()`). A coach or admin at `aal1`, or with no claim, reads nothing of other people. `totp-second-factor.test.ts` pins it. The test helpers `asUser` and `asSession` issue `aal2` by default, a test of the second factor passes `aal1`
 * Other SECURITY DEFINER functions include `begin_password_attempt`, `begin_export_attempt`, `erase_my_account`, `record_privacy_consent`, `activate_meal_plan` and `finish_meal_plan`
   * Each one sets an empty `search_path`, uses schema qualified names and takes no user id to forge
 * Function grants were swept by migration 0020
@@ -200,7 +200,7 @@ Español: [security.es.md](security.es.md)
 
 ## Second factor for coach and admin
 
-* Issue 130, [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md) (accepted, option B), migration 0050. Full page: [mfa.md](mfa.md)
+* Issue 130, [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md) (accepted, option B), migration 0051. Full page: [mfa.md](mfa.md)
 * A coach or admin needs a verified TOTP code (`aal2`) for coach reads, role changes, the list of people and the audit of role changes. The database enforces it, the screens only guide. An athlete is not affected
 * The enrollment page shows the QR as an SVG data URL in an image tag. The CSP already allows `data:` for images. `script-src` is untouched, with no `unsafe-inline` and no `unsafe-eval`
 * Open points: recovery is the owner removing the factor in the dashboard, to be confirmed by the owner before the migration. The first factor of an account is protected only by the password until it is enrolled. TOTP availability on the plan is unverified

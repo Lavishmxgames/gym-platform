@@ -9,7 +9,7 @@ Español: [mfa.es.md](mfa.es.md)
 
 * The build follows the default of the ADR: there is no recovery code and no service key in the app
 * A person who lost every factor asks the owner, who removes the factor in the Supabase dashboard (Authentication, Users)
-* The owner has not chosen yet. **The owner confirms this path before migration 0050 is applied.** If another path is chosen, this page and the ADR change first
+* The owner has not chosen yet. **The owner confirms this path before migration 0051 is applied.** If another path is chosen, this page and the ADR change first
 * The installed `supabase-js` (2.121) has an experimental recovery code API (`auth.mfa.recoveryCodes`). Its own types say it is not available to projects and needs a server setting. It is not used here and its availability is unverified
 
 ## What a person sees
@@ -26,7 +26,7 @@ Español: [mfa.es.md](mfa.es.md)
 
 ## What the database enforces
 
-* Migration 0050. The app is the experience, the database is the authority (CLAUDE.md)
+* Migration 0051. The app is the experience, the database is the authority (CLAUDE.md)
 * A token has the claim `aal`: `aal1` after the password, `aal2` after a verified code. The database reads it with `auth.jwt()`
 * These need `aal2`, and a token with no `aal` fails closed:
   * `app.coach_can(client, scope)`: every coach read and write of a client, through programs, nutrition rows of source coach and the program helpers
@@ -53,7 +53,7 @@ Español: [mfa.es.md](mfa.es.md)
 * [ ] Confirm the recovery path of this page
 * [ ] Deploy the app, then enroll two factors for the admin account and sign in once with the code
 * [ ] Enroll every pilot coach. A coach who is not enrolled reads nothing of other people once the migration is applied
-* [ ] Rehearse migration 0050 on gym-QAE with the header of the file, then apply to gym-dev, [migrations.md](migrations.md)
+* [ ] Rehearse migration 0051 on gym-QAE with the header of the file, then apply to gym-dev, [migrations.md](migrations.md)
 * [ ] Check that you can open Authentication, Users in the dashboard and remove a factor of a synthetic account on gym-QAE. This is the whole recovery path
 
 ## Runbook: a person lost every factor

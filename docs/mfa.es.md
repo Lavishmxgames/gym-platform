@@ -9,7 +9,7 @@ English: [mfa.md](mfa.md)
 
 * La construcción sigue el valor por defecto del ADR: no hay códigos de recuperación ni clave de servicio en la app
 * Quien perdió todos sus factores se lo pide a la persona dueña, que quita el factor en el panel de Supabase (Authentication, Users)
-* La persona dueña todavía no eligió. **La persona dueña confirma esta vía antes de aplicar la migración 0050.** Si elige otra, primero cambian esta página y el ADR
+* La persona dueña todavía no eligió. **La persona dueña confirma esta vía antes de aplicar la migración 0051.** Si elige otra, primero cambian esta página y el ADR
 * El `supabase-js` instalado (2.121) tiene una API experimental de códigos de recuperación (`auth.mfa.recoveryCodes`). Sus propios tipos dicen que no está disponible para proyectos y que necesita un ajuste del servidor. No se usa aquí y su disponibilidad no está verificada
 
 ## Qué ve la persona
@@ -26,7 +26,7 @@ English: [mfa.md](mfa.md)
 
 ## Qué exige la base de datos
 
-* Migración 0050. La app es la experiencia, la base de datos es la autoridad (CLAUDE.md)
+* Migración 0051. La app es la experiencia, la base de datos es la autoridad (CLAUDE.md)
 * Un token lleva el claim `aal`: `aal1` tras la contraseña, `aal2` tras un código verificado. La base lo lee con `auth.jwt()`
 * Esto exige `aal2`, y un token sin `aal` falla cerrado:
   * `app.coach_can(client, scope)`: toda lectura y escritura del coach sobre un cliente, por programas, filas de nutrición de origen coach y los ayudantes de programa
@@ -53,7 +53,7 @@ English: [mfa.md](mfa.md)
 * [ ] Confirmar la vía de recuperación de esta página
 * [ ] Desplegar la app, luego activar dos factores en la cuenta de admin e iniciar sesión una vez con el código
 * [ ] Activar el factor de cada coach del piloto. Un coach sin factor no lee nada de otras personas cuando se aplica la migración
-* [ ] Ensayar la migración 0050 en gym-QAE con el encabezado del archivo y luego aplicarla en gym-dev, [migrations.md](migrations.md)
+* [ ] Ensayar la migración 0051 en gym-QAE con el encabezado del archivo y luego aplicarla en gym-dev, [migrations.md](migrations.md)
 * [ ] Comprobar que puedes abrir Authentication, Users en el panel y quitar un factor de una cuenta sintética en gym-QAE. Esa es toda la vía de recuperación
 
 ## Guía operativa: una persona perdió todos sus factores

@@ -170,7 +170,7 @@ Lista para pegar en la página de Notion "Boletin de ciberseguridad":
 2. `app.phase_in_program` y `app.log_links_ok` son booleanos sin compuerta: dicen si dos ids están ligados, para cualquier id recibido. Los ids son uuids al azar y la respuesta es un bit, nunca una fila. Las cinco búsquedas (`program_user`, `program_of_week`, `program_of_workout`, `program_of_section`, `program_of_workout_exercise`) tienen compuerta y devuelven NULL si quien llama no puede leer el programa. Hoy las políticas necesitan las siete para correr como dueño, así que se quedan. La prueba de la sección 10 recomienda pasar `phase_in_program` a invoker. Un cambio futuro podría poner compuerta también a los dos booleanos. La prueba y la recomendación están en la sección 10
 3. Todo lo que el repositorio no puede mostrar (paneles, tokens, miembros) depende de la lista de arriba
 4. Una puerta trasera dentro de un paquete que solo corre al importarse no la detiene la prohibición de scripts de instalación, ver [supply-chain.es.md](supply-chain.es.md). La revisión de arriba es un punto en el tiempo
-5. El TOTP para coach y admin está construido (issue 130, ADR 0041, migración 0050, [mfa.md](mfa.md)). Hace que una contraseña robada de admin o coach valga menos una vez activado el factor. Hasta entonces la contraseña es la única protección de esa cuenta
+5. El TOTP para coach y admin está construido (issue 130, ADR 0041, migración 0051, [mfa.md](mfa.md)). Hace que una contraseña robada de admin o coach valga menos una vez activado el factor. Hasta entonces la contraseña es la única protección de esa cuenta
 
 ## 10. Prueba de SECURITY INVOKER para los dos booleanos (issue 152)
 

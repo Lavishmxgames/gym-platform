@@ -2,7 +2,7 @@
 
 Español: [0041-totp-second-factor-for-coach-and-admin.es.md](0041-totp-second-factor-for-coach-and-admin.es.md)
 
-* Status: accepted by the owner on 2026-12-26. Option B is approved. The recovery path is the default of the option and the owner confirms it before migration 0050 is applied
+* Status: accepted by the owner on 2026-12-26. Option B is approved. The recovery path is the default of the option and the owner confirms it before migration 0051 is applied
 * Date: 2026-12-25
 
 ## Context
@@ -28,10 +28,10 @@ Español: [0041-totp-second-factor-for-coach-and-admin.es.md](0041-totp-second-f
 
 ## Decision
 
-* Accepted: Option B, built in issue 130 (phase 7, medium priority) with migration 0050. Operations page: [mfa.md](../mfa.md)
+* Accepted: Option B, built in issue 130 (phase 7, medium priority) with migration 0051. Operations page: [mfa.md](../mfa.md)
 * Required only for coach and admin, optional for athletes, so the five pilot people are not slowed down
 * The enforcement is in the database through `aal2`, with a test that a coach session at `aal1` reads nothing of another person
-* The recovery path is the one of the option: the owner removes the factor in the dashboard. The build follows that default. The owner has not confirmed it yet and must do so before migration 0050 is applied. If another path is chosen, this ADR and [mfa.md](../mfa.md) change first
+* The recovery path is the one of the option: the owner removes the factor in the dashboard. The build follows that default. The owner has not confirmed it yet and must do so before migration 0051 is applied. If another path is chosen, this ADR and [mfa.md](../mfa.md) change first
 * What the build covers in the database: `app.coach_can`, `app.set_role`, `admin_support_profiles`, and the policies `coach_clients_select` and `role_audit_select`. Catalog edits by an admin and the erasure tombstones are not covered, none of them is health data of another person
 * A person who has never enrolled a factor is protected by the password only until the first enrollment. The owner enrolls the admin and the coaches right after the deploy
 * The installed supabase-js has an experimental recovery code API that its own types mark as not available to projects. It is not used, its availability is unverified
