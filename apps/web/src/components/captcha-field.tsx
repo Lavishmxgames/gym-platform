@@ -14,9 +14,15 @@ import { loadTurnstile, pageNonce, widgetSize, type TurnstileApi, type WidgetSiz
  *
  * `resetKey` changes after every answer of the server: a token works once, so a used one is dropped and a new one is
  * asked for. The space of the widget is reserved per size (71 px for the flexible one, 146 px for the compact one,
- * measured on the widget of Cloudflare) so nothing jumps when it appears. The status line reserves two lines on a narrow
- * screen, where the longest of its usual texts wraps, and one line from 448 px. The flexible widget is never narrower than 300 px, so when the container is narrower
- * than that (a 320 px phone inside the padding of a card) the compact widget is used.
+ * measured on the widget of Cloudflare) so nothing jumps when it appears.
+ *
+ * The status line reserves two lines below 520 px and one from there. The usual texts (the longest, in Spanish, is about
+ * 53 characters) wrap on a phone and fit on one line once the card has room; the rare load error text is longer and may
+ * wrap to three lines, but then the retry button replaces the widget. The breakpoint is the viewport, and the text sits
+ * inside the padding of the page and the card, so it is set wide on purpose.
+ *
+ * The flexible widget is never narrower than 300 px, so when the container is narrower than that (a 320 px phone inside
+ * the padding of a card) the compact widget is used.
  */
 export function CaptchaField({ resetKey }: { resetKey?: unknown }) {
   const siteKey = turnstileSiteKey();
@@ -193,7 +199,7 @@ function Widget({ siteKey, resetKey }: { siteKey: string; resetKey: unknown }) {
         ) : null}
       </div>
       <input type="hidden" name={CAPTCHA_FIELD} value={token} />
-      <p ref={statusLine} tabIndex={-1} aria-live="polite" className={`min-h-10 min-[448px]:min-h-5 text-sm outline-offset-2 ${failed ? "text-red-800" : "text-gray"}`}>
+      <p ref={statusLine} tabIndex={-1} aria-live="polite" className={`min-h-10 min-[520px]:min-h-5 text-sm outline-offset-2 ${failed ? "text-red-800" : "text-gray"}`}>
         {message}
       </p>
     </div>
