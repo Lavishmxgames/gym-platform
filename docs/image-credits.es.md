@@ -17,15 +17,14 @@ English: [image-credits.md](image-credits.md)
 | `gym-dumbbell-floor` | `FotoGymPIe.jpg` | Mancuerna sobre piso de madera vista desde arriba, dos tenis en los bordes | Persona dueña |
 | `gym-barbell-rack` | `Mancuernasgym.jpg` | Rack de barras en un gimnasio. Marca PRECOR visible | Persona dueña |
 | `gym-pulleys-bw` | `Pesodiscos.jpg` | Dos poleas de cable, blanco y negro | Persona dueña |
-| `gym-plates-box` | `pexels-eduardo-cano-photo-co-3550159-7811531.jpg` | Discos de pesas en el piso de un box. Marca LYCAN visible | Nombre estilo Pexels, ver abajo |
-| `gym-machines-teal` | `pexels-foadshariyati-29392546.jpg` | Gimnasio oscuro verde azulado, máquinas reflejadas | Nombre estilo Pexels, ver abajo |
-| `gym-dumbbell-rack` | `pexels-nica-s-photo-235373438-14289784.jpg` | Estante de mancuernas oscuras, tonos cálidos | Nombre estilo Pexels, ver abajo |
+| `gym-plates-box` | `pexels-eduardo-cano-photo-co-3550159-7811531.jpg` | Discos de pesas en el piso de un box. Marca LYCAN visible | Persona dueña (tomada por ella) |
+| `gym-machines-teal` | `pexels-foadshariyati-29392546.jpg` | Gimnasio oscuro verde azulado, máquinas reflejadas | Persona dueña (tomada por ella) |
+| `gym-dumbbell-rack` | `pexels-nica-s-photo-235373438-14289784.jpg` | Estante de mancuernas oscuras, tonos cálidos | Persona dueña (tomada por ella) |
 
 ## Licencias y puntos abiertos
 
-* La persona dueña confirmó que las fotos son suyas
-* Tres nombres de archivo (eduardo-cano, foadshariyati, nica-s-photo) parecen de Pexels. La licencia de Pexels permite usar sin atribución. La persona dueña debe confirmar el origen de esas tres
-* Las marcas PRECOR y LYCAN se ven por casualidad en dos fotos. Se pueden recortar si la persona dueña lo prefiere
+* La persona dueña confirmó el 2026-12-27 que tomó todas las fotos ella misma, incluidas las tres con nombre de archivo estilo Pexels (eduardo-cano, foadshariyati, nica-s-photo)
+* Las marcas PRECOR y LYCAN se ven por casualidad en dos fotos. La persona dueña decidió conservarlas, no se recortan
 * En el conjunto publicado no aparece ninguna persona reconocible. Una foto muestra solo los zapatos y las piernas de quien la tomó
 * Otra foto de estilo Pexels (`pexels-roodzn-30789702.jpg`) queda fuera porque se ven dos personas al fondo
 * Ninguna foto del conjunto original donde se vean personas se publica
