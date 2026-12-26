@@ -30,9 +30,17 @@ export function parseFoodDecisions(json: unknown): FoodDecisions | null {
   } catch {
     return null;
   }
-  const record = z.record(z.string().max(140), decisionSchema).safeParse(value);
-  if (!record.success || Object.keys(record.data).length > MAX_FOOD_DECISIONS) return null;
-  return new Map(Object.entries(record.data));
+  // Read the entries of the parsed object itself: a record schema would build a new object and drop an own key called `__proto__` (a food may be named that way)
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const entries = Object.entries(value);
+  if (entries.length > MAX_FOOD_DECISIONS) return null;
+  const decisions = new Map<string, FoodDecision>();
+  for (const [key, answer] of entries) {
+    const parsed = decisionSchema.safeParse(answer);
+    if (key.length > 140 || !parsed.success) return null;
+    decisions.set(key, parsed.data);
+  }
+  return decisions;
 }
 
 /**

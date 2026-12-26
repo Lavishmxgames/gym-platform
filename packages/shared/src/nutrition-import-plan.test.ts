@@ -192,12 +192,12 @@ describe("foods of the file and own foods", () => {
 
   it("is harmless with a decision named __proto__ and with food names like constructor", () => {
     const decisions = parseFoodDecisions('{"__proto__":{"action":"text"},"constructor":{"action":"text"}}')!;
-    // The record parser drops a __proto__ key, a Map holds the rest as plain data
-    expect(decisions.get("__proto__")).toBeUndefined();
+    // A Map holds every key as plain data, a food named __proto__ keeps its answer (issue 36)
+    expect(decisions.get("__proto__")).toEqual({ action: "text" });
     expect(decisions.get("constructor")).toEqual({ action: "text" });
     const odd = doc({ menu: [{ meals: [{ meal: "lunch", items: [{ food: "constructor" }, { food: "__proto__" }, { food: "toString" }] }] }] });
     const result = resolveMealPlan(odd, [], decisions);
-    expect(result).toMatchObject({ ok: false, reason: "unresolved", foods: ["__proto__", "tostring"] });
+    expect(result).toMatchObject({ ok: false, reason: "unresolved", foods: ["tostring"] });
     expect(({} as Record<string, unknown>).action).toBeUndefined();
   });
 

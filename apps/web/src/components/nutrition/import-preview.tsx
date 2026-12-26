@@ -83,11 +83,13 @@ export function ImportPreview({ preview, text, today, lastDay, headingRef }: Pro
   // A row whose numbers are all hidden cannot be used: the box is off and cannot be ticked until the matching flags are turned off (health reviewer decision 4)
   const blocked = preview.targetsBlocked;
   const blockedId = `${targetsStatus}-blocked`;
-  const value = (food: PreviewFood) => choices[food.key] ?? (food.status === "new" && !food.portionProblem ? "create" : "");
+  // The key is the name of a food in the file, so it can be `constructor` or `__proto__`: only an own answer counts (issue 36, prompt injection review)
+  const value = (food: PreviewFood) => (Object.hasOwn(choices, food.key) ? choices[food.key] : undefined) ?? (food.status === "new" && !food.portionProblem ? "create" : "");
   const unresolved = preview.foods.filter((food) => needsAnswer(food) && value(food) === "").length;
 
   // The answers of the person, by the name of the food. Nothing is sent for a food that has no answer: the server applies what the relation allows
-  const decisions: Record<string, unknown> = {};
+  // No prototype, so a food named `__proto__` is an ordinary key and is sent like any other
+  const decisions = Object.create(null) as Record<string, unknown>;
   for (const food of preview.foods) {
     const chosen = value(food);
     if (chosen === "create") decisions[food.key] = { action: "create" };
