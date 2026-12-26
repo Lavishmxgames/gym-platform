@@ -181,6 +181,75 @@ Afterwards:
 * Point the app environment variables to the URL and keys of the new project
 * Configure Auth providers, SMTP, CAPTCHA and redirect URLs again
 
+## After a restore: erase again the accounts erased after the backup
+
+A backup is a snapshot. If a person erased their account after the date of the backup, restoring brings the account and its data back. We must erase it again before anyone uses the restored project. Erasure leaves no row behind in the database on purpose, so the list of accounts to erase has to come from outside the backup.
+
+Status:
+
+* The procedure below is manual and uses only things that exist today: the `auth.users` ids and the SQL editor
+* Not built yet: an erasure log that is written by itself. Today `erase_my_account()` records nothing about who erased, by design. Until a follow up issue builds one, the owner keeps the log by hand (see "Source B")
+* Not rehearsed yet on gym-QAE, see the checklist at the end
+
+What we keep, and what we never keep:
+
+* Only opaque ids: the `auth.users.id` uuid, plus the date and time of the erasure
+* Never an email, a name or any health data, in the repository, in an issue, in Notion or in chat
+* The ids are not secret by themselves, but they point to a person once joined with a backup. Keep the list with the backup files, outside the repository, and delete it when the last backup older than those erasures is deleted
+* The list is plain text, one line per account: `<uuid> <ISO date time>`. For example `3f2c0b9e-0000-0000-0000-000000000000 2026-12-01T10:15:00Z` is a fake id
+
+How to know which accounts to erase. Use A when the live project can still be read, and B when it is lost. If both exist, use both and join the lists:
+
+* Source A, compare ids with the live project (before anything is overwritten):
+  * Right before the restore, if the live project still answers, run in its SQL editor `select id from auth.users order by id` and save the result as `live-ids.txt` next to the backup
+  * After the restore, run the same query in the restored project and save `restored-ids.txt`
+  * The accounts to erase are the ids in `restored-ids.txt` that are not in `live-ids.txt`. Compare with `comm -13 <(sort live-ids.txt) <(sort restored-ids.txt)`
+  * Accounts created after the backup are in `live-ids.txt` only. They are lost by the restore and are not erased, the people must sign up again
+  * If the live project is down or was already replaced, this source does not exist
+* Source B, the erasure log, kept outside the repository:
+  * A text file `erasures.log` in the same folder as the backups (see "Where the files live"), with the lines described above
+  * The owner adds a line each time an erasure is known: by the confirmation the person gets in the app, or by reading the id of the deleted account in the Supabase Auth logs of the dashboard
+  * This is manual and can miss an erasure. It is the only source when the live project is lost
+* Better, not built: a table `erasure_tombstones` with only `user_id` and `erased_at`, written by `erase_my_account()` and left out of the restore scope. It would need a migration, a policy that nobody can read it but the owner, and a decision in an ADR on whether an id kept after erasure is acceptable for the privacy notice. Do not assume it exists
+
+Procedure, after step 5 of the restore and before pointing the app to the restored project:
+
+1. Keep the restored project closed: do not point the app to it, and do not let anyone sign in
+2. Build the list of ids to erase from source A, source B, or both. Save it outside the repository
+3. Check each id exists in the restored project: `select id from auth.users where id = '<uuid>'`. An id that does not exist is already gone, skip it
+4. Erase each account in the SQL editor, with one transaction per account. This does the same as `erase_my_account()`, without the password and the recent sign in check, which the owner cannot give for someone else:
+   * `begin;`
+   * `select set_config('app.erasing_user', '<uuid>', true);`
+   * `update public.role_audit set target_user_id = null where target_user_id = '<uuid>';`
+   * `update public.role_audit set actor_user_id = null where actor_user_id = '<uuid>';`
+   * `select set_config('app.erasing_user', '', true);`
+   * `delete from auth.users where id = '<uuid>';`
+   * `commit;`
+   * The trigger `on_auth_user_deleted` (step 5 of the restore) clears the workout logs first, then the foreign keys cascade to everything of the person
+   * The best effort cleanup of `auth.audit_log_entries` and `auth.flow_state` is skipped here. The restore does not bring those tables, so there is nothing to clean
+   * If the erased account was the last admin, this procedure does not stop you, unlike the function. Make sure another admin exists first
+5. Check that nothing is left, for each id, with the same queries as "Check on the real project" in [account-export-erasure.md](account-export-erasure.md): no row with that id in `public` and none in `auth.users` and `auth.identities`
+6. Only now point the app to the restored project
+7. Write in the Notion log the date, the number of accounts erased again and the sha256 of the backup used. Never write the ids there
+
+Also remember:
+
+* The older backups still hold those accounts. Any later restore from them needs this procedure again, with the same log
+* Keep `erasures.log` at least as long as the oldest backup you keep. Delete a line when no backup older than that date exists
+* The privacy notice says that an account erased after a backup could reappear and that we are defining how to erase it again. It stays accurate until the rehearsal is done and the log is automatic, so the notice and its version are not changed here. When that is done, update the sentence and raise the version
+
+Rehearsal on gym-QAE. Pending for the owner, because it needs the QAE admin `DATABASE_URL`, which only the owner has. Do not put it in the repository:
+
+* [ ] Make a backup of gym-QAE: `pnpm db:backup:qae`
+* [ ] Create a throwaway account in gym-QAE and note its id in a `erasures.log` outside the repository, with the time
+* [ ] Erase that account in the app (or with `erase_my_account()`) and confirm that it is gone from `auth.users`
+* [ ] Restore the backup into an empty test project, with the steps of this document, so the account is back
+* [ ] Run Source A and Source B. Confirm that both lists name the throwaway account
+* [ ] Run step 4 for that id. Confirm in step 5 that no row is left in `public`, `auth.users` or `auth.identities`
+* [ ] Confirm that `role_audit` rows about that id have a null person and are kept
+* [ ] Note what failed or surprised you in this document and in the Notion log
+* [ ] Delete the test project and the throwaway files
+
 ## Rehearsal status
 
 Done locally:
