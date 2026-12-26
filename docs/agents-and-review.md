@@ -230,10 +230,11 @@ EN
 ## One worktree per agent
 
 * Several agents can work at the same time. Never share the main folder: a branch switch there breaks the others
-* Every agent that writes works in its own `git worktree`, in a temporary folder, never in the main folder
-* Create it from `origin/main`: `git fetch origin && git worktree add /tmp/NAME/wt-ISSUE -b feat/short-name origin/main`
+* Every agent that writes works in its own `git worktree`, in a temporary folder (the session scratchpad if you have one), never in the main folder
+* Create it from `origin/main`: `git fetch origin && git worktree add /tmp/NAME/wt-ISSUE -b TYPE/short-name origin/main`
 * Link the dependencies instead of installing them again: `ln -s /path/to/main/node_modules /tmp/NAME/wt-ISSUE/node_modules`. Repeat for the `node_modules` of each package you run
 * Work, commit and push only from that folder
+* Stage files by name, never `git add -A`, and check `git status` before committing, so the symlink is never committed
 * Leave no temporary uncommitted edits, in migrations or anywhere else. If a check needs a change, commit it or revert it
 * Remove the tree when done: `git worktree remove --force /tmp/NAME/wt-ISSUE`, then `git worktree prune`. The symlink goes with it, the real `node_modules` stays
 * Read only agents review from the tree of the PR branch (`git worktree add` of that branch, or `gh api` GET). They never switch branches in the main folder
