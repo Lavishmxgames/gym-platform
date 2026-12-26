@@ -7,7 +7,7 @@ import { TURNSTILE_SCRIPT_URL } from "./captcha";
 
 export type WidgetSize = "flexible" | "compact";
 
-/** The flexible widget is 100% wide but never narrower than 300 px, the compact one is 150 by 140 px. */
+/** The flexible widget is 100% wide but never narrower than 300 px, the compact one is 146 px high (measured, Cloudflare changed it from 140). */
 export const FLEXIBLE_MIN_WIDTH = 300;
 
 /** Which size fits the room the container has. An unknown width (not measured yet, or hidden) is flexible. */

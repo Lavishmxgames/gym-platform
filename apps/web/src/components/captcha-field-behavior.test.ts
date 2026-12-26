@@ -125,17 +125,17 @@ describe("when the widget starts", () => {
 });
 
 describe("the size follows the room", () => {
-  it("uses the flexible widget from 300 px and reserves 65 px", async () => {
+  it("uses the flexible widget from 300 px and reserves 71 px", async () => {
     await start(300);
     expect(params.size).toBe("flexible");
-    expect(host.innerHTML).toContain("min-h-[65px]");
-    expect(host.innerHTML).not.toContain("min-h-[140px]");
+    expect(host.innerHTML).toContain("min-h-[71px]");
+    expect(host.innerHTML).not.toContain("min-h-[146px]");
   });
 
-  it("uses the compact widget under 300 px, the 272 px of a 320 px phone, and reserves 140 px", async () => {
+  it("uses the compact widget under 300 px, the 272 px of a 320 px phone, and reserves 146 px", async () => {
     await start(272);
     expect(params.size).toBe("compact");
-    expect(host.innerHTML).toContain("min-h-[140px]");
+    expect(host.innerHTML).toContain("min-h-[146px]");
   });
 
   it("draws the widget again when the room crosses the threshold, and drops the old token", async () => {
