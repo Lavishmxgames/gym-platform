@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 // Data leak review (issue 41): backups stay encrypted with minimal access and a restore check exists. This reads the scripts as text,
 // the behavior of the pieces has its own tests. The real restore on gym-QAE needs the owner's DATABASE_URL and is a checklist in docs/breach-response.md.
 
-const script = (name: string) => readFileSync(fileURLToPath(new URL(`../scripts/${name}`, import.meta.url)), "utf8");
+/** The script without its comments, so a word in a comment cannot trip or satisfy a check */
+const script = (name: string) =>
+  readFileSync(fileURLToPath(new URL(`../scripts/${name}`, import.meta.url)), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { scripts: Record<string, string> };
 
 describe("backup posture", () => {
@@ -26,6 +30,11 @@ describe("backup posture", () => {
   it("opens the folder and the file to the owner only", () => {
     expect(backup).toMatch(/mkdirSync\(outDir, \{ recursive: true, mode: 0o700 \}\)/);
     expect(backup).toMatch(/chmodSync\(finalPath, 0o600\)/);
+  });
+
+  it("makes every file the owner's only, also the partial one", () => {
+    expect(backup).toMatch(/process\.umask\(0o077\)/);
+    expect(backup.indexOf("process.umask(0o077)")).toBeLessThan(backup.indexOf("runEncryptPipeline({"));
   });
 
   it("refuses to write inside a repository", () => {

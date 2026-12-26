@@ -87,6 +87,8 @@ if (existsSync(finalPath) || existsSync(partialPath)) {
   fail("the output file already exists, wait one second and run again");
 }
 
+// The encrypted file is created by gpg, so no other user may read it even for a moment
+process.umask(0o077);
 const dumpArgs = ["-Fc", "--no-owner", ...BACKUP_SCHEMAS.flatMap((schema) => ["--schema", schema])];
 // -Fc already compresses, so gpg does not compress again. Both children get a whitelist of variables, not the whole environment
 const result = await runEncryptPipeline({

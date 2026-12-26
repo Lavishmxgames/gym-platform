@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
  * error, an error response, a third party script or a source map. The scan reads the source text, it does not run the app.
  */
 
+// Scope: the web app source (apps/web/src). packages/shared holds schemas and helpers with no logging, the guard below checks that too.
 const SRC = fileURLToPath(new URL(".", import.meta.url));
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -20,6 +21,9 @@ function sourceFiles(dir: string): string[] {
   }
   return out;
 }
+
+const SHARED = fileURLToPath(new URL("../../../packages/shared/src/", import.meta.url));
+const sharedFiles = sourceFiles(SHARED).map((path) => ({ name: `shared/${relative(SHARED, path).replaceAll("\\", "/")}`, text: readFileSync(path, "utf8") }));
 
 const files = sourceFiles(SRC).map((path) => ({ name: relative(SRC, path).replaceAll("\\", "/"), text: readFileSync(path, "utf8") }));
 
@@ -65,9 +69,33 @@ describe("logs carry no data", () => {
     const bad: string[] = [];
     for (const f of files) {
       const allowed = (LOG_ALLOWLIST[f.name] ?? []).map((entry) => entry.args);
-      for (const { args } of callsOf(f.text, CONSOLE)) if (!allowed.includes(args)) bad.push(`${f.name}: console(${args.slice(0, 80)})`);
+      const seen = new Map<string, number>();
+      for (const { args } of callsOf(f.text, CONSOLE)) {
+        seen.set(args, (seen.get(args) ?? 0) + 1);
+        // Each allowlist entry covers exactly one call: a second identical call needs its own entry
+        if (!allowed.includes(args) || (seen.get(args) ?? 0) > allowed.filter((a) => a === args).length) bad.push(`${f.name}: console(${args.slice(0, 80)})`);
+      }
     }
     expect(bad).toEqual([]);
+  });
+
+  it("has no console reference that is not a direct call, and no other way to write to the output", () => {
+    const bad: string[] = [];
+    for (const f of [...files, ...sharedFiles]) {
+      const direct = (f.text.match(/\bconsole\.(?:log|info|warn|error|debug|trace|dir)\(/g) ?? []).length;
+      const all = (f.text.match(/\bconsole\b/g) ?? []).length;
+      // Words in comments and strings also match, so only a file with more references than direct calls is read by a person
+      if (all > direct && /(?:=|\(|,|\[)\s*(?:globalThis\.|window\.|self\.)?console\b(?!\.(?:log|info|warn|error|debug|trace|dir)\()|console\s*\[|(?:globalThis|window|self)\.console/.test(f.text)) bad.push(`${f.name}: console used in another way`);
+      if (/process\.std(?:out|err)\.write|\bstd(?:out|err)\.write\(/.test(f.text)) bad.push(`${f.name}: writes to the output`);
+      if (f.name.startsWith("shared/") && direct > 0) bad.push(`${f.name}: logs`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("sees an aliased console (self check)", () => {
+    const re = /(?:=|\(|,|\[)\s*(?:globalThis\.|window\.|self\.)?console\b(?!\.(?:log|info|warn|error|debug|trace|dir)\()|console\s*\[|(?:globalThis|window|self)\.console/;
+    for (const code of ["const log = console.error;", 'console["error"](x)', "globalThis.console.log(x)", "run(console)"]) expect(re.test(code), code).toBe(true);
+    expect(re.test("console.error('x');")).toBe(false);
   });
 
   it("has no stale allowlist entry and every entry has a reason", () => {
