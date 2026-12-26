@@ -23,15 +23,16 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
+import { isRateLimited } from "@/lib/write-limit";
 
 export type CheckInState = {
-  error?: "consent_required" | "invalid_input" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "save_failed" | "rate_limited" | "unavailable";
   fieldErrors?: Partial<Record<CheckInField, CheckInFieldError>>;
   saved?: boolean;
 };
 
 export type WeightState = {
-  error?: "consent_required" | "invalid_input" | "out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "out_of_range" | "save_failed" | "rate_limited" | "unavailable";
   saved?: boolean;
 };
 
@@ -54,6 +55,7 @@ function profileTimeZone(profile: { timezone?: unknown } | null): string {
 }
 
 function failure(error: { code?: string | undefined }): NonNullable<CheckInState["error"]> {
+  if (isRateLimited(error)) return "rate_limited";
   return error.code === undefined || error.code.startsWith("5") ? "unavailable" : "save_failed";
 }
 

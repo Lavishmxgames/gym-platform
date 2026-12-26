@@ -20,7 +20,7 @@ import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProgramState = {
-  error?: "consent_required" | "invalid_input" | "template_unavailable" | "limit_reached" | "invalid_group" | "value_out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "template_unavailable" | "limit_reached" | "rate_limited" | "invalid_group" | "value_out_of_range" | "save_failed" | "unavailable";
 };
 
 const idSchema = z.uuid();

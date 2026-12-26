@@ -380,6 +380,7 @@
       "weight_below_bar": "The total weight cannot be lower than the weight of the bar",
       "plates_required": "For the bare bar, choose Total on the bar",
       "save_failed": "The set could not be saved. Try again",
+      "rate_limited": "Too many changes in a short time. Wait a few minutes and try again",
       "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "start_failed": "The workout could not be started. Try again",
@@ -513,6 +514,7 @@
       "future_date": "The date cannot be in the future",
       "not_estimable": "A max can only be estimated from a set of 1 to 12 reps",
       "save_failed": "The max could not be saved. Try again",
+      "rate_limited": "Too many changes in a short time. Wait a few minutes and try again",
       "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The max could not be removed. Try again",
@@ -611,6 +613,7 @@
       "invalid_input": "Check the name and details of the routine",
       "template_unavailable": "The template is not available right now",
       "save_failed": "The routine could not be created. Try again",
+      "rate_limited": "Too many changes in a short time. Wait a few minutes and try again",
       "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The routine could not be removed. Try again",
@@ -706,6 +709,7 @@
         "invalid_group": "A group of exercises done back to back is not right: it needs two to ten exercises, one after another, with the same rounds and rest. Check the file and try again",
         "value_out_of_range": "A value of the routine is out of range. Check the numbers and try again",
         "save_failed": "The routine could not be saved. Try again",
+        "rate_limited": "Too many changes in a short time. Wait a few minutes and try again",
         "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
         "unavailable": "The service is not available right now. Try again in a few minutes"
       },
@@ -1555,6 +1559,7 @@
     "errors": {
       "invalid_input": "Check the answers. Give at least one, hours from 0 to 24 and notes up to {max} characters",
       "save_failed": "The check-in could not be saved. Try again",
+      "rate_limited": "Too many changes in a short time. Wait a few minutes and try again",
       "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
       "unavailable": "The service is not available right now. Try again in a few minutes",
       "delete_failed": "The check-in could not be removed. Try again"
@@ -1604,6 +1609,7 @@
         "invalid_input": "Enter the weight as a number",
         "out_of_range": "That weight is outside the allowed range, from 20 to 500 kg",
         "save_failed": "The weight could not be saved. Try again",
+        "rate_limited": "Too many changes in a short time. Wait a few minutes and try again",
         "consent_required": "Your privacy consent is not recorded yet. Open the consent screen, accept it and try again",
         "unavailable": "The service is not available right now. Try again in a few minutes"
       },
@@ -2231,6 +2237,7 @@
       "limit_reached": "You reached the maximum of saved targets. Remove one to add another.",
       "not_editable": "This target cannot be changed. Add a new group.",
       "save_failed": "It could not be saved. Try again.",
+      "rate_limited": "Too many changes in a short time. Wait a few minutes and try again",
       "unavailable": "The service is not available right now. Try again in a moment.",
       "consent_required": "The privacy notice needs to be accepted before saving.",
       "remove_failed": "It could not be removed. Try again.",

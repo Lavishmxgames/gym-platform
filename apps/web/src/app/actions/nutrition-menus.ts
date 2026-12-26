@@ -32,7 +32,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type MenuState = { error?: MenuError; saved?: boolean; finishedPrevious?: boolean };
 
-export type CopyState = { error?: MenuError | "day_window" | "invalid_line" | "limit_reached"; saved?: boolean };
+export type CopyState = { error?: MenuError | "day_window" | "invalid_line" | "limit_reached" | "rate_limited"; saved?: boolean };
 
 const idSchema = z.uuid();
 

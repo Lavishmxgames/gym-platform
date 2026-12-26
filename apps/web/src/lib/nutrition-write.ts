@@ -1,16 +1,18 @@
 import { dayInTimeZone, isValidTimeZone, parseOptionalNumber, targetVisibility, type TargetVisibility } from "@gym/shared";
 import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
+import { isRateLimited } from "@/lib/write-limit";
 
 // Helpers of the server actions of the food log, the own foods and the water (issue 210). Nothing here reads a form field that is hidden by
 // preference, and nothing returns text of the database: every failure is a fixed code that the screen turns into a translated sentence.
 
-export type WriteError = "invalid_input" | "save_failed" | "unavailable" | "limit_reached" | "not_editable" | "nutrition_off";
+export type WriteError = "invalid_input" | "save_failed" | "rate_limited" | "unavailable" | "limit_reached" | "not_editable" | "nutrition_off";
 
 /**
  * Maps a failure of the database to a fixed code. 23514 with the prefix `limit_reached:` is the cap trigger (ADR 0030). No code, or a 5xx, is an
  * outage. Anything else is a refusal. The message is only INSPECTED for the prefix, it is never returned, logged or stored
  */
-export function failure(error: { code?: string | undefined; message?: string | undefined }): "limit_reached" | "save_failed" | "unavailable" {
+export function failure(error: { code?: string | undefined; message?: string | undefined }): "limit_reached" | "rate_limited" | "save_failed" | "unavailable" {
+  if (isRateLimited(error)) return "rate_limited";
   if (error.code === "23514" && typeof error.message === "string" && error.message.startsWith("limit_reached:")) return "limit_reached";
   return error.code === undefined || error.code.startsWith("5") ? "unavailable" : "save_failed";
 }

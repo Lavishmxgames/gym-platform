@@ -203,6 +203,18 @@ describe("addSetAction", () => {
     expect(JSON.stringify(state)).not.toMatch(/secret|set_of_finished/);
   });
 
+  it("answers rate_limited when the database refuses a write that is too fast, and shows nothing of the refusal", async () => {
+    queue("workout_logs", openWorkout);
+    queue("bars", bar20);
+    queue("set_logs", { data: [] }, { error: { code: "GY429", message: "write_rate_limited: too many writes, try again in a few minutes", details: "secret detail" } });
+    const state = await addSetAction({}, setForm());
+    expect(state).toEqual({ error: "rate_limited" });
+    expect(JSON.stringify(state)).not.toMatch(/secret|write_rate_limited|GY429/);
+    // The same code is not retried and nothing is revalidated
+    expect(callsOn("set_logs", "insert")).toHaveLength(1);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("keeps another failure as a generic error, not as a finished workout", async () => {
     queue("workout_logs", openWorkout);
     queue("bars", bar20);

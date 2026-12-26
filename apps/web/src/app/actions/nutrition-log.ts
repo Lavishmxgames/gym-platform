@@ -91,7 +91,7 @@ async function enter() {
   return { userId, visible: gate.visible } as const;
 }
 
-async function readToday(userId: string): Promise<{ today: string } | { error: "save_failed" | "unavailable" | "limit_reached" }> {
+async function readToday(userId: string): Promise<{ today: string } | { error: "save_failed" | "unavailable" | "limit_reached" | "rate_limited" }> {
   const supabase = await createClient();
   const profile = await supabase.from("profiles").select("timezone").eq("id", userId).maybeSingle();
   if (profile.error) return { error: failure(profile.error) };

@@ -17,9 +17,10 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
+import { isRateLimited } from "@/lib/write-limit";
 
 export type MaxState = {
-  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "plates_required" | "future_date" | "not_estimable" | "not_found" | "already_corrected" | "out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "plates_required" | "future_date" | "not_estimable" | "not_found" | "already_corrected" | "out_of_range" | "save_failed" | "rate_limited" | "unavailable";
   saved?: boolean;
 };
 
@@ -43,6 +44,7 @@ function toNullableText(value: FormDataEntryValue | null): string | null | undef
 }
 
 function failure(error: { code?: string | undefined }): NonNullable<MaxState["error"]> {
+  if (isRateLimited(error)) return "rate_limited";
   return error.code === undefined || error.code.startsWith("5") ? "unavailable" : "save_failed";
 }
 

@@ -25,12 +25,13 @@ import { removalHrefs, removalMode } from "@/lib/nutrition-removal";
 import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
 import { signedInUserId } from "@/lib/signed-in-user";
 import { createClient } from "@/lib/supabase/server";
+import { isRateLimited } from "@/lib/write-limit";
 
 /** Codes that name a problem with one field. The screen turns each into a sentence of the Nutrition.errors group */
 export type TargetFieldError = "number" | "range" | "weekday_required" | "duplicate_weekday" | "date" | "date_past" | "date_far" | "duplicate_group" | "empty";
 
 export type TargetsState = {
-  error?: "consent_required" | "invalid_input" | "save_failed" | "unavailable" | "feature_off" | "nutrition_off" | "limit_reached" | "not_editable";
+  error?: "consent_required" | "invalid_input" | "save_failed" | "rate_limited" | "unavailable" | "feature_off" | "nutrition_off" | "limit_reached" | "not_editable";
   /** Keyed by the name of the field: `validFrom`, `all_kcal`, `day_0_weekday`, `day_0_proteinG`, or `form` for the whole group */
   fieldErrors?: Record<string, TargetFieldError>;
   saved?: boolean;
@@ -40,6 +41,7 @@ const idSchema = z.uuid();
 const MAX_WEEKDAY_ROWS = 7;
 
 function failure(error: { code?: string | undefined; message?: string | undefined }): NonNullable<TargetsState["error"]> {
+  if (isRateLimited(error)) return "rate_limited";
   if (error.code === "23514" && typeof error.message === "string" && error.message.startsWith("limit_reached:")) return "limit_reached";
   return error.code === undefined || error.code.startsWith("5") ? "unavailable" : "save_failed";
 }

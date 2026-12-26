@@ -7,6 +7,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
+import { isRateLimited } from "@/lib/write-limit";
 
 export type StartError = "start_failed" | "open_workout" | "invalid_day" | "day_conflict";
 
@@ -34,7 +35,7 @@ function resumeHref(logId: string, performedOn: string | undefined, asked: strin
 }
 
 export type SetState = {
-  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "plates_required" | "workout_finished" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "weight_below_bar" | "plates_required" | "workout_finished" | "save_failed" | "rate_limited" | "unavailable";
   saved?: boolean;
 };
 
@@ -92,6 +93,7 @@ function toNullableText(value: FormDataEntryValue | null): string | null | undef
  * request never reached the database.
  */
 function failure(error: { code?: string | undefined }): NonNullable<SetState["error"]> {
+  if (isRateLimited(error)) return "rate_limited";
   return error.code === undefined || error.code.startsWith("5") ? "unavailable" : "save_failed";
 }
 

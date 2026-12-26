@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 // as the signed in person, so the owner, the status and the origin are not decided by the file or by the form.
 
 export type ImportState = {
-  error?: "consent_required" | "invalid_input" | "catalog_too_large" | "invalid_file" | "unresolved" | "too_large" | "conflict" | "limit_reached" | "invalid_group" | "value_out_of_range" | "save_failed" | "unavailable";
+  error?: "consent_required" | "invalid_input" | "catalog_too_large" | "invalid_file" | "unresolved" | "too_large" | "conflict" | "limit_reached" | "rate_limited" | "invalid_group" | "value_out_of_range" | "save_failed" | "unavailable";
 };
 
 const decisionSchema = z.discriminatedUnion("action", [
