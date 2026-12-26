@@ -145,6 +145,10 @@ Español: [security.es.md](security.es.md)
   * Sign in, sign up, password and email actions send text to Supabase Auth (GoTrue), not to our SQL
 * The result goes to the cybersecurity bulletin. No ADR: no decision changed
 
+## Direct attacks on the backend
+
+* Direct attacks on the backend (issue 38): inventory of every server action and route, and the tests that guard it, see [backend-attacks.md](backend-attacks.md)
+
 ## Audit state
 
 * The audit result changes over time, so it is not recorded here. See the Security workflow (`.github/workflows/security.yml`) and the dependency policy in ADR 0033
@@ -173,4 +177,5 @@ Español: [security.es.md](security.es.md)
 * Validate every input with zod. Schemas live in `packages/shared`
 * No SQL concatenation, parameters only, see the database access rule in [CONTRIBUTING.md](../CONTRIBUTING.md)
 * A new private page calls `requireConsent(locale)`. A new server action that writes starts with the consent check
+* A new server action or route handler is added to `apps/web/src/security-inventory.ts` with its protections. The guard test fails otherwise, see [backend-attacks.md](backend-attacks.md)
 * Report a vulnerability privately, see [SECURITY.md](../SECURITY.md). Do not open a public issue
