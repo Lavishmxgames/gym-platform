@@ -229,6 +229,17 @@ EN
 * Sin nombres, valores ni identificadores de ellos en el repositorio, los commits, los issues, los pull requests ni los informes. Se informan conteos y coincidencias
 * Las pruebas usan datos inventados
 
+## Un árbol de trabajo por agente
+
+* Varios agentes pueden trabajar a la vez. Nunca compartas la carpeta principal: un cambio de rama ahí rompe el trabajo de los demás
+* Cada agente que escribe trabaja en su propio `git worktree`, en una carpeta temporal, nunca en la carpeta principal
+* Créalo desde `origin/main`: `git fetch origin && git worktree add /tmp/NOMBRE/wt-ISSUE -b feat/nombre-corto origin/main`
+* Enlaza las dependencias en vez de instalarlas otra vez: `ln -s /ruta/principal/node_modules /tmp/NOMBRE/wt-ISSUE/node_modules`. Repite con el `node_modules` de cada paquete que corras
+* Trabaja, confirma y sube solo desde esa carpeta
+* No dejes ediciones temporales sin confirmar, ni en migraciones ni en otro lugar. Si una prueba necesita un cambio, confírmalo o revíertelo
+* Quita el árbol al terminar: `git worktree remove --force /tmp/NOMBRE/wt-ISSUE`, luego `git worktree prune`. El enlace se va con él y el `node_modules` real se queda
+* Los agentes de solo lectura revisan desde el árbol de la rama del PR (`git worktree add` de esa rama, o `gh api` GET). Nunca cambian de rama en la carpeta principal
+
 ## Pruebas locales con poca memoria
 
 * Una corrida completa sin caché puede agotar la memoria de una laptop y cerrar la sesión, como pasó el 2026-11-28
