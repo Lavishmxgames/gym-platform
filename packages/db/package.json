@@ -18,6 +18,8 @@
     "db:backup:qae": "node --env-file=.env.qae.local scripts/backup.mjs qae",
     "db:backup:prune": "node scripts/backup-prune.mjs",
     "db:backup:verify": "node scripts/verify.mjs",
+    "db:erasures:export:dev": "node --env-file=.env.dev.local scripts/erasures-export.mjs dev",
+    "db:erasures:export:qae": "node --env-file=.env.qae.local scripts/erasures-export.mjs qae",
     "db:restore:check": "node scripts/restore-check.mjs",
     "e2e:seed": "node scripts/e2e-seed.mjs",
     "e2e:cleanup": "node scripts/e2e-cleanup.mjs"

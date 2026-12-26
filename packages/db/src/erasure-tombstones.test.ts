@@ -256,7 +256,7 @@ describe("the rollback of the header", () => {
     return text
       .slice(start + "-- ROLLBACK START\n".length, end)
       .split("\n")
-      .map((line) => line.replace(/^--   ?/, ""))
+      .map((line) => line.replace(/^-- {2} ?/, ""))
       .join("\n");
   };
 
