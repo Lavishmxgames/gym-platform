@@ -33,7 +33,7 @@ const targets = [
   ...[root, ...packageDirs].map((dir) => join(dir, "package.json")).filter((path) => existsSync(path)),
   join(root, "README.md"),
   join(root, "CONTRIBUTING.md"),
-].map((path) => ({ name: relative(root, path), text: readFileSync(path, "utf8") }));
+].map((path) => ({ name: relative(root, path).replaceAll("\\", "/"), text: readFileSync(path, "utf8") }));
 
 /** A download piped into a shell or an interpreter, on one line or across a line continuation. */
 const PIPE_TO_SHELL = /\b(?:curl|wget|Invoke-WebRequest|iwr|irm|Invoke-RestMethod)\b[^\n]*(?:\\\n[^\n]*)*\|\s*(?:sudo(?:\s+-\S+(?:\s+[\w,=]+)?)*\s+)?(?:(?:ba|z|da|k)?sh|python3?|node|perl|ruby|iex|Invoke-Expression)\b/i;
