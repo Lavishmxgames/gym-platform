@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { asUser, createTestDb } from "./testing/pglite";
+import { asSession } from "./testing/session";
 
 // The rate limit of the writes of a signed in person, migration 0050 (issue 100, ADR 0045). The limit lives in triggers, so the tests write
 // the way the API does: as the role authenticated with a session, one statement per call, through row level security.
@@ -178,12 +179,16 @@ describe("the counter itself", () => {
 });
 
 describe("every table a person can write", () => {
-  // Tables that a person may INSERT or UPDATE through the API and that have no trigger, each with the reason. Empty on purpose: add a trigger instead
+  // Tables that a person may INSERT or UPDATE through the API (a grant on the whole table or on any column) and that have no trigger, each with the reason. Empty on purpose: add a trigger instead
   const UNLIMITED: Record<string, string> = {};
 
   it("has the write limit trigger, or a written exception here", async () => {
     const result = await db.query<{ table_name: string }>(`
-      SELECT DISTINCT g.table_name FROM information_schema.role_table_grants g
+      SELECT DISTINCT g.table_name FROM (
+        SELECT table_name, table_schema, grantee, privilege_type FROM information_schema.role_table_grants
+        UNION
+        SELECT table_name, table_schema, grantee, privilege_type FROM information_schema.column_privileges
+      ) g
       JOIN pg_class c ON c.relname = g.table_name AND c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
       WHERE g.table_schema = 'public' AND g.grantee = 'authenticated' AND g.privilege_type IN ('INSERT', 'UPDATE')
         AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND NOT t.tgisinternal AND t.tgfoid = 'app.limit_write_rate'::regproc)
@@ -208,5 +213,18 @@ describe("every table a person can write", () => {
       as(alice, () => db.query("INSERT INTO public.health_samples (user_id, type, value, unit, start_at, source, external_id) VALUES ($1, 'hr', 55, 'bpm', now(), 'apple_health', $2)", [alice, `ext-${n}`]));
     for (let i = 1; i <= 200; i++) await sample(i);
     await expect(sample(201)).rejects.toMatchObject({ code: "GY429" });
+  });
+
+  it("keeps the export and the erasure working when every counter is at its limit", async () => {
+    const dan = "00000000-0000-4000-8000-0000000000d4";
+    await db.exec(`INSERT INTO auth.users (id, email) VALUES ('${dan}', 'dan@x.test')`);
+    await profile(dan, 1);
+    await db.exec(`INSERT INTO public.write_throttle (user_id, bucket, writes) SELECT '${dan}', b, 100000 FROM unnest(ARRAY['workout_sets', 'workout_logs', 'check_ins', 'maxes', 'food_log', 'water', 'nutrition_setup', 'profile', 'library', 'health_samples', 'coach_links']) AS b ON CONFLICT (user_id, bucket) DO UPDATE SET writes = 100000, window_started_at = now()`);
+    await expect(profile(dan, 2)).rejects.toMatchObject({ code: "GY429" });
+    const doc = await asSession(db, dan, () => db.query<{ doc: unknown }>("SELECT public.export_my_data() AS doc"));
+    expect(doc.rows[0]?.doc).toBeTruthy();
+    await asSession(db, dan, () => db.query("SELECT public.erase_my_account()"));
+    expect((await db.query("SELECT 1 FROM auth.users WHERE id = $1", [dan])).rows).toHaveLength(0);
+    expect((await db.query("SELECT 1 FROM public.write_throttle WHERE user_id = $1", [dan])).rows).toHaveLength(0);
   });
 });

@@ -1083,7 +1083,7 @@ export const writeThrottle = pgTable(
     primaryKey({ name: "write_throttle_pk", columns: [t.userId, t.bucket] }),
     check(
       "write_throttle_bucket_known",
-      sql`${t.bucket} IN ('workout_sets', 'workouts', 'check_ins', 'maxes', 'food_log', 'water', 'nutrition_setup', 'profile', 'library', 'health_samples')`,
+      sql`${t.bucket} IN ('workout_sets', 'workout_logs', 'check_ins', 'maxes', 'food_log', 'water', 'nutrition_setup', 'profile', 'library', 'health_samples', 'coach_links')`,
     ),
     check("write_throttle_writes_range", sql`${t.writes} BETWEEN 0 AND 100000`),
   ],
