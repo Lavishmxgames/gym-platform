@@ -25,7 +25,7 @@ Español: [pilot-invitations.es.md](pilot-invitations.es.md)
   * Brevo anonymous tracking is on. The free account cannot turn tracking off. The link still goes through a Brevo tracking domain and the click is logged with the recipient anonymized
   * Delivery to a Hotmail address took from a few seconds to about 5 hours in the tests. The link of a late email has already expired
   * The report only policy flags `unsafe-eval` on `/es/login`. It comes from Zod and is harmless today
-  * In the browser console the Turnstile script also violated `script-src`. It could not be reproduced and needs no code change, see the addendum of ADR 0020. `CSP_ENFORCE` stays off until the owner test of issue 18 passes
+  * In the browser console the Turnstile script also violated `script-src`. It could not be reproduced and needs no code change, see the addendum of ADR 0020. `CSP_ENFORCE` stays off until both owner tests of issue 18 pass (test key on Preview, then the real key), see `docs/security.md`. It is not safe to enable now
   * Cookies of `challenges.cloudflare.com`, both Secure, counted from 2026-12-06: `__cf_logged_in` lasts about 26 days and `CF_VERIFIED_DEVICE_...` about 6 months and is HttpOnly
   * Local storage of `challenges.cloudflare.com` has one key, `cf.turnstile.u`. Session storage is empty
 * Before turning the CAPTCHA on in another environment, try the widget in a real browser
