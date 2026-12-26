@@ -93,7 +93,7 @@ function expectOnlyValues(calls: Call[], text: string) {
   expect(calls.some((call) => isValueCall(call) || call.table === "rpc")).toBe(true);
 }
 
-type Case = { name: string; appRefuses?: boolean; run: (text: string) => Promise<unknown>; prepare: () => ReturnType<typeof setup>; carried: (supabase: ReturnType<typeof setup>, text: string) => boolean };
+type Case = { name: string; run: (text: string) => Promise<unknown>; prepare: () => ReturnType<typeof setup>; carried: (supabase: ReturnType<typeof setup>, text: string) => boolean };
 
 const nameOf = (supabase: ReturnType<typeof setup>, table: string, method: string) => supabase.on(table, method).flatMap((call) => strings(call.args[0]));
 const rpcArgs = (supabase: ReturnType<typeof setup>, name: string) => supabase.on("rpc", name).flatMap((call) => strings(call.args[0]));
@@ -103,8 +103,6 @@ const exerciseForm = (text: string) => ({ nameEs: text, nameEn: text, descriptio
 const cases: Case[] = [
   {
     name: "saveProfileAction (display name)",
-    // The schema does not look at control characters, so a null byte reaches the database, which always refuses it (packages/db test). Only the length is checked here
-    appRefuses: false,
     prepare: () => setup({ "profiles.update": { data: [{ id: ME }] } }),
     run: (text) => saveProfileAction({}, form({ displayName: text, locale: "es", weightUnit: "kg", distanceUnit: "km", timeZone: "Europe/Madrid" })),
     carried: (supabase, text) => nameOf(supabase, "profiles", "update").includes(text),
@@ -136,7 +134,6 @@ const cases: Case[] = [
   },
   {
     name: "createProgramAction (name and goal)",
-    appRefuses: false,
     prepare: () => setup({ "rpc.create_program": { data: PROGRAM } }),
     run: (text) => createProgramAction({}, form({ name: text, goal: text, template: "blank" })),
     carried: (supabase, text) => supabase.on("rpc", "create_program").some((call) => (call.args[0] as Record<string, unknown>).p_name === text && (call.args[0] as Record<string, unknown>).p_goal === text),
@@ -183,7 +180,7 @@ describe.each(cases)("$name", (entry) => {
     expectOnlyValues(supabase.calls, text);
   });
 
-  it.each(REFUSED.filter(([label]) => entry.appRefuses !== false || label !== "a null byte"))("stops %s before the database", async (_label, text) => {
+  it.each(REFUSED)("stops %s before the database", async (_label, text) => {
     const supabase = entry.prepare();
     const answer = await entry.run(text);
     expect(answer).toMatchObject({ error: expect.any(String) });
