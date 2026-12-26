@@ -21,6 +21,16 @@ describe("next.config headers, independent of the proxy", () => {
     );
   });
 
+  it("denies framing with X-Frame-Options on every path, and no other rule changes it", async () => {
+    const rules: Rule[] = await nextConfig.headers();
+    const all = rules.find((rule) => rule.source === "/(.*)");
+    expect(all?.headers.find((header) => header.key === "X-Frame-Options")?.value).toBe("DENY");
+    const pattern = pathToRegexp("/(.*)");
+    for (const path of ["/", "/es/login", "/en/app/log/x.y", "/api/csp-report", "/auth/callback", "/icons/icon-192.png"]) expect(pattern.test(path), path).toBe(true);
+    const others = rules.filter((rule) => rule !== all);
+    expect(others.some((rule) => rule.headers.some((header) => header.key === "X-Frame-Options"))).toBe(false);
+  });
+
   it("sends no-store on the private area and on nothing public", async () => {
     const rules: Rule[] = await nextConfig.headers();
     const withCache = rules.filter((rule) => rule.headers.some((header) => header.key === "Cache-Control"));
