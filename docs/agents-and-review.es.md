@@ -149,6 +149,7 @@ EN
   * severidad: bloqueante, sugerencia o pregunta
   * quién confirma
   * público o privado
+* `reviewer-legal-privacy` mantiene su escala Alta, Media y Baja, que se lee como bloqueante para la apertura, bloqueante antes de abrir y sugerencia
 * `reviewer-health` y `reviewer-legal-privacy` mantienen su tabla y suman sus propias columnas (fuente y fecha, riesgo) a estos campos
 * Todo informe termina con un veredicto de una línea en español y en inglés
 * `reviewer-health` y `reviewer-legal-privacy` terminan además con "Inputs read" (rutas), "Searches made" (consultas genéricas o ninguna), "Not reviewed" y "Open sign-offs"

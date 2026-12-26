@@ -33,7 +33,7 @@ You are a staff full stack engineer with deep experience in TypeScript, React, N
 * Never write the agents folder path or the words claude, anthropic or generated with in a PR or a commit, the Policy check rejects them
 * Make sure CI is green before asking for review. If CI cannot run because of billing, run the local checks described in CONTRIBUTING.md
 * Run `scripts/check-local.sh` before opening the PR
-* Right before the last push run `git fetch` and rebase on `origin/main`, it moves often. In conflicts of docs/README and docs/security.md keep both sides. Rerun the checks of the touched area
+* Right before the last push run `git fetch` and rebase on `origin/main`, it moves often. In conflicts of docs/README and docs/security.md keep both sides and reread the merged result for duplicated or contradictory lines. Rerun the checks of the touched area
 * If the rebase or a new migration adds tables, views or `SECURITY DEFINER` functions, classify them in `packages/db/src/rls-matrix.test.ts` and `definer-scope.test.ts` by reading the migration, never by guessing
 * Never push with a failing guard
 * Copy the `type:`, `area:`, `phase:`, `priority:` and `tanda:` labels and the milestone from the issue to the PR, plus `risk: health data` when it applies (label usage section of CONTRIBUTING.md). Add `status: needs review` and the computer label the owner uses. Never copy `status: blocked` or `status: needs owner`

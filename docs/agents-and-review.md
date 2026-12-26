@@ -148,6 +148,7 @@ EN
   * severity: blocking, suggestion or question
   * who confirms
   * public or private
+* `reviewer-legal-privacy` keeps its High, Medium and Low scale, read as blocking for the opening, blocking before opening and suggestion
 * `reviewer-health` and `reviewer-legal-privacy` keep their table and add their own columns (source and date, risk) to these fields
 * Every report ends with a one line verdict in Spanish and in English
 * `reviewer-health` and `reviewer-legal-privacy` also end with "Inputs read" (paths), "Searches made" (generic queries or none), "Not reviewed" and "Open sign-offs"
