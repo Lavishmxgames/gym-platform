@@ -36,6 +36,26 @@ export function judgeMigrations(journal, applied) {
   return { check_id: "m_migrations_applied", status: entries.length > 0 && missing.length === 0 ? "pass" : "fail", detail };
 }
 
+/**
+ * The real buckets of Supabase Storage against ADR 0039: none is public (issue 40). It reads only the configuration of the buckets,
+ * never a file. It fails when the table is missing or when row level security would hide rows, so an empty read cannot pass.
+ */
+export async function readBuckets(sql) {
+  const [table] = await sql`select to_regclass('storage.buckets') is not null as present, row_security_active(to_regclass('storage.buckets')) as hidden`;
+  const buckets = table.present && !table.hidden ? await sql`select id, public from storage.buckets order by id` : [];
+  return judgeBuckets(table, buckets);
+}
+
+export function judgeBuckets(table, buckets) {
+  const fail = (detail) => ({ check_id: "n_storage_buckets_private", status: "fail", detail });
+  if (!table?.present) return fail("the table storage.buckets does not exist");
+  if (table.hidden) return fail("row level security hides the buckets from this role");
+  // Only an explicit false is private
+  const open = buckets.filter((bucket) => bucket.public !== false).map((bucket) => String(bucket.id).replace(/[\p{Cc}|]/gu, "?"));
+  if (open.length) return fail(`buckets ${buckets.length}, public ${open.length} (${open.slice(0, 10).join(", ")})`);
+  return { check_id: "n_storage_buckets_private", status: "pass", detail: `buckets ${buckets.length}, public 0` };
+}
+
 /** One line per check. Without detail only the id and the status, as the owner reports them (docs/catalog-audit.md, section 5) */
 export function formatRows(rows, withDetail = false) {
   return rows.map((row) => (withDetail ? `${row.check_id}|${row.status}|${row.detail}` : `${row.check_id}|${row.status}`));

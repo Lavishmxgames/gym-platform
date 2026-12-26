@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { formatRows, judgeMigrations, selectOnly, summarize } from "../scripts/audit-common.mjs";
+import { formatRows, judgeBuckets, judgeMigrations, readBuckets, selectOnly, summarize } from "../scripts/audit-common.mjs";
 import { createTestDb } from "./testing/pglite";
 
 // Tests for scripts/audit.mjs and its helpers (issue 151, docs/catalog-audit.md). The script itself needs a real database and the
@@ -66,6 +66,38 @@ describe("judgeMigrations", () => {
   it("reads a bigint column that arrives as text or as a number", () => {
     const row = judgeMigrations(journal, journal.entries.map((entry: { when: number }, i: number) => ({ created_at: i % 2 ? entry.when : String(entry.when) })));
     expect(row.status).toBe("pass");
+  });
+});
+
+describe("storage buckets of the real project", () => {
+  const readable = { present: true, hidden: false };
+  it("passes with no bucket or only private ones", () => {
+    expect(judgeBuckets(readable, [])).toMatchObject({ status: "pass", detail: "buckets 0, public 0" });
+    expect(judgeBuckets(readable, [{ id: "a", public: false }]).status).toBe("pass");
+  });
+  it("fails on a public bucket, or on one with no value", () => {
+    const row = judgeBuckets(readable, [{ id: "a", public: false }, { id: "photos", public: true }, { id: "x|y", public: null }]);
+    expect(row).toMatchObject({ status: "fail", detail: "buckets 3, public 2 (photos, x?y)" });
+  });
+  it("fails when it cannot see the buckets", () => {
+    expect(judgeBuckets({ present: false, hidden: null }, []).status).toBe("fail");
+    expect(judgeBuckets({ present: true, hidden: true }, []).status).toBe("fail");
+    expect(judgeBuckets(undefined, []).status).toBe("fail");
+  });
+  it("reads them from a real catalog, also when the table is missing or row level security hides the rows", async () => {
+    const db = await createTestDb({ migrate: false });
+    const sql = async (strings: TemplateStringsArray) => (await db.query<object>(strings.join(""))).rows;
+    try {
+      expect((await readBuckets(sql)).status).toBe("fail");
+      await db.exec("CREATE SCHEMA storage; CREATE TABLE storage.buckets (id text PRIMARY KEY, public boolean DEFAULT false)");
+      expect(await readBuckets(sql)).toMatchObject({ status: "pass" });
+      await db.exec("INSERT INTO storage.buckets VALUES ('photos', true)");
+      expect(await readBuckets(sql)).toMatchObject({ status: "fail", detail: "buckets 1, public 1 (photos)" });
+      await db.exec("ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY; GRANT USAGE ON SCHEMA storage TO authenticated; GRANT SELECT ON storage.buckets TO authenticated; SET ROLE authenticated");
+      expect((await readBuckets(sql)).detail).toContain("hides");
+    } finally {
+      await db.close();
+    }
   });
 });
 

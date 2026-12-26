@@ -40,6 +40,33 @@ function citesExistingAdr(sql: string, adrFiles: string[]): boolean {
   return cited.some((n) => adrFiles.some((f) => f.startsWith(`${n}-`) && f.endsWith(".md") && !f.endsWith(".es.md")));
 }
 
+// The app stores no files. The first use of Storage must come with its policies, their tests and short lived signed links (ADR 0039),
+// so it fails here until whoever adds it replaces this guard with those tests
+const STORAGE_USE = /\.storage\s*\.\s*(from|createBucket|updateBucket)\s*\(|\bgetPublicUrl\b|\/storage\/v1\//;
+const sourceDirs = ["apps/web/src", "packages/shared/src", "packages/db/src", "packages/db/scripts"];
+
+function filesUsingStorage(): string[] {
+  const repo = join(root, "..", "..");
+  return sourceDirs.flatMap((dir) =>
+    readdirSync(join(repo, dir), { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.(ts|tsx|mjs|js)$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .filter((f) => STORAGE_USE.test(readFileSync(join(repo, dir, f), "utf8")))
+      .map((f) => `${dir}/${f}`),
+  );
+}
+
+describe("no code uses Storage yet (ADR 0039)", () => {
+  it("recognizes a use of Storage and leaves the browser storage alone", () => {
+    for (const code of ['supabase.storage.from("a")', "client.storage\n  .from(b)", "x.getPublicUrl(path)", '"/storage/v1/object/public/a"'])
+      expect(STORAGE_USE.test(code), code).toBe(true);
+    for (const code of ["window.localStorage.getItem(k)", "sessionStorage.setItem(k, v)", "navigator.storage.estimate()"]) expect(STORAGE_USE.test(code), code).toBe(false);
+  });
+
+  it("finds no use in the code", () => {
+    expect(filesUsingStorage()).toEqual([]);
+  });
+});
+
 describe("storage buckets guard (ADR 0039)", () => {
   it("detects a public bucket in every common form", () => {
     const bad = [
