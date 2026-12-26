@@ -114,6 +114,7 @@ Las pruebas de extremo a extremo corren solo en tu máquina, contra gym-QAE. Ver
   * `reviewer-qa-security` revisa calidad, pruebas y seguridad antes de unir un PR
   * `reviewer-legal-privacy` hace una primera revisión legal y de privacidad de funciones con datos de salud, no sustituye a un abogado
   * `reviewer-health` hace una primera revisión del contenido de salud y su evidencia, no sustituye a un profesional de la salud
+  * `security-watch` reúne los avisos públicos de seguridad para la revisión diaria, es de solo lectura, quien lo llama publica
 
 ## Reglas del equipo
 
