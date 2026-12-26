@@ -10,4 +10,4 @@ English: [0042-erasure-log-for-restores.md](0042-erasure-log-for-restores.md)
 
 ## Decisión
 
-* La tabla `erasure_tombstones` guarda solo `user_id` y `erased_at`, la escribe solo `erase_my_account()` y solo la lee un admin. Se purga a los 180 días. Una copia en `erasures.log` junto a las copias, fuera de la base de datos, sobrevive a la restauración. La base legal, el plazo y el texto del aviso quedan pendientes de la revisión legal
+* La tabla `erasure_tombstones` guarda solo `user_id` y `erased_at`, la escribe solo `erase_my_account()` y la leen las administradoras del servicio. Se purga a mano a los 180 días más o menos (regla única en `docs/backups.md`). Una copia en `erasures.log` junto a las copias, fuera de la base de datos, sobrevive a la restauración. La base legal, el plazo y el texto del aviso quedan pendientes de la revisión legal

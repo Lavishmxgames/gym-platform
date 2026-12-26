@@ -252,32 +252,67 @@ Procedure, after step 5 of the restore and before pointing the app to the restor
 Also remember:
 
 * The older backups still hold those accounts. Any later restore from them needs this procedure again, with the same log
-* Keep `erasures.log` at least as long as the oldest backup you keep. Delete a line when no backup older than that date exists
-* The privacy notice (version 2026-12-26) says that an account erased after a backup could reappear, and that we keep only an opaque id and the date of the erasure for 180 days to erase it again. The wording is pending the legal review (issue 21)
+* How long a line, a row and a backup live is the retention rule below. Do not apply any other period
+* The privacy notice (version 2026-12-26) says that an account erased after a backup could reappear, and that we keep an opaque id and the date of the erasure for about 180 days, by hand, to erase it again. The wording is pending the legal review (issue 21)
+* An opaque id is not anonymous. It stays personal data while any backup holds that person, and arguably after. LEGAL: for the legal review
+* Nobody may use the table or the file for anything else, for example to block a new sign up with the same email. This is a rule only, the database does not enforce it
+
+### Retention rule of the erasure log
+
+This is the only place where the periods are written. Other documents link here.
+
+* R1. A row of `erasure_tombstones`, a line of `erasures.log` and the same line in every copy of the file (`erasures.log.bak` and the encrypted copy on the offline disk) are removed when they are 180 days old, counted from the erasure date. It is done by hand, so the real age can be a little longer
+* R2. A backup file is deleted when it is 150 days old, which leaves a margin of 30 days under R1. `pnpm db:backup:prune` keeps the newest three with no age limit, so it does not enforce R2 and must be followed by hand. The export prints a warning with the number of backup files older than 150 days (it reads names only and deletes nothing)
+* R3. A backup older than 180 days is not restored by the normal procedure. The accounts erased after it may already have lost their lines. If it must be used, do not run `--expire` or the purge until the restore is finished, and use Source A. Say it in the Notion log
+* 180 days is the owner interpretation: the oldest backup we keep, about 4 months (see [ransomware.md](ransomware.md)), plus a margin. It is not a legal period. LEGAL: the lawyer decides the period and may ask for a shorter one
+* The disk of the machine must be encrypted (BitLocker or the system equivalent), because `erasures.log` is plain text. The copy that leaves the machine is encrypted with gpg
+
+Owner step, with a date: on the first Monday of every month, and after every restore:
+
+1. Make the backup and run `pnpm db:erasures:export:dev`
+2. Run `pnpm db:erasures:export:dev -- --dry-run --expire`, read the count, then run it again without `--dry-run`. It removes the lines older than 180 days from `erasures.log`
+3. Delete `erasures.log.bak`, which still holds the old lines
+4. Purge the table (see "Purge the table")
+5. Delete the backup files older than 150 days
+6. Make the encrypted offline copy again from the new `erasures.log`: `gpg --symmetric --cipher-algo AES256 erasures.log`. Then delete the old encrypted copy and any plain text copy on the offline disk
+7. Note in the Notion log the date and the counts. Never the ids
+
+When a person asks to remove their row:
+
+* The cost is that if a backup that holds the account is restored, that account comes back and nobody is told. Tell the person. LEGAL: the lawyer decides what to answer
+* Delete the row: `delete from public.erasure_tombstones where user_id = '<uuid>';` as `postgres` in the SQL editor
+* Delete the line from `erasures.log` and delete `erasures.log.bak`
+* The offline copy is encrypted: decrypt it to a temporary folder, remove the line, encrypt it again, then delete the old encrypted file and the plain text one
+* Backups of the database, and the Supabase side backups if the plan has them, also hold the row. They are not edited. The row leaves them when they expire
+
+Owner step, once: tell the five people directly that the notice changed and what the change is (version 2026-12-26). Log in Notion only the date and that it was done, never the content of the conversation. A change of the notice is not a consent. Whether the consent must be asked again is open for the lawyer (ADR 0012, ADR 0042).
+
+Open for the legal review, besides the period: whether the record of processing (GDPR article 30) must list this log, and whether a data protection impact assessment is needed (article 35), since the data is health data. LEGAL: not decided here.
 
 ### Keep the erasure log outside the database
 
 * After every backup, on the live project, from `packages/db`: `pnpm db:erasures:export:dev` (or `:qae`). It needs the same `DATABASE_URL` file as `db:backup:dev`, owned by the owner, and the owner role of the project
-* It reads `public.erasure_tombstones` in a read only transaction and merges the rows into `erasures.log` in the backup folder. It only adds and refreshes lines, never removes one. Same line format as above
+* It reads `public.erasure_tombstones` in a read only transaction and merges the rows into `erasures.log` in the backup folder. It only adds and refreshes lines, and removes some only with `--expire` (R1). Same line format as above
 * `--out <folder>` changes the folder (default `%USERPROFILE%/Backups/gym`, the same as the backups). The folder may not be in any git repository
 * `--dry-run` reads and counts and writes nothing. Run it first the first time
-* The file is written with mode 600 on POSIX systems (the profile ACL applies on Windows), through a temporary file that is renamed, so a failure never leaves half a log
+* The file is written with mode 600 on POSIX systems (the profile ACL applies on Windows), through a temporary file created exclusively and renamed, so a failure never leaves half a log. A link in place of `erasures.log`, its copy or its temporary file is refused
+* Before every write the old file is copied to `erasures.log.bak` (mode 600), so one bad run can be undone
+* A line of the old file that is not `<uuid> <date>` stops the export before anything is written, and the message gives the line number and no content. Fix it by hand, or add `--keep-invalid` to copy such lines unchanged at the end of the file. An upper case id is read as lower case
 * The output has counts only: rows in the database, lines already in the file, lines added, lines now. Never an id, never the URL or the password
-* It stops with a clear message when the role of the URL cannot bypass row level security (the read would look empty), when the table does not exist (migration 0048 is not applied) or when the folder is in a repository
-* Copy `erasures.log` with the backups to the offline disk, encrypted with gpg: `gpg --symmetric --cipher-algo AES256 erasures.log`
-* Delete a line by hand when the last backup older than its date is deleted. Keep the lines for 180 days after the erasure at least
+* It stops with a clear message when the role of the URL neither owns the table nor bypasses row level security (the read would look empty), when the table does not exist (migration 0048 is not applied) or when the folder is in a repository
+* Copy `erasures.log` with the backups to the offline disk, encrypted with gpg: `gpg --symmetric --cipher-algo AES256 erasures.log`. Then delete any plain text copy on the offline disk. Never copy the plain file there
 
 ### Purge the table
 
-* An admin calls `rpc("purge_erasure_tombstones")` with a signed in admin session (an optional `p_older_than_days`, 180 or more). It deletes the rows older than that many days and returns how many. It refuses less than 180 days and never takes an id. It cannot be called from the SQL editor, where nobody is signed in (`auth.uid()` is empty)
+* An admin calls `rpc("purge_erasure_tombstones")` with a signed in admin session (an optional `p_older_than_days`, 180 or more). It deletes the rows at least that many days old and returns how many. It refuses less than 180 days and never takes an id. It cannot be called from the SQL editor, where nobody is signed in (`auth.uid()` is empty)
 * The owner in the SQL editor, as `postgres`, can do the same by hand: `delete from public.erasure_tombstones where erased_at < now() - interval '180 days';`
-* 180 days is the age of the oldest backup we keep (about 4 months, see [ransomware.md](ransomware.md)) plus a margin. Run it by hand, for example once a month, after the export, and note only the count in the Notion log
+* When to run it is the owner step of the retention rule (R1), after the export. Note only the count in the Notion log
 * Do not purge before the export. A purged row that was never exported is lost for a restore
 
 Rehearsal on gym-QAE. Pending for the owner, because it needs the QAE admin `DATABASE_URL`, which only the owner has. Do not put it in the repository:
 
 * [ ] Make a backup of gym-QAE: `pnpm db:backup:qae`
-* [ ] Apply migration 0048 to gym-QAE (`pnpm db:migrate:qae`) with the audits of its header. Check that the role of the URL has `rolbypassrls`
+* [ ] Apply migration 0048 to gym-QAE (`pnpm db:migrate:qae`) with the audits of its header. Check that the owner of `erase_my_account` is the owner of the table (audit 3b of the migration header)
 * [ ] Create a throwaway account in gym-QAE
 * [ ] Erase that account in the app (or with `erase_my_account()`) and confirm that it is gone from `auth.users` and that `erasure_tombstones` has one row with its id
 * [ ] Make a backup of gym-QAE BEFORE the erasure above, so the restore brings the account back (if the backup was made after, repeat with a second throwaway account)

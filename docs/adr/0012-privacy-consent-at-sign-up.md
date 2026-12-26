@@ -85,8 +85,8 @@ Español: [0012-privacy-consent-at-sign-up.es.md](0012-privacy-consent-at-sign-u
 
 ## Addendum 2026-12-26: the erasure log for restores (issue 84, ADR 0042)
 
-* The notice says what is kept after an erasure: an opaque identifier and the date, only to erase the account again after a restore, readable only by the controller, deleted after 180 days. It replaces the sentence "we are defining how to erase those accounts again"
+* The notice says what is kept after an erasure: an opaque identifier and the date, still personal data while a copy holds the account, only to erase the account again after a restore, readable by the administrators of the service, deleted by hand after about 180 days, with an encrypted copy of the list on the offline disk. It also gives about 150 days for the backups instead of "no fixed period". It replaces the sentence "we are defining how to erase those accounts again"
 * `PRIVACY_NOTICE_VERSION` and `PRIVACY_NOTICE_UPDATED` are raised to `2026-12-26`. Raising the version asks nobody again, the gate of ADR 0021 looks only for a missing consent
-* This is one more thing kept after an erasure, so it is more than a clarification. The owner tells the five people directly, as on 2026-12-24
+* This is one more thing kept after an erasure, so it is more than a clarification. The owner tells the five people directly, as on 2026-12-24, and logs only the date. A change of the notice is not a consent
 * Open for the legal review (issue 21): the wording, the legal basis, the 180 day period and whether the consent must be asked again
 

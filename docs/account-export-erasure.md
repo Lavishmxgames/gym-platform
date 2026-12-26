@@ -118,7 +118,7 @@ Español: [account-export-erasure.es.md](account-export-erasure.es.md)
   * Only an erasure of that person may do it. The table guard checks the setting `app.erasing_user`
 * Kept on purpose, the only row that holds the id: `erasure_tombstones` has the opaque id and the date of the erasure (migration 0048, [ADR 0042](adr/0042-erasure-log-for-restores.md))
   * Why: to erase the account again after a restore of an older backup, see [backups.md](backups.md). Nothing else, no email, no name
-  * Only admins read it, nobody writes it through the API, and it is purged after 180 days. A copy `erasures.log` sits next to the backups, outside the database
+  * Administrators of the service read it, nobody writes it through the API, and it is purged by hand at about 180 days. A copy `erasures.log` sits next to the backups, outside the database. The one retention rule is in [backups.md](backups.md)
   * LEGAL: the legal basis, the period and the wording of the notice wait for the legal review (issues 21 and 70)
 * Best effort: the rows of the person in `auth.audit_log_entries` and `auth.flow_state` are deleted too, each in a subtransaction
   * A missing privilege never blocks the erasure. It raises a NOTICE with no personal data and those rows stay

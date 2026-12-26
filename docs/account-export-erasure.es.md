@@ -118,7 +118,7 @@ English: [account-export-erasure.md](account-export-erasure.md)
   * Solo el borrado de esa persona puede hacerlo. La guarda de la tabla revisa el ajuste `app.erasing_user`
 * Se conserva a propósito, la única fila que guarda el id: `erasure_tombstones` tiene el id opaco y la fecha del borrado (migración 0048, [ADR 0042](adr/0042-erasure-log-for-restores.es.md))
   * Para qué: volver a borrar la cuenta tras restaurar un respaldo más antiguo, ver [backups.es.md](backups.es.md). Nada más, ni correo ni nombre
-  * Solo la leen las admins, nadie la escribe por la API y se purga a los 180 días. Una copia `erasures.log` queda junto a los respaldos, fuera de la base de datos
+  * La leen las administradoras del servicio, nadie la escribe por la API y se purga a mano a los 180 días más o menos. Una copia `erasures.log` queda junto a los respaldos, fuera de la base de datos. La regla de retención única está en [backups.es.md](backups.es.md)
   * LEGAL: la base legal, el plazo y la redacción del aviso esperan la revisión legal (issues 21 y 70)
 * Mejor esfuerzo: las filas de la persona en `auth.audit_log_entries` y `auth.flow_state` también se borran, cada una en una subtransacción
   * Un permiso que falta nunca bloquea el borrado. Lanza un NOTICE sin datos personales y esas filas se quedan

@@ -252,32 +252,67 @@ Procedimiento, después del paso 5 de la restauración y antes de apuntar la app
 Recuerda también:
 
 * Los respaldos más viejos aún contienen esas cuentas. Cualquier restauración posterior desde ellos necesita este procedimiento otra vez, con el mismo registro
-* Guarda `erasures.log` al menos mientras guardes el respaldo más antiguo. Borra una línea cuando no exista ningún respaldo anterior a esa fecha
-* El aviso de privacidad (versión 2026-12-26) dice que una cuenta borrada después de un respaldo podría reaparecer, y que guardamos solo un id opaco y la fecha del borrado durante 180 días para volver a borrarla. La redacción espera la revisión legal (issue 21)
+* Cuánto viven una línea, una fila y un respaldo lo fija la regla de retención de abajo. No apliques ningún otro plazo
+* El aviso de privacidad (versión 2026-12-26) dice que una cuenta borrada después de un respaldo podría reaparecer, y que guardamos un id opaco y la fecha del borrado durante unos 180 días, a mano, para volver a borrarla. La redacción espera la revisión legal (issue 21)
+* Un id opaco no es anónimo. Sigue siendo dato personal mientras cualquier respaldo tenga a esa persona, y quizá después. LEGAL: para la revisión legal
+* Nadie puede usar la tabla ni el archivo para otra cosa, por ejemplo para impedir un registro nuevo con el mismo correo. Es solo una regla, la base de datos no la hace cumplir
+
+### Regla de retención del registro de borrados
+
+Este es el único lugar donde se escriben los plazos. Los demás documentos enlazan aquí.
+
+* R1. Una fila de `erasure_tombstones`, una línea de `erasures.log` y la misma línea en cada copia del archivo (`erasures.log.bak` y la copia cifrada del disco sin conexión) se eliminan cuando cumplen 180 días, contados desde la fecha del borrado. Se hace a mano, así que la edad real puede ser algo mayor
+* R2. Un archivo de respaldo se borra cuando cumple 150 días, lo que deja un margen de 30 días bajo R1. `pnpm db:backup:prune` conserva los tres más nuevos sin límite de edad, así que no hace cumplir R2 y hay que seguirla a mano. La exportación avisa con el número de archivos de respaldo de más de 150 días (lee solo nombres y no borra nada)
+* R3. Un respaldo de más de 180 días no se restaura con el procedimiento normal. Las cuentas borradas después de él pueden haber perdido ya sus líneas. Si hay que usarlo, no ejecutes `--expire` ni la purga hasta terminar la restauración, y usa la Fuente A. Anótalo en el registro de Notion
+* 180 días es la interpretación de la persona responsable: el respaldo más antiguo que guardamos, unos 4 meses (ver [ransomware.es.md](ransomware.es.md)), más un margen. No es un plazo legal. LEGAL: el abogado decide el plazo y puede pedir uno más corto
+* El disco de la máquina debe estar cifrado (BitLocker o su equivalente), porque `erasures.log` es texto plano. La copia que sale de la máquina se cifra con gpg
+
+Paso de la persona responsable, con fecha: el primer lunes de cada mes, y después de cada restauración:
+
+1. Haz el respaldo y ejecuta `pnpm db:erasures:export:dev`
+2. Ejecuta `pnpm db:erasures:export:dev -- --dry-run --expire`, lee el conteo y vuelve a ejecutarlo sin `--dry-run`. Quita de `erasures.log` las líneas de más de 180 días
+3. Borra `erasures.log.bak`, que aún tiene las líneas viejas
+4. Purga la tabla (ver "Purga la tabla")
+5. Borra los archivos de respaldo de más de 150 días
+6. Vuelve a hacer la copia cifrada del disco sin conexión a partir del nuevo `erasures.log`: `gpg --symmetric --cipher-algo AES256 erasures.log`. Luego borra la copia cifrada anterior y cualquier copia en texto plano del disco sin conexión
+7. Anota en el registro de Notion la fecha y los conteos. Nunca los ids
+
+Cuando una persona pide quitar su fila:
+
+* El costo es que, si se restaura un respaldo que tiene la cuenta, esa cuenta vuelve y nadie lo sabe. Díselo a la persona. LEGAL: el abogado decide qué responder
+* Borra la fila: `delete from public.erasure_tombstones where user_id = '<uuid>';` como `postgres` en el editor SQL
+* Borra la línea de `erasures.log` y borra `erasures.log.bak`
+* La copia sin conexión está cifrada: descífrala en una carpeta temporal, quita la línea, cífrala otra vez, y borra el archivo cifrado anterior y el de texto plano
+* Los respaldos de la base de datos, y los respaldos del lado de Supabase si el plan los tiene, también guardan la fila. No se editan. La fila sale de ellos cuando caducan
+
+Paso de la persona responsable, una vez: avisa directamente a las cinco personas de que el aviso cambió y de qué cambió (versión 2026-12-26). Registra en Notion solo la fecha y que se hizo, nunca el contenido de la conversación. Un cambio del aviso no es un consentimiento. Si hay que pedir el consentimiento otra vez queda abierto para el abogado (ADR 0012, ADR 0042).
+
+Abierto para la revisión legal, además del plazo: si el registro de actividades de tratamiento (artículo 30 del RGPD) debe incluir este registro, y si hace falta una evaluación de impacto en protección de datos (artículo 35), porque son datos de salud. LEGAL: no se decide aquí.
 
 ### Guarda el registro de borrados fuera de la base de datos
 
 * Después de cada respaldo, en el proyecto vivo, desde `packages/db`: `pnpm db:erasures:export:dev` (o `:qae`). Necesita el mismo archivo con `DATABASE_URL` que `db:backup:dev`, que es de la persona responsable, y el rol dueño del proyecto
-* Lee `public.erasure_tombstones` en una transacción de solo lectura y une las filas en `erasures.log` de la carpeta de respaldos. Solo agrega y renueva líneas, nunca quita una. Mismo formato de línea de arriba
+* Lee `public.erasure_tombstones` en una transacción de solo lectura y une las filas en `erasures.log` de la carpeta de respaldos. Solo agrega y renueva líneas, y quita algunas solo con `--expire` (R1). Mismo formato de línea de arriba
 * `--out <carpeta>` cambia la carpeta (por defecto `%USERPROFILE%/Backups/gym`, la misma de los respaldos). La carpeta no puede estar en ningún repositorio git
 * `--dry-run` lee y cuenta y no escribe nada. Ejecútalo primero la primera vez
-* El archivo se escribe con modo 600 en sistemas POSIX (en Windows aplica la ACL del perfil), mediante un archivo temporal que se renombra, así que un fallo nunca deja un registro a medias
+* El archivo se escribe con modo 600 en sistemas POSIX (en Windows aplica la ACL del perfil), mediante un archivo temporal creado de forma exclusiva y renombrado, así que un fallo nunca deja un registro a medias. Un enlace en lugar de `erasures.log`, de su copia o de su archivo temporal se rechaza
+* Antes de cada escritura el archivo anterior se copia a `erasures.log.bak` (modo 600), para poder deshacer una mala ejecución
+* Una línea del archivo anterior que no sea `<uuid> <fecha>` detiene la exportación antes de escribir nada, y el mensaje da el número de línea y ningún contenido. Corrígela a mano, o añade `--keep-invalid` para copiar esas líneas sin cambios al final del archivo. Un id en mayúsculas se lee como minúsculas
 * La salida solo tiene conteos: filas en la base, líneas que ya estaban en el archivo, líneas agregadas, líneas ahora. Nunca un id, nunca la URL ni la contraseña
-* Se detiene con un mensaje claro cuando el rol de la URL no puede saltarse la seguridad por filas (la lectura parecería vacía), cuando la tabla no existe (la migración 0048 no está aplicada) o cuando la carpeta está en un repositorio
-* Copia `erasures.log` con los respaldos al disco sin conexión, cifrado con gpg: `gpg --symmetric --cipher-algo AES256 erasures.log`
-* Borra una línea a mano cuando se borre el último respaldo anterior a su fecha. Conserva las líneas al menos 180 días después del borrado
+* Se detiene con un mensaje claro cuando el rol de la URL ni es dueño de la tabla ni se salta la seguridad por filas (la lectura parecería vacía), cuando la tabla no existe (la migración 0048 no está aplicada) o cuando la carpeta está en un repositorio
+* Copia `erasures.log` con los respaldos al disco sin conexión, cifrado con gpg: `gpg --symmetric --cipher-algo AES256 erasures.log`. Luego borra cualquier copia en texto plano del disco sin conexión. Nunca copies ahí el archivo sin cifrar
 
 ### Purga la tabla
 
-* Una admin llama `rpc("purge_erasure_tombstones")` con una sesión de admin iniciada (un `p_older_than_days` opcional, 180 o más). Borra las filas más antiguas que esos días y devuelve cuántas. Rechaza menos de 180 días y nunca recibe un id. No se puede llamar desde el editor SQL, donde nadie ha iniciado sesión (`auth.uid()` está vacío)
+* Una admin llama `rpc("purge_erasure_tombstones")` con una sesión de admin iniciada (un `p_older_than_days` opcional, 180 o más). Borra las filas de al menos esos días de antigüedad y devuelve cuántas. Rechaza menos de 180 días y nunca recibe un id. No se puede llamar desde el editor SQL, donde nadie ha iniciado sesión (`auth.uid()` está vacío)
 * La persona responsable, en el editor SQL como `postgres`, puede hacer lo mismo a mano: `delete from public.erasure_tombstones where erased_at < now() - interval '180 days';`
-* 180 días es la edad del respaldo más antiguo que guardamos (unos 4 meses, ver [ransomware.es.md](ransomware.es.md)) más un margen. Hazlo a mano, por ejemplo una vez al mes, después de la exportación, y anota solo el conteo en el registro de Notion
+* Cuándo ejecutarla lo fija el paso de la persona responsable de la regla de retención (R1), después de la exportación. Anota solo el conteo en el registro de Notion
 * No purgues antes de exportar. Una fila purgada que nunca se exportó se pierde para una restauración
 
 Ensayo en gym-QAE. Pendiente para la persona responsable, porque necesita el `DATABASE_URL` de administración de QAE, que solo ella tiene. No lo pongas en el repositorio:
 
 * [ ] Haz un respaldo de gym-QAE: `pnpm db:backup:qae`
-* [ ] Aplica la migración 0048 a gym-QAE (`pnpm db:migrate:qae`) con las auditorías de su encabezado. Comprueba que el rol de la URL tiene `rolbypassrls`
+* [ ] Aplica la migración 0048 a gym-QAE (`pnpm db:migrate:qae`) con las auditorías de su encabezado. Comprueba que el dueño de `erase_my_account` es el dueño de la tabla (auditoría 3b del encabezado de la migración)
 * [ ] Crea una cuenta desechable en gym-QAE
 * [ ] Borra esa cuenta en la app (o con `erase_my_account()`) y confirma que ya no está en `auth.users` y que `erasure_tombstones` tiene una fila con su id
 * [ ] Haz un respaldo de gym-QAE ANTES del borrado de arriba, para que la restauración traiga la cuenta de vuelta (si el respaldo fue después, repite con una segunda cuenta desechable)
