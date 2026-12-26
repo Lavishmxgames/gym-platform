@@ -188,6 +188,7 @@ Español: [nutrition.es.md](nutrition.es.md)
 * If calories, macros or water are hidden, those numbers are not shown in the preview. A notice says that some numbers are not shown
 * A row of targets whose numbers are all hidden cannot be used. The box "Use these targets" is disabled with a neutral sentence, and the server refuses the step with `targets_hidden`. The row is shown again by turning off the matching flags in My account
 * An error names the line of the file and a fixed sentence. It never repeats the text of the file
+* The text of a file is data and is never run or sent to an assistant. Attack text is tested, see [prompt-injection.md](prompt-injection.md)
 
 ### How to write the file
 

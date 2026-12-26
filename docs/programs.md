@@ -84,6 +84,7 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 * The screen has a sample text to give to an assistant, with the format rules
 * Fictional samples: `docs/examples/routine-import.example.json` and `docs/examples/routine-import.example.md`
 * Real routines, 1RMs and body weights never go into the repository. The folder `programs-private/` is ignored by git
+* The text of a file is data and is never run or sent to an assistant. Attack text is tested, see [prompt-injection.md](prompt-injection.md)
 
 ### Reading the file
 

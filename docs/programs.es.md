@@ -87,6 +87,7 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 * La pantalla trae un texto de ejemplo para dar a un asistente, con las reglas del formato
 * Ejemplos ficticios: `docs/examples/routine-import.example.json` y `docs/examples/routine-import.example.md`
 * Las rutinas reales, los 1RM y los pesos corporales nunca van al repositorio. La carpeta `programs-private/` la ignora git
+* El texto de un archivo es dato y nunca se ejecuta ni se envía a un asistente. El texto de ataque está probado, ver [prompt-injection.es.md](prompt-injection.es.md)
 
 ### Lectura del archivo
 

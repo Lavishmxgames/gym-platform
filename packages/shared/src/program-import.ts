@@ -45,10 +45,19 @@ export function hasUnsafeCharacters(value: string): boolean {
     if (code >= 0xd800 && code <= 0xdbff) {
       const next = value.charCodeAt(i + 1);
       if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      if (isTagPair(code, next)) return true;
       i++;
     } else if (code >= 0xdc00 && code <= 0xdfff) return true;
   }
   return false;
+}
+
+/**
+ * A surrogate pair in the Unicode tag block (U+E0000 to U+E007F). Those characters draw nothing but a language model reads them as plain letters, so they
+ * can carry hidden instructions (ASCII smuggling, docs/prompt-injection.md). Nothing in a routine needs them.
+ */
+function isTagPair(high: number, low: number): boolean {
+  return high === 0xdb40 && low >= 0xdc00 && low <= 0xdc7f;
 }
 
 /** One UTF-16 unit that is never accepted: controls, invisible characters and the ones that reorder text */
@@ -57,6 +66,8 @@ function isUnsafeCode(code: number): boolean {
   if (code >= 0x7f && code <= 0x9f) return true;
   // Arabic letter mark, zero width characters, left to right and right to left marks, word joiner, line and paragraph separators
   if (code === 0x061c || (code >= 0x200b && code <= 0x200f) || code === 0x2028 || code === 0x2029 || code === 0x2060 || code === 0xfeff) return true;
+  // Invisible math operators and the deprecated format controls: they draw nothing and no routine needs them
+  if ((code >= 0x2061 && code <= 0x2064) || (code >= 0x206a && code <= 0x206f)) return true;
   return (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069);
 }
 
@@ -69,7 +80,7 @@ export function stripUnsafeCharacters(value: string): string {
     if (code >= 0xd800 && code <= 0xdbff) {
       const next = value.charCodeAt(i + 1);
       if (next >= 0xdc00 && next <= 0xdfff) {
-        out += value[i]! + value[i + 1]!;
+        if (!isTagPair(code, next)) out += value[i]! + value[i + 1]!;
         i++;
       }
       continue;
@@ -225,6 +236,9 @@ export const programImportSchema = z
   })
   .strict()
   .superRefine((doc, ctx) => {
+    // The checks below loop up to `weeks`. When that field is out of range the field check already reported it, and a value such as 1e15 must not
+    // keep the server busy here (found in the prompt injection review, issue 36)
+    if (!Number.isInteger(doc.weeks) || doc.weeks < 1 || doc.weeks > LIMITS.weeks) return;
     const oneEach = (field: "coreLevels" | "weekNotes" | "weekLabels" | "weekRunKm") => {
       const list = doc[field];
       if (list && list.length !== doc.weeks) problem(ctx, [field], "one_per_week", `needs ${doc.weeks} entries, one per week`, { count: doc.weeks });

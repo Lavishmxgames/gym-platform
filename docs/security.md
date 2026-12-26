@@ -152,6 +152,11 @@ Español: [security.es.md](security.es.md)
 
 * Direct attacks on the backend (issue 38): inventory of every server action and route, and the tests that guard it, see [backend-attacks.md](backend-attacks.md)
 
+## Prompt injection
+
+* Prompt injection (issue 36): no AI call exists today, imported text is data and four small gaps were fixed. Binding rules for any future AI feature are in [prompt-injection.md](prompt-injection.md) and [ADR 0043](adr/0043-rules-for-ai-features-and-untrusted-text.md)
+* A guard test fails when an AI package, an AI service or a markup sink such as `dangerouslySetInnerHTML` appears without a reviewed entry
+
 ## Session hijacking
 
 * Session hijacking (issue 45): cookies, lifetime, sign out scopes, password and email changes, new device notice, owner checklist for the Supabase dashboard, see [session-security.md](session-security.md)
@@ -226,4 +231,5 @@ Español: [security.es.md](security.es.md)
 * No SQL concatenation, parameters only, see the database access rule in [CONTRIBUTING.md](../CONTRIBUTING.md)
 * A new private page calls `requireConsent(locale)`. A new server action that writes starts with the consent check
 * A new server action or route handler is added to `apps/web/src/security-inventory.ts` with its protections. The guard test fails otherwise, see [backend-attacks.md](backend-attacks.md)
+* Text from a file, a person, a coach or a model is data. A feature that calls a model follows [prompt-injection.md](prompt-injection.md), and text is never drawn as markup
 * Report a vulnerability privately, see [SECURITY.md](../SECURITY.md). Do not open a public issue

@@ -19,7 +19,7 @@ export type FoodDecision = { action: "use"; foodId: string } | { action: "create
 export type FoodDecisions = ReadonlyMap<string, FoodDecision>;
 
 export const MAX_FOOD_DECISIONS = 400;
-const decisionSchema = z.discriminatedUnion("action", [z.object({ action: z.literal("use"), foodId: z.uuid() }), z.object({ action: z.literal("create") }), z.object({ action: z.literal("text") })]);
+const decisionSchema = z.discriminatedUnion("action", [z.strictObject({ action: z.literal("use"), foodId: z.uuid() }), z.strictObject({ action: z.literal("create") }), z.strictObject({ action: z.literal("text") })]);
 
 /** The decisions as the form sends them (JSON text). A malformed one is null. Keys like `__proto__` are harmless because the result is a Map */
 export function parseFoodDecisions(json: unknown): FoodDecisions | null {
@@ -30,9 +30,17 @@ export function parseFoodDecisions(json: unknown): FoodDecisions | null {
   } catch {
     return null;
   }
-  const record = z.record(z.string().max(140), decisionSchema).safeParse(value);
-  if (!record.success || Object.keys(record.data).length > MAX_FOOD_DECISIONS) return null;
-  return new Map(Object.entries(record.data));
+  // Read the entries of the parsed object itself: a record schema would build a new object and drop an own key called `__proto__` (a food may be named that way)
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const entries = Object.entries(value);
+  if (entries.length > MAX_FOOD_DECISIONS) return null;
+  const decisions = new Map<string, FoodDecision>();
+  for (const [key, answer] of entries) {
+    const parsed = decisionSchema.safeParse(answer);
+    if (key.length > 140 || !parsed.success) return null;
+    decisions.set(key, parsed.data);
+  }
+  return decisions;
 }
 
 /**
