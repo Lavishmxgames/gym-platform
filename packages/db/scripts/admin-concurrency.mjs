@@ -142,6 +142,8 @@ async function action({ who, sql, params = [], hold = 0, delay = 0 }) {
       const claims = JSON.stringify({
         sub: who,
         role: "authenticated",
+        // set_role needs a second factor (migration 0051, ADR 0041)
+        aal: "aal2",
         amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) - 5 }],
       });
       await tx.unsafe("SELECT set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', $2, true)", [claims, who]);

@@ -1,8 +1,8 @@
-# ADR 0041: Optional TOTP second factor for coach and admin, proposal and why it is not built yet
+# ADR 0041: TOTP second factor for coach and admin, required for the two roles and optional for athletes
 
 Español: [0041-totp-second-factor-for-coach-and-admin.es.md](0041-totp-second-factor-for-coach-and-admin.es.md)
 
-* Status: accepted by the owner on 2026-12-26. Option B is approved. The owner still decides the recovery path before the build starts
+* Status: accepted by the owner on 2026-12-26. Option B is approved. The recovery path is the default of the option and the owner confirms it before migration 0051 is applied
 * Date: 2026-12-25
 
 ## Context
@@ -28,10 +28,13 @@ Español: [0041-totp-second-factor-for-coach-and-admin.es.md](0041-totp-second-f
 
 ## Decision
 
-* Proposed: Option B, built in a separate issue (phase 7, medium priority) after the strong password work. Not implemented now
+* Accepted: Option B, built in issue 130 (phase 7, medium priority) with migration 0051. Operations page: [mfa.md](../mfa.md)
 * Required only for coach and admin, optional for athletes, so the five pilot people are not slowed down
 * The enforcement is in the database through `aal2`, with a test that a coach session at `aal1` reads nothing of another person
-* The owner decides the recovery path before the build starts, because there is no recovery code and no service key in the app
+* The recovery path is the one of the option: the owner removes the factor in the dashboard. The build follows that default. The owner has not confirmed it yet and must do so before migration 0051 is applied. If another path is chosen, this ADR and [mfa.md](../mfa.md) change first
+* What the build covers in the database: `app.coach_can`, `app.set_role`, `admin_support_profiles`, and the policies `coach_clients_select`, `profiles_select` and `role_audit_select`. Gate B1: whether Supabase refuses to add a factor from an `aal1` session is unverified and must be checked on gym-QAE before the migration is applied, see [mfa.md](../mfa.md) Catalog edits by an admin and the erasure tombstones are not covered, none of them is health data of another person
+* A person who has never enrolled a factor is protected by the password only until the first enrollment. The owner enrolls the admin and the coaches right after the deploy
+* The installed supabase-js has an experimental recovery code API that its own types mark as not available to projects. It is not used, its availability is unverified
 
 ## Consequences
 

@@ -176,7 +176,7 @@ const everyField = (value: string, name = "") => {
     day: TODAY, startsOn: TODAY, validFrom: TODAY, measuredOn: TODAY, checkedOn: TODAY, source: "manual", weightValue: "100", weightUnit: "kg", weightMode: "total", reps: "5", rpe: "7", measure: "reps",
     nameEs: "Nombre", nameEn: "Name", descriptionEs: "", descriptionEn: "", category: "strength", equipment: "", defaultMeasure: "", defaultLoadRule: "",
     sleepHours: "7", sleepQuality: "3", sessionEffort: "6", digestiveTolerance: "3", notes: "ok", displayName: "Person", locale: "es", distanceUnit: "km", timeZone: "UTC",
-    kcal: "200", proteinG: "10", carbsG: "20", fatG: "5", amount: "100", meal: "lunch",
+    code: "123456", label: "Phone", factorId: ROW, kcal: "200", proteinG: "10", carbsG: "20", fatG: "5", amount: "100", meal: "lunch",
   };
   for (const [key, text] of Object.entries(base)) data.set(key, text);
   // The password forms type the new password twice

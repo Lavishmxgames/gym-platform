@@ -206,6 +206,7 @@ describe("every server action that writes runs assertConsent first", () => {
     "app/actions/account.ts": "export, erase, password and email: the way out and account security (ADR 0021)",
     "app/actions/auth.ts": "sign in, sign up, reset and sign out: there is no consent yet",
     "app/actions/consent.ts": "it records the consent",
+    "app/actions/second-factor.ts": "the code of the second step of sign in: the consent screen comes after it (ADR 0041)",
   };
   const files = walk(join(root, "app")).filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path));
   const serverFiles = files.filter((path) => /^\s*["']use server["']/.test(readFileSync(path, "utf8"))).map(rel);

@@ -211,6 +211,10 @@
       "headline": "Recupera tu acceso.",
       "line": "Te ayudamos a volver a entrar a tu cuenta, sin prisa."
     },
+    "secondFactor": {
+      "headline": "Un paso más.",
+      "line": "Tu rol o tu elección piden un código de tu app autenticadora."
+    },
     "deleted": {
       "headline": "Hasta pronto.",
       "line": "Gracias por haber probado el piloto."
@@ -1479,6 +1483,9 @@
     "intro": "Tus datos, tus preferencias y tu seguridad en un solo lugar",
     "profileTitle": "Perfil",
     "preferencesTitle": "Preferencias",
+    "twoFactorTitle": "Verificación en dos pasos",
+    "twoFactorHelp": "Un código de una app autenticadora, además de tu contraseña. Obligatoria para coaches y administración.",
+    "twoFactorOpen": "Gestionar la verificación en dos pasos",
     "securityTitle": "Seguridad",
     "privacyDataTitle": "Privacidad y datos",
     "emailLabel": "Correo",
@@ -2431,6 +2438,67 @@
       "portionAdd": "Añadir porción",
       "save": "Guardar alimento",
       "backToList": "Mis alimentos"
+    }
+  },
+  "TwoFactor": {
+    "title": "Verificación en dos pasos",
+    "intro": "Suma a tu contraseña un código de una app autenticadora en tu teléfono. Es opcional para quien entrena y obligatoria para coaches y administración.",
+    "required": "Tu rol necesita un segundo factor. Actívalo antes de usar las pantallas de coach o de administración.",
+    "requiredOn": "Tu rol necesita un segundo factor, y está activo.",
+    "statusOn": "Activa. Tienes {count, plural, one {# app autenticadora} other {# apps autenticadoras}}.",
+    "statusOff": "Desactivada. Solo tu contraseña protege esta cuenta.",
+    "backupHint": "Agrega un segundo teléfono de respaldo. Si pierdes todos tus teléfonos, solo quien administra el proyecto puede quitar el factor, y tarda.",
+    "backLink": "Volver a mi cuenta",
+    "factorsTitle": "Tus apps autenticadoras",
+    "factorsEmpty": "Todavía ninguna.",
+    "addedOn": "Agregada el {date}",
+    "addTitle": "Agregar una app autenticadora",
+    "labelLabel": "Nombre de este teléfono (opcional)",
+    "labelHelp": "Para distinguir tus teléfonos. Hasta 32 caracteres.",
+    "start": "Mostrar el código para escanear",
+    "starting": "Preparando",
+    "scanTitle": "Escanea y confirma",
+    "scanHelp": "Abre una app autenticadora en tu teléfono, agrega una cuenta y escanea esta imagen.",
+    "qrAlt": "Código QR para agregar esta cuenta a tu app autenticadora",
+    "secretLabel": "Si no puedes escanearlo, escribe este secreto en la app",
+    "codeLabel": "Código de seis dígitos",
+    "codeHelp": "La app muestra un código nuevo cada 30 segundos.",
+    "confirm": "Confirmar y activar",
+    "confirming": "Comprobando",
+    "enrolled": "El segundo factor está activo. Agrega un segundo teléfono de respaldo si aún no lo hiciste.",
+    "removed": "Se quitó la app autenticadora.",
+    "remove": "Quitar",
+    "removeName": "Quitar {name}",
+    "removeQuestion": "¿Quitar esta app autenticadora? Dejará de servir para iniciar sesión.",
+    "removeYes": "Sí, quitarla",
+    "removeCancel": "Cancelar",
+    "removing": "Quitando",
+    "errors": {
+      "consent_required": "Registra primero tu consentimiento de privacidad y vuelve a intentarlo.",
+      "unavailable": "No pudimos hacerlo ahora. Inténtalo de nuevo en un momento.",
+      "invalid_input": "Revisa los datos y vuelve a intentarlo.",
+      "too_many": "Ya tienes el máximo de apps autenticadoras. Quita una primero.",
+      "needs_second_factor": "Inicia sesión de nuevo con tu código primero y repite esto.",
+      "name_taken": "Ya tienes una app con ese nombre. Usa otro nombre.",
+      "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "invalid_code": "Ese código no funcionó. Revisa la hora de tu teléfono y escribe el código nuevo.",
+      "keep_one": "Tu rol necesita un segundo factor. Agrega otro teléfono primero y luego quita este."
+    }
+  },
+  "SecondFactor": {
+    "title": "Escribe tu código",
+    "intro": "Abre tu app autenticadora y escribe el código de seis dígitos.",
+    "codeLabel": "Código de seis dígitos",
+    "submit": "Continuar",
+    "working": "Comprobando",
+    "lost": "¿Perdiste tu teléfono? Pide a quien administra el proyecto que quite el factor. La app no puede hacerlo por ti.",
+    "signOut": "Usar otra cuenta",
+    "errors": {
+      "invalid_code": "Ese código no funcionó. Revisa la hora de tu teléfono y escribe el código nuevo.",
+      "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "unavailable": "No pudimos comprobarlo ahora. Inténtalo de nuevo en un momento.",
+      "invalid_input": "Escribe el código de seis dígitos de tu app.",
+      "session_expired": "Tu sesión terminó. Inicia sesión de nuevo."
     }
   }
 }

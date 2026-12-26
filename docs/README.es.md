@@ -30,6 +30,7 @@ English: [README.md](README.md)
 * [write-limits.md](write-limits.md): Límite de frecuencia de las escrituras en la base de datos, grupos y límites, lista del propietario. Versión en español: Hecho
 * [session-security.md](session-security.md): Cookies de sesión, duración, alcances de cierre, cambio de contraseña y correo. Versión en español: Hecho
 * [auth.md](auth.md): Autenticación. Versión en español: Hecho
+* [mfa.md](mfa.md): Segundo factor (TOTP) para coach y administración, qué exige la base de datos, guía para un factor perdido. Versión en español: Hecho
 * [passwords.md](passwords.md): Política de contraseñas, revisión y lista del panel de Supabase. Versión en español: Hecho
 * [admin-access.md](admin-access.md): Acceso de administración, único camino para asignar roles, guardia de contraseñas por defecto e inventario de paneles. Versión en español: Hecho
 * [email-authentication.md](email-authentication.md): Autenticación del correo (SPF, DKIM, DMARC), reglas de enlaces y defensa contra correos falsos. Versión en español: Hecho

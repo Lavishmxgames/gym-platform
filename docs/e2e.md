@@ -83,6 +83,7 @@ Notes:
 
 * Nutrition flows. The warmup only compiles the nutrition routes, no spec uses them
 * Sign up. The suite signs in with seeded accounts and never creates an account through the form
+* The second factor (issue 130). No spec exists. A spec would read the text secret that the enrollment page shows and compute the code with RFC 6238, so no fixed seed is needed, see [mfa.md](mfa.md). Unverified, never run
 * Anything in CI, because CI never runs this suite
 
 ## Cold start and waits

@@ -6,6 +6,10 @@ English: [runbooks.md](runbooks.md)
 * Nunca escribas una contraseña, una llave ni una cadena de conexión en un chat, un issue, un PR o un commit
 * Registra cada tarea en el registro del proyecto en Notion
 
+## Una persona perdió su segundo factor
+
+Detalle completo y el caso del teléfono de la persona dueña: [mfa.md](mfa.md). Solo la persona dueña puede quitar un factor, en el panel de Supabase (Authentication, Users).
+
 ## Agregar una persona al piloto
 
 Detalle completo: [pilot-invitations.md](pilot-invitations.md).

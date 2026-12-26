@@ -8,6 +8,7 @@ import { getPathname, redirect } from "@/i18n/navigation";
 import { CONSENT_PATH, isConsentPath, PATHNAME_HEADER } from "@/lib/consent-gate";
 import { loadNutritionPreferences } from "@/lib/nutrition-preferences";
 import { nutritionFeatureEnabled } from "@/lib/nutrition-switch";
+import { challengeHref, needsChallenge } from "@/lib/second-factor";
 import { loadShellState } from "@/lib/shell-person";
 
 /** What the browser says it is asking for. `document` is a full page load, anything else is read by the router of the app */
@@ -25,7 +26,18 @@ const FETCH_DESTINATION_HEADER = "sec-fetch-dest";
  */
 export default async function AppLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const { person, consent } = await loadShellState();
+  const { person, consent, assurance } = await loadShellState();
+
+  // The second factor (issue 130, ADR 0041). A person with a verified factor whose session has only passed the password, for example after the
+  // link of a password reset, is asked for the code before the app. Like the consent, this is the experience and not the authority: the
+  // database refuses the coach and admin paths without aal2 whatever this does. Only a full page load redirects, for the same reason as below
+  if (needsChallenge(assurance)) {
+    const request = await headers();
+    if (request.get(FETCH_DESTINATION_HEADER) === "document") {
+      redirect({ href: challengeHref(request.get(PATHNAME_HEADER) ?? "/app"), locale });
+      return null;
+    }
+  }
 
   if (consent === "unknown") return <ConsentUnavailable />;
 

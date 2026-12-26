@@ -12,7 +12,7 @@ Español: [passwords.es.md](passwords.es.md)
 
 * One place: `packages/shared/src/password-policy.ts`. Sign up, password change and reset use it, on the server, and the screens show the same numbers
 * Follows NIST SP 800-63B (revision 4): length over composition rules, a check against common and context specific passwords, no periodic change, no truncation
-* Minimum: 15 characters (Unicode code points). NIST asks 15 for a password that is the only factor, and 8 when it is part of multi factor. There is no second factor yet, see ADR 0041
+* Minimum: 15 characters (Unicode code points). NIST asks 15 for a password that is the only factor, and 8 when it is part of multi factor. The second factor for coach and admin is TOTP, see ADR 0041 and [mfa.md](mfa.md)
 * Maximum: 72 bytes of UTF-8. bcrypt, which Supabase uses, stops reading after 72 bytes and the rest would be ignored. NIST asks to accept at least 64 characters, which fits for ASCII. Accented letters take 2 bytes and emoji 4, so the limit in characters is lower for them
 * Nothing is trimmed, cut or normalized. Spaces and any Unicode text are allowed. A phrase of several words is the advice we give
 * No rules about digits, capitals or symbols, and no forced change over time
@@ -58,7 +58,7 @@ Español: [passwords.es.md](passwords.es.md)
 ## Open points
 
 * Leaked password check against HaveIBeenPwned in the app: not built. It would send the first 5 characters of a SHA-1 hash (k-anonymity), needs a rule for when the service is down (fail open), and a line in the privacy notice. It is worth it only if the plan has no panel setting
-* Second factor: proposed in [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md), not built
+* Second factor: built for coach and admin in issue 130, [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md) and [mfa.md](mfa.md). Optional for athletes
 * The common password list has to be kept by hand. A bigger list can come with the HaveIBeenPwned check
 * Accounts created before this change keep their password until they change it. The policy is not applied at sign in
 * The time of a sign up for an existing address is not padded

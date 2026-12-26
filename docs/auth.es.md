@@ -157,6 +157,18 @@ English: [auth.md](auth.md)
 * Mide el tiempo real de envío del proyecto y sube el mínimo si el correo tarda más
 * Costo: cada llamada a `/forgot-password` retiene una función serverless por al menos 2 segundos. Un límite de la plataforma o el CAPTCHA deberían cubrirlo
 
+## Segundo factor (TOTP)
+
+* Opcional para quien entrena, obligatorio para coach y administración (issue 130, ADR 0041, migración 0051). Página completa: [mfa.md](mfa.md)
+* Inicio de sesión: `signInAction` manda a quien tiene un factor verificado a `/second-factor` (`src/app/[locale]/second-factor/page.tsx`). `verifySecondFactorAction` llama a `mfa.challengeAndVerify` y la sesión pasa a `aal2`
+* El layout de `/app` manda a esa misma página, en una carga completa, a una sesión en `aal1` que tiene un factor verificado. Así la sesión que abre un enlace de restablecer (`recovery`, `aal1`) también escribe el código antes de la app. Es la experiencia y no la autoridad
+* Mi cuenta, Seguridad, abre `/app/account/two-factor`: lista, agregar (imagen QR y secreto en texto, luego un código) y quitar con una pregunta antes. Las acciones están en `src/app/actions/two-factor.ts`
+  * El id de factor que llega de una pantalla debe ser un UUID y un factor de la persona con sesión, tomado del usuario que devolvió `getUser()`
+  * Agregar o quitar un factor verificado exige `aal2`. Un coach o admin conserva al menos uno
+* La base de datos rechaza lecturas del coach y cambios de rol sin `aal2`. Detalles y límites: [mfa.md](mfa.md)
+* Configuración en Supabase: Authentication, Multi-Factor debe tener TOTP activado. No está verificado que esté en el plan, es una comprobación de la persona dueña
+* Factor perdido: solo la persona dueña puede quitarlo en el panel, ver la guía en [mfa.md](mfa.md)
+
 ## Ajustes del perfil
 
 * `src/app/[locale]/app/settings/page.tsx` muestra el idioma, las unidades de peso y distancia, la zona horaria y el nombre. La fila llega por seguridad por filas, así que solo la propia
@@ -222,6 +234,7 @@ English: [auth.md](auth.md)
 
 ## Pendiente
 
-* Autenticación de varios factores y passkeys. Ambas existen en Supabase
+* Passkeys (WebAuthn). Existen en Supabase, un ADR posterior después de TOTP (ADR 0041, opción D)
+* Un segundo factor para quien entrena que la base de datos exija. Hoy es opcional y solo lo comprueban las pantallas
 * Límite de uso propio además del que aplica Supabase, salvo el contador de comprobaciones de contraseña de arriba y los límites de inicio de sesión y recuperación de [bots-abuse.es.md](bots-abuse.es.md). Endpoints de escritura: [write-limits.es.md](write-limits.es.md) 100
 * Una prueba de extremo a extremo de todo el flujo con un buzón real. Hoy la cubren pruebas unitarias con la librería de sesión reemplazada

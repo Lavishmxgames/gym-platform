@@ -1,5 +1,6 @@
 import { cache } from "react";
 import type { ShellPerson } from "@/lib/person-label";
+import { assuranceOf, type Assurance } from "@/lib/second-factor";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -11,7 +12,18 @@ import { createClient } from "@/lib/supabase/server";
  *     the gate fails closed, it never shows the app on a guess
  */
 export type ConsentState = "signed_out" | "granted" | "missing" | "unknown";
-export type ShellState = { person: ShellPerson | null; consent: ConsentState };
+/** `assurance` is what the same read says about the second factor (ADR 0041). It is only there when the person is signed in and the profile was read */
+export type ShellState = { person: ShellPerson | null; consent: ConsentState; assurance?: Assurance };
+
+/** The claims of the verified token, or nothing. A failure here says nothing about the consent, so it never throws */
+async function readClaims(supabase: Awaited<ReturnType<typeof createClient>>): Promise<unknown> {
+  try {
+    const { data } = await supabase.auth.getClaims();
+    return data?.claims ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Reads the name for the avatar and the consent date. It only reads the own row, through row level security. A failed read of the
@@ -30,9 +42,11 @@ async function readShellState(): Promise<ShellState> {
     const { data, error } = await supabase.from("profiles").select("display_name, privacy_consent_at").eq("id", auth.user.id).maybeSingle();
     const person = { name: typeof data?.display_name === "string" ? data.display_name : null, email: auth.user.email ?? null };
     if (error || !data) return { person, consent: "unknown" };
-    if (data.privacy_consent_at === null) return { person, consent: "missing" };
+    // The factors come with the user that getUser() just fetched, the level from the verified token. Neither costs another request to the database
+    const assurance = assuranceOf(auth.user, await readClaims(supabase));
+    if (data.privacy_consent_at === null) return { person, consent: "missing", assurance };
     // A date as text is the only value that counts as a consent, anything else is a state nobody expected
-    return { person, consent: typeof data.privacy_consent_at === "string" && data.privacy_consent_at !== "" ? "granted" : "unknown" };
+    return { person, consent: typeof data.privacy_consent_at === "string" && data.privacy_consent_at !== "" ? "granted" : "unknown", assurance };
   } catch {
     return { person: null, consent: "unknown" };
   }

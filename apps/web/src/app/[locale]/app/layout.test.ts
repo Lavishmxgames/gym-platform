@@ -180,3 +180,47 @@ describe("an answer read by the router of the app, such as after a server action
     expect(typeOf(await run())).toBe("consent-unavailable");
   });
 });
+
+describe("a person with a verified second factor who has only passed the password (issue 130, ADR 0041)", () => {
+  const verified = { aal: "aal1" as const, verifiedFactors: 1 };
+
+  it("is sent to the code on a full page load, with the page to come back to and without the language prefix, and the app is not returned", async () => {
+    mocks.state = { person: { name: "Alex", email: "a@x.test" }, consent: "granted", assurance: verified } as never;
+    mocks.pathname = "/es/app/account";
+    expect(await run()).toBeNull();
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: { pathname: "/second-factor", query: { next: "/app/account" } }, locale: "es" });
+  });
+
+  it("is sent to the code before the consent screen", async () => {
+    mocks.state = { person: null, consent: "missing", assurance: verified } as never;
+    mocks.pathname = "/es/app/consent";
+    expect(await run()).toBeNull();
+    expect(mocks.redirect).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: { pathname: "/second-factor", query: { next: "/app/consent" } }, locale: "es" });
+  });
+
+  it("is not redirected from a router request, and the page is drawn: the database refuses what a coach needs anyway", async () => {
+    mocks.state = { person: { name: "Alex", email: "a@x.test" }, consent: "granted", assurance: verified } as never;
+    mocks.destination = "empty";
+    expect(typeOf(await run())).toBe("app-shell");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["at aal2", { aal: "aal2", verifiedFactors: 1 }],
+    ["with no factor", { aal: "aal1", verifiedFactors: 0 }],
+    ["with a level that could not be read", { aal: null, verifiedFactors: 1 }],
+    ["with no state at all", undefined],
+  ])("is not asked for a code %s", async (_name, assurance) => {
+    mocks.state = { person: { name: "Alex", email: "a@x.test" }, consent: "granted", assurance } as never;
+    expect(typeOf(await run())).toBe("app-shell");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("never sends the next path outside the app, whatever the proxy header says", async () => {
+    mocks.state = { person: { name: "Alex", email: "a@x.test" }, consent: "granted", assurance: verified } as never;
+    mocks.pathname = "//evil.example/app";
+    await run();
+    expect(mocks.redirect).toHaveBeenCalledWith({ href: { pathname: "/second-factor", query: { next: "/app" } }, locale: "es" });
+  });
+});

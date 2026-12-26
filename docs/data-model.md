@@ -222,6 +222,7 @@ erDiagram
 
 ### Policy rules
 
+* Migration 0051 (issue 130, ADR 0041) changes no table and adds no column, policy or function. It replaces `app.coach_can`, `app.set_role`, `admin_support_profiles` and the policies `coach_clients_select`, `profiles_select` and `role_audit_select` so that they also require the claim `aal2` of the token. The counts of policies are the same. The second factor itself lives in Supabase Auth, nothing of it is in our schema
 * At migration 0041 the database has 155 policies: 126 permissive and 29 restrictive. Write policies are one per action, never `FOR ALL`
 * Restrictive `*_refs_*` policies check that a referenced exercise, bar, food, program or phase is visible to the caller. A foreign key alone accepts any id
 * Grants are by column where a column must stay read only, for example `user_id` and `logged_on` cannot be updated in `food_logs`
