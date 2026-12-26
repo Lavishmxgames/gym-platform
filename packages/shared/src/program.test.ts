@@ -15,6 +15,20 @@ describe("program input", () => {
   });
 });
 
+describe("program input text safety", () => {
+  it.each(["a\u0000b", "a\u0007b", "a\u0085b", "a\udc00b"])("refuses control characters and lone surrogates in the name and the goal (%#)", (text) => {
+    expect(programInputSchema.safeParse({ name: text, template: "blank" }).success).toBe(false);
+    expect(programInputSchema.safeParse({ name: "ok", goal: text, template: "blank" }).success).toBe(false);
+  });
+  it("keeps joiners in the name: a family emoji and a Persian text", () => {
+    for (const name of ["👨\u200d👩\u200d👧\u200d👦", "می\u200cخواهم"]) expect(programInputSchema.parse({ name, template: "blank" }).name).toBe(name);
+  });
+  it("keeps quotes, SQL looking text, Unicode and line breaks of the goal", () => {
+    const goal = "Get 'strong'; -- /* */ 😀\nline 2";
+    expect(programInputSchema.parse({ name: "O'Brien \"x\" Ñ", goal, template: "blank" })).toEqual({ name: "O'Brien \"x\" Ñ", goal, template: "blank" });
+  });
+});
+
 describe("full body template", () => {
   const plan = buildProgramPlan("full_body_3", "en");
 

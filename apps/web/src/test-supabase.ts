@@ -20,10 +20,10 @@ export function makeSupabase(results: Record<string, Result | Result[]>, user: {
     from(table: string) {
       let operation = "";
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "insert", "update", "delete", "eq", "ilike", "in", "gte", "order", "limit", "maybeSingle"]) {
+      for (const method of ["select", "insert", "update", "upsert", "delete", "eq", "ilike", "in", "gte", "order", "limit", "single", "maybeSingle"]) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ table, method, args });
-          if (operation === "" && ["select", "insert", "update", "delete"].includes(method)) operation = method;
+          if (operation === "" && ["select", "insert", "update", "upsert", "delete"].includes(method)) operation = method;
           return builder;
         };
       }

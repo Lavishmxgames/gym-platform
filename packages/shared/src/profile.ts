@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isStorableText } from "./text-safety";
 import { weightUnitSchema } from "./weight";
 
 export const locales = ["es", "en"] as const;
@@ -30,6 +31,7 @@ export const profileSettingsSchema = z.object({
     .string()
     .trim()
     .max(60)
+    .refine((value) => isStorableText(value), "unsafe_text")
     .transform((value) => (value === "" ? null : value)),
   locale: localeSchema,
   weightUnit: weightUnitSchema,

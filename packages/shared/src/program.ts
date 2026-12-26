@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { PlannedGroup } from "./program-groups";
 import { checkExerciseGroups, GROUP_LABEL, GROUP_MAX_LINES, GROUP_MAX_REST_SECONDS, GROUP_MAX_ROUNDS } from "./program-groups";
+import { isStorableText } from "./text-safety";
 import { loadAtPercent } from "./strength";
 import type { WeightUnit } from "./weight";
 import { fromKg, roundTo } from "./weight";
@@ -16,11 +17,12 @@ export const PROGRAM_NAME_MAX = 120;
 export const PROGRAM_GOAL_MAX = 500;
 
 export const programInputSchema = z.object({
-  name: z.string().trim().min(1).max(PROGRAM_NAME_MAX),
+  name: z.string().trim().min(1).max(PROGRAM_NAME_MAX).refine(isStorableText, "unsafe_text"),
   goal: z
     .string()
     .trim()
     .max(PROGRAM_GOAL_MAX)
+    .refine(isStorableText, "unsafe_text")
     .nullish()
     .transform((value) => (value ? value : null)),
   template: programTemplateSchema,
