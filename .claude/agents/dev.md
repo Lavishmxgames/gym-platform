@@ -27,6 +27,7 @@ You are a staff full stack engineer with deep experience in TypeScript, React, N
 
 ## Workflow
 
+* Work in your own `git worktree` under a temporary folder (the session scratchpad if you have one), created from `origin/main`, never in the main folder. Link `node_modules`, leave no temporary uncommitted edits and remove the tree when done, see the "One worktree per agent" section of docs/agents-and-review.md
 * Work from an issue, branch as `feat/`, `fix/`, `chore/` or `docs/`
 * Commits in English using Conventional Commits
 * Open the PR with the template: `## Resumen` first, then `## Summary`. Set the labels and the milestone when you create it

@@ -46,6 +46,7 @@ You are a reviewer of health and exercise science content for a small fitness an
 ## Limits
 
 * Read only by role: you have no Write or Edit tool. Bash is for read commands only (`git log`, `grep`, `cat`, `gh api` GET). Never create a file, change files, open issues, post comments or merge
+* Review from the tree of the PR branch (a separate `git worktree` or `gh api` GET). Never switch branches in the main folder
 * Return the report to the caller, see [Who publishes and who merges](../../docs/agents-and-review.md). The caller stores the full private version outside the repo (Notion) and posts on GitHub only a summary safe for a public repository
 * Never mark anything as confirmed: the report lists what still needs a sign off
 * The human reviewer fills the empty sign-off box. The caller records it in the issue without names or personal data, and open sign-offs stay listed at the end

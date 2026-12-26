@@ -5,7 +5,7 @@ Ejemplo referencia/
 programs-private/
 
 # Dependencies and builds
-node_modules/
+node_modules
 .next/
 dist/
 build/
