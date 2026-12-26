@@ -18,8 +18,11 @@ const limit = /limit_reached: too many/;
 let db: PGlite;
 let exercise = "";
 
-const q = <T extends object>(userId: string, sql: string, params: unknown[] = []) =>
-  asUser(db, userId, () => db.query<T>(sql, params));
+// These tests fill the caps with many calls of one person: the write rate limit (0050) is not what they check, so the counter starts empty each call
+const q = async <T extends object>(userId: string, sql: string, params: unknown[] = []) => {
+  await db.exec("DELETE FROM public.write_throttle");
+  return asUser(db, userId, () => db.query<T>(sql, params));
+};
 
 const one = async (sql: string, params: unknown[] = []) => (await db.query<{ id: string }>(sql, params)).rows[0]!.id;
 

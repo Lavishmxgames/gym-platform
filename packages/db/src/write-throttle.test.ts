@@ -174,4 +174,39 @@ describe("the counter itself", () => {
     await db.exec(`DELETE FROM auth.users WHERE id = '${carol}'`);
     expect((await db.query("SELECT 1 FROM public.write_throttle WHERE user_id = $1", [carol])).rows).toHaveLength(0);
   });
+
+});
+
+describe("every table a person can write", () => {
+  // Tables that a person may INSERT or UPDATE through the API and that have no trigger, each with the reason. Empty on purpose: add a trigger instead
+  const UNLIMITED: Record<string, string> = {};
+
+  it("has the write limit trigger, or a written exception here", async () => {
+    const result = await db.query<{ table_name: string }>(`
+      SELECT DISTINCT g.table_name FROM information_schema.role_table_grants g
+      JOIN pg_class c ON c.relname = g.table_name AND c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+      WHERE g.table_schema = 'public' AND g.grantee = 'authenticated' AND g.privilege_type IN ('INSERT', 'UPDATE')
+        AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND NOT t.tgisinternal AND t.tgfoid = 'app.limit_write_rate'::regproc)
+      ORDER BY 1`);
+    const missing = result.rows.map((r) => r.table_name).filter((name) => !(name in UNLIMITED));
+    expect(missing, "add a trigger app.limit_write_rate(bucket) in a migration, or an exception with a reason in UNLIMITED").toEqual([]);
+    for (const [name, reason] of Object.entries(UNLIMITED)) expect(reason.length, name).toBeGreaterThan(20);
+  });
+
+  it("counts a function that writes many tables as the person (create_program) once", async () => {
+    const plan = {
+      phases: [],
+      weeks: [{ week_number: 1, phase_index: null, notes: null, workouts: [{ weekday: 1, title: "t", kind: "gym", sections: [{ position: 1, label: "l", kind: "strength", duration_minutes: null, exercises: [{ exercise_id: exercise, position: 1, sets: 3, reps_min: 5, reps_max: 5, load_type: "percent_1rm", percent_1rm: 70, fixed_kg: null, target_rpe: null, rest_seconds: 90 }] }] }] }],
+    };
+    await as(alice, () => db.query("SELECT public.create_program('Counted once', NULL, $1::jsonb)", [JSON.stringify(plan)]));
+    expect(await counter(alice, "library")).toBe(1);
+    expect((await db.query<{ n: number }>("SELECT count(*)::int AS n FROM public.workout_exercises")).rows[0]!.n).toBeGreaterThan(0);
+  });
+
+  it("limits the health samples a person writes, 200 per 10 minutes", async () => {
+    const sample = (n: number) =>
+      as(alice, () => db.query("INSERT INTO public.health_samples (user_id, type, value, unit, start_at, source, external_id) VALUES ($1, 'hr', 55, 'bpm', now(), 'apple_health', $2)", [alice, `ext-${n}`]));
+    for (let i = 1; i <= 200; i++) await sample(i);
+    await expect(sample(201)).rejects.toMatchObject({ code: "GY429" });
+  });
 });

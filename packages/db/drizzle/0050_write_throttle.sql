@@ -7,7 +7,7 @@
 -- WHAT.
 --   1. public.write_throttle: one row per person and bucket, with a count of writes, the start of a fixed window and the id of the last
 --      transaction that counted. Row level security on, NO policy and NO grant for PUBLIC, anon or authenticated (like auth_attempts, 0019).
---      The only personal data is user_id, with ON DELETE CASCADE, so erasing the account removes the rows. At most 9 rows per person.
+--      The only personal data is user_id, with ON DELETE CASCADE, so erasing the account removes the rows. At most 10 rows per person.
 --   2. app.limit_write_rate(bucket): a statement level trigger function, SECURITY DEFINER because the table has no grants. It reads
 --      auth.uid(), so it counts only the session person and never another one. It does nothing when there is no session, or when the
 --      role is not 'authenticated' (the owner of the database, migrations, restores and the seed run as other roles). Calls a person
@@ -19,14 +19,16 @@
 --
 -- BUCKETS AND LIMITS (fixed window of 10 minutes that starts with the first counted write).
 --   workout_sets     set_logs                                           200   a heavy session has about 100 sets, logging it late fits
---   workouts         workout_logs                                        40   start, finish, discard
+--   workouts         workout_logs, run_logs                              40   start, finish, discard
 --   check_ins        daily_check_ins, check_in_discomforts, body_metrics 40
 --   maxes            one_rep_maxes, test_results, goals                  60
 --   food_log         food_logs                                          200   a whole day logged late, or a menu copied line by line
 --   water            water_logs                                         100
 --   nutrition_setup  nutrition_targets, nutrition_preferences            60
 --   profile          profiles (UPDATE of the own settings, not role or consent)                            30
---   library          exercises, exercise_translations, foods, food_portions, programs, meal_plans   60
+--   library          exercises, exercise_translations, foods, food_portions, programs, program_phases, program_weeks, workouts,
+--                    workout_sections, workout_exercises, run_plans, plan_revisions, bars, meal_plans   60
+--   health_samples   health_samples                                     200   a sync sends a batch, one call counts once
 -- Normal use is far below: 200 sets in 10 minutes is one every 3 seconds. A script is stopped within seconds.
 --
 -- WHO CAN CALL. Nobody: the function is a trigger function, closed to PUBLIC, anon and authenticated. It fires for any write of a
@@ -55,7 +57,7 @@
 --   SELECT p.prosecdef AS definer, p.proconfig, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_can,
 --          has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_can
 --   FROM pg_proc p WHERE p.pronamespace = 'app'::regnamespace AND p.proname = 'limit_write_rate';
---   -- 3. The triggers (expected: 19 rows)
+--   -- 3. The triggers (expected: 29 rows)
 --   SELECT c.relname, t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE t.tgname LIKE '%\_write\_rate' ORDER BY 1;
 --   -- 4. Rows per bucket and people near a limit right now (counts only)
 --   SELECT bucket, count(*)::int AS rows, max(writes) AS highest FROM public.write_throttle GROUP BY 1;
@@ -65,7 +67,7 @@
 -- Clean up with DELETE FROM public.write_throttle as the owner.
 --
 -- ROLLBACK (no reverse migration, run in one transaction). The old app never calls any of this, so the migration can also be rolled back alone:
---   DROP TRIGGER set_logs_write_rate ON public.set_logs;  -- and the other 18 triggers named *_write_rate, see audit 3
+--   DROP TRIGGER set_logs_write_rate ON public.set_logs;  -- and the other 28 triggers named *_write_rate, see audit 3
 --   DROP FUNCTION app.limit_write_rate();
 --   DROP TABLE public.write_throttle;
 
@@ -76,9 +78,9 @@ CREATE TABLE "write_throttle" (
 	"window_started_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_xid" bigint DEFAULT 0 NOT NULL,
 	CONSTRAINT "write_throttle_pk" PRIMARY KEY("user_id","bucket"),
-	CONSTRAINT "write_throttle_bucket_known" CHECK ("write_throttle"."bucket" IN ('workout_sets', 'workouts', 'check_ins', 'maxes', 'food_log', 'water', 'nutrition_setup', 'profile', 'library')),
+	CONSTRAINT "write_throttle_bucket_known" CHECK ("write_throttle"."bucket" IN ('workout_sets', 'workouts', 'check_ins', 'maxes', 'food_log', 'water', 'nutrition_setup', 'profile', 'library', 'health_samples')),
 	CONSTRAINT "write_throttle_writes_range" CHECK ("write_throttle"."writes" BETWEEN 0 AND 100000)
-);
+) WITH (fillfactor = 70);
 --> statement-breakpoint
 ALTER TABLE "write_throttle" ADD CONSTRAINT "write_throttle_user_id_profiles_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
@@ -113,6 +115,7 @@ BEGIN
     WHEN 'nutrition_setup' THEN 60
     WHEN 'profile' THEN 30
     WHEN 'library' THEN 60
+    WHEN 'health_samples' THEN 200
   END;
   IF v_max IS NULL THEN
     RAISE EXCEPTION 'unknown bucket' USING ERRCODE = '22023';
@@ -163,4 +166,14 @@ CREATE TRIGGER exercise_translations_write_rate BEFORE INSERT OR UPDATE ON publi
 CREATE TRIGGER foods_write_rate BEFORE INSERT OR UPDATE ON public.foods FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
 CREATE TRIGGER food_portions_write_rate BEFORE INSERT OR UPDATE ON public.food_portions FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
 CREATE TRIGGER programs_write_rate BEFORE INSERT OR UPDATE ON public.programs FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
-CREATE TRIGGER meal_plans_write_rate BEFORE INSERT OR UPDATE ON public.meal_plans FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');
+CREATE TRIGGER meal_plans_write_rate BEFORE INSERT OR UPDATE ON public.meal_plans FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER program_phases_write_rate BEFORE INSERT OR UPDATE ON public.program_phases FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER program_weeks_write_rate BEFORE INSERT OR UPDATE ON public.program_weeks FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER workouts_write_rate BEFORE INSERT OR UPDATE ON public.workouts FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER workout_sections_write_rate BEFORE INSERT OR UPDATE ON public.workout_sections FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER workout_exercises_write_rate BEFORE INSERT OR UPDATE ON public.workout_exercises FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER run_plans_write_rate BEFORE INSERT OR UPDATE ON public.run_plans FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER plan_revisions_write_rate BEFORE INSERT OR UPDATE ON public.plan_revisions FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER bars_write_rate BEFORE INSERT OR UPDATE ON public.bars FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('library');--> statement-breakpoint
+CREATE TRIGGER run_logs_write_rate BEFORE INSERT OR UPDATE ON public.run_logs FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('workouts');--> statement-breakpoint
+CREATE TRIGGER health_samples_write_rate BEFORE INSERT OR UPDATE ON public.health_samples FOR EACH STATEMENT EXECUTE FUNCTION app.limit_write_rate('health_samples');
