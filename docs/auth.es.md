@@ -167,7 +167,7 @@ English: [auth.md](auth.md)
 * El registro responde "revisa tu correo" tenga o no cuenta ese correo
 * El destino de redirección del callback viene de una cadena de consulta
   * `safeRedirectPath` solo deja pasar rutas de este sitio y rechaza URL absolutas, `//host`, barras invertidas y caracteres de control
-* Las contraseñas tienen entre 10 caracteres y 72 bytes
+* Las contraseñas nuevas tienen al menos 15 caracteres y como máximo 72 bytes, con una comprobación contra contraseñas comunes y ligadas a la persona, ver [passwords.md](passwords.md). El inicio de sesión no la aplica
   * 72 bytes es el límite de bcrypt y cuenta bytes, así que una contraseña con acentos o emoji puede tener menos caracteres
 * Las cookies de sesión son httpOnly, lax y secure en producción, de 30 días como máximo (`src/lib/supabase/cookies.ts`), ver [session-security.es.md](session-security.es.md)
   * El navegador no tiene un cliente de Supabase, así que un script inyectado en una página no puede leer el refresh token
@@ -186,7 +186,7 @@ English: [auth.md](auth.md)
   * Las Redirect URLs son las direcciones exactas `http://localhost:3000/**` y la dirección de producción con `/**`
   * Nunca uses un comodín como `*.vercel.app`, porque cualquier sitio de ese dominio podría recibir códigos de autenticación
   * Un proyecto de producción no debe listar `localhost` en sus Redirect URLs
-* Authentication, Sign In / Providers, Email: deja Confirm email activado y fija la longitud mínima de contraseña en 10, la misma regla de la app
+* Authentication, Sign In / Providers, Email: deja Confirm email activado y fija la longitud mínima de contraseña en 15, la misma regla de la app. Los demás ajustes de contraseña están en [passwords.md](passwords.md)
 * Activa Secure email change en los ajustes del proveedor de correo. Deja Secure password change y Require current password apagados
 * El correo usa un SMTP propio con Brevo. El remitente por defecto de Supabase tiene un límite bajo por hora
 

@@ -57,7 +57,7 @@ English: [pilot-invitations.md](pilot-invitations.md)
 ### 1.2 Crear las cuentas
 
 * Supabase, Authentication, Users, Add user, Create new user
-* Escribe el correo de la persona y una contraseña temporal larga y al azar. Usa al menos 10 caracteres, la regla de la app, de preferencia generada por un gestor de contraseñas
+* Escribe el correo de la persona y una contraseña temporal larga y al azar. Usa al menos 15 caracteres, la regla de la app, de preferencia generada por un gestor de contraseñas
 * Marca "Auto Confirm User", así la cuenta no necesita correo de confirmación
 * Crea el usuario y repite para cada persona
 * Estas cuentas no tienen consentimiento de privacidad guardado. La puerta de consentimiento se lo pide a cada persona en el primer inicio de sesión, ver el ADR 0021
@@ -71,13 +71,13 @@ English: [pilot-invitations.md](pilot-invitations.md)
 
 ### 1.4 Cambiar la contraseña en Mi cuenta
 
-* Cada persona entra, abre el menú de la cuenta, Mi cuenta, Seguridad, y cambia la contraseña temporal por una propia (al menos 10 caracteres)
+* Cada persona entra, abre el menú de la cuenta, Mi cuenta, Seguridad, y cambia la contraseña temporal por una propia (al menos 15 caracteres)
 * Pídeles que la guarden en un gestor de contraseñas
 * Comprueba con cada persona que la contraseña temporal ya no entra
 
 ### 1.5 Comprobar que el registro está cerrado
 
-* En una ventana privada abre `/es/signup`, escribe un correo real nuevo que no uses y una contraseña de 10 caracteres, marca el consentimiento y envía
+* En una ventana privada abre `/es/signup`, escribe un correo real nuevo que no uses y una contraseña de 15 caracteres o más, marca el consentimiento y envía
 * Debe salir "El registro es solo por invitación. Si tienes una, entra con tu cuenta"
   * No debe llegar ningún correo ni aparecer ningún usuario nuevo en Authentication, Users
 * Repite con el correo de una cuenta que sí existe. Debe salir exactamente el mismo mensaje

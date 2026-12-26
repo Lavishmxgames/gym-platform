@@ -25,6 +25,7 @@ Español: [README.es.md](README.es.md)
 * [backend-attacks.md](backend-attacks.md): Inventory of server actions and routes, direct attacks. Spanish counterpart: Done
 * [session-security.md](session-security.md): Session cookies, lifetime, sign out scopes, password and email changes. Spanish counterpart: Done
 * [auth.md](auth.md): Authentication. Spanish counterpart: Done
+* [passwords.md](passwords.md): Password policy, review and Supabase panel checklist. Spanish counterpart: Done
 * [threat-notes.md](threat-notes.md): Threat notes. Spanish counterpart: Done
 * [SECURITY.md](../SECURITY.md): How to report a vulnerability. Spanish counterpart: Done
 * [vulnerability-triage.md](vulnerability-triage.md): Vulnerability triage, target times and notice template. Spanish counterpart: Done

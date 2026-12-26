@@ -60,3 +60,4 @@ Español: [README.es.md](README.es.md)
 | 0038 | Phases, batches and lanes | accepted | [EN](0038-phases-batches-and-lanes.md) | [ES](0038-phases-batches-and-lanes.es.md) |
 | 0039 | Storage buckets are private by default | proposed | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
 | 0040 | New device notice, proposal and why it is not built yet | proposed | [EN](0040-new-device-notice.md) | [ES](0040-new-device-notice.es.md) |
+| 0041 | Optional TOTP second factor for coach and admin, proposal | proposed | [EN](0041-totp-second-factor-for-coach-and-admin.md) | [ES](0041-totp-second-factor-for-coach-and-admin.es.md) |

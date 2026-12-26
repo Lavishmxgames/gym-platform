@@ -11,7 +11,7 @@ Español: [runbooks.es.md](runbooks.es.md)
 Full detail: [pilot-invitations.md](pilot-invitations.md).
 
 1. In the Supabase project that the published app uses (gym-dev), open Authentication, Users, Add user, Create new user
-2. Type the email of the person and a long random temporary password, at least 10 characters. A password manager can generate it
+2. Type the email of the person and a long random temporary password, at least 15 characters. A password manager can generate it
 3. Check "Auto Confirm User" and create the user
 4. Give the temporary password through a channel other than the one that announced the account. Never a group chat. Ask the person to delete the message
 5. The person signs in and accepts the privacy consent when asked

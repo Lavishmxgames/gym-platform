@@ -11,7 +11,7 @@ English: [runbooks.md](runbooks.md)
 Detalle completo: [pilot-invitations.md](pilot-invitations.md).
 
 1. En el proyecto de Supabase que usa la aplicación publicada (gym-dev), abre Authentication, Users, Add user, Create new user
-2. Escribe el correo de la persona y una contraseña temporal larga y al azar, de al menos 10 caracteres. Un gestor de contraseñas puede generarla
+2. Escribe el correo de la persona y una contraseña temporal larga y al azar, de al menos 15 caracteres. Un gestor de contraseñas puede generarla
 3. Marca "Auto Confirm User" y crea el usuario
 4. Entrega la contraseña temporal por un canal distinto del que avisó de la cuenta. Nunca un chat de grupo. Pide a la persona que borre el mensaje
 5. La persona inicia sesión y acepta el consentimiento de privacidad cuando se lo pidan

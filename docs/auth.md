@@ -160,7 +160,7 @@ Español: [auth.es.md](auth.es.md)
 * Sign in answers with the same message for a wrong email and a wrong password
 * Sign up answers "check your email" whether or not the email already has an account
 * The redirect target of the callback comes from a query string. `safeRedirectPath` only lets paths of this site through and rejects absolute URLs, `//host`, backslashes and control characters
-* Passwords have between 10 characters and 72 bytes
+* New passwords have at least 15 characters and at most 72 bytes, with a check against common and context specific passwords, see [passwords.md](passwords.md). Sign in does not apply it
   * 72 bytes is the limit of bcrypt and it counts bytes, so a password with accents or emoji can be shorter in characters
 * Session cookies are httpOnly, lax and secure in production, kept 30 days at most (`src/lib/supabase/cookies.ts`), see [session-security.md](session-security.md)
   * The browser has no Supabase client, so a script injected into a page cannot read the refresh token
@@ -179,7 +179,7 @@ Español: [auth.es.md](auth.es.md)
   * Redirect URLs are the exact addresses `http://localhost:3000/**` and the production address with `/**`
   * Never use a wildcard such as `*.vercel.app`, because any site on that domain could receive authentication codes
   * A production project must not list `localhost` in its Redirect URLs
-* Authentication, Sign In / Providers, Email: keep Confirm email on and set the minimum password length to 10, the same rule as the app
+* Authentication, Sign In / Providers, Email: keep Confirm email on and set the minimum password length to 15, the same rule as the app. The other password settings are in [passwords.md](passwords.md)
 * Turn on Secure email change in the Email provider settings. Keep Secure password change and Require current password off
 * Email uses a custom SMTP through Brevo. The default Supabase sender has a low hourly limit
 
@@ -202,7 +202,7 @@ Español: [auth.es.md](auth.es.md)
   * Someone who holds a recovery session already controlled the inbox of the account, and still needs the current password to change the email
 * Whether an address has an account is hidden in the response time by a floor of 2 seconds, on the reset request and on the email change
   * It holds only while the email is sent faster than the floor
-  * Sign up has the same difference and is not covered yet
+  * Sign up has the same difference and is not covered yet. A failed sign in waits for the same floor
 * Answering the one email per minute limit like a sent link also hides a project quota that ran out. A person may see "we sent a link" when nothing was sent
 * The current password can still be guessed by calling the Supabase API directly. The counter of the database only covers the forms of the app
 * The reset link opened in another browser fails and says so, but there is no code entry as a fallback

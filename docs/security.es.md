@@ -158,6 +158,11 @@ English: [security.md](security.md)
 * Secuestro de sesión (issue 45): cookies, duración, alcances de cierre, cambio de contraseña y de correo, aviso de dispositivo nuevo, lista del propietario para el panel de Supabase, ver [session-security.es.md](session-security.es.md)
 * Resultado: la duración de la cookie del navegador ahora es de 30 días en vez de 400. No se encontró fallo en el cierre de sesión ni en el cambio de contraseña y de correo
 
+## Contraseñas
+
+* Contraseñas fuertes (issue 44): una política común aplicada en el servidor, revisión de cada lugar donde se fija una contraseña, lista para el propietario del panel de Supabase, ver [passwords.md](passwords.md)
+* Resultado: mínimo de 15 caracteres, máximo de 72 bytes, comprobación contra contraseñas comunes y ligadas a la persona y una corrección al iniciar sesión con contraseñas antiguas. El TOTP para coach y administración se propone en el [ADR 0041](adr/0041-totp-second-factor-for-coach-and-admin.md)
+
 ## Revisión de fugas de datos
 
 * Issue 41, revisado el 2026-12-25. Resultado: un refuerzo pequeño, no se encontró ninguna fuga real de datos de salud
