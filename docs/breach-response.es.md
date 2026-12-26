@@ -38,7 +38,7 @@ English: [breach-response.md](breach-response.md)
    * secreto expuesto: rótalo con [secrets-inventory.es.md](secrets-inventory.es.md). Primero la contraseña de la base y las claves de Supabase
    * regla de acceso mal puesta: apaga la función (por ejemplo `NUTRITION_ENABLED=false` en Vercel) o revoca el permiso, y conserva la evidencia
    * cuenta tomada: cambia la contraseña, cierra todas las sesiones, activa el segundo factor
-   * acceso de un coach involucrado: revoca el vínculo del coach y sus permisos sobre esa persona (ver ADR 0037 y [account-export-erasure.es.md](account-export-erasure.es.md)). Si un coach es otro responsable del tratamiento es una pregunta abierta para la revisión legal. **LEGAL**
+   * acceso de un coach involucrado: termina el vínculo del coach con esa persona y sus alcances. Los pasos aún no están documentados, así que defínelos durante el incidente y anótalos aquí después. Para datos del ciclo, el ADR 0037 prevé revocar los permisos del coach con la función `revoke_cycle_access`. Si un coach es otro responsable del tratamiento es una pregunta abierta para la revisión legal. **LEGAL**
    * respaldo filtrado: el archivo está cifrado, revisa que la frase nunca se guardó junto a él. Si se guardó, trata los datos como expuestos
 3. No borres registros ni filas que muestren lo ocurrido. Copia primero los hechos
 4. No pegues datos personales en issues, chat, Notion ni en un modelo. Usa solo ids opacos y conteos
@@ -60,7 +60,7 @@ Solo está escrito como hecho lo que verificamos. Lo demás está marcado para l
 | Norma | Qué dice | Estado |
 | --- | --- | --- |
 | RGPD art. 33 (UE y EEE) | El responsable avisa a la autoridad de control sin dilación indebida y, de ser posible, dentro de 72 horas desde que lo supo, salvo que sea improbable que haya riesgo para las personas. Un aviso tardío explica el motivo | Norma conocida. Que nos aplique depende de dónde viven las personas y de quién es el responsable. **LEGAL** |
-| RGPD art. 34 | Avisar a las personas afectadas sin dilación indebida cuando la brecha probablemente entrañe un riesgo alto. Los datos de salud suelen serlo | Norma conocida. **LEGAL** |
+| RGPD art. 34 | Avisar a las personas afectadas sin dilación indebida cuando la brecha probablemente entrañe un riesgo alto. Los datos de salud a menudo lo son | Norma conocida. **LEGAL** |
 | RGPD art. 33(2) | El encargado (Supabase, Vercel, Brevo) avisa al responsable sin dilación indebida. Pide a cada proveedor su proceso de aviso | Norma conocida. Falta revisar los términos de cada proveedor, ver issue #70. **LEGAL** |
 | México, LFPDPPP (ley de 2025), art. 19 | Avisar de inmediato a las personas titulares cuando una vulneración afecta de forma significativa sus derechos patrimoniales o morales. El texto no fija un número de horas y no encontramos en él la obligación de avisar a la autoridad | El Reglamento no está confirmado. No inventes un número. **LEGAL** |
 | EE. UU., Health Breach Notification Rule de la FTC | Puede aplicar a apps de salud que no cubre HIPAA, con plazos propios | Aplica solo si hay personas en EE. UU. que usan la app. **LEGAL** |
@@ -93,6 +93,7 @@ Autoridades y proveedores:
 
 * Registra cada incidente, también las falsas alarmas y las brechas que no se notifican (RGPD art. 33(5), de memoria, por confirmar)
 * Retención de la nota privada: la fija la revisión legal. Solo el dueño y la revisión legal pueden abrirla
+
 Guarda este registro fuera del repositorio. En Notion escribe solo las líneas seguras.
 
 * Id y nombre corto del incidente
@@ -202,7 +203,7 @@ Ya verificado en el repositorio, leyendo los scripts y con pruebas (`packages/db
 * A quién se avisa cuando una persona afectada es menor de edad
 * Si un coach es otro responsable del tratamiento (ADR 0037)
 * Si aplican el RGPD o la regla de la FTC, y desde cuántas personas
-* Si el aviso de privacidad debe nombrar el procedimiento de brechas. Hoy el aviso tiene una línea sobre avisar directamente a las personas de una brecha. No cambies el aviso antes de la revisión
+* Si el aviso de privacidad debe nombrar el procedimiento de brechas. Hoy el aviso no tiene ninguna línea sobre brechas. Si conviene agregarla es una pregunta para el abogado. No cambies el aviso antes de la revisión
 * Los respaldos que sobreviven al borrado de una cuenta, y qué significa eso tras una brecha
 * Los términos de brecha de Supabase, Vercel y Brevo, y la región de Brevo (issue #70)
 * La redacción de las plantillas de arriba

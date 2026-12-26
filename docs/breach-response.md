@@ -38,7 +38,7 @@ Español: [breach-response.es.md](breach-response.es.md)
    * exposed secret: rotate it with [secrets-inventory.md](secrets-inventory.md). The database password and the Supabase keys come first
    * wrong access rule: turn the feature off (for example `NUTRITION_ENABLED=false` in Vercel) or revoke the grant, and keep the evidence
    * hijacked account: change the password, end all sessions, turn on two factor
-   * coach access involved: revoke the coach link and its permissions of that person (see ADR 0037 and [account-export-erasure.md](account-export-erasure.md)). Whether a coach is a separate controller is an open question for the legal reviewer. **LEGAL**
+   * coach access involved: end the coach link of that person and its scopes. The steps to do it are not documented yet, so decide them in the incident and write them here afterwards. For cycle data, ADR 0037 plans revoking the coach grants with the function `revoke_cycle_access`. Whether a coach is a separate controller is an open question for the legal reviewer. **LEGAL**
    * leaked backup: the file is encrypted, check that the passphrase was never stored next to it. If it was, treat the data as exposed
 3. Do not delete logs or rows that show what happened. Copy the facts first
 4. Do not paste personal data into issues, chat, Notion or a model. Use opaque ids and counts only
@@ -60,7 +60,7 @@ Only the facts we have checked are written as facts. Everything else is marked f
 | Rule | What it says | Status |
 | --- | --- | --- |
 | GDPR art. 33 (EU and EEA) | The controller notifies the supervisory authority without undue delay and, where feasible, within 72 hours of becoming aware, unless the breach is unlikely to risk the people. A late report says why | Known rule. Whether it applies to us depends on where the people live and on who the controller is. **LEGAL** |
-| GDPR art. 34 | Tell the affected people without undue delay when the breach is likely to be a high risk to them. Health data usually is | Known rule. **LEGAL** |
+| GDPR art. 34 | Tell the affected people without undue delay when the breach is likely to be a high risk to them. Health data often is | Known rule. **LEGAL** |
 | GDPR art. 33(2) | The processor (Supabase, Vercel, Brevo) tells the controller without undue delay. Ask each provider for its notice process | Known rule. Provider terms to be checked, see issue #70. **LEGAL** |
 | Mexico, LFPDPPP (law of 2025), art. 19 | Tell the holders immediately when a breach significantly affects their patrimonial or moral rights. The text has no fixed number of hours and we found no duty to notify the authority in it | The Reglamento is not confirmed. Do not invent a number. **LEGAL** |
 | USA, FTC Health Breach Notification Rule | May apply to health apps that are not covered by HIPAA, with its own notice times | Applies only if people in the USA use the app. **LEGAL** |
@@ -93,6 +93,7 @@ Authorities and providers:
 
 * Record every incident, including false alarms and breaches that are not notified (GDPR art. 33(5), from memory, to confirm)
 * Retention of the private note: to be set by the legal reviewer. Only the owner and the legal reviewer may open it
+
 Keep this record outside the repository. In Notion, write only the lines that are safe.
 
 * Incident id and short name
@@ -202,7 +203,7 @@ Already verified in the repository, by reading the scripts and by tests (`packag
 * Who is told when an affected person is a minor
 * Whether a coach is a separate controller (ADR 0037)
 * Whether GDPR or the FTC rule applies, and from which number of people
-* Whether the privacy notice must name the breach procedure. Today the notice has a line about telling people directly of a breach. Do not change the notice before the review
+* Whether the privacy notice must name the breach procedure. Today the notice has no line about breaches. Whether to add one is a question for the lawyer. Do not change the notice before the review
 * Backups that outlive an account erasure, and what that means after a breach
 * The breach terms of Supabase, Vercel and Brevo, and the region of Brevo (issue #70)
 * The wording of the templates above
