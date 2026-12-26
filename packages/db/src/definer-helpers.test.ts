@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { asUser, createTestDb } from "./testing/pglite";
 
 // Behaviour of the two boolean definer helpers of issue 152: app.phase_in_program (migration 0001) and app.log_links_ok (0014).
@@ -16,6 +16,8 @@ const bob = id(2); // stranger, no link to anyone
 const carol = id(3); // coach with an accepted link to alice, scope training
 const erin = id(4); // coach with an accepted link to alice, scope body_metrics only (no training)
 const frank = id(5); // coach whose link to alice was revoked
+const hana = id(7); // owner of a log with unlinked sets only
+const ivan = id(8); // owner of a log with one unlinked and one linked set
 const gina = id(6); // second owner, so each owner has one open log (index workout_logs_one_open)
 
 const programA = id(200); // alice, her own program
@@ -41,6 +43,17 @@ const programG = id(205);
 const weekG = id(224);
 const workoutG1 = id(232);
 const workoutG2 = id(233);
+const programH = id(206);
+const weekH = id(225);
+const workoutH1 = id(234);
+const workoutH2 = id(235);
+const programI = id(207);
+const weekI = id(226);
+const workoutI1 = id(236);
+const workoutI2 = id(237);
+const sectionI = id(241);
+const logUnlinked = id(252); // hana, sets with no line
+const logMixed = id(253); // ivan, one set with a line and one without
 const randomA = id(900);
 const randomB = id(901);
 
@@ -51,7 +64,10 @@ const asPerson = <T extends object>(user: string, sql: string, params: unknown[]
 const answer = async (user: string, sql: string, params: unknown[]): Promise<boolean | null> => (await asPerson<{ ok: boolean | null }>(user, sql, params)).rows[0]!.ok;
 const phaseIn = (user: string, phase: string | null, program: string | null) => answer(user, "SELECT app.phase_in_program($1, $2) AS ok", [phase, program]);
 const linksOk = (user: string, log: string | null, workout: string | null) => answer(user, "SELECT app.log_links_ok($1, $2) AS ok", [log, workout]);
-const denied = /row-level security|permission denied/i;
+// The policy that refuses the write is named in the error, so a test fails only when its own policy is gone
+const phasePolicy = /row-level security policy "program_weeks_refs_update"/;
+const phaseInsertPolicy = /row-level security policy "program_weeks_refs_insert"/;
+const linksPolicy = /row-level security policy "workout_logs_links_update"/;
 
 const PEOPLE: [string, string][] = [
   ["owner", alice],
@@ -66,7 +82,8 @@ beforeAll(async () => {
   await db.exec(`
     INSERT INTO auth.users (id, email) VALUES
       ('${alice}', 'alice@example.test'), ('${bob}', 'bob@example.test'), ('${carol}', 'carol@example.test'),
-      ('${erin}', 'erin@example.test'), ('${frank}', 'frank@example.test'), ('${gina}', 'gina@example.test');
+      ('${erin}', 'erin@example.test'), ('${frank}', 'frank@example.test'), ('${gina}', 'gina@example.test'),
+      ('${hana}', 'hana@example.test'), ('${ivan}', 'ivan@example.test');
     UPDATE public.profiles SET role = 'coach' WHERE id IN ('${carol}', '${erin}', '${frank}');
     INSERT INTO public.coach_clients (coach_id, client_id, status, scopes) VALUES
       ('${carol}', '${alice}', 'accepted', '{training}'),
@@ -76,18 +93,21 @@ beforeAll(async () => {
     INSERT INTO public.programs (id, user_id, created_by, name) VALUES
       ('${programA}', '${alice}', '${alice}', 'Own A'), ('${programB}', '${alice}', '${alice}', 'Own B'),
       ('${programCarol}', '${alice}', '${carol}', 'By carol'), ('${programErin}', '${alice}', '${erin}', 'By erin'),
-      ('${programFrank}', '${alice}', '${frank}', 'By frank'), ('${programG}', '${gina}', '${gina}', 'Gina');
+      ('${programFrank}', '${alice}', '${frank}', 'By frank'), ('${programG}', '${gina}', '${gina}', 'Gina'),
+      ('${programH}', '${hana}', '${hana}', 'Hana'), ('${programI}', '${ivan}', '${ivan}', 'Ivan');
     INSERT INTO public.program_phases (id, program_id, name, kind, first_week, last_week) VALUES
       ('${phaseA}', '${programA}', 'p', 'strength', 1, 1), ('${phaseB}', '${programB}', 'p', 'strength', 1, 1),
       ('${phaseCarol}', '${programCarol}', 'p', 'strength', 1, 1), ('${phaseErin}', '${programErin}', 'p', 'strength', 1, 1),
       ('${phaseFrank}', '${programFrank}', 'p', 'strength', 1, 1);
     INSERT INTO public.program_weeks (id, program_id, week_number) VALUES
       ('${weekA}', '${programA}', 1), ('${weekCarol}', '${programCarol}', 1),
-      ('${weekErin}', '${programErin}', 1), ('${weekFrank}', '${programFrank}', 1), ('${weekG}', '${programG}', 1);
+      ('${weekErin}', '${programErin}', 1), ('${weekFrank}', '${programFrank}', 1), ('${weekG}', '${programG}', 1), ('${weekH}', '${programH}', 1), ('${weekI}', '${programI}', 1);
     INSERT INTO public.workouts (id, program_week_id, weekday, title) VALUES
       ('${workoutA1}', '${weekA}', 1, 'One'), ('${workoutA2}', '${weekA}', 2, 'Two'),
-      ('${workoutG1}', '${weekG}', 1, 'One'), ('${workoutG2}', '${weekG}', 2, 'Two');
-    INSERT INTO public.workout_sections (id, workout_id, position, label, kind) VALUES ('${sectionA}', '${workoutA1}', 1, 'A', 'strength');
+      ('${workoutG1}', '${weekG}', 1, 'One'), ('${workoutG2}', '${weekG}', 2, 'Two'),
+      ('${workoutH1}', '${weekH}', 1, 'One'), ('${workoutH2}', '${weekH}', 2, 'Two'),
+      ('${workoutI1}', '${weekI}', 1, 'One'), ('${workoutI2}', '${weekI}', 2, 'Two');
+    INSERT INTO public.workout_sections (id, workout_id, position, label, kind) VALUES ('${sectionA}', '${workoutA1}', 1, 'A', 'strength'), ('${sectionI}', '${workoutI1}', 1, 'A', 'strength');
   `);
   squat = (await db.query<{ id: string }>("SELECT id FROM public.exercises WHERE slug = 'back-squat'")).rows[0]!.id;
   const line = (
@@ -106,6 +126,35 @@ beforeAll(async () => {
     "INSERT INTO public.set_logs (workout_log_id, workout_exercise_id, exercise_id, measure, set_number, reps, load_kg) VALUES ($1, $2, $3, 'reps', 1, 5, 100)",
     [logLinked, line, squat],
   );
+  // Hana: sets with no line. Ivan: one set with a line of his own workout and one without
+  const lineI = (
+    await db.query<{ id: string }>(
+      "INSERT INTO public.workout_exercises (section_id, exercise_id, position, measure, sets, reps_min, reps_max) VALUES ($1, $2, 1, 'reps', 3, 5, 5) RETURNING id",
+      [sectionI, squat],
+    )
+  ).rows[0]!.id;
+  await db.exec(`
+    INSERT INTO public.workout_logs (id, user_id, workout_id, performed_on, started_at) VALUES
+      ('${logUnlinked}', '${hana}', '${workoutH1}', (timezone('UTC', now()))::date, now()),
+      ('${logMixed}', '${ivan}', '${workoutI1}', (timezone('UTC', now()))::date, now());
+  `);
+  await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, measure, set_number, reps, load_kg) VALUES ($1, $2, 'reps', 1, 5, 80), ($1, $2, 'reps', 2, 5, 80)", [logUnlinked, squat]);
+  await db.query("INSERT INTO public.set_logs (workout_log_id, exercise_id, measure, set_number, reps, load_kg) VALUES ($1, $2, 'reps', 1, 5, 80)", [logMixed, squat]);
+  await db.query(
+    "INSERT INTO public.set_logs (workout_log_id, workout_exercise_id, exercise_id, measure, set_number, reps, load_kg) VALUES ($1, $2, $3, 'reps', 2, 5, 80)",
+    [logMixed, lineI, squat],
+  );
+});
+
+// The update tests change rows, so every test starts from the rows the setup wrote
+afterEach(async () => {
+  await db.exec(`
+    UPDATE public.program_weeks SET phase_id = NULL;
+    UPDATE public.workout_logs SET workout_id = '${workoutA1}' WHERE id = '${logLinked}';
+    UPDATE public.workout_logs SET workout_id = '${workoutG1}' WHERE id = '${logPlain}';
+    UPDATE public.workout_logs SET workout_id = '${workoutH1}' WHERE id = '${logUnlinked}';
+    UPDATE public.workout_logs SET workout_id = '${workoutI1}' WHERE id = '${logMixed}';
+  `);
 });
 
 afterAll(async () => {
@@ -178,15 +227,15 @@ describe("program_weeks_refs_update, built on app.phase_in_program", () => {
   });
 
   it("refuses the owner a phase of another program, even her own", async () => {
-    await expect(setPhase(alice, weekA, phaseB)).rejects.toThrow(denied);
-    await expect(setPhase(alice, weekA, randomA)).rejects.toThrow(denied);
+    await expect(setPhase(alice, weekA, phaseB)).rejects.toThrow(phasePolicy);
+    await expect(setPhase(alice, weekA, randomA)).rejects.toThrow(phasePolicy);
     expect(await phaseOf(weekA)).toBeNull();
   });
 
   it("lets a coach with training write the week of the program the coach created, and refuses a foreign phase", async () => {
     expect((await setPhase(carol, weekCarol, phaseCarol)).affectedRows).toBe(1);
     expect(await phaseOf(weekCarol)).toBe(phaseCarol);
-    await expect(setPhase(carol, weekCarol, phaseA)).rejects.toThrow(denied);
+    await expect(setPhase(carol, weekCarol, phaseA)).rejects.toThrow(phasePolicy);
     expect(await phaseOf(weekCarol)).toBe(phaseCarol);
   });
 
@@ -195,6 +244,8 @@ describe("program_weeks_refs_update, built on app.phase_in_program", () => {
     expect(await phaseOf(weekA)).toBeNull();
   });
 
+  // These refusals come from the USING and write policies of the table, not from the helper: the row is not visible to the person,
+  // so the update touches 0 rows and the helper is never asked
   it("changes nothing for a coach without the training scope, a revoked coach or a stranger, even with a real pair", async () => {
     expect((await setPhase(erin, weekErin, phaseErin)).affectedRows).toBe(0);
     expect((await setPhase(frank, weekFrank, phaseFrank)).affectedRows).toBe(0);
@@ -215,8 +266,8 @@ describe("workout_logs_links_update, built on app.log_links_ok", () => {
   });
 
   it("refuses the owner moving or clearing the workout of a log that has linked sets", async () => {
-    await expect(setWorkout(alice, logLinked, workoutA2)).rejects.toThrow(denied);
-    await expect(setWorkout(alice, logLinked, null)).rejects.toThrow(denied);
+    await expect(setWorkout(alice, logLinked, workoutA2)).rejects.toThrow(linksPolicy);
+    await expect(setWorkout(alice, logLinked, null)).rejects.toThrow(linksPolicy);
     expect(await workoutOf(logLinked)).toBe(workoutA1);
   });
 
@@ -229,10 +280,69 @@ describe("workout_logs_links_update, built on app.log_links_ok", () => {
     expect(await workoutOf(logPlain)).toBe(workoutG1);
   });
 
+  // The refusal comes from the USING of workout_logs_update (the log of another person is not visible), not from the helper
   it.each(PEOPLE.filter(([, user]) => user !== alice))("changes nothing for the %s on the logs of other people", async (_name, user) => {
     expect((await setWorkout(user, logPlain, workoutG2)).affectedRows).toBe(0);
     expect((await setWorkout(user, logLinked, workoutA2)).affectedRows).toBe(0);
     expect(await workoutOf(logPlain)).toBe(workoutG1);
     expect(await workoutOf(logLinked)).toBe(workoutA1);
+  });
+});
+
+describe("app.log_links_ok counts only the sets that have a line", () => {
+  it("is true for a log whose sets have no line, for any workout, and the owner can move or clear the workout", async () => {
+    expect(await linksOk(hana, logUnlinked, workoutH2)).toBe(true);
+    expect(await linksOk(hana, logUnlinked, workoutA2)).toBe(true);
+    expect(await linksOk(hana, logUnlinked, null)).toBe(true);
+    const moved = await asPerson(hana, "UPDATE public.workout_logs SET workout_id = $2 WHERE id = $1", [logUnlinked, workoutH2]);
+    expect(moved.affectedRows).toBe(1);
+    const cleared = await asPerson(hana, "UPDATE public.workout_logs SET workout_id = NULL WHERE id = $1", [logUnlinked]);
+    expect(cleared.affectedRows).toBe(1);
+  });
+
+  it("stays pinned for a log with one set without a line and one set with a line", async () => {
+    expect(await linksOk(ivan, logMixed, workoutI1)).toBe(true);
+    expect(await linksOk(ivan, logMixed, workoutI2)).toBe(false);
+    expect(await linksOk(ivan, logMixed, null)).toBe(false);
+    await expect(asPerson(ivan, "UPDATE public.workout_logs SET workout_id = $2 WHERE id = $1", [logMixed, workoutI2])).rejects.toThrow(linksPolicy);
+    await expect(asPerson(ivan, "UPDATE public.workout_logs SET workout_id = NULL WHERE id = $1", [logMixed])).rejects.toThrow(linksPolicy);
+  });
+});
+
+describe("the helpers are closed to anon", () => {
+  it("gives permission denied for function to a signed out caller", async () => {
+    await db.exec("GRANT USAGE ON SCHEMA app TO anon");
+    try {
+      await expect(asUser(db, null, () => db.query("SELECT app.phase_in_program($1, $2)", [phaseA, programA]), "anon")).rejects.toThrow(/permission denied for function/i);
+      await expect(asUser(db, null, () => db.query("SELECT app.log_links_ok($1, $2)", [logLinked, workoutA1]), "anon")).rejects.toThrow(/permission denied for function/i);
+    } finally {
+      await db.exec("REVOKE USAGE ON SCHEMA app FROM anon");
+    }
+  });
+});
+
+describe("the INSERT path of app.phase_in_program: program_weeks_refs_insert and public.create_program", () => {
+  it("lets create_program write phases and weeks that point to them", async () => {
+    const plan = {
+      phases: [{ name: "Base", kind: "strength", first_week: 1, last_week: 1 }, { name: "Peak", kind: "strength", first_week: 2, last_week: 2 }],
+      weeks: [{ week_number: 1, phase_index: 0, workouts: [] }, { week_number: 2, phase_index: 1, workouts: [] }],
+    };
+    const made = await asPerson<{ id: string }>(alice, "SELECT public.create_program($1, NULL, $2::jsonb) AS id", ["Created", JSON.stringify(plan)]);
+    const rows = await db.query<{ week_number: number; phase: string }>(
+      "SELECT w.week_number, ph.name AS phase FROM public.program_weeks w JOIN public.program_phases ph ON ph.id = w.phase_id WHERE w.program_id = $1 ORDER BY w.week_number",
+      [made.rows[0]!.id],
+    );
+    expect(rows.rows).toEqual([{ week_number: 1, phase: "Base" }, { week_number: 2, phase: "Peak" }]);
+  });
+
+  it("lets the owner insert a week that points to a phase of the same program", async () => {
+    const added = await asPerson(alice, "INSERT INTO public.program_weeks (program_id, phase_id, week_number) VALUES ($1, $2, 7)", [programA, phaseA]);
+    expect(added.affectedRows).toBe(1);
+    await db.exec(`DELETE FROM public.program_weeks WHERE program_id = '${programA}' AND week_number = 7`);
+  });
+
+  it("refuses a week that points to a phase of another program or to an unknown phase", async () => {
+    await expect(asPerson(alice, "INSERT INTO public.program_weeks (program_id, phase_id, week_number) VALUES ($1, $2, 8)", [programA, phaseB])).rejects.toThrow(phaseInsertPolicy);
+    await expect(asPerson(alice, "INSERT INTO public.program_weeks (program_id, phase_id, week_number) VALUES ($1, $2, 8)", [programA, randomA])).rejects.toThrow(phaseInsertPolicy);
   });
 });
