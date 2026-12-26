@@ -127,6 +127,26 @@ English: [security.md](security.md)
 * `packages/db/src/review-findings.test.ts` fija los hallazgos de la revisión independiente de la primera migración
 * Ver [data-model.es.md](data-model.es.md) para saber cómo funciona el acceso
 
+## Revisión de inyección SQL
+
+* Issue 35, revisado el 2026-12-25. Resultado: no se encontró ningún fallo real y no cambió código de la app
+* Qué se revisó
+  * La app (`apps/web`) llega a PostgreSQL solo por el cliente de Supabase: `from(...)` con una tabla literal y `rpc("nombre", { p_x: valor })`. Cada valor viaja como parámetro de PostgREST, nunca dentro de una sentencia
+  * En la app no existe `.or()`, cadena de `.filter()`, `.match()`, `.textSearch()` ni `unsafe`. El único `ilike` es la búsqueda de nombre repetido de los alimentos. Escapa antes `\`, `%` y `_`, y una prueba lo demuestra
+  * El único SQL armado con `${}` es una lista de `select` hecha de nombres de columna fijos (`visibleMenuItemColumns`, `SECTION_TO_PROGRAM`). No entra texto de una persona
+  * Los scripts de `packages/db` usan plantillas etiquetadas de postgres.js. `unsafe` aparece solo en cuatro scripts locales para bases desechables, con constantes o números del script
+  * Se leyó cada función SQL. Ninguna ejecuta `EXECUTE` con un argumento. El SQL dinámico existe solo en bloques `DO` de una sola vez de tres migraciones (recorren nombres del catálogo, con `%I`, o `regprocedure` e identidades de objeto, que PostgreSQL ya entrecomilla) y en el event trigger `app.enforce_rls`, que no toma nada de una persona
+  * Toda función `SECURITY DEFINER` fija `search_path = ''`. Una prueba lo verifica en el esquema real
+* Pruebas
+  * `packages/db/src/sql-injection.test.ts`: texto hostil (comillas, `;`, `--`, `/* */`, `$$`, Unicode, `%`, `_`, barra invertida) pasa por cada entrada que recibe texto libre, con un rol real y políticas reales. Se guarda tal cual y una tabla señuelo, los roles y los usuarios no cambian. Un byte nulo y un texto de 100000 caracteres se rechazan. También revisa el cuerpo de las funciones y el search path
+  * `apps/web/src/app/actions/sql-injection.test.ts`: el mismo texto pasa por cada acción del servidor que guarda texto. Debe llegar entero como valor y nunca en la tabla, la función, la columna, el select, el order o el filtro. Un byte nulo y un texto muy largo deben detenerse antes de la base
+  * `packages/db/src/sql-guard.test.ts`: falla con `unsafe`, `sql.raw`, `.or()`, un nombre de tabla o función que no sea literal, un `ilike` sin escapar y SQL unido con `${}` o `+` fuera de una plantilla etiquetada. Las excepciones se listan con su razón. También fija el SQL dinámico de las migraciones
+* Puntos abiertos
+  * El nombre visible del perfil y el nombre y la meta de un programa no rechazan un byte nulo en el esquema zod. La base de datos lo rechaza y la acción responde con un fallo genérico. No es un camino de inyección. Una respuesta limpia `invalid_input` puede llegar con un cambio posterior de esos esquemas
+  * Las acciones que solo reciben identificadores, números, fechas o listas fijas (máximos, entrenamientos, metas, menús, agua) quedan cubiertas por la validación zod y por la guarda. No tienen texto libre que probar
+  * Las acciones de inicio de sesión, registro, contraseña y correo envían texto a Supabase Auth (GoTrue), no a nuestro SQL
+* El resultado va al boletín de ciberseguridad. Sin ADR: no cambió ninguna decisión
+
 ## Estado de la auditoría
 
 * El resultado de la auditoría cambia con el tiempo, así que no se anota aquí. Ver el workflow Security (`.github/workflows/security.yml`) y la política de dependencias en el ADR 0033
@@ -153,5 +173,6 @@ English: [security.md](security.md)
 * La llave secreta (la antigua service role key) es solo del servidor y nunca lleva el prefijo `NEXT_PUBLIC_`
 * Toda tabla nueva con datos personales llega con seguridad por filas y una prueba de políticas en el mismo PR
 * Valida toda entrada con zod. Los esquemas viven en `packages/shared`
+* Sin concatenar SQL, solo parámetros, ver la regla de acceso a la base de datos en [CONTRIBUTING.es.md](../CONTRIBUTING.es.md)
 * Una página privada nueva llama a `requireConsent(locale)`. Una acción del servidor que escribe empieza con la revisión del consentimiento
 * Reporta una vulnerabilidad en privado, ver [SECURITY.es.md](../SECURITY.es.md). No abras un issue público

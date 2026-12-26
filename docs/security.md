@@ -124,6 +124,26 @@ Español: [security.es.md](security.es.md)
 * `packages/db/src/review-findings.test.ts` pins the findings of the independent review of the first migration
 * See [data-model.md](data-model.md) for how access works
 
+## SQL injection review
+
+* Issue 35, checked on 2026-12-25. Result: no real flaw found, no code of the app changed
+* What was checked
+  * The app (`apps/web`) reaches PostgreSQL only through the Supabase client: `from(...)` with a literal table and `rpc("name", { p_x: value })`. Every value travels as a parameter of PostgREST, never inside a statement
+  * No `.or()`, `.filter()` string, `.match()`, `.textSearch()` or `unsafe` exists in the app. The one `ilike` is the duplicate name lookup of the foods. It escapes `\`, `%` and `_` first, and a test proves it
+  * The only SQL text built with `${}` is a select list made of fixed column names (`visibleMenuItemColumns`, `SECTION_TO_PROGRAM`). No person's text goes in it
+  * `packages/db` scripts use postgres.js tagged templates. `unsafe` appears only in four local scripts for throwaway databases, with constants or numbers of the script
+  * Every SQL function was read. None runs `EXECUTE` with an argument. Dynamic SQL exists only in one time `DO` blocks of three migrations (they loop over catalog names, with `%I`, or over `regprocedure` and object identities, which PostgreSQL quotes) and in the event trigger `app.enforce_rls`, which takes no argument from a person
+  * Every `SECURITY DEFINER` function sets `search_path = ''`. A test checks it on the real schema
+* Tests
+  * `packages/db/src/sql-injection.test.ts`: hostile text (quotes, `;`, `--`, `/* */`, `$$`, Unicode, `%`, `_`, backslash) goes through each entry point that takes free text, as a real role with real policies. It is stored as typed and a canary table, the roles and the users do not change. A null byte and a 100000 character text are refused. It also checks the function bodies and the search path
+  * `apps/web/src/app/actions/sql-injection.test.ts`: the same text goes through each server action that stores text. It must arrive whole as a value and never in the table, function, column, select, order or filter. A null byte and a very long text must stop before the database
+  * `packages/db/src/sql-guard.test.ts`: fails on `unsafe`, `sql.raw`, `.or()`, a non literal table or function name, an unescaped `ilike` and SQL joined with `${}` or `+` outside a tagged template. Exceptions are listed with a reason. It also pins the dynamic SQL of the migrations
+* Open points
+  * The display name of the profile and the name and goal of a program do not refuse a null byte in the zod schema. The database refuses it, and the action answers with a generic failure. It is not an injection path. A clean `invalid_input` answer can come with a later change of those schemas
+  * Actions that take only identifiers, numbers, dates or fixed lists (maxes, workouts, targets, menus, water) are covered by the zod validation and by the guard. They have no free text to try
+  * Sign in, sign up, password and email actions send text to Supabase Auth (GoTrue), not to our SQL
+* The result goes to the cybersecurity bulletin. No ADR: no decision changed
+
 ## Audit state
 
 * The audit result changes over time, so it is not recorded here. See the Security workflow (`.github/workflows/security.yml`) and the dependency policy in ADR 0033
@@ -150,5 +170,6 @@ Español: [security.es.md](security.es.md)
 * The secret key (the old service role key) is server only and never has the `NEXT_PUBLIC_` prefix
 * Every new table with personal data ships with row level security and a policy test in the same PR
 * Validate every input with zod. Schemas live in `packages/shared`
+* No SQL concatenation, parameters only, see the database access rule in [CONTRIBUTING.md](../CONTRIBUTING.md)
 * A new private page calls `requireConsent(locale)`. A new server action that writes starts with the consent check
 * Report a vulnerability privately, see [SECURITY.md](../SECURITY.md). Do not open a public issue
