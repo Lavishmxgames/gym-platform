@@ -22,11 +22,11 @@ const CAPS = "row caps and size limits in the database";
 
 /** The role gate: no action needs coach or admin. Every one acts only on the rows of the signed in person, so there is nothing to elevate to */
 export const ACTIONS: Record<string, ActionEntry> = {
-  updatePasswordAction: { file: "account.ts", session: SIGNED_IN, ids: [], ownership: "auth.updateUser acts on the session user only", abuse: "current password proof, attempt counter in the database, CAPTCHA when on" },
+  updatePasswordAction: { file: "account.ts", session: SIGNED_IN, ids: [], ownership: "auth.updateUser acts on the session user only", abuse: "shared password policy checked on the server before the proof, current password proof, attempt counter in the database, CAPTCHA when on" },
   changeEmailAction: { file: "account.ts", session: SIGNED_IN, ids: [], ownership: "auth.updateUser acts on the session user only", abuse: "current password proof, attempt counter in the database, CAPTCHA when on" },
   eraseAccountAction: { file: "account.ts", session: SIGNED_IN, ids: [], ownership: "erase_my_account acts on auth.uid(), the last admin is kept", abuse: "current password proof, fresh sign in, attempt counter, CAPTCHA when on" },
-  signInAction: { file: "auth.ts", session: "public", ids: [], ownership: "none, it creates the session", abuse: "Supabase rate limits and CAPTCHA when on, same answer for any wrong input" },
-  signUpAction: { file: "auth.ts", session: "public", ids: [], ownership: "none, it creates the account", abuse: "invite only pilot, Supabase rate limits and CAPTCHA, same calm answer for any email" },
+  signInAction: { file: "auth.ts", session: "public", ids: [], ownership: "none, it creates the session", abuse: "Supabase rate limits and CAPTCHA when on, same answer and the same wait for any wrong email or password" },
+  signUpAction: { file: "auth.ts", session: "public", ids: [], ownership: "none, it creates the account", abuse: "invite only pilot, Supabase rate limits and CAPTCHA, shared password policy checked before Supabase, same calm answer for any email" },
   requestPasswordResetAction: { file: "auth.ts", session: "public", ids: [], ownership: "none, same answer for any email", abuse: "Supabase email rate limit and CAPTCHA when on" },
   signOutAction: { file: "auth.ts", session: "public", ids: [], ownership: "closes the session of the caller, nothing else", abuse: "none needed" },
   saveCheckInAction: { file: "check-in.ts", session: SIGNED_IN, ids: [], ownership: FN, abuse: `${CAPS}, day window of 14 days` },

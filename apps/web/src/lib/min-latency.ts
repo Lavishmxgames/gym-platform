@@ -21,3 +21,9 @@ export async function atLeast<T>(minimumMs: number, work: () => Promise<T>): Pro
     if (missing > 0) await new Promise<void>((resolve) => setTimeout(resolve, missing));
   }
 }
+
+/** Waits until `minimumMs` have passed since `started` (a `Date.now()` value), never more than the floor. */
+export async function waitUntil(started: number, minimumMs: number): Promise<void> {
+  const missing = Math.min(minimumMs, MIN_RESPONSE_MS) - (Date.now() - started);
+  if (missing > 0) await new Promise<void>((resolve) => setTimeout(resolve, missing));
+}

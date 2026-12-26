@@ -3,23 +3,27 @@
 import {
   CAPTCHA_FIELD,
   credentialsSchema,
+  passwordIssueOf,
+  type PasswordIssue,
   PRIVACY_CONSENT_FIELD,
   PRIVACY_METADATA,
   PRIVACY_NOTICE_VERSION,
   privacyConsentSchema,
   resetRequestSchema,
+  signInSchema,
 } from "@gym/shared";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
 import { captchaRefusalAnswer, isCaptchaRefusal, isSignupClosed, readCaptcha } from "@/lib/captcha";
-import { atLeast, MIN_RESPONSE_MS } from "@/lib/min-latency";
+import { atLeast, MIN_RESPONSE_MS, waitUntil } from "@/lib/min-latency";
 import { trustedOrigin } from "@/lib/origin";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
   error?:
     | "invalid_input"
+    | "weak_password"
     | "consent_required"
     | "invalid_credentials"
     | "signup_failed"
@@ -28,6 +32,8 @@ export type AuthState = {
     | "captcha_failed"
     | "rate_limited"
     | "unavailable";
+  /** What is wrong with a weak new password, only with `weak_password`. It says nothing about any account */
+  passwordIssue?: PasswordIssue;
   notice?: "check_email" | "reset_sent";
 };
 
@@ -44,24 +50,30 @@ function classify(error: AuthFailure, rejected: "invalid_credentials" | "signup_
   return rejected;
 }
 
-function readCredentials(formData: FormData) {
-  return credentialsSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-  });
+function readFields(formData: FormData) {
+  return { email: formData.get("email"), password: formData.get("password") };
 }
 
 /** The same message for a wrong email and a wrong password, so nobody can find out which emails exist. */
 export async function signInAction(_previous: AuthState, formData: FormData): Promise<AuthState> {
-  const parsed = readCredentials(formData);
+  // Sign in does not apply the password policy: an older account may have a shorter password
+  const parsed = signInSchema.safeParse(readFields(formData));
   if (!parsed.success) return { error: "invalid_input" };
   // With the CAPTCHA on, a missing token stops here: Supabase would refuse the call and it would only count as an attempt
   const captcha = readCaptcha(formData.get(CAPTCHA_FIELD));
   if (!captcha.ok) return { error: "captcha_required" };
 
   const supabase = await createClient();
+  const started = Date.now();
   const { data, error } = await supabase.auth.signInWithPassword({ ...parsed.data, ...(captcha.options.captchaToken ? { options: captcha.options } : {}) });
-  if (error) return { error: isCaptchaRefusal(error) ? captchaRefusalAnswer() : classify(error, "invalid_credentials") };
+  if (error) {
+    if (isCaptchaRefusal(error)) return { error: captchaRefusalAnswer() };
+    const failure = classify(error, "invalid_credentials");
+    // An unknown email and a wrong password both end here. The rejection waits for the floor, so the time does not tell
+    // them apart if Supabase answers one faster than the other. A successful sign in is never slowed
+    if (failure === "invalid_credentials") await waitUntil(started, MIN_RESPONSE_MS);
+    return { error: failure };
+  }
 
   // An account without a privacy consent goes straight to the consent screen, which avoids a chained redirect (action to /app, then the
   // layout to /app/consent). That chain left the browser requesting the consent page nonstop (issue 56). A loop with the same symptom was
@@ -90,8 +102,12 @@ async function consentMissing(supabase: Awaited<ReturnType<typeof createClient>>
  * account, Supabase does the same. The confirmation link comes back through /auth/callback.
  */
 export async function signUpAction(_previous: AuthState, formData: FormData): Promise<AuthState> {
-  const parsed = readCredentials(formData);
-  if (!parsed.success) return { error: "invalid_input" };
+  // The password policy is checked here, before anything is sent, so the answer is the same for every email
+  const parsed = credentialsSchema.safeParse(readFields(formData));
+  if (!parsed.success) {
+    const passwordIssue = passwordIssueOf(parsed.error);
+    return passwordIssue ? { error: "weak_password", passwordIssue } : { error: "invalid_input" };
+  }
   // The box is checked here too, on the server: a browser without JavaScript or a hand made request skips the page.
   // Nothing is sent to Supabase without it, see ADR 0012
   if (!privacyConsentSchema.safeParse(formData.get(PRIVACY_CONSENT_FIELD)).success) return { error: "consent_required" };
@@ -118,6 +134,9 @@ export async function signUpAction(_previous: AuthState, formData: FormData): Pr
     // New users are not allowed (the pilot is by invitation). Supabase answers this before it looks at the email, so it is
     // the same for an address with an account and for one without, and says nothing about who is registered
     if (isSignupClosed(error)) return { error: "signup_closed" };
+    // The password setting of the Supabase panel (length, character types, leaked passwords) refuses it. The answer
+    // is about the password alone, so it says nothing about the email
+    if (error.code === "weak_password") return { error: "weak_password" };
     return { error: isCaptchaRefusal(error) ? captchaRefusalAnswer() : classify(error, "signup_failed") };
   }
   return { notice: "check_email" };

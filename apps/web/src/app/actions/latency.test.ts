@@ -33,7 +33,7 @@ vi.mock("next/headers", () => ({ headers: async () => mocks.request.headers }));
 
 import { MIN_RESPONSE_MS } from "@/lib/min-latency";
 import { changeEmailAction } from "./account";
-import { requestPasswordResetAction } from "./auth";
+import { requestPasswordResetAction, signInAction, signUpAction } from "./auth";
 
 const form = (values: Record<string, string>) => {
   const data = new FormData();
@@ -136,5 +136,35 @@ describe("email change", () => {
     expect(wrong.took).toBe(0);
     expect(wrong.answer).toEqual({ error: "wrong_password" });
     expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("sign in", () => {
+  const attempt = (email: string) => () => signInAction({}, form({ email, password: "a-wrong-password" }));
+
+  it("takes the same time for an unknown email and for a wrong password", async () => {
+    mocks.signInWithPassword.mockImplementation(() => later(5, { data: null, error: { status: 400, code: "invalid_credentials", message: "Invalid login credentials" } }));
+    const unknown = await timed(attempt("nobody@example.com"));
+    mocks.signInWithPassword.mockImplementation(() => later(400, { data: null, error: { status: 400, code: "invalid_credentials", message: "Invalid login credentials" } }));
+    const wrong = await timed(attempt("alice@example.com"));
+    expect(unknown.took).toBe(MIN_RESPONSE_MS);
+    expect(wrong.took).toBe(MIN_RESPONSE_MS);
+    expect(unknown.answer).toEqual(wrong.answer);
+  });
+
+  it("does not slow down a sign in that works", async () => {
+    mocks.signInWithPassword.mockImplementation(() => later(300, { data: { user: { id: "user-1" } }, error: null }));
+    const ok = await timed(attempt("alice@example.com"));
+    expect(ok.took).toBe(300);
+  });
+});
+
+describe("sign up", () => {
+  it("answers a weak password at once, for any email, before Supabase is called", async () => {
+    const first = await timed(() => signUpAction({}, form({ email: "alice@example.com", password: "short", privacy_consent: "on" })));
+    const second = await timed(() => signUpAction({}, form({ email: "nobody@example.com", password: "short", privacy_consent: "on" })));
+    expect(first.took).toBe(0);
+    expect(second.took).toBe(0);
+    expect(first.answer).toEqual(second.answer);
   });
 });
