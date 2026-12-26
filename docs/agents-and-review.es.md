@@ -153,8 +153,9 @@ EN
 * Todo informe termina con un veredicto de una línea en español y en inglés
 * `reviewer-health` y `reviewer-legal-privacy` terminan además con "Inputs read" (rutas), "Searches made" (consultas genéricas o ninguna), "Not reviewed" y "Open sign-offs"
   * Las confirmaciones pendientes se listan y el agente nunca las marca como confirmadas: quien lo llama pregunta a la persona
+* Un hallazgo ya conocido de una pasada anterior se cita como N-k (issue N, punto k). Las preguntas para la persona humana terminan en el issue de preguntas que indique quien llama, con `status: needs owner`. Quién puede firmar se define por rol y se anota sin nombres
 * Un hallazgo privado: un fallo real va solo por el canal privado de [SECURITY.es.md](../SECURITY.es.md)
-  * El resumen público dice solo "existe un hallazgo privado", sin detalle
+  * El resumen público dice solo "existe un hallazgo privado, usa el canal de SECURITY", sin detalle
   * Los informes describen controles, nunca fallos, porque el repositorio es público. Vale para todos los revisores y para `security-watch`
 
 ## Entrega sin pull request

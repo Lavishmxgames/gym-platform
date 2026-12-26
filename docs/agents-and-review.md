@@ -152,8 +152,9 @@ EN
 * Every report ends with a one line verdict in Spanish and in English
 * `reviewer-health` and `reviewer-legal-privacy` also end with "Inputs read" (paths), "Searches made" (generic queries or none), "Not reviewed" and "Open sign-offs"
   * Open sign-offs are listed and never marked as confirmed by the agent: the caller asks the human
+* A finding already known from an earlier pass is cited as N-k (issue N, item k). The questions for the human end in the questions issue the caller names, with `status: needs owner`. Who may sign is set by role and recorded without names
 * A private finding: a real flaw goes only through the private channel in [SECURITY.md](../SECURITY.md)
-  * The public summary says only "a private finding exists", with no detail
+  * The public summary says only "a private finding exists, use the SECURITY.md channel", with no detail
   * Reports describe controls, never flaws, because the repository is public. This holds for every reviewer and for `security-watch`
 
 ## Hand off without a pull request
