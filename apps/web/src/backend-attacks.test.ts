@@ -1,3 +1,5 @@
+import { erasePhrase } from "@gym/shared";
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   prefs: { status: "on", hideCalories: false, hideMacros: false } as { status: string; hideCalories: boolean; hideMacros: boolean },
   authCalls: [] as string[],
+  sessionChecks: 0,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => mocks.client }));
@@ -28,8 +31,9 @@ vi.mock("@/lib/nutrition-preferences", () => ({ loadNutritionPreferences: async 
 const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 const ROW = "33333333-3333-4333-8333-333333333333";
+const OTHER_ROW = "44444444-4444-4444-8444-444444444444";
 
-const here = new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const here = fileURLToPath(new URL(".", import.meta.url));
 const appDir = join(here, "app");
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
 const slash = (path: string) => path.replaceAll("\\", "/");
@@ -155,11 +159,31 @@ const load = async (name: string): Promise<Action> => {
 /** Both call shapes: with a previous state and a form, or with the form only. The form always goes last, extra arguments are ignored */
 const call = (action: Action, formData: FormData) => (action as unknown as (...args: unknown[]) => Promise<unknown>)(...(action.length >= 2 ? [{}, formData] : action.length === 1 ? [formData] : []));
 
-const everyField = (value: string) => {
+const NUTRITION_FILE = JSON.stringify({ version: 1, name: "Example menu", targets: [{ kcal: 2000, proteinG: 100 }], foods: [{ name: "Example oats", kcalPer100g: 380, portions: [{ label: "cup", grams: 90 }] }], menu: [{ meals: [{ meal: "breakfast", items: [{ food: "Example oats", amount: 1, unit: "portion", portion: "cup" }] }] }] });
+const PROGRAM_FILE = JSON.stringify({
+  version: 1, name: "Small", weeks: 1,
+  sessions: [{ weekday: 1, title: "Day", sections: [{ label: "Main", kind: "strength", exercises: [{ name: "Mystery lift", fixed: { text: "5 min" } }] }] }],
+  progressions: {},
+});
+const TODAY = new Date().toISOString().slice(0, 10);
+/** A form with a valid value for every field any action reads, so an action gets past its validation and reaches the session and the database */
+const everyField = (value: string, name = "") => {
   const data = new FormData();
   const names = new Set(Object.values(ACTIONS).flatMap((entry) => entry.ids));
-  for (const name of names) data.set(name, value);
-  for (const [name, text] of Object.entries({ currentPassword: "OldPassword123!", password: "NewPassword123!", confirm: "NewPassword123!", email: "someone@x.test", confirmation: "ERASE", name: "x", day: "2026-01-01", confirmText: "yes" })) data.set(name, text);
+  for (const id of names) data.set(id, value);
+  const base: Record<string, string> = {
+    currentPassword: "OldPassword123!", password: "NewPassword123!", confirm: "yes", email: "someone@x.test", confirmation: erasePhrase("en"), privacy_consent: "on", useTargets: "on", decisions: "{}", file: NUTRITION_FILE, name: "Name", goal: "strength", template: "blank",
+    day: TODAY, startsOn: TODAY, validFrom: TODAY, measuredOn: TODAY, checkedOn: TODAY, source: "manual", weightValue: "100", weightUnit: "kg", weightMode: "total", reps: "5", rpe: "7", measure: "reps",
+    nameEs: "Nombre", nameEn: "Name", descriptionEs: "", descriptionEn: "", category: "strength", equipment: "", defaultMeasure: "", defaultLoadRule: "",
+    sleepHours: "7", sleepQuality: "3", sessionEffort: "6", digestiveTolerance: "3", notes: "ok", displayName: "Person", locale: "es", distanceUnit: "km", timeZone: "UTC",
+    kcal: "200", proteinG: "10", carbsG: "20", fatG: "5", amount: "100", meal: "lunch",
+  };
+  for (const [key, text] of Object.entries(base)) data.set(key, text);
+  // The password forms type the new password twice
+  if (name === "updatePasswordAction") data.set("confirm", "NewPassword123!");
+  if (name === "importProgramAction") data.set("file", PROGRAM_FILE);
+  // Merging needs a public exercise that is not the own one
+  if (name === "mergeExerciseAction") data.set("targetId", OTHER_ROW);
   return data;
 };
 
@@ -169,7 +193,7 @@ function instrument(user: { id: string } | null) {
   const auth = client.auth;
   // Every other method of auth is a write or a login attempt: it is recorded and answers like a refusal
   client.auth = new Proxy(auth, {
-    get: (target, key: string) => (key in target ? target[key] : async () => (mocks.authCalls.push(key), { data: { user: null, session: null }, error: { message: "refused", status: 400 } })),
+    get: (target, key: string) => (key === "getUser" ? async () => (mocks.sessionChecks++, (target.getUser as () => Promise<unknown>)()) : key in target ? target[key] : async () => (mocks.authCalls.push(key), { data: { user: null, session: null }, error: { message: "refused", status: 400 } })),
   });
   mocks.client = client;
   return supabase;
@@ -183,6 +207,7 @@ beforeEach(() => {
   mocks.redirect.mockReset();
   vi.stubEnv("NUTRITION_ENABLED", "true");
   mocks.authCalls.length = 0;
+  mocks.sessionChecks = 0;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
@@ -195,18 +220,21 @@ describe("every action called with no session", () => {
     const supabase = instrument(null);
     const action = await load(name);
     // A redirect throws in a real request, here it does not: the action itself must stop
-    await call(action, everyField(ROW)).catch(() => undefined);
+    await call(action, everyField(ROW, name)).catch(() => undefined);
     expect(supabase.calls.filter((entry) => entry.table === "rpc" || WRITES.includes(entry.method)), "writes").toEqual([]);
     expect(supabase.calls.filter((entry) => entry.method === "select"), "reads").toEqual([]);
     expect(mocks.authCalls, "auth calls").toEqual([]);
+    // Not vacuous: the action itself asked Supabase who the caller is, it did not stop earlier on its input
+    expect(mocks.sessionChecks, "getUser was called").toBeGreaterThan(0);
   });
 
   it.each(names)("%s sends the person to log in or refuses", async (name) => {
     instrument(null);
     const action = await load(name);
-    const result = await call(action, everyField(ROW)).catch(() => undefined);
+    const result = await call(action, everyField(ROW, name)).catch(() => undefined);
     const toLogin = mocks.redirect.mock.calls.some(([target]) => (target as { href: string }).href === "/login");
-    const refused = typeof result === "object" && result !== null && ("error" in result || Object.keys(result).length === 0);
+    // An empty object is what success returns too, so only an explicit error code counts
+    const refused = typeof result === "object" && result !== null && typeof (result as { error?: unknown }).error === "string";
     expect(toLogin || refused, "must redirect to /login or return a refusal").toBe(true);
   });
 });
@@ -218,7 +246,7 @@ describe("every id field of every action with hostile text", () => {
   it.each(cases)("%s ignores %#", async (name, ids, text) => {
     const supabase = instrument({ id: ME });
     const action = await load(name);
-    const data = everyField(ROW);
+    const data = everyField(ROW, name);
     for (const id of ids) data.set(id, text);
     await call(action, data).catch(() => undefined);
     // The hostile text never reaches the database or the auth service, as a value or in any other place
@@ -228,15 +256,28 @@ describe("every id field of every action with hostile text", () => {
   });
 });
 
+describe("positive control: the same calls with valid ids do reach the database", () => {
+  const names = Object.entries(ACTIONS).filter(([, entry]) => entry.session === "required" && entry.ids.length > 0).map(([name]) => name);
+  it.each(names)("%s", async (name) => {
+    const supabase = instrument({ id: ME });
+    const action = await load(name);
+    await call(action, everyField(ROW, name)).catch(() => undefined);
+    // If this fails the form of the tests is too poor to get past the validation, and the hostile cases above would prove nothing
+    expect(supabase.calls.length, "reached the database").toBeGreaterThan(0);
+  });
+});
+
 describe("an owner or role sent in the form", () => {
   const FORGED = { user_id: OTHER, userId: OTHER, created_by: OTHER, owner_id: OTHER, id: OTHER, role: "admin", is_public: "true", status: "active", privacy_consent_at: "2020-01-01" };
 
   it.each(Object.entries(ACTIONS).filter(([, entry]) => entry.session === "required").map(([name]) => name))("%s never takes them from the form", async (name) => {
     const supabase = instrument({ id: ME });
     const action = await load(name);
-    const data = everyField(ROW);
+    const data = everyField(ROW, name);
     for (const [key, value] of Object.entries(FORGED)) data.set(key, value);
     await call(action, data).catch(() => undefined);
+    // Control: the action got as far as the database (see the positive control above), so a forged value had its chance
+    if (ACTIONS[name]!.ids.length > 0) expect(supabase.calls.length, "reached the database").toBeGreaterThan(0);
     for (const entry of writes(supabase.calls)) {
       const text = JSON.stringify(entry.args);
       expect(text, `${entry.table}.${entry.method}`).not.toContain(OTHER);
