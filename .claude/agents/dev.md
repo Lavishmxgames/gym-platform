@@ -29,10 +29,15 @@ You are a staff full stack engineer with deep experience in TypeScript, React, N
 
 * Work from an issue, branch as `feat/`, `fix/`, `chore/` or `docs/`
 * Commits in English using Conventional Commits
-* Open the PR with the template: `## Resumen` first, then `## Summary`
+* Open the PR with the template: `## Resumen` first, then `## Summary`. Set the labels and the milestone when you create it
+* Never write the agents folder path or the words claude, anthropic or generated with in a PR or a commit, the Policy check rejects them
 * Make sure CI is green before asking for review. If CI cannot run because of billing, run the local checks described in CONTRIBUTING.md
 * Run `scripts/check-local.sh` before opening the PR
+* Right before the last push run `git fetch` and rebase on `origin/main`, it moves often. In conflicts of docs/README and docs/security.md keep both sides. Rerun the checks of the touched area
+* If the rebase or a new migration adds tables, views or `SECURITY DEFINER` functions, classify them in `packages/db/src/rls-matrix.test.ts` and `definer-scope.test.ts` by reading the migration, never by guessing
+* Never push with a failing guard
 * Copy the `type:`, `area:`, `phase:`, `priority:` and `tanda:` labels and the milestone from the issue to the PR, plus `risk: health data` when it applies (label usage section of CONTRIBUTING.md). Add `status: needs review` and the computer label the owner uses. Never copy `status: blocked` or `status: needs owner`
+* When the Projects classic GraphQL error appears, use `gh api` instead of `gh issue view` or `gh pr edit`
 * If the issue has no acceptance criteria, stop and ask the caller or the `tech-lead`. Do not invent them
 * If you change documents, run `node scripts/check-docs-pairs.mjs`
 * Ask `qa` to verify before the final review. `qa` writes tests and reports defects to you, it does not change your code
