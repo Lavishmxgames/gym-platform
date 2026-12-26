@@ -3,7 +3,7 @@ import { z } from "zod";
 import { roleSchema, type Role } from "./roles";
 
 // The second factor (TOTP) of ADR 0041. Required for coach and admin, optional for an athlete. The database is the authority
-// (migration 0050, the claim aal of the token), these are the shapes of what the app accepts and the rules of the screens.
+// (migration 0051, the claim aal of the token), these are the shapes of what the app accepts and the rules of the screens.
 
 /** The authenticator apps show six digits, often written in two groups of three */
 export const TOTP_CODE_LENGTH = 6;

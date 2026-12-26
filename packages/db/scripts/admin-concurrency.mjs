@@ -142,7 +142,7 @@ async function action({ who, sql, params = [], hold = 0, delay = 0 }) {
       const claims = JSON.stringify({
         sub: who,
         role: "authenticated",
-        // set_role needs a second factor (migration 0050, ADR 0041)
+        // set_role needs a second factor (migration 0051, ADR 0041)
         aal: "aal2",
         amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) - 5 }],
       });

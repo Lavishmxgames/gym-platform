@@ -21,11 +21,14 @@ Español: [mfa.es.md](mfa.es.md)
   1. Make one synthetic account (`e2e-...@example.test`), sign in through the app and enroll one factor with the page of My account
   2. Set the variables `MFA_CHECK_URL` (the gym-QAE URL), `MFA_CHECK_ANON_KEY` (the publishable key), `MFA_CHECK_EMAIL` and `MFA_CHECK_PASSWORD` in your shell. Do not write them in a file of the repository
   3. Run `node packages/db/scripts/mfa-aal1-check.mjs`
-  4. It signs in with the password only (`aal1`), tries to add and verify a new factor by calling the Auth API directly, removes what it made, and prints one line: `PASS`, `FAIL` or `PRECONDITION`, with a status and an error code. It never prints a secret, a token or a key, and it refuses any URL that is not gym-QAE
-* What each result means
-  * `PASS`: Supabase refused the enroll or the verify at `aal1`. B1 is closed for this project and plan. Write the date in the Notion log
-  * `FAIL`: Supabase let a new factor be verified from an `aal1` session. **Do not apply the migration.** The design must change first, for example an Auth hook or another control that refuses the enrollment at `aal1`. Open an issue and tell the owner
-  * `PRECONDITION`: the account or the variables were not right. Nothing was tested. Fix it and run again
+  4. It signs in with the password only (`aal1`), tries to add and verify a new factor by calling the Auth API directly, removes what it made, and prints one result line with the status and the error code it saw, so you can confirm them. It never prints a secret, a token or a key. It refuses any URL that is not gym-QAE, a key that starts with `sb_secret_` and a legacy key whose role is `service_role`. A failing network call prints a fixed code, not a stack
+  5. It also prints the result of its own cleanup (`cleanup: ok` or `cleanup: FAILED`). After every run, open Authentication, Users for the synthetic account and remove any leftover factor named `gate-b1-*`
+* The four results (exit code in brackets)
+  * `PASS` (0): Supabase answered 401 or 403 with the code `insufficient_aal`, the refusal for the assurance level, on the enroll, the challenge or the verify. B1 is closed for this project and plan. Write the date and the status and code that were printed in the Notion log
+  * `FAIL` (1): Supabase let a new factor be verified from an `aal1` session. **Do not apply the migration.** The design must change first, for example an Auth hook or another control that refuses the enrollment at `aal1`. Open an issue and tell the owner
+  * `PRECONDITION` (2): the account or the variables were not right. Nothing was tested. Fix it and run again
+  * `INCONCLUSIVE` (3): anything else, for example a rate limit, an outage, a repeated name, the maximum of factors, an enroll without a usable secret or a wrong code. It proves nothing. Rerun or investigate. **Never read it as PASS**
+* Only the refusal for the assurance level counts as PASS. A refusal for an invalid code is INCONCLUSIVE. The code maker of the script is tested with the vectors of RFC 6238 (`packages/db/src/mfa-gate.test.ts`), and the script checks that the enroll returned a usable secret, so a refusal cannot be blamed on our own wrong code
 * Repeat the check if Supabase changes its MFA settings or the plan
 
 ## What a person sees
@@ -49,7 +52,7 @@ Español: [mfa.es.md](mfa.es.md)
   * `app.set_role(target, role)`: role changes, after the admin check. Everything else of 0022 is kept
   * `public.admin_support_profiles(limit, offset)`: the list of people for the roles screen
   * policy `coach_clients_select`: the coach side and the admin side. The client always sees their own rows
-  * policy `profiles_select`: a coach reads the profile of a client (name, height, sex, birth date) only at `aal2`. The own row is always readable
+  * policy `profiles_select`: a coach reads the profile of a client (name, height, sex, birth date) only at `aal2`. The own row is always readable. This term is defense in depth: no behavior test tells it apart, because `coach_clients_select` already hides the link rows from the subquery at `aal1`. The shape test of the migration pins it
   * policy `role_audit_select`: the audit of role changes
 * The checks only bite for someone who is a coach or an admin, because each rule already needs the role first. An athlete is not affected, with or without a factor
 * A coach or admin at `aal1` still reads and writes their own rows, and reaches enrollment (an Auth API call, not a table). Nobody is locked out of turning the factor on
@@ -72,7 +75,7 @@ Español: [mfa.es.md](mfa.es.md)
 
 * [ ] Supabase dashboard, Authentication, Multi-Factor: TOTP enrollment and verification enabled, for gym-QAE, gym-dev and production. Whether TOTP is included in the plan is unverified, check the Supabase pricing page. Also check the limit of factors per person (the app asks for at most three)
 * [ ] Confirm the recovery path of this page
-* [ ] Run the check of gate B1 on gym-QAE and see `PASS`. If it prints `FAIL`, stop
+* [ ] Run the check of gate B1 on gym-QAE and see `PASS`. `FAIL` or `INCONCLUSIVE`: stop. Then open Authentication, Users for the synthetic account and remove any factor named `gate-b1-*`
 * [ ] Deploy the app, then enroll two factors for the admin account and sign in once with the code
 * [ ] Enroll every pilot coach. A coach who is not enrolled reads nothing of other people once the migration is applied
 * [ ] Rehearse migration 0051 on gym-QAE with the header of the file, then apply to gym-dev, [migrations.md](migrations.md)

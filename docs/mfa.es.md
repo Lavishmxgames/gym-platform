@@ -21,11 +21,14 @@ English: [mfa.md](mfa.md)
   1. Crea una cuenta sintética (`e2e-...@example.test`), inicia sesión en la app y activa un factor con la página de Mi cuenta
   2. Define en tu terminal las variables `MFA_CHECK_URL` (la URL de gym-QAE), `MFA_CHECK_ANON_KEY` (la clave publicable), `MFA_CHECK_EMAIL` y `MFA_CHECK_PASSWORD`. No las escribas en un archivo del repositorio
   3. Ejecuta `node packages/db/scripts/mfa-aal1-check.mjs`
-  4. Inicia sesión solo con la contraseña (`aal1`), intenta agregar y verificar un factor nuevo llamando a la API de Auth directamente, quita lo que creó e imprime una línea: `PASS`, `FAIL` o `PRECONDITION`, con un estado y un código de error. Nunca imprime un secreto, un token ni una clave, y rechaza cualquier URL que no sea gym-QAE
-* Qué significa cada resultado
-  * `PASS`: Supabase rechazó el alta o la verificación en `aal1`. B1 queda cerrada para este proyecto y plan. Anota la fecha en el registro de Notion
-  * `FAIL`: Supabase dejó verificar un factor nuevo desde una sesión `aal1`. **No apliques la migración.** Primero hay que cambiar el diseño, por ejemplo un hook de Auth u otro control que rechace el alta en `aal1`. Abre un issue y avisa a la persona dueña
-  * `PRECONDITION`: la cuenta o las variables no eran correctas. No se probó nada. Corrígelo y vuelve a ejecutar
+  4. Inicia sesión solo con la contraseña (`aal1`), intenta agregar y verificar un factor nuevo llamando a la API de Auth directamente, quita lo que creó e imprime una línea de resultado con el estado y el código de error que vio, para que los confirmes. Nunca imprime un secreto, un token ni una clave. Rechaza cualquier URL que no sea gym-QAE, una clave que empiece con `sb_secret_` y una clave antigua con rol `service_role`. Si falla una llamada de red imprime un código fijo, no una traza
+  5. También imprime el resultado de su propia limpieza (`cleanup: ok` o `cleanup: FAILED`). Después de cada ejecución abre Authentication, Users, busca la cuenta sintética y quita cualquier factor sobrante llamado `gate-b1-*`
+* Los cuatro resultados (código de salida entre paréntesis)
+  * `PASS` (0): Supabase respondió 401 o 403 con el código `insufficient_aal`, el rechazo por nivel de aseguramiento, en el alta, el desafío o la verificación. B1 queda cerrada para este proyecto y plan. Anota en el registro de Notion la fecha y el estado y código que se imprimieron
+  * `FAIL` (1): Supabase dejó verificar un factor nuevo desde una sesión `aal1`. **No apliques la migración.** Primero hay que cambiar el diseño, por ejemplo un hook de Auth u otro control que rechace el alta en `aal1`. Abre un issue y avisa a la persona dueña
+  * `PRECONDITION` (2): la cuenta o las variables no eran correctas. No se probó nada. Corrígelo y vuelve a ejecutar
+  * `INCONCLUSIVE` (3): cualquier otra cosa, por ejemplo un límite de uso, una caída, un nombre repetido, el máximo de factores, un alta sin secreto utilizable o un código incorrecto. No prueba nada. Vuelve a ejecutar o investiga. **Nunca lo leas como PASS**
+* Solo el rechazo por nivel de aseguramiento cuenta como PASS. Un rechazo por código inválido es INCONCLUSIVE. El generador de códigos del script se prueba con los vectores de RFC 6238 (`packages/db/src/mfa-gate.test.ts`) y el script comprueba que el alta devolvió un secreto utilizable, así que un rechazo no puede deberse a un código incorrecto nuestro
 * Repite la comprobación si Supabase cambia sus ajustes de MFA o el plan
 
 ## Qué ve la persona
@@ -49,7 +52,7 @@ English: [mfa.md](mfa.md)
   * `app.set_role(target, role)`: cambios de rol, después de la comprobación de admin. Todo lo demás de 0022 se mantiene
   * `public.admin_support_profiles(limit, offset)`: la lista de personas de la pantalla de roles
   * política `coach_clients_select`: el lado del coach y el del admin. El cliente siempre ve sus propias filas
-  * política `profiles_select`: un coach lee el perfil de un cliente (nombre, estatura, sexo, fecha de nacimiento) solo en `aal2`. La fila propia siempre se puede leer
+  * política `profiles_select`: un coach lee el perfil de un cliente (nombre, estatura, sexo, fecha de nacimiento) solo en `aal2`. La fila propia siempre se puede leer. Este término es defensa en profundidad: ninguna prueba de comportamiento lo distingue, porque `coach_clients_select` ya oculta las filas de enlace a la subconsulta en `aal1`. La prueba de forma de la migración lo fija
   * política `role_audit_select`: la auditoría de cambios de rol
 * Las comprobaciones solo afectan a quien es coach o admin, porque cada regla ya pide primero el rol. Quien entrena no se ve afectado, con o sin factor
 * Un coach o admin en `aal1` sigue leyendo y escribiendo sus propias filas, y llega a la activación (una llamada a la API de Auth, no una tabla). Nadie queda fuera de activar el factor
@@ -72,7 +75,7 @@ English: [mfa.md](mfa.md)
 
 * [ ] Panel de Supabase, Authentication, Multi-Factor: activar la inscripción y la verificación TOTP, en gym-QAE, gym-dev y producción. No está verificado que TOTP esté incluido en el plan, revisa la página de precios de Supabase. Revisa también el límite de factores por persona (la app pide como máximo tres)
 * [ ] Confirmar la vía de recuperación de esta página
-* [ ] Ejecutar la comprobación de la puerta B1 en gym-QAE y ver `PASS`. Si imprime `FAIL`, detente
+* [ ] Ejecutar la comprobación de la puerta B1 en gym-QAE y ver `PASS`. `FAIL` o `INCONCLUSIVE`: detente. Luego abre Authentication, Users, busca la cuenta sintética y quita cualquier factor llamado `gate-b1-*`
 * [ ] Desplegar la app, luego activar dos factores en la cuenta de admin e iniciar sesión una vez con el código
 * [ ] Activar el factor de cada coach del piloto. Un coach sin factor no lee nada de otras personas cuando se aplica la migración
 * [ ] Ensayar la migración 0051 en gym-QAE con el encabezado del archivo y luego aplicarla en gym-dev, [migrations.md](migrations.md)

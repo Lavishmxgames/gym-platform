@@ -59,7 +59,9 @@
 -- GATE B1, BEFORE APPLYING (docs/mfa.md, section "Gate: adding a factor at aal1"). Whether Supabase refuses to enroll or verify a NEW factor
 -- from a session that is only aal1, for an account that already has a verified factor, is NOT verified. Our server action refuses it, but the
 -- Auth API can be called without our app. Run the script packages/db/scripts/mfa-aal1-check.mjs on gym-QAE with a synthetic account. If it prints
--- FAIL, do NOT apply this file: the design has to change first (docs/mfa.md says how to read each result).
+-- anything but PASS (FAIL, INCONCLUSIVE or PRECONDITION), do NOT apply this file: INCONCLUSIVE proves nothing and is never a PASS (docs/mfa.md says
+-- how to read each result). The aal2 term of profiles_select is defense in depth: no behavior test tells it apart, coach_clients_select already hides
+-- the subquery at aal1, and the shape test of this migration pins it.
 --
 -- REHEARSAL on gym-QAE (disposable synthetic accounts only, never real people):
 --   1. Create a synthetic coach, a synthetic athlete who accepted the coach for training, and a synthetic admin. Give the athlete one program.
