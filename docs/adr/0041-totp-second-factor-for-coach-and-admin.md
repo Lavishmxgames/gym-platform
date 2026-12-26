@@ -2,7 +2,7 @@
 
 Español: [0041-totp-second-factor-for-coach-and-admin.es.md](0041-totp-second-factor-for-coach-and-admin.es.md)
 
-* Status: proposed
+* Status: accepted by the owner on 2026-12-26. Option B is approved. The owner still decides the recovery path before the build starts
 * Date: 2026-12-25
 
 ## Context
