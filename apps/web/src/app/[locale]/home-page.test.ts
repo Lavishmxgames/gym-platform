@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createTranslator } from "next-intl";
 import { createElement } from "react";
@@ -129,6 +129,78 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     // The only digits allowed are the section numbers, 1RM and the 14 days of the check-in window
     expect(text.replace(/\b0[123]\b|\b1RM\b|\b14\b/g, "").match(/\d+/g)).toBeNull();
     expect(text).not.toMatch(/%|testimon|diagnos|\bcure\b|\bcura\b/i);
+  });
+});
+
+describe.each(["es", "en"] as const)("the photo band of the home page (%s)", (locale) => {
+  const publicDir = join(import.meta.dirname, "..", "..", "..", "public");
+
+  it("sits between the marquee and the train section, with six photos, lazy, with size, srcSet and a short alt", async () => {
+    const out = await render(locale);
+    const band = out.slice(out.indexOf('aria-label="' + (locale === "es" ? "Fotos del gimnasio" : "Gym photos") + '"'), out.indexOf('id="entrena"'));
+    expect(out.indexOf("marquee-viewport")).toBeLessThan(out.indexOf(locale === "es" ? "Fotos del gimnasio" : "Gym photos"));
+    const imgs = band.match(/<img\b[^>]*>/g) ?? [];
+    expect(imgs).toHaveLength(6);
+    for (const img of imgs) {
+      expect(img).toMatch(/\swidth="960"/);
+      expect(img).toMatch(/\sheight="1440"/);
+      expect(img).toContain('loading="lazy"');
+      expect(img).toMatch(/sizes="[^"]+"/);
+      expect(img).toMatch(/srcSet="[^"]*480w[^"]*960w[^"]*1440w"/);
+      expect(img).not.toMatch(/\sstyle=/);
+      const alt = img.match(/\salt="([^"]+)"/)?.[1] ?? "";
+      expect(alt.length).toBeGreaterThan(10);
+      expect(alt.length).toBeLessThan(120);
+    }
+    expect(new Set(imgs.map((img) => img.match(/\salt="([^"]+)"/)![1])).size).toBe(6);
+    // No text over photos: the list items hold only the image
+    for (const li of band.match(/<li\b[\s\S]*?<\/li>/g) ?? []) expect(li.replace(/<img\b[^>]*>/, "").replace(/<[^>]*>/g, "").trim()).toBe("");
+  });
+
+  it("references only files that exist, in the three widths", async () => {
+    const out = await render(locale);
+    const urls = [...out.matchAll(/\/images\/home\/[a-z-]+-\d+\.webp/g)].map((match) => match[0]);
+    expect(new Set(urls).size).toBe(18);
+    for (const url of urls) expect(existsSync(join(publicDir, url)), url).toBe(true);
+  });
+});
+
+describe("the committed home photos", () => {
+  const dir = join(import.meta.dirname, "..", "..", "..", "public", "images", "home");
+  const files = readdirSync(dir);
+
+  it("are WebP files named like name-width.webp, six photos in three widths", () => {
+    expect(files).toHaveLength(18);
+    for (const file of files) expect(file).toMatch(/^gym-[a-z-]+-(480|960|1440)\.webp$/);
+  });
+
+  it("carry no EXIF, XMP, ICC or GPS data, so no location leaves the device", () => {
+    for (const file of files) {
+      const bytes = readFileSync(join(dir, file));
+      expect(bytes.subarray(0, 4).toString("latin1"), file).toBe("RIFF");
+      expect(bytes.subarray(8, 12).toString("latin1"), file).toBe("WEBP");
+      // Walk the RIFF chunks: only image data chunks may exist, metadata chunks are EXIF, XMP and ICCP
+      const chunks: string[] = [];
+      for (let offset = 12; offset + 8 <= bytes.length; ) {
+        chunks.push(bytes.subarray(offset, offset + 4).toString("latin1"));
+        const size = bytes.readUInt32LE(offset + 4);
+        offset += 8 + size + (size % 2);
+      }
+      for (const chunk of chunks) expect(["VP8 ", "VP8L", "VP8X", "ALPH"], `${file} ${chunk}`).toContain(chunk);
+      expect(chunks, file).not.toContain("EXIF");
+      expect(chunks, file).not.toContain("XMP ");
+      expect(chunks, file).not.toContain("ICCP");
+    }
+  });
+
+  it("stay under the size budget, per file and in total", () => {
+    let total = 0;
+    for (const file of files) {
+      const size = statSync(join(dir, file)).size;
+      total += size;
+      expect(size, file).toBeLessThan(300_000);
+    }
+    expect(total).toBeLessThan(1_500_000);
   });
 });
 
