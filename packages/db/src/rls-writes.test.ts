@@ -299,11 +299,14 @@ describe("write matrix of health data", () => {
 
   it.each(PROGRAM_TREE)("%s of a program a coach wrote: closed to the coach who lost the permission", async (table) => {
     const link = `WHERE coach_id = '${ids.carol}'`;
-    expect({
-      noTrainingScope: await writes("carol", table, coached, { setup: `UPDATE public.coach_clients SET scopes = '{body_metrics,health_samples}' ${link}` }),
-      revoked: await writes("carol", table, coached, { setup: `UPDATE public.coach_clients SET status = 'revoked' ${link}` }),
-      demoted: await writes("carol", table, coached, { setup: `UPDATE public.profiles SET role = 'user' WHERE id = '${ids.carol}'` }),
-      noSecondFactor: await writes("carol", table, coached, { aal: "aal1" }),
-    }).toEqual({ noTrainingScope: "---", revoked: "---", demoted: "---", noSecondFactor: "---" });
+    for (const permissiveOnly of [false, true]) {
+      const lost = (options: Options) => writes("carol", table, coached, { ...options, permissiveOnly });
+      expect({
+        noTrainingScope: await lost({ setup: `UPDATE public.coach_clients SET scopes = '{body_metrics,health_samples}' ${link}` }),
+        revoked: await lost({ setup: `UPDATE public.coach_clients SET status = 'revoked' ${link}` }),
+        demoted: await lost({ setup: `UPDATE public.profiles SET role = 'user' WHERE id = '${ids.carol}'` }),
+        noSecondFactor: await lost({ aal: "aal1" }),
+      }).toEqual({ noTrainingScope: "---", revoked: "---", demoted: "---", noSecondFactor: "---" });
+    }
   });
 });
