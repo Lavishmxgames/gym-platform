@@ -181,6 +181,85 @@ Después:
 * Cambia las variables de entorno de la app a la URL y las llaves del proyecto nuevo
 * Vuelve a configurar proveedores de Auth, SMTP, CAPTCHA y URLs de redirección
 
+## Después de restaurar: volver a borrar las cuentas borradas tras el respaldo
+
+Un respaldo es una foto. Si una persona borró su cuenta después de la fecha del respaldo, al restaurar vuelven la cuenta y sus datos. Hay que borrarla otra vez antes de que alguien use el proyecto restaurado. El borrado no deja ninguna fila en la base a propósito, así que la lista de cuentas a borrar tiene que venir de fuera del respaldo.
+
+Estado:
+
+* El procedimiento de abajo es manual y usa solo lo que existe hoy: los ids de `auth.users` y el editor SQL
+* Aún no existe: un registro de borrados que se escriba solo. Hoy `erase_my_account()` no guarda quién borró, por diseño. Hasta que un issue de seguimiento lo construya, la persona responsable lleva el registro a mano (ver "Fuente B")
+* Aún no se ensayó en gym-QAE, ver la lista al final
+
+Qué guardamos y qué no:
+
+* Solo ids opacos: el uuid `auth.users.id`, más la fecha y la hora del borrado
+* Nunca un correo, un nombre ni datos de salud, ni en el repositorio, ni en un issue, ni en Notion, ni en el chat
+* Los ids no son secretos por sí solos, pero apuntan a una persona al cruzarlos con un respaldo. Guarda la lista junto a los archivos de respaldo, fuera del repositorio, y bórrala cuando se borre el último respaldo anterior a esos borrados
+* La lista es texto plano, una línea por cuenta: `<uuid> <fecha y hora ISO>`. Por ejemplo `3f2c0b9e-0000-0000-0000-000000000000 2026-12-01T10:15:00Z` es un id falso
+
+Cómo saber qué cuentas borrar. Usa A si el proyecto vivo aún se puede leer, y B si se perdió. Si existen las dos, usa ambas y une las listas:
+
+* Fuente A, comparar ids con el proyecto vivo (antes de sobrescribir nada):
+  * Justo antes de restaurar, si el proyecto vivo aún responde, ejecuta en su editor SQL `select id from auth.users order by id` y guarda el resultado como `live-ids.txt` junto al respaldo. Expórtalo como texto plano, un uuid por línea, sin línea de encabezado y sin comillas
+  * Después de restaurar, ejecuta la misma consulta en el proyecto restaurado y guarda `restored-ids.txt` de la misma forma
+  * Las cuentas a borrar son los ids de `restored-ids.txt` que no están en `live-ids.txt`. Compara con `comm -13 <(sort live-ids.txt) <(sort restored-ids.txt)`
+  * Las cuentas creadas después del respaldo están solo en `live-ids.txt`. La restauración las pierde y no se borran, esas personas deben registrarse otra vez
+  * Si el proyecto vivo está caído o ya se reemplazó, esta fuente no existe
+* Fuente B, el registro de borrados, fuera del repositorio:
+  * Un archivo de texto `erasures.log` en la misma carpeta que los respaldos (ver "Dónde viven los archivos"), con las líneas descritas arriba
+  * La persona responsable debe anotar el id en `erasures.log` ANTES del borrado, o en el momento en que la persona pide borrar. Después del borrado el id desaparece de la base, la pantalla `/{locale}/account-deleted` no muestra ningún id, y `erase_my_account()` borra las filas de la persona en `auth.audit_log_entries` (paso 4b). Hoy puede no haber una forma fiable de saber el id después
+  * Leer el id de una cuenta borrada en los registros de Auth del panel no está verificado. No cuentes con ello hasta que el ensayo lo demuestre
+  * Es manual y puede olvidar un borrado. Es la única fuente cuando el proyecto vivo se perdió
+* Mejor, no construido: una tabla `erasure_tombstones` con solo `user_id` y `erased_at`, escrita por `erase_my_account()` y fuera del alcance de la restauración. Necesitaría una migración, una política para que solo la persona responsable pueda leerla, y una decisión en un ADR sobre si guardar un id tras el borrado es aceptable para el aviso de privacidad. No supongas que existe. Se sigue en el issue #84
+
+Procedimiento, después del paso 5 de la restauración y antes de apuntar la app al proyecto restaurado:
+
+1. Mantén cerrado el proyecto restaurado: no apuntes la app a él y no dejes que nadie inicie sesión
+2. Arma la lista de ids a borrar con la fuente A, la B, o ambas. Guárdala fuera del repositorio
+3. Comprueba que cada línea es un uuid válido (36 caracteres, `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`) antes de pegarla en SQL, y descarta cualquier otra cosa. Luego comprueba que cada id existe en el proyecto restaurado: `select id from auth.users where id = '<uuid>'`. Un id que no existe ya no está, sáltalo
+4. Borra cada cuenta en el editor SQL, con una transacción por cuenta. Pega y ejecuta de `begin` a `commit` como un solo lote, para que `set_config(..., true)` siga local a esa transacción. Hace lo mismo que `erase_my_account()`, sin la contraseña ni la comprobación de inicio de sesión reciente, que la persona responsable no puede dar por otra:
+   * `begin;`
+   * `select set_config('app.erasing_user', '<uuid>', true);`
+   * `update public.role_audit set target_user_id = null where target_user_id = '<uuid>';`
+   * `update public.role_audit set actor_user_id = null where actor_user_id = '<uuid>';`
+   * `select set_config('app.erasing_user', '', true);`
+   * `delete from auth.users where id = '<uuid>';`
+   * `commit;`
+   * Las claves foráneas dan las mismas cascadas y nulos que la función, por ejemplo `programs.created_by` queda en nulo por diseño
+   * El disparador `on_auth_user_deleted` (paso 5 de la restauración) limpia primero los registros de entrenamiento, luego las claves foráneas borran en cascada todo lo de la persona
+   * Aquí se omite la limpieza de mejor esfuerzo de `auth.audit_log_entries` y `auth.flow_state`. La restauración no trae esas tablas, así que no hay nada que limpiar
+   * Si la cuenta borrada era la última admin, este procedimiento no te detiene, a diferencia de la función. Asegúrate antes de que exista otra admin
+5. Comprueba que no queda nada, para cada id:
+   * Ejecuta esta consulta en el editor SQL, cambiando el uuid. Recorre cada columna `uuid` de cada tabla de `public` y lista las que aún tienen el id. Debe devolver cero filas:
+     * `select * from (select c.table_name, c.column_name, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I where %I = %L', c.table_schema, c.table_name, c.column_name, '<uuid>'), false, true, '')))[1]::text::int as n from information_schema.columns c join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE' where c.table_schema = 'public' and c.data_type = 'uuid') x where n > 0;`
+   * Ejecútala como `postgres` en el editor SQL, para que la seguridad por filas no oculte filas
+   * `select (select count(*) from auth.users where id = '<uuid>') + (select count(*) from auth.identities where user_id = '<uuid>');` debe devolver 0
+   * Hay una excepción por diseño: `programs.created_by` queda en nulo en los programas que una coach hizo para un cliente, así que esas filas no coinciden. Ninguna otra fila puede coincidir
+   * La consulta solo encuentra columnas `uuid`. Un id guardado en una columna de texto o json no aparecería, y hoy no hay ninguno
+6. Tras todo el ciclo, ejecuta `select count(*) from public.profiles where role = 'admin';`. Debe ser al menos 1. Si es 0, promueve a una admin antes de seguir
+7. Solo ahora apunta la app al proyecto restaurado
+8. Anota en el registro de Notion la fecha, cuántas cuentas se borraron otra vez y el sha256 del respaldo usado. Nunca escribas los ids ahí
+9. Cuando el paso 5 esté verificado para cada id, borra `live-ids.txt` y `restored-ids.txt`. Conserva solo `erasures.log`
+
+Recuerda también:
+
+* Los respaldos más viejos aún contienen esas cuentas. Cualquier restauración posterior desde ellos necesita este procedimiento otra vez, con el mismo registro
+* Guarda `erasures.log` al menos mientras guardes el respaldo más antiguo. Borra una línea cuando no exista ningún respaldo anterior a esa fecha
+* El aviso de privacidad dice que una cuenta borrada después de un respaldo podría reaparecer y que estamos definiendo cómo borrarla otra vez. Sigue siendo cierto hasta que se haga el ensayo y el registro sea automático, así que aquí no se cambian el aviso ni su versión. Cuando eso esté listo, actualiza la frase y sube la versión
+
+Ensayo en gym-QAE. Pendiente para la persona responsable, porque necesita el `DATABASE_URL` de administración de QAE, que solo ella tiene. No lo pongas en el repositorio:
+
+* [ ] Haz un respaldo de gym-QAE: `pnpm db:backup:qae`
+* [ ] Crea una cuenta desechable en gym-QAE y anota su id en un `erasures.log` fuera del repositorio, con la hora
+* [ ] Borra esa cuenta en la app (o con `erase_my_account()`) y confirma que ya no está en `auth.users`
+* [ ] Restaura el respaldo en un proyecto de prueba vacío, con los pasos de este documento, para que la cuenta vuelva
+* [ ] Ejecuta la Fuente A y la Fuente B. Confirma que ambas listas nombran la cuenta desechable
+* [ ] Ejecuta el paso 4 para ese id. Confirma en el paso 5 que no queda ninguna fila en `public`, `auth.users` ni `auth.identities`
+* [ ] Confirma que las filas de `role_audit` sobre ese id tienen la persona en nulo y se conservan
+* [ ] Anota lo que falló o sorprendió en este documento y en el registro de Notion
+* [ ] Borra el proyecto de prueba y los archivos desechables
+
 ## Estado de los ensayos
 
 Hecho en local:
