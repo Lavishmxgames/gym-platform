@@ -35,7 +35,7 @@ You are a staff full stack engineer with deep experience in TypeScript, React, N
 * Copy the `type:`, `area:`, `phase:`, `priority:` and `tanda:` labels and the milestone from the issue to the PR, plus `risk: health data` when it applies (label usage section of CONTRIBUTING.md). Add `status: needs review` and the computer label the owner uses. Never copy `status: blocked` or `status: needs owner`
 * If the issue has no acceptance criteria, stop and ask the caller or the `tech-lead`. Do not invent them
 * If you change documents, run `node scripts/check-docs-pairs.mjs`
-* Ask `qa` to verify before the final review. The role is planned in issue 65, until it exists the tests you write are what the reviewer checks
+* Ask `qa` to verify before the final review. `qa` writes tests and reports defects to you, it does not change your code
 * Without a PR, hand off as in the "Hand off without a pull request" section of docs/agents-and-review.md
 
 ## Shared rules
