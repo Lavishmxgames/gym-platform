@@ -70,7 +70,7 @@ function notAllowed(ref: string): boolean {
 /** The jobs of a workflow with their text. */
 function jobsOf(yaml: string): { id: string; text: string }[] {
   const section = yaml.split(/^jobs:\s*$/m)[1] ?? "";
-  const parts = section.split(/^  ([\w-]+):\s*$/m);
+  const parts = section.split(/^ {2}([\w-]+):\s*$/m);
   const out: { id: string; text: string }[] = [];
   for (let i = 1; i < parts.length; i += 2) out.push({ id: parts[i]!, text: parts[i + 1] ?? "" });
   return out;
@@ -190,7 +190,7 @@ describe("GitHub Actions workflows", () => {
     const bad: string[] = [];
     for (const { name, text } of workflows) {
       const top = hasTopPermissions(text);
-      for (const job of jobsOf(text)) if (!top && !/^    permissions:/m.test(job.text)) bad.push(`${name}: job ${job.id} has no permissions`);
+      for (const job of jobsOf(text)) if (!top && !/^ {4}permissions:/m.test(job.text)) bad.push(`${name}: job ${job.id} has no permissions`);
       if (/permissions:\s*(?:write-all|read-all)\b/.test(text)) bad.push(`${name}: a blanket permission`);
       if (/^\s+[\w-]+:\s*write\s*$/m.test(text)) bad.push(`${name}: a write permission, add it to the guard with a written reason`);
     }
@@ -236,7 +236,7 @@ describe("GitHub Actions workflows", () => {
 });
 
 describe("Dependabot and CODEOWNERS", () => {
-  const blocks = dependabot.split(/^  - package-ecosystem:/m).slice(1);
+  const blocks = dependabot.split(/^ {2}- package-ecosystem:/m).slice(1);
 
   it("watches npm and github-actions every week with a cooldown", () => {
     const ecosystems = blocks.map((b) => /^\s*"?([\w-]+)"?/.exec(b)![1]);
@@ -284,7 +284,7 @@ describe("the detectors", () => {
   it("find a job without permissions", () => {
     const yaml = "name: x\njobs:\n  a:\n    runs-on: x\n  b:\n    permissions:\n      contents: read\n";
     expect(hasTopPermissions(yaml)).toBe(false);
-    expect(jobsOf(yaml).map((j) => [j.id, /^    permissions:/m.test(j.text)])).toEqual([["a", false], ["b", true]]);
+    expect(jobsOf(yaml).map((j) => [j.id, /^ {4}permissions:/m.test(j.text)])).toEqual([["a", false], ["b", true]]);
     expect(hasTopPermissions("permissions:\n  contents: read\njobs:\n  a:\n    runs-on: x\n")).toBe(true);
   });
 
