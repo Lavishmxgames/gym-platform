@@ -46,14 +46,18 @@ export default async function HomePage() {
     <div>
       <header className="on-dark bg-navy text-surface">
         <div className={container}>
-          <nav aria-label={t("mainNav")} className="flex flex-wrap items-center justify-between gap-4 py-6">
-            <Link href="/" className="inline-flex min-h-11 items-center font-display text-[1.375rem] font-bold tracking-tight text-surface no-underline hover:text-surface">
+          <nav aria-label={t("mainNav")} className="flex flex-wrap items-center gap-x-3 gap-y-3 py-6">
+            <Link href="/" className="mr-auto inline-flex min-h-11 items-center font-display text-[1.375rem] font-bold tracking-tight text-surface no-underline hover:text-surface">
               {t("title")}
             </Link>
-            <div className="flex flex-wrap items-center gap-3">
-              <LocaleSwitcher onDark />
+            <LocaleSwitcher onDark />
+            {/* Below 640 px the two buttons take a row of their own, so the header is two rows and not three */}
+            <div className="order-last flex w-full flex-wrap gap-3 sm:order-none sm:w-auto [&_a]:whitespace-nowrap max-sm:[&_a]:px-4">
               <Button href="/login" variant="outline">
                 {t("login")}
+              </Button>
+              <Button href="/signup" variant="outline">
+                {t("signup")}
               </Button>
             </div>
           </nav>

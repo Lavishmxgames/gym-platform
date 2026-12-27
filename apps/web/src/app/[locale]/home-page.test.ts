@@ -103,6 +103,14 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     expect(out).not.toContain(available);
   });
 
+  it("offers log in and create account at the top, both as outline buttons so the hero keeps the one filled button", async () => {
+    const out = await render(locale);
+    const header = out.slice(out.indexOf("<header"), out.indexOf("</header>"));
+    expect(header.match(/<a [^>]*href="\/login"/g)).toHaveLength(1);
+    expect(header.match(/<a [^>]*href="\/signup"/g)).toHaveLength(1);
+    expect(header).not.toMatch(/bg-accent|bg-royal/);
+  });
+
   it("keeps the Private pilot eyebrow and the not medical advice line", async () => {
     const out = await render(locale);
     expect(out).toContain(locale === "es" ? "Piloto privado" : "Private pilot");
