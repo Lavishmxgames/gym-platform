@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { DemoVideo } from "@/components/home-demo";
 import { CompareExample, PhoneExample } from "@/components/home-examples";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Button } from "@/components/ui/button";
@@ -132,6 +133,8 @@ export default async function HomePage() {
             <h2 className={bandTitle}>{t("bands.progress")}</h2>
           </div>
         </div>
+
+        <DemoVideo t={t} className={`${container} grid items-center gap-10 pt-14 sm:pt-20 md:grid-cols-2 md:gap-16`} />
 
         <section aria-label={t("items.label")} className={`${container} flex flex-col gap-8 py-14 sm:py-20`}>
           <ul className="grid gap-5 md:grid-cols-3">
