@@ -16,7 +16,7 @@ Español: [SECURITY.es.md](SECURITY.es.md)
 ## What to expect
 
 * The owner reads the report and answers
-* Target times by severity are in [docs/vulnerability-triage.md](docs/vulnerability-triage.md). This is a private pilot with one owner, so they are targets, not promises
+* Target times by severity are in [docs/vulnerability-triage.md](docs/vulnerability-triage.md). This is a private pilot with one owner, so they are targets, not promises. They pause during absences the owner announces
 
 ## More
 

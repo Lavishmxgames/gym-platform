@@ -112,6 +112,7 @@ EN
 * Reports are received, ranked and fixed as in [docs/vulnerability-triage.md](docs/vulnerability-triage.md)
 * Every security fix ships with a regression test that fails without it, in the same pull request
   * The Policy workflow fails a `type: security` or `fix(security)` pull request that changes code and no test
+  * A fix made in a temporary private fork is checked by hand, since no workflow runs there
   * A fix that cannot be tested says why in the body, on a line that starts with `Sin prueba de regresión:` or `No regression test:`
 * GitHub Actions are pinned to a full commit SHA with the version in a comment
 * New dependency versions wait 24 hours before being installed, see `minimumReleaseAge` in `pnpm-workspace.yaml`

@@ -16,7 +16,7 @@ English: [SECURITY.md](SECURITY.md)
 ## Qué esperar
 
 * El dueño lee el reporte y responde
-* Los plazos objetivo por severidad están en [docs/vulnerability-triage.es.md](docs/vulnerability-triage.es.md). Es un piloto privado con un solo dueño, así que son objetivos, no promesas
+* Los plazos objetivo por severidad están en [docs/vulnerability-triage.es.md](docs/vulnerability-triage.es.md). Es un piloto privado con un solo dueño, así que son objetivos, no promesas. Se pausan durante las ausencias que anuncie el dueño
 
 ## Más información
 
