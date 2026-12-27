@@ -388,7 +388,7 @@ export const workoutExercises = pgTable("workout_exercises", {
     // A percent of zero or above 120 cannot be turned into a load, the page would fail on it
     check("workout_exercises_percent_range", sql`${t.percent1rm} IS NULL OR (${t.percent1rm} > 0 AND ${t.percent1rm} <= 120)`),
     check("workout_exercises_sets_range", sql`${t.sets} IS NULL OR ${t.sets} BETWEEN 1 AND 100`),
-    // The ceiling depends on the measure: 200 reps, eight hours, or 30 km (issue 193, ADR 0049)
+    // The ceiling depends on the measure: 200 reps, eight hours, or 30 km (issue 193, ADR 0050)
     check("workout_exercises_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 28800 ELSE 30000 END)) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 28800 ELSE 30000 END)) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
     check("workout_exercises_fixed_kg_range", sql`${t.fixedKg} IS NULL OR (${t.fixedKg} >= 0 AND ${t.fixedKg} <= 2000)`),
     check("workout_exercises_rpe_range", sql`${t.targetRpe} IS NULL OR ${t.targetRpe} BETWEEN 1 AND 10`),
@@ -541,7 +541,7 @@ export const setLogs = pgTable(
     // Two sets of the same exercise in a workout can never share a number
     unique("set_logs_number_unique").on(t.workoutLogId, t.exerciseId, t.setNumber),
     check("set_logs_set_number_positive", sql`${t.setNumber} > 0`),
-    // Sanity ceilings for what was done: 200 reps, 24 hours, or 500 km (ADR 0049)
+    // Sanity ceilings for what was done: 200 reps, 24 hours, or 500 km (ADR 0050)
     check("set_logs_reps_range", sql`${t.reps} IS NULL OR ${t.reps} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 86400 ELSE 500000 END)`),
     check("set_logs_duration", sql`${t.durationSeconds} IS NULL OR (${t.measure} = 'meters' AND ${t.reps} IS NOT NULL AND ${t.durationSeconds} BETWEEN 1 AND 86400)`),
     check("set_logs_load_range", sql`${t.loadKg} IS NULL OR (${t.loadKg} >= 0 AND ${t.loadKg} <= 2000)`),

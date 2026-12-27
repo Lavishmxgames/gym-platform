@@ -1,6 +1,6 @@
-# ADR 0049: Series aeróbicas largas, distancia y tiempo
+# ADR 0050: Series aeróbicas largas, distancia y tiempo
 
-English: [0049-long-aerobic-sets.md](0049-long-aerobic-sets.md)
+English: [0050-long-aerobic-sets.md](0050-long-aerobic-sets.md)
 
 * Estado: propuesto
 * Resumen: una serie en metros puede guardar además el tiempo, para registrar carreras y salidas en bici largas

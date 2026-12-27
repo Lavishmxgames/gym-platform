@@ -1,4 +1,4 @@
--- Long aerobic sets: distance and time together (issue 193, ADR 0049, proposed).
+-- Long aerobic sets: distance and time together (issue 193, ADR 0050, proposed).
 --
 -- WHY. A set took at most 3600 seconds or 2000 meters, so a 5 km run or a long bike ride could not be logged.
 --
@@ -12,9 +12,12 @@
 -- AUDIT before and after (the numbers must be the same):
 --   SELECT count(*), coalesce(sum(reps), 0), count(*) FILTER (WHERE reps IS NULL) FROM public.set_logs;
 --
--- ROLLBACK (only while no value passes the old ceilings, check it first; dropping the column loses the logged times):
+-- ROLLBACK. Safe only while no value passes the old ceilings, and it loses the logged times. All three counts must be 0:
 --   SELECT count(*) FROM public.set_logs WHERE duration_seconds IS NOT NULL OR (measure = 'seconds' AND reps > 3600) OR (measure = 'meters' AND reps > 2000);
---   Then drop set_logs_duration and the column, set reps back to smallint, and recreate the three *_reps_range checks of migration 0012, 0014 and 0016.
+--   SELECT count(*) FROM public.workout_exercises WHERE (measure = 'seconds' AND greatest(reps_min, reps_max) > 3600) OR (measure = 'meters' AND greatest(reps_min, reps_max) > 2000);
+--   SELECT count(*) FROM public.workout_log_prescriptions WHERE (measure = 'seconds' AND greatest(reps_min, reps_max) > 3600) OR (measure = 'meters' AND greatest(reps_min, reps_max) > 2000);
+--   Then, in one transaction: drop set_logs_duration, set_logs_reps_range, workout_exercises_reps_range and workout_log_prescriptions_reps_range,
+--   drop the column duration_seconds, set reps back to smallint, and add the three *_reps_range checks of migrations 0012, 0014 and 0016 again.
 ALTER TABLE "set_logs" DROP CONSTRAINT "set_logs_reps_range";
 --> statement-breakpoint
 ALTER TABLE "set_logs" ALTER COLUMN "reps" SET DATA TYPE integer;

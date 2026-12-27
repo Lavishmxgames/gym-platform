@@ -326,7 +326,7 @@ erDiagram
 * Examples: weight 20 to 500 kg in `body_metrics` (the CHECK was added `NOT VALID`, so only new rows are checked)
 * More examples: load 0 to 2000 kg in `set_logs`
 * Bars: above 0 and up to 100 kg in `bars` and `workout_exercises.bar_kg`, 0 to 100 kg in `set_logs.bar_kg`, percent of 1RM above 0 and up to 120
-* Reps: up to 200 for `reps`, 3600 for `seconds` and 2000 for `meters`. Sets up to 100. RPE 1 to 10. Rest 0 to 7200 seconds
+* Prescribed amount: up to 200 for `reps`, 28800 for `seconds` and 30000 for `meters`. Performed amount: up to 200, 86400 and 500000 ([ADR 0050](adr/0050-long-aerobic-sets.md)). Sets up to 100. RPE 1 to 10. Rest 0 to 7200 seconds
 * The full list of CHECK constraints is in `schema.ts`
 
 ### Rate limits in the database

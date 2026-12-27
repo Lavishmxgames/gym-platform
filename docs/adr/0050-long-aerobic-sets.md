@@ -1,6 +1,6 @@
-# ADR 0049: Long aerobic sets, distance and time
+# ADR 0050: Long aerobic sets, distance and time
 
-Español: [0049-long-aerobic-sets.es.md](0049-long-aerobic-sets.es.md)
+Español: [0050-long-aerobic-sets.es.md](0050-long-aerobic-sets.es.md)
 
 * Status: proposed
 * Date: 2026-12-27

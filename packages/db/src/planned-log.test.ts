@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asUser, createTestDb } from "./testing/pglite";
+import { asSession } from "./testing/session";
 
 // Logging against a planned session (issue 53). The link from a log to a workout and from a set to a prescription
 // line is decided by the database: a forged id, a line of another workout, another exercise or another measure is refused.
@@ -264,6 +265,23 @@ describe("the measure on a performed set", () => {
     // The row policies do not change: another person sees and writes nothing
     const other = await q(bob, "UPDATE public.set_logs SET duration_seconds = 60 WHERE workout_log_id = $1 RETURNING id", [log]);
     expect(other.rows).toEqual([]);
+    // A coach with an accepted link and the training scope reads the time, as the rest of the set, and writes nothing
+    const read = await q(coach, "SELECT duration_seconds FROM public.set_logs WHERE workout_log_id = $1", [log]);
+    expect(read.rows).toEqual([{ duration_seconds: 1745 }]);
+    const byCoach = await q(coach, "UPDATE public.set_logs SET duration_seconds = 60 WHERE workout_log_id = $1 RETURNING id", [log]);
+    expect(byCoach.rows).toEqual([]);
+    // The export asks for a recent password sign in
+    const exported = await asSession(db, alice, () => db.query<{ doc: unknown }>("SELECT public.export_my_data() AS doc"));
+    expect(JSON.stringify(exported.rows[0]!.doc)).toContain('"duration_seconds":1745');
+  });
+
+  it("refuses a time on a new set that is not in meters", async () => {
+    const log = await startLog(alice, null);
+    await addSet(alice, log, { line: null, exercise: squat });
+    await expect(q(alice, "UPDATE public.set_logs SET duration_seconds = 60 WHERE workout_log_id = $1", [log])).rejects.toThrow(check);
+    await expect(
+      q(alice, "INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, measure, reps, duration_seconds) VALUES ($1, $2, 2, 'reps', 5, 60)", [log, squat]),
+    ).rejects.toThrow(check);
   });
 });
 
