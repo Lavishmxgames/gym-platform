@@ -45,6 +45,7 @@ Conexión:
 
 * El script lee `DATABASE_URL` de `packages/db/.env.dev.local` (`.env.qae.local` para QAE)
 * Usa el puerto 5432 (pooler de sesión o conexión directa)
+* La conexión es `verify-full` contra `packages/db/certs/supabase-prod-ca-2021.crt`, ver el [ADR 0049](adr/0049-verified-tls-for-every-connection.md)
 * El pooler de transacciones, puerto 6543, no sirve para `pg_dump`. El script se detiene antes de conectar
 * El script también rechaza una URL con parámetros de consulta, y una URL que no apunte al proyecto del destino
 * La contraseña de la base llega a `pg_dump` solo por las variables `PG*` de ese proceso hijo, nunca por argumentos ni por archivo
@@ -134,6 +135,7 @@ Preparación:
 * Ensaya en un proyecto vacío, nunca encima de gym-dev. Si algo sale mal, se borra el proyecto y se repite
 * Crea el proyecto nuevo en la misma región, hoy `eu-central-1` (ver [environments.es.md](environments.es.md)), y guarda su contraseña de base
 * Arma una URL de conexión en tu terminal, con el puerto 5432: `export NEW_URL='postgresql://postgres.<ref>:<contraseña>@<host>:5432/postgres'`. No la escribas en archivos ni en el repositorio
+* En la misma terminal, desde la raíz del repositorio, verifica el servidor: `export PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt"`
 * Descifra siempre a una tubería, nunca a un archivo: `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore ...`
 * `gpg` pide la frase de paso en la terminal en cada paso. El archivo se lee dos veces, en los pasos 1 y 3
 * Un proyecto nuevo ya trae los roles `anon`, `authenticated`, `service_role`, `supabase_auth_admin` y las extensiones `pgcrypto` y `uuid-ossp`

@@ -23,6 +23,8 @@ Español: [security.es.md](security.es.md)
 * Security headers on every route: nosniff, frame deny, referrer policy, permissions policy, HSTS (`apps/web/next.config.mjs`)
 * The `X-Powered-By` header is removed
 * Transport: HSTS for two years with subdomains (no preload), and `upgrade-insecure-requests` in the policy in production. The origin check behind sign up links, password recovery, email change and the export route accepts only `https`, or `http` on localhost, 127.0.0.1 or [::1]. Development over a LAN IP needs https or localhost
+* Database connections verify the certificate and the host name against the Supabase root kept in the repository, in migrations, scripts and backups. The web app accepts only an `https` Supabase address, or `http` on this machine. See [ADR 0049](adr/0049-verified-tls-for-every-connection.md). Tests: `packages/db/src/tls.test.ts`, `apps/web/src/lib/supabase/env.test.ts`
+* Checked on 2026-12-27 on the published site: `http` answers 308 to `https`, and `https` sends HSTS and `X-Frame-Options: DENY`. `upgrade-insecure-requests` has no effect while the policy only reports, so it is not counted as a control yet
 * The private area `/{es|en}/app/**` is sent with `Cache-Control: private, no-cache, no-store`
 * Content Security Policy with a nonce per request, see ADR 0008
   * It only reports violations until `CSP_ENFORCE=true` is set

@@ -16,6 +16,7 @@ import postgres from "postgres";
 import { checkBackupDatabaseUrl, checkOutputDir, TARGETS } from "./backup-common.mjs";
 import { readdirSync } from "node:fs";
 import { exportErasureLog, findOldBackups, LOG_RETENTION_DAYS, MAX_BACKUP_AGE_DAYS } from "./erasure-log.mjs";
+import { supabaseTls } from "./tls.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 const stop = (message) => {
@@ -45,7 +46,7 @@ const dir = resolve(outFlag !== -1 ? args[outFlag + 1] : join(process.env.USERPR
 const dirCheck = checkOutputDir(dir, REPO_ROOT);
 if (!dirCheck.ok) stop(`refused: ${dirCheck.reason}`);
 
-const sql = postgres(urlText, { max: 1, connect_timeout: 30, ssl: "require", onnotice: () => {} });
+const sql = postgres(urlText, { max: 1, connect_timeout: 30, ssl: supabaseTls(), onnotice: () => {} });
 try {
   const result = await exportErasureLog({
     dir,

@@ -68,3 +68,4 @@ Español: [README.es.md](README.es.md)
 | 0046 | Rate limit of writes, enforced in the database | proposed | [EN](0046-write-rate-limit-in-the-database.md) | [ES](0046-write-rate-limit-in-the-database.es.md) |
 | 0047 | Key rotation periods and no secret API keys in Supabase | accepted | [EN](0047-key-rotation-and-no-secret-api-keys.md) | [ES](0047-key-rotation-and-no-secret-api-keys.es.md) |
 | 0048 | Vulnerability triage, target times and regression tests | accepted | [EN](0048-vulnerability-triage-and-regression-tests.md) | [ES](0048-vulnerability-triage-and-regression-tests.es.md) |
+| 0049 | Verified TLS for every database connection | accepted | [EN](0049-verified-tls-for-every-connection.md) | [ES](0049-verified-tls-for-every-connection.es.md) |

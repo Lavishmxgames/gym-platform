@@ -45,6 +45,7 @@ Connection:
 
 * The script reads `DATABASE_URL` from `packages/db/.env.dev.local` (`.env.qae.local` for QAE)
 * Use port 5432 (session pooler or direct connection)
+* The connection is `verify-full` against `packages/db/certs/supabase-prod-ca-2021.crt`, see [ADR 0049](adr/0049-verified-tls-for-every-connection.md)
 * The transaction pooler, port 6543, does not work with `pg_dump`. The script stops before it connects
 * The script also refuses a URL with a query string, and a URL that does not point to the project of the target
 * The database password reaches `pg_dump` only through the `PG*` variables of that one child process, never through arguments or a file
@@ -134,6 +135,7 @@ Preparation:
 * Rehearse in an empty project, never on top of gym-dev. If something goes wrong, delete the project and repeat
 * Create the new project in the same region, `eu-central-1` today (see [environments.md](environments.md)), and keep its database password
 * Build a connection URL in your terminal, with port 5432: `export NEW_URL='postgresql://postgres.<ref>:<password>@<host>:5432/postgres'`. Do not write it in files or in the repository
+* In the same terminal, from the repository root, verify the server: `export PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt"`
 * Always decrypt into a pipe, never to a file: `gpg --decrypt --pinentry-mode loopback <file> | pg_restore ...`
 * `gpg` asks for the passphrase in the terminal at each step. The file is read twice, in steps 1 and 3
 * A new project already has the roles `anon`, `authenticated`, `service_role`, `supabase_auth_admin` and the extensions `pgcrypto` and `uuid-ossp`

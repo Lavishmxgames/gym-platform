@@ -63,6 +63,7 @@ Español: [catalog-audit.es.md](catalog-audit.es.md)
 * Do it first on gym-QAE, then on gym-dev. Use your own terminal, never paste the connection string anywhere
 * Needs `psql` installed. The file `packages/db/.env.qae.local` (or `.env.dev.local`) must hold `DATABASE_URL`, the Session pooler string, port 5432. See [environments.md](environments.md)
 * The string is passed to `psql` as an argument, so other users of the same computer could see it in the process list while it runs. Run it on your own machine
+* Before running `psql`, from the repository root, verify the server: `export PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt"`
 * Never send the output to a file inside the repository
 
 1. Open a terminal in the repository folder
