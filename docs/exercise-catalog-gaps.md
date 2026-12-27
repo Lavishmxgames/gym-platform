@@ -81,4 +81,4 @@ We write our own names and descriptions in both languages. The sources only conf
 * Accept the sources ADR (issue 188)
 * Open one issue for the migration with the approved exercises
 * Decide the fields in a separate issue, since they change the schema
-* Long aerobic sessions are issue 193: a set stops at 2000 m and 3600 seconds
+* Long aerobic sessions are issue 193: when this report was written a set stopped at 2000 m and 3600 seconds

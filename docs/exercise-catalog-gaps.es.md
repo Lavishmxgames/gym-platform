@@ -81,4 +81,4 @@ Escribimos nuestros propios nombres y descripciones en los dos idiomas. Las fuen
 * Aceptar el ADR de fuentes (issue 188)
 * Abrir un issue para la migración con los ejercicios aprobados
 * Decidir los campos en otro issue, porque cambian el esquema
-* Las sesiones aeróbicas largas son el issue 193: una serie llega como máximo a 2000 m y 3600 segundos
+* Las sesiones aeróbicas largas son el issue 193: cuando se escribió este informe una serie llegaba como máximo a 2000 m y 3600 segundos

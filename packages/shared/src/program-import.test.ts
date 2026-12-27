@@ -119,6 +119,10 @@ describe("programImportSchema", () => {
   it("allows more reps when the measure is seconds or meters, with its own ceiling", () => {
     expect(programImportSchema.safeParse(broken("progressions.plank.0.reps", 28800)).success).toBe(true);
     rejects(broken("progressions.plank.0.reps", 28801));
+    // The message names the ceiling of the measure, not the one of another measure
+    rejects(broken("progressions.plank.0.reps", 40000), /above 28800 for seconds/);
+    expect(programImportSchema.safeParse(broken("progressions.carry.0.reps", 30000)).success).toBe(true);
+    rejects(broken("progressions.carry.0.reps", 30001), /above 30000 for meters/);
     rejects(broken("progressions.squat.0.reps", 500));
   });
 
