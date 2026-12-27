@@ -6,6 +6,9 @@ const search = (query: string) => new URLSearchParams(query);
 describe("the query a language switch keeps", () => {
   it("keeps reset=1 and saved=1 and nothing else", () => {
     expect(pathWithKeptQuery("/app/account", search("reset=1"))).toBe("/app/account?reset=1");
+    // The notice of "sign out on all devices" has its own value
+    expect(pathWithKeptQuery("/login", search("signedout=all"))).toBe("/login?signedout=all");
+    expect(pathWithKeptQuery("/login", search("signedout=1"))).toBe("/login");
     expect(pathWithKeptQuery("/app/account", search("saved=1&reset=1"))).toBe("/app/account?reset=1&saved=1");
     expect(pathWithKeptQuery("/app/progress", search("range=6m&token=abc&saved=1"))).toBe("/app/progress?saved=1");
   });
