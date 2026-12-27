@@ -2,7 +2,7 @@
 
 Español: [0040-new-device-notice.es.md](0040-new-device-notice.es.md)
 
-* Status: accepted by the owner on 2026-12-26. Option B is approved. The build waits for the sender decision (issue 142) and a migration reviewed by the owner
+* Status: accepted by the owner on 2026-12-26. Option B is approved. The database half is built in migration 0053 (issue 123), waiting for the owner to rehearse and apply it. The email half waits for the sender decision (issue 142)
 * Date: 2026-12-26
 
 ## Context

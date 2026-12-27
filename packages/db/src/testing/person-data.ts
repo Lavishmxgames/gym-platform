@@ -126,6 +126,12 @@ export async function seedPerson(db: PGlite, user: string, tag: string, options:
     await db.query("INSERT INTO public.write_throttle (user_id, bucket, writes) VALUES ($1, 'water', 3)", [user]);
   }
 
+  // The new device notice (0053) keeps a salted hash and a salt per person, removed with the account by their foreign keys
+  if ((await db.query<{ t: string | null }>("SELECT to_regclass('public.known_devices')::text AS t")).rows[0]?.t) {
+    await db.query("INSERT INTO public.device_secrets (user_id, salt) VALUES ($1, repeat('b', 32))", [user]);
+    await db.query("INSERT INTO public.known_devices (user_id, device_hash) VALUES ($1, repeat('c', 64))", [user]);
+  }
+
   return { user, bar, exercise, program, week, workout, section, line, log, maxFirst, maxCorrection, checkIn, food };
 }
 

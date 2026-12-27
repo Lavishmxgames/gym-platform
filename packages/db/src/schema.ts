@@ -1125,3 +1125,35 @@ export const erasureTombstones = pgTable("erasure_tombstones", {
   userId: uuid("user_id").primaryKey(),
   erasedAt: timestamp("erased_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Browser families a person has signed in from, for the new device notice (issue 123, ADR 0040, option B). The value is a salted hash of the
+// browser and system family, never the user agent, the IP or a place. Row level security on, no policy and no grant for the API roles: only
+// the function public.register_device touches it, so the table cannot be read as a device list. Deleted with the profile (cascade).
+export const knownDevices = pgTable(
+  "known_devices",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    deviceHash: text("device_hash").notNull(),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "known_devices_pk", columns: [t.userId, t.deviceHash] }),
+    check("known_devices_hash_shape", sql`${t.deviceHash} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+// The random salt of each person and the time of the last notice, in a table of its own so the salt never sits beside the hashes. Same
+// protection as known_devices: no policy, no grant, cascade with the profile. One row per person.
+export const deviceSecrets = pgTable(
+  "device_secrets",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    salt: text("salt").notNull(),
+    lastNoticeAt: timestamp("last_notice_at", { withTimezone: true }),
+  },
+  (t) => [check("device_secrets_salt_length", sql`length(${t.salt}) BETWEEN 32 AND 128`)],
+);

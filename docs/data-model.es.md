@@ -89,6 +89,7 @@ English: [data-model.md](data-model.md)
 * `erasure_tombstones`: el `user_id` opaco y `erased_at` de cada cuenta borrada, nada más. Sin clave foránea. Solo la escribe `erase_my_account()` y la purga `purge_erasure_tombstones()` (migración 0048, [ADR 0042](adr/0042-erasure-log-for-restores.es.md))
 * `auth_throttle`: hashes con clave de un correo o una dirección con contadores de inicios de sesión fallidos y solicitudes de recuperación, migración 0049. Sin relación con una persona, sin política y sin permisos
 * `write_throttle`: una fila por persona y grupo con un conteo de escrituras, el inicio de una ventana de 10 minutos y la última transacción que contó, migración 0050 ([ADR 0046](adr/0046-write-rate-limit-in-the-database.es.md)). `user_id` con cascada, así que un borrado la quita. Sin política, sin permisos, fuera de la exportación
+* `known_devices` y `device_secrets`: las familias de navegador desde las que una persona inició sesión, para el aviso de dispositivo nuevo, migración 0053 ([ADR 0040](adr/0040-new-device-notice.es.md)). `known_devices` guarda un hash SHA-256 con sal y la primera fecha, nunca el agente de usuario, una IP ni un lugar, como máximo 20 por persona. `device_secrets` guarda la sal aleatoria y la hora del último aviso, en una tabla aparte para que la sal nunca esté junto a los hashes. `user_id` con cascada, así que un borrado de cuenta quita ambas. Quedan fuera de la exportación a propósito: un hash y una sal no le dicen nada a la persona
 
 ### Enumeraciones
 
@@ -220,6 +221,7 @@ erDiagram
 * `erasure_tombstones`: seguridad por filas activada, no forzada. Lee el admin. Nadie escribe por la API. Anon no tiene nada
 * `auth_throttle`: sin política y sin permisos. Solo `check_auth_throttle` y `record_auth_failure` la tocan
 * `write_throttle`: sin política y sin permisos. Solo la función de trigger `app.limit_write_rate` la toca
+* `known_devices` y `device_secrets`: sin política y sin permisos. Solo la función `public.register_device` las toca, para la persona de la sesión
 
 ### Reglas de las políticas
 
