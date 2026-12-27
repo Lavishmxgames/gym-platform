@@ -20,12 +20,23 @@ export function atLeast(version, minimum) {
   return true;
 }
 
+/**
+ * What to do with a version. `report` is for the Vercel build: it writes the exact version to the build log and never stops the deploy.
+ * Vercel picks the patch of Node 24 itself, so a block there could stop every deploy with no way for us to fix it
+ */
+export function verdict(version, minimum, report) {
+  if (atLeast(version, minimum)) return { code: 0, message: null };
+  const message = `Node.js ${version} is older than ${minimum}, which has security fixes. Update Node.js.`;
+  // The report is a heads up, not an order: on Vercel we do not choose the patch, so it only says what it saw and that the build goes on
+  if (report) return { code: 0, message: `WARNING: Node.js ${version} is below the minimum ${minimum} (security fixes). The build continues.` };
+  return { code: 1, message };
+}
+
 // Only run the check when the file is executed directly, so a test can import `atLeast`
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const current = process.versions.node;
   console.log(`Node.js ${current} (minimum ${MIN_NODE})`);
-  if (!atLeast(current, MIN_NODE)) {
-    console.error(`Node.js ${current} is older than ${MIN_NODE}, which has security fixes. Update Node.js.`);
-    process.exit(1);
-  }
+  const { code, message } = verdict(current, MIN_NODE, process.argv.includes("--report"));
+  if (message) (code === 0 ? console.warn : console.error)(message);
+  if (code !== 0) process.exit(code);
 }

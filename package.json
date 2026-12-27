@@ -7,6 +7,7 @@
   },
   "scripts": {
     "build": "turbo run build",
+    "node-version:report": "node scripts/check-node-version.mjs --report",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test"
