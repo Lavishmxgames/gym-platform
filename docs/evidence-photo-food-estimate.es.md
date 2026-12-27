@@ -74,9 +74,35 @@ Aquí personas o programas estiman con fotos de la vida diaria. La referencia es
 | [Nutrition5k](https://github.com/google-research-datasets/Nutrition5k) | CC BY 4.0 | Sí, con atribución |
 | [SNAPMe](https://agdatacommons.nal.usda.gov/articles/dataset/24856449) | CC BY SA 4.0 | Sí, con atribución y compartiendo igual |
 | [Food-101](https://huggingface.co/datasets/ethz/food101) | Las imágenes son de sus autores, solo uso científico legítimo | No, sin permiso |
-| Modelos de IA comerciales | Términos de cada proveedor | No se revisó aquí. Privacidad, conservación y costo son del issue 213 |
 
 Ninguno de estos conjuntos se descargó al repositorio. Ninguno se hizo para comida mexicana.
+
+## Modelos comerciales y alojamiento
+
+Páginas oficiales leídas el 2026-12-26. Los términos y precios cambian, hay que revisarlos otra vez antes de construir. Esto no es asesoría legal.
+
+| Proveedor | Entrena con nuestros datos | Conservación | Capa gratuita | Precio por millón de tokens, entrada y salida |
+| --- | --- | --- | --- | --- |
+| [API de Google Gemini](https://aistudio.google.com/docs/terms), vigente desde 2026-03-23 | Gratis: sí, y puede revisarlo una persona. De pago: no | Periodo limitado, sin número de días | Sí | [3.1 Flash Lite](https://aistudio.google.com/docs/pricing): 0,25 y 1,50 USD |
+| [API de OpenAI](https://openai.com/policies/services-agreement/), vigente desde 2026-01-01 | No, salvo que lo activemos | [Hasta 30 días](https://developers.openai.com/api/docs/guides/your-data) en registros de abuso | No se encontró | [gpt-6-luna](https://developers.openai.com/api/docs/pricing): 0,10 y 0,50 USD, entrada de imagen sin confirmar |
+| [API de Anthropic](https://www.anthropic.com/legal/commercial-terms), vigente desde 2025-06-17 | No | [El contenido no se conserva por defecto](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention), algunos modelos guardan 30 días | No | [Haiku 5.5](https://platform.claude.com/docs/en/about-claude/pricing): 0,10 y 0,50 USD |
+| Modelos abiertos, [Gemma 4](https://gemma.ai/resources/apache-2/) o [Qwen](https://huggingface.co/Qwen/Qwen3.6-27B) | Corre en nuestra máquina | Lo decidimos | Sin cobro por foto, pagamos la máquina | Apache 2.0, permite uso comercial. Revisar la ficha de cada modelo |
+
+* Gemini: sin práctica clínica ni consejo médico, la cuenta es para mayores de 18, y en el EEE, Suiza y Reino Unido solo se puede ofrecer el servicio de pago
+* OpenAI: las personas menores necesitan permiso de su madre o padre, y la información de salud protegida necesita un acuerdo aparte
+* Los términos leídos no prohíben cobrar a las personas usuarias por la función. No se leyeron las políticas de uso ni los acuerdos de tratamiento de datos
+* [Términos de Vercel](https://vercel.com/legal/terms): el plan Hobby es solo para uso personal o no comercial. Cobrar a alguien exige un plan de pago
+
+### Costo aproximado por foto
+
+Es un supuesto, no una medición: 1500 tokens de entrada y 300 de salida por foto.
+
+| Modelo | Por foto | 450 fotos al mes, 5 personas con 3 al día |
+| --- | --- | --- |
+| Haiku 5.5 | 0,0003 USD | 0,14 USD |
+| Gemini 3.1 Flash Lite | 0,0008 USD | 0,37 USD |
+
+No se encontró en las páginas de precios cuántos tokens usa una imagen. Hay que medirlo en la prueba.
 
 ## Qué significa para el diseño
 
