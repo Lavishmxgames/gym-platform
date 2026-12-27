@@ -843,6 +843,22 @@ describe("addSetAction against a planned line", () => {
     }
   });
 
+  it("saves a free run without a weight, and only a distance of an exercise that allows it", async () => {
+    const run = { barId: "", measure: "meters", reps: "5200", weightValue: "", durationMinutes: "29", durationSecs: "5" };
+    queue("workout_logs", openWorkout);
+    queue("exercises", { data: { category: "conditioning", equipment: "bodyweight" } });
+    queue("set_logs", { data: [] }, {});
+    expect(await addSetAction({}, setForm(run))).toEqual({ saved: true });
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ reps: 5200, duration_seconds: 1745, load_kg: null, bar_id: null, entered_value: null });
+
+    for (const exercise of [{ category: "strength", equipment: "dumbbell" }, null]) {
+      queue("workout_logs", openWorkout);
+      queue("exercises", { data: exercise });
+      expect(await addSetAction({}, setForm(run))).toEqual({ error: "invalid_input" });
+    }
+    expect(callsOn("set_logs", "insert")).toHaveLength(1);
+  });
+
   it("allows a set without weight only on a bodyweight line", async () => {
     queue("workout_logs", plannedLog);
     queue("workout_exercises", line({ load_type: "bodyweight" }));

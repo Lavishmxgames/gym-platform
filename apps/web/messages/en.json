@@ -471,6 +471,7 @@
     },
     "errors": {
       "invalid_input": "Check the details of the set",
+      "invalid_time": "Check the time: whole minutes, and seconds from 0 to 59",
       "weight_below_bar": "The total weight cannot be lower than the weight of the bar",
       "plates_required": "For the bare bar, choose Total on the bar",
       "save_failed": "The set could not be saved. Try again",

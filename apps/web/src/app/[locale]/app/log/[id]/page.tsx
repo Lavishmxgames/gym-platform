@@ -124,6 +124,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       category: exercise.category,
       defaultBarId: exercise.default_bar_id,
       defaultMeasure: exercise.default_measure,
+      equipment: exercise.equipment,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 

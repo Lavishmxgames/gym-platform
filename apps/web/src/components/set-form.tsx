@@ -2,14 +2,14 @@
 
 import { barInUnit, convertTypedWeight, formatWeight, LOGGED_CEILING, MAX_TYPED_WEIGHT, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useState, type FormEvent } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
 import { BarSelector, BarSummary } from "@/components/bar-selector";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, helpClass, inputClass, selectClass } from "@/components/ui/field";
 import { summaryLinkClass } from "@/components/ui/text-link";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
-import { measureAfterExerciseChange } from "@/lib/free-measure";
+import { freeWeightOptional, measureAfterExerciseChange } from "@/lib/free-measure";
 
 export type ExerciseOption = {
   id: string;
@@ -18,6 +18,8 @@ export type ExerciseOption = {
   defaultBarId: string | null;
   /** What a free set of this exercise counts to start with. Only a starting point, the person can change it */
   defaultMeasure?: PrescriptionMeasure | null;
+  /** How it is loaded, to know whether a free distance may go without a weight */
+  equipment?: string | null | undefined;
 };
 export type BarOption = { id: string; name: string; weightKg: number };
 
@@ -105,18 +107,29 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
   const [measureTouched, setMeasureTouched] = useState(false);
   // Held here so the closed disclosure of a planned line can say that an effort is filled in
   const [rpe, setRpe] = useState("");
+  // The time of a distance belongs to one set only: it is cleared once saved and when the exercise or the measure changes
+  const [time, setTime] = useState({ minutes: "", seconds: "" });
+  const [badTime, setBadTime] = useState(false);
+  const clearTime = () => {
+    setTime({ minutes: "", seconds: "" });
+    setBadTime(false);
+  };
   const [open, setOpen] = useState(false);
   // Each answer of the action is a new object. A saved set takes its effort with it, so the next set never repeats it unseen. An error
   // about a field that is folded away opens the disclosure
   const [seen, setSeen] = useState(state);
   if (state !== seen) {
     setSeen(state);
-    if (state.saved && !state.error) setRpe("");
+    if (state.saved && !state.error) {
+      setRpe("");
+      clearTime();
+    }
     const effort = Number(rpe);
     const badEffort = rpe.trim() !== "" && !(effort >= 1 && effort <= 10 && Number.isInteger(effort * 2));
     if (state.error === "plates_required" || state.error === "weight_below_bar" || (state.error === "invalid_input" && badEffort)) setOpen(true);
   }
   const measure: PrescriptionMeasure = line?.measure ?? freeMeasure;
+  const weightOptional = line ? line.weightOptional : freeWeightOptional(exercises.find((exercise) => exercise.id === exerciseId), measure);
 
   const bar = bars.find((candidate) => candidate.id === barId) ?? null;
   const typed = Number(weight);
@@ -125,6 +138,16 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
 
   const categories = [...new Set(exercises.map((exercise) => exercise.category))];
   const invalid = Boolean(state.error) || refused;
+
+  // Text the browser cannot read reaches the form as empty, and the set would be saved without its time and without a word
+  function submit(event: FormEvent<HTMLFormElement>) {
+    const unreadable = [...event.currentTarget.querySelectorAll<HTMLInputElement>("input[data-time]")].some((input) => input.validity.badInput);
+    const whole = (value: string, max: number) => value === "" || (Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= max);
+    const wrong = measure === "meters" && (unreadable || !whole(time.minutes, 1440) || !whole(time.seconds, 59));
+    setBadTime(wrong);
+    if (wrong) event.preventDefault();
+    else guard.onSubmit(event);
+  }
 
   /**
    * A change of mode, bar or unit. The starting weight is a total, so while the person has not typed a number the
@@ -164,6 +187,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
 
   function chooseExercise(id: string) {
     setExerciseId(id);
+    clearTime();
     // A measure the person picked by hand stays, one that only came from a default follows the new exercise
     setFreeMeasure((current) => measureAfterExerciseChange({ current, touched: measureTouched, next: exercises.find((exercise) => exercise.id === id)?.defaultMeasure }));
     // Each exercise brings its usual bar, the person can still change it
@@ -222,7 +246,13 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
               <input
                 {...control}
                 name={part === "minutes" ? "durationMinutes" : "durationSecs"}
-                aria-invalid={invalid ? true : undefined}
+                data-time
+                value={time[part]}
+                onChange={(event) => {
+                  setTime({ ...time, [part]: event.target.value });
+                  setBadTime(false);
+                }}
+                aria-invalid={invalid || badTime ? true : undefined}
                 autoComplete="off"
                 type="number"
                 inputMode="numeric"
@@ -239,7 +269,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
 
   // On a planned line the unit select is folded away, so the label of the weight says the unit
   const weightField = (
-    <Field label={line ? t(line.weightOptional ? "weightOptionalIn" : "weightIn", { label: weightName, unit: weightUnit }) : weightName} describedBy={[last ? lastId : "", summaryId, statusId].filter(Boolean).join(" ")} className={narrow}>
+    <Field label={line ? t(line.weightOptional ? "weightOptionalIn" : "weightIn", { label: weightName, unit: weightUnit }) : weightOptional ? t("weightOptionalIn", { label: weightName, unit: weightUnit }) : weightName} describedBy={[last ? lastId : "", summaryId, statusId].filter(Boolean).join(" ")} className={narrow}>
       {(control) => (
         <input
           {...control}
@@ -251,7 +281,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
           min={0}
           max={2000}
           step="any"
-          required={!line?.weightOptional}
+          required={!weightOptional}
           value={weight}
           onChange={(event) => setOwn({ ...shown, weight: event.target.value, typed: true })}
           className={inputClass}
@@ -292,16 +322,20 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
     </Field>
   );
 
-  const summary = <BarSummary id={summaryId} typed={weight} unit={weightUnit} mode={mode} bars={bars} barId={barId} emptyAllowed={line?.weightOptional ?? false} perSide />;
+  const summary = <BarSummary id={summaryId} typed={weight} unit={weightUnit} mode={mode} bars={bars} barId={barId} emptyAllowed={weightOptional} perSide />;
 
   const status = (
     <div id={statusId} aria-live="polite" className="text-base empty:-mt-4">
-      {state.error ? (
+      {badTime ? (
+        <FormMessage tone="error" size="base">
+          {t("errors.invalid_time")}
+        </FormMessage>
+      ) : state.error ? (
         <FormMessage tone="error" size="base">
           {t(`errors.${state.error}`)}
         </FormMessage>
       ) : null}
-      {state.saved && !state.error ? (
+      {state.saved && !state.error && !badTime ? (
         <FormMessage tone="success" size="base">
           {t("saved")}
         </FormMessage>
@@ -324,7 +358,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
 
   if (line) {
     return (
-      <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-4" noValidate>
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="workoutLogId" value={workoutLogId} />
         <input type="hidden" name="exerciseId" value={line.exerciseId} />
         <input type="hidden" name="workoutExerciseId" value={line.id} />
@@ -359,7 +393,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
   }
 
   return (
-    <form method="post" onSubmit={guard.onSubmit} className="flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="workoutLogId" value={workoutLogId} />
       <Field label={t("exercise")}>
         {(control) => (
@@ -380,7 +414,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
       </Field>
       <Field label={t("measureChoice")}>
         {(control) => (
-          <select {...control} name="measure" value={freeMeasure} onChange={(event) => { setMeasureTouched(true); setFreeMeasure(prescriptionMeasures.find((value) => value === event.target.value) ?? "reps"); }} className={selectClass}>
+          <select {...control} name="measure" value={freeMeasure} onChange={(event) => { setMeasureTouched(true); clearTime(); setFreeMeasure(prescriptionMeasures.find((value) => value === event.target.value) ?? "reps"); }} className={selectClass}>
             {prescriptionMeasures.map((value) => (
               <option key={value} value={value}>
                 {t(`measures.${value}`)}

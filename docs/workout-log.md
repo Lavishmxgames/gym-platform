@@ -94,7 +94,7 @@ The workout log records what a person did. It is separate from the program, whic
 
 ## Saving a set
 
-* The form sends the exercise, the bar, the amount, the weight with its unit and the effort. Extra fields are ignored
+* The form sends the exercise, the bar, the amount, the weight with its unit, the effort and, with meters, the optional time. Extra fields are ignored
 * `setInputSchema` validates: amount from 1, up to the ceiling of a performed set (200 reps, 86400 seconds, 500000 meters, `LOGGED_CEILING`), an optional time only with meters, weight above 0 up to 2000, effort from 1 to 10 in half points, ids as UUIDs
 * The server reads the weight of the bar from the database. A bar the person cannot see does not exist for them
 * `buildSetRecord` and `resolveBarLoad` build the row: total in kilograms with three decimals, bar weight, typed value and unit. A total lighter than the bar is rejected
@@ -102,7 +102,7 @@ The workout log records what a person did. It is separate from the program, whic
 * The number of a set is the largest number of that exercise in the workout plus one. When two sets arrive at once, the loser looks again and tries once more
 * The workout must be the own one and still open
 * The measure is always written. A set counted in seconds is never read as repetitions
-* A bodyweight line, or a line whose load rule is added to body weight, can be saved with the weight blank or zero. The set then stores no load and no bar. Any other set needs a weight above zero
+* A bodyweight line, or a line whose load rule is added to body weight, can be saved with the weight blank or zero. The set then stores no load and no bar. A free set in meters of a conditioning, bodyweight or bike exercise, such as a run, can also be saved without a weight. Any other set needs a weight above zero
 * A set saved with no weight reads "bodyweight", except on an externally loaded exercise, a bike or a rope, where it reads only the amount, see [programs.md](programs.md#lines-with-no-weight-given)
 * A weight so small that it rounds to zero kilograms is rejected
 * Database checks hold even for a direct call with a token: amount 1 to 200 reps (86400 seconds, 500000 meters, a plan still stops at 3600 and 2000 in the app, see [ADR 0050](adr/0050-long-aerobic-sets.md)), a time only on a set in meters, load 0 to 2000 kg and never lighter than the bar, bar 0 to 100 kg, effort 1 to

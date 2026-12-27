@@ -94,7 +94,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 
 ## Guardar una serie
 
-* El formulario envía el ejercicio, la barra, la cantidad, el peso con su unidad y el esfuerzo. Los campos extra se ignoran
+* El formulario envía el ejercicio, la barra, la cantidad, el peso con su unidad, el esfuerzo y, con metros, el tiempo opcional. Los campos extra se ignoran
 * `setInputSchema` valida: cantidad desde 1, hasta el tope de una serie realizada (200 repeticiones, 86400 segundos, 500000 metros, `LOGGED_CEILING`), un tiempo opcional solo con metros, peso mayor que 0 y hasta 2000, esfuerzo de 1 a 10 en medios puntos,
   ids como UUID
 * El servidor lee el peso de la barra desde la base de datos. Una barra que la persona no puede ver no existe para ella
@@ -104,7 +104,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * El entrenamiento debe ser de la propia persona y seguir abierto
 * La medida siempre se escribe. Una serie contada en segundos nunca se lee como repeticiones
 * Una línea de peso corporal, o una línea cuya regla de carga es añadido al peso corporal, se puede guardar con el peso vacío o en cero. La serie no guarda carga ni barra. Cualquier otra
-  serie necesita un peso mayor que cero
+  serie necesita un peso mayor que cero, salvo una serie libre en metros de un ejercicio de acondicionamiento, de peso corporal o de bici, como una carrera, que también se puede guardar sin peso
 * Una serie guardada sin peso se lee "peso corporal", salvo en un ejercicio con carga externa, una bicicleta o una cuerda, donde se lee solo la cantidad, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
 * Un peso tan pequeño que se redondea a cero kilogramos se rechaza
 * Las restricciones de la base de datos se cumplen incluso con una llamada directa con un token: cantidad de 1 a 200 repeticiones (86400 segundos, 500000 metros, una rutina todavía se detiene en 3600 y 2000 en la app, ver [ADR 0050](adr/0050-long-aerobic-sets.md)), tiempo solo en una serie en metros, carga de 0 a 2000 kg y nunca

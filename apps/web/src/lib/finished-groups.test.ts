@@ -77,6 +77,14 @@ const build = (locale: "en" | "es", snapshots: PrescriptionSnapshot[], sets: Set
 };
 const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 
+describe("the time of a distance in a finished workout (issue 193)", () => {
+  it("is shown after the distance, and no load is made up", () => {
+    const run = { ...set(1, lSolo, xSolo), measure: "meters", reps: 5200, duration_seconds: 1745 } as SetRow;
+    const { html } = build("en", [snapshot(lSolo, xSolo, 1)], [run]);
+    expect(plain(html)).toContain("5200 m · 29:05");
+  });
+});
+
 const copy = [snapshot(lRow, xRow, 1, inGroup(1)), snapshot(lPush, xPush, 2, inGroup(2)), snapshot(lCurl, xCurl, 3), snapshot(lSolo, xSolo, 4)];
 
 describe("the finished workout with a group in the saved copy", () => {

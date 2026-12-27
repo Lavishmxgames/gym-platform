@@ -4,6 +4,7 @@ import { buildSetRecord, dayInTimeZone, hasIgnoredLogDay, isAllowedLogDay, isVal
 import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { freeWeightOptional } from "@/lib/free-measure";
 import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
@@ -308,7 +309,12 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
   if (!parsed.success) return { error: "invalid_input" };
   const input = parsed.data;
   // Plates only with no plates on a free set: say what to do instead of a generic error
-  if (input.weight === null && input.workoutExerciseId === null) return { error: input.weightMode === "plates" && input.barId ? "plates_required" : "invalid_input" };
+  // A distance may go without a weight, depending on the exercise, which is read below
+  const freeWithoutWeight = input.weight === null && input.workoutExerciseId === null;
+  if (freeWithoutWeight) {
+    if (input.weightMode === "plates" && input.barId) return { error: "plates_required" };
+    if (input.measure !== "meters") return { error: "invalid_input" };
+  }
 
   const { supabase, user } = await currentUser();
   if (!user) {
@@ -348,6 +354,12 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
     ) {
       return { error: "invalid_input" };
     }
+  }
+
+  if (freeWithoutWeight) {
+    const { data: exercise, error } = await supabase.from("exercises").select("category, equipment").eq("id", input.exerciseId).maybeSingle();
+    if (error) return { error: failure(error) };
+    if (!freeWeightOptional((exercise as { category: string; equipment: string | null } | null) ?? undefined, input.measure)) return { error: "invalid_input" };
   }
 
   let bar: { weightKg: number } | null = null;
