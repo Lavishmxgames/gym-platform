@@ -16,6 +16,8 @@ Español: [work-batches.es.md](work-batches.es.md)
 * `tanda: seguridad-sesion`: security of sessions. Cookies, session hijacking, strong passwords, admin access, impersonation, phishing and bots
 * `tanda: seguridad-infra`: security of keys, supply chain, transport, DDoS, ransomware, zero days, backend attacks and prompt injection
 * `tanda: agentes`: agent definitions, shared agent rules and the project process
+* `tanda: ciclo`: optional menstrual cycle tracking, off behind `CYCLE_ENABLED`. It needs a health and a legal reviewer before it opens
+* `tanda: evidencia`: open datasets and evidence for training and nutrition. The evidence is reference and gives no personal recommendation
 * `tanda: backlog`: ideas and designs that wait for approval. Nothing here starts without it
 * The batch wins over the priority: an issue with `priority: high` in `tanda: backlog` waits for its approval, whatever its priority says
 
@@ -29,6 +31,8 @@ Español: [work-batches.es.md](work-batches.es.md)
 | 2 | `tanda: seguridad-infra` | Keys, supply chain, transport, traffic floods, backups against ransomware and the triage process are checked and documented |
 | 3 | `tanda: agentes` | The shared rules exist first, then the QA agent, the gaps of the other agents and the daily advisory agent |
 | 3 | `tanda: nutricion` | The nutrition pilot gate is passed with a health reviewer and the owner's design approval |
+| Not set | `tanda: ciclo` | The pilot gate is passed with a health and a legal reviewer before `CYCLE_ENABLED` is turned on |
+| Not set | `tanda: evidencia` | Sources and licences are decided, the evidence packs are written and a health professional reviewed them |
 | Weekly | `tanda: dependencias` | Dependabot pull requests are handled in one slot, on Tuesday |
 | Last | `tanda: entrenamiento` | The training leftovers are closed |
 | Last | `tanda: backlog` | Starts only with the owner's approval |

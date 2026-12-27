@@ -28,6 +28,8 @@ Los hitos de GitHub son la fuente de verdad. Muestran los issues abiertos y cerr
 * Fase 6, Producto
 * Fase 7, Ciberseguridad
 * Fase 8, Equipo y agentes
+* Fase 9, Seguimiento del ciclo menstrual
+* Fase 10, Evidencia y datos de referencia
 
 ## Estructura del monorepo
 
