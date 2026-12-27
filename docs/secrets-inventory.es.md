@@ -46,7 +46,7 @@ English: [secrets-inventory.md](secrets-inventory.md)
 * Un archivo marcado `"use client"`, esté donde esté la directiva antes del código, usa `process.env` solo con un literal `NEXT_PUBLIC_` o `NODE_ENV`. Las claves dinámicas y la desestructuración fallan. No importa el cliente de Supabase del servidor
 * Una llamada de registro nunca imprime valores de `process.env`
 * Límites:
-  * Las importaciones de los archivos de cliente se siguen por la app y se leen como texto. No se ve una importación escrita de otra forma ni un paquete que lea un secreto
+  * Las importaciones de los archivos de cliente y de `instrumentation-client.ts` se siguen por la app. No se ve un paquete que lea un secreto
   * La revisión de registros es una heurística, solo ve llamadas `console.*` en una sola sentencia
   * No revisa los paneles reales de Vercel ni de Supabase, ni el historial de git
 * `CSP_ENFORCE` y `NUTRITION_ENABLED` son solo de servidor, pero son banderas y no secretos

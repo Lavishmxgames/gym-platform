@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -30,33 +31,63 @@ function isClientFile(text: string): boolean {
   return /^["']use client["']/.test(body);
 }
 
-/** Every use of process.env that is not a NEXT_PUBLIC_ literal or NODE_ENV, including dynamic keys and destructuring. */
-function badEnvUses(text: string): string[] {
-  const bad: string[] = [];
-  for (const m of text.matchAll(/process\.env(\.[A-Za-z0-9_]+|\[\s*(?:["'`][A-Za-z0-9_]+["'`])?[^\]]*\])?/g)) {
-    const use = m[0];
-    const ok = /^process\.env\.(NEXT_PUBLIC_[A-Za-z0-9_]+|NODE_ENV)$/.test(use) || /^process\.env\[\s*["'`](NEXT_PUBLIC_[A-Za-z0-9_]+|NODE_ENV)["'`]\s*\]$/.test(use);
-    if (!ok) bad.push(use);
-  }
-  return bad;
+const parse = (text: string) => ts.createSourceFile("x.tsx", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+
+function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
+  visit(node);
+  node.forEachChild((child) => walk(child, visit));
 }
+
+const isProcessEnv = (node: ts.Node): boolean =>
+  ts.isPropertyAccessExpression(node) && node.name.text === "env" && ts.isIdentifier(node.expression) && node.expression.text === "process";
+
+/** Every use of process.env, as written. The parser reads the code, so a comment or a string is never a use */
+function envUses(text: string): { use: string; name: string | undefined }[] {
+  const uses: { use: string; name: string | undefined }[] = [];
+  walk(parse(text), (node) => {
+    if (!isProcessEnv(node)) return;
+    const parent = node.parent;
+    if (ts.isPropertyAccessExpression(parent) && parent.expression === node) uses.push({ use: parent.getText(), name: parent.name.text });
+    else if (ts.isElementAccessExpression(parent) && parent.expression === node) {
+      const key = parent.argumentExpression;
+      uses.push({ use: parent.getText(), name: ts.isStringLiteralLike(key) ? key.text : undefined });
+    } else uses.push({ use: node.getText(), name: undefined });
+  });
+  return uses;
+}
+
+/** Every use of process.env that is not a NEXT_PUBLIC_ name or NODE_ENV, including dynamic keys and destructuring */
+const badEnvUses = (text: string): string[] =>
+  envUses(text)
+    .filter(({ name }) => name === undefined || !/^(NEXT_PUBLIC_\w+|NODE_ENV)$/.test(name))
+    .map(({ use }) => use);
 
 /** True when "use server" is the first statement. A client gets a reference to these functions, never their code */
 function isServerActions(text: string): boolean {
   return /^["']use server["']/.test(text.replace(/^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/, ""));
 }
 
-const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-
-/** The module names a file loads at run time. `import type` and `export type` are erased by the compiler */
-function runtimeImports(text: string): string[] {
-  const code = withoutComments(text);
-  const statements = code.matchAll(/^\s*(?:import|export)\s+(?!type\s)(?:[^;'"]*?\sfrom\s+)?["']([^"']+)["']/gm);
-  const dynamic = code.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g);
-  return [...statements, ...dynamic].map((m) => m[1]!);
+/** The module names a file loads at run time, null for one built at run time. `import type` and `export type` are erased by the compiler */
+function runtimeImports(text: string): (string | null)[] {
+  const found: (string | null)[] = [];
+  const literal = (node: ts.Node | undefined) => (node && ts.isStringLiteralLike(node) ? node.text : null);
+  walk(parse(text), (node) => {
+    if (ts.isImportDeclaration(node)) {
+      if (!node.importClause?.isTypeOnly) found.push(literal(node.moduleSpecifier));
+    } else if (ts.isExportDeclaration(node)) {
+      if (node.moduleSpecifier && !node.isTypeOnly) found.push(literal(node.moduleSpecifier));
+    } else if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      if (callee.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(callee) && callee.text === "require")) found.push(literal(node.arguments[0]));
+    }
+  });
+  return found;
 }
 
 type Module = { name: string; text: string };
+
+/** Next.js runs these in the browser with no "use client" */
+const BROWSER_ENTRIES = ["instrumentation-client.ts"];
 
 /**
  * Follows the imports of the client components, because a module they load is sent to the browser too. It returns the modules of the
@@ -71,13 +102,17 @@ function serverSecretsReachedByClients(modules: Module[]): string[] {
     return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find((name) => byName.has(name)) ?? null;
   };
   const problems: string[] = [];
-  const paths = new Map(modules.filter((m) => isClientFile(m.text)).map((m) => [m.name, m.name]));
+  const paths = new Map(modules.filter((m) => isClientFile(m.text) || BROWSER_ENTRIES.includes(m.name)).map((m) => [m.name, m.name]));
   // A Map grows while it is read, so this walks every module reached from a client component once
   for (const [name, path] of paths) {
     const text = byName.get(name)!;
     if (isServerActions(text)) continue;
-    for (const use of badEnvUses(withoutComments(text))) problems.push(`${path}: ${use}`);
+    for (const use of badEnvUses(text)) problems.push(`${path}: ${use}`);
     for (const spec of runtimeImports(text)) {
+      if (spec === null) {
+        problems.push(`${path}: imports a module named at run time`);
+        continue;
+      }
       const next = find(name, spec);
       if (next === null) problems.push(`${path}: cannot resolve ${spec}`);
       else if (next && !paths.has(next)) paths.set(next, `${path} > ${next}`);
@@ -125,10 +160,7 @@ describe("secrets stay out of the browser and the logs", () => {
   });
 
   it("keeps the shared package, which both sides load, free of environment variables", () => {
-    // The corpus holds the text "process.env" inside a hostile string that a test stores, it reads nothing
-    const shared = sourceFiles(join(SRC, "../../../packages/shared/src")).filter(
-      (path) => !path.endsWith("prompt-injection-corpus.ts") && /process\.env/.test(withoutComments(readFileSync(path, "utf8"))),
-    );
+    const shared = sourceFiles(join(SRC, "../../../packages/shared/src")).filter((path) => envUses(readFileSync(path, "utf8")).length > 0);
     expect(shared).toEqual([]);
   });
 
@@ -162,6 +194,23 @@ describe("secrets stay out of the browser and the logs", () => {
     const lazy = { name: "a.tsx", text: '"use client";\nconst c = () => import("./lib/c");' };
     expect(serverSecretsReachedByClients([lazy, c])).toHaveLength(1);
     expect(serverSecretsReachedByClients([client])).toEqual(["a.tsx: cannot resolve @/lib/b"]);
+  });
+
+  it("is not misled by comments, strings or the way an import is written (self check)", () => {
+    const secret = { name: "s.ts", text: "export const s = process.env.SOME_SECRET;" };
+    const reaches = (text: string) => serverSecretsReachedByClients([{ name: "a.tsx", text: `"use client";\n${text}` }, secret]).length;
+    for (const text of [
+      "import {\n  s, // the user's; value\n} from './s';",
+      "// see /api/*\nimport { s } from './s';\n/* end */",
+      'const accept = "image/*";\nimport { s } from "./s";\n/* end */',
+      'import x from "y"; import{s}from"./s";',
+      "const s = () => import(`./s`);",
+      'const s = require("./s");',
+    ])
+      expect(reaches(text), text).toBe(1);
+    expect(reaches("const s = (n: string) => import(n);")).toBe(1);
+    expect(badEnvUses('const a = "process.env.X"; // process.env.Y')).toEqual([]);
+    expect(serverSecretsReachedByClients([{ name: "instrumentation-client.ts", text: 'import "./s";' }, secret])).toHaveLength(1);
   });
 
   it("does not follow types or server actions, which send no code to the browser (self check)", () => {

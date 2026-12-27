@@ -9,8 +9,6 @@ import { TURNSTILE_ORIGIN } from "./turnstile-origin";
 
 export const CSP_REPORT_PATH = "/api/csp-report";
 
-export { TURNSTILE_ORIGIN };
-
 export function createNonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return btoa(String.fromCharCode(...bytes));

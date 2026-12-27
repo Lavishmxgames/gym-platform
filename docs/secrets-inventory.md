@@ -46,7 +46,7 @@ Español: [secrets-inventory.es.md](secrets-inventory.es.md)
 * A file marked `"use client"`, wherever the directive sits before the code, uses `process.env` only with a `NEXT_PUBLIC_` literal or `NODE_ENV`. Dynamic keys and destructuring fail. It does not import the server Supabase client
 * A logging call never prints `process.env` values
 * Limits:
-  * The imports of client files are followed through the app and read as text. An import written in another way, or a package that reads a secret, is not seen
+  * The imports of client files and of `instrumentation-client.ts` are followed through the app. A package that reads a secret is not seen
   * The logging check is a heuristic, it only sees `console.*` calls on one statement
   * It does not check the live Vercel or Supabase panels, nor git history
 * `CSP_ENFORCE` and `NUTRITION_ENABLED` are server only, but they are flags and not secrets
