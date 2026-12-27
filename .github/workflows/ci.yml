@@ -35,7 +35,9 @@ jobs:
           node --test scripts/check-node-version.test.mjs
 
       - name: Check the security fix rule
-        run: node --test scripts/check-regression-test.test.mjs scripts/vercel-ignore-build.test.mjs
+        run: node --test scripts/check-regression-test.test.mjs
+      - name: Check the Vercel build skip rule
+        run: node --test scripts/vercel-ignore-build.test.mjs
 
       - run: pnpm install --frozen-lockfile
 

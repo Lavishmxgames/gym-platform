@@ -3,7 +3,11 @@
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-export const isDocument = (path) => path.endsWith(".md") || path.startsWith("docs/") || path.startsWith(".claude/");
+export function isDocument(path) {
+  // A file that the web serves or imports is not a document, whatever its extension
+  if (/^apps\/[^/]+\/(public|src)\//.test(path)) return false;
+  return path.endsWith(".md") || path.startsWith("docs/") || path.startsWith(".claude/");
+}
 
 function git(args, cwd) {
   const done = spawnSync("git", args, { cwd, encoding: "utf8" });
@@ -24,7 +28,8 @@ export function shouldSkip(previous, cwd = process.cwd()) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const skip = shouldSkip(process.env.VERCEL_GIT_PREVIOUS_SHA);
+  // Production is never skipped: after a skipped commit, a redeploy to apply a new variable would be skipped too, and a skip saves no quota
+  const skip = process.env.VERCEL_ENV !== "production" && shouldSkip(process.env.VERCEL_GIT_PREVIOUS_SHA);
   console.log(skip ? "only documents changed, skipping the build" : "building");
   process.exit(skip ? 0 : 1);
 }

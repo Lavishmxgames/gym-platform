@@ -36,6 +36,7 @@ workers="${CHECK_TEST_WORKERS:-2}"
 
 run "lint" pnpm lint --concurrency=1
 run "typecheck" pnpm typecheck --concurrency=1
+run "script tests" node --test scripts/*.test.mjs
 run "test" pnpm test --concurrency=1 -- --maxWorkers="$workers"
 run "build" pnpm build --concurrency=1
 run "docs pairs" node scripts/check-docs-pairs.mjs

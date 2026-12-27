@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { shouldSkip } from "./vercel-ignore-build.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./vercel-ignore-build.mjs", import.meta.url));
@@ -35,7 +35,7 @@ test("skips when only documents changed", (t) => {
 });
 
 test("builds when code, migrations or settings changed, also before a later document commit", (t) => {
-  for (const path of ["apps/web/b.ts", "packages/db/drizzle/0001.sql", "apps/web/vercel.json", "pnpm-lock.yaml", "apps/web/docs/page.tsx"]) {
+  for (const path of ["apps/web/b.ts", "apps/web/public/help.md", "apps/web/src/content/a.md", "packages/db/drizzle/0001.sql", "apps/web/vercel.json", "pnpm-lock.yaml", "apps/web/docs/page.tsx"]) {
     const { dir, commit, first } = repo(t);
     commit({ [path]: "x" });
     commit({ "docs/a.md": "a" });
@@ -61,7 +61,19 @@ test("builds on any doubt: first deployment, redeploy, unknown commit, not a sha
 test("exits 0 to skip and 1 to build, also run from the folder of the app", (t) => {
   const { dir, commit, first } = repo(t);
   commit({ "docs/a.md": "a" });
-  const run = (previous) => spawnSync(process.execPath, [SCRIPT], { cwd: join(dir, "apps/web"), env: { PATH: process.env.PATH, VERCEL_GIT_PREVIOUS_SHA: previous } }).status;
+  const run = (previous, environment = "preview") => spawnSync(process.execPath, [SCRIPT], { cwd: join(dir, "apps/web"), env: { PATH: process.env.PATH, VERCEL_ENV: environment, VERCEL_GIT_PREVIOUS_SHA: previous } }).status;
   assert.equal(run(first), 0);
+  assert.equal(run(first, "production"), 1);
   assert.equal(run(""), 1);
+});
+
+test("builds on a rollback and when a shallow clone lacks the previous commit", (t) => {
+  const { dir, commit, first } = repo(t);
+  const code = commit({ "apps/web/b.ts": "x" });
+  const clone = mkdtempSync(join(tmpdir(), "vercel-ignore-clone-"));
+  t.after(() => rmSync(clone, { recursive: true, force: true }));
+  execFileSync("git", ["clone", "-q", "--depth=1", pathToFileURL(dir).href, clone]);
+  assert.equal(shouldSkip(first, clone), false);
+  execFileSync("git", ["checkout", "-q", first], { cwd: dir });
+  assert.equal(shouldSkip(code, dir), false);
 });
