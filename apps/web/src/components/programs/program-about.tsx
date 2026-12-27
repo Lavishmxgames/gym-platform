@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { deleteProgramAction } from "@/app/actions/programs";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TextLink } from "@/components/ui/text-link";
@@ -22,6 +23,7 @@ type Props = {
  */
 export function ProgramAbout({ programId, name, status, weeks, sessionsInWeek, startsOn, endsOn }: Props) {
   const t = useTranslations("Programs.program");
+  const tc = useTranslations("ConfirmRemove");
   const locale = useLocale();
   return (
     <Card level="secondary" as="aside">
@@ -34,18 +36,24 @@ export function ProgramAbout({ programId, name, status, weeks, sessionsInWeek, s
         {status === "finished" && endsOn ? <Row label={t("ended")} value={formatDayMonth(endsOn, locale)} /> : null}
       </dl>
       <TextLink href="/app/maxes">{t("seeMaxes")}</TextLink>
-      <details className="group border-t border-gray/25 pt-2">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-royal underline" aria-label={t("deleteNamed", { name })}>
-          {t("delete")}
-        </summary>
-        <form action={deleteProgramAction} className="mt-2 flex flex-col gap-3">
-          <p className="text-base text-ink">{t("deleteWarning")}</p>
-          <input type="hidden" name="programId" value={programId} />
-          <Button type="submit" variant="danger" className="max-sm:w-full">
-            {t("confirmDelete", { name })}
-          </Button>
-        </form>
-      </details>
+      <ConfirmAction
+        action={deleteProgramAction}
+        fields={{ programId }}
+        cancelLabel={tc("cancel")}
+        summaryClass="inline-flex min-h-11 cursor-pointer list-none items-center font-semibold text-royal underline [&::-webkit-details-marker]:hidden"
+        className="group border-t border-gray/25 pt-2"
+        formClass="mt-2 flex flex-col gap-3"
+        trigger={
+          <span className="group-open:hidden">
+            <span aria-hidden="true">{t("delete")}</span>
+            <span className="sr-only">{t("deleteNamed", { name })}</span>
+          </span>
+        }>
+        <p className="text-base text-ink">{t("deleteWarning")}</p>
+        <Button type="submit" variant="danger" className="max-sm:w-full">
+          {t("confirmDelete", { name })}
+        </Button>
+      </ConfirmAction>
     </Card>
   );
 }

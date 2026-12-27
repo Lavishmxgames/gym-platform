@@ -1,7 +1,5 @@
-"use client";
-
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { summaryLinkClass } from "@/components/ui/text-link";
 
@@ -17,32 +15,28 @@ type Props = {
 };
 
 /**
- * Removing asks for a second tap in the same line, like the workout discard and the targets (owner decision 10): the first step is a text link,
- * the second is a short question with two outlined buttons. Red is for form validation only, so a quantity is never drawn in red (ADR 0029).
- * The focus goes to the safe answer, No.
+ * Removing asks for a second tap with `ConfirmAction` (owner decision 10): the first step is a text link, the second is a short question with
+ * an outlined Yes, and the link becomes Cancel. Red is for form validation only, so a quantity is never drawn in red (ADR 0029).
  */
 export function InlineRemove({ action, fields, question, label }: Props) {
   const t = useTranslations("Nutrition");
-  const [asking, setAsking] = useState(false);
-  if (!asking) {
-    return (
-      <button type="button" onClick={() => setAsking(true)} aria-label={label} className={`${summaryLinkClass} min-w-11 justify-center`}>
-        {t("remove")}
-      </button>
-    );
-  }
   return (
-    <form action={action} role="group" aria-label={question} className="flex flex-wrap items-center gap-3">
-      {Object.entries(fields).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
+    <ConfirmAction
+      action={action}
+      fields={fields}
+      cancelLabel={t("cancel")}
+      summaryClass={`${summaryLinkClass} min-w-11 list-none justify-center [&::-webkit-details-marker]:hidden`}
+      formClass="flex flex-wrap items-center gap-3"
+      trigger={
+        <span className="group-open:hidden">
+          <span aria-hidden="true">{t("remove")}</span>
+          <span className="sr-only">{label}</span>
+        </span>
+      }>
       <span className="text-base text-ink">{question}</span>
       <Button type="submit" variant="secondary">
         {t("removeYes")}
       </Button>
-      <Button variant="secondary" onClick={() => setAsking(false)} autoFocus>
-        {t("cancel")}
-      </Button>
-    </form>
+    </ConfirmAction>
   );
 }

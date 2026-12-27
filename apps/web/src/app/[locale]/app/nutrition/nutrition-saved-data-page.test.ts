@@ -177,20 +177,20 @@ describe("what it reads and what it draws", () => {
     setup({ "food_logs.select": { data: rows(100) } });
     const exact = (await page("en"))!;
     expect(exact).not.toContain("The most recent are listed");
-    expect(exact.match(/aria-label="Delete Entry /g)).toHaveLength(100);
+    expect(exact.match(/class="sr-only">Delete Entry /g)).toHaveLength(100);
     setup({ "food_logs.select": { data: rows(101) } });
     const more = (await page("en"))!;
     expect(more).toContain("The most recent are listed");
-    expect(more.match(/aria-label="Delete Entry /g)).toHaveLength(100);
+    expect(more.match(/class="sr-only">Delete Entry /g)).toHaveLength(100);
     expect(more).not.toContain("Entry 100");
   });
 
   it.each(["en", "es"] as const)("draws names and dates and a delete per row, and no value of any kind (%s)", async (locale) => {
     const html = (await page(locale))!;
     for (const name of ["Autumn week", "Next draft", "Rolled oats", "Rice with beans"]) expect(html).toContain(name);
-    for (const hidden of [SECRET_KCAL, "987", "777", "321", "150", "13.00", SECRET_NOTE, "kcal", "protein", "proteín"]) expect(html, hidden).not.toContain(hidden);
+    for (const hidden of [SECRET_KCAL, "987", "777", "321", "150", "13.00", SECRET_NOTE, "kcal", "protein", "proteín"]) expect(html.replace(/ class="[^"]*"/g, ""), hidden).not.toContain(hidden);
     // One delete per row: 2 menus, 1 food, 1 entry, 1 water, 2 targets
-    expect(html.match(/<button[^>]*>(Remove|Quitar)<\/button>/g)).toHaveLength(7);
+    expect(html.match(/<span aria-hidden="true">(Remove|Quitar)<\/span>/g)).toHaveLength(7);
     expect(html).not.toMatch(/href="\/app\/nutrition\/(log|foods|menus|targets|import)/);
     expect(html).not.toMatch(/<form[^>]*>[\s\S]*type="(text|number|date)"/);
   });

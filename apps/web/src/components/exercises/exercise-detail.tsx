@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { deleteExerciseAction, mergeExerciseAction } from "@/app/actions/exercises";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, selectClass } from "@/components/ui/field";
@@ -114,46 +115,47 @@ function MergeExercise({ id, options }: { id: string; options: { id: string; nam
     return <p className="max-w-prose text-base text-gray">{t("mergeUnavailable")}</p>;
   }
   return (
-    <details className="group">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center justify-center rounded-full border-2 border-royal px-6 text-center font-semibold text-royal hover:bg-royal hover:text-surface [&::-webkit-details-marker]:hidden">
-        <span className="group-open:hidden">{t("merge")}</span>
-        <span className="hidden group-open:inline">{t("cancel")}</span>
-      </summary>
-      <div className="mt-3 flex flex-col items-start gap-3">
-        <p className="max-w-prose text-base text-ink">{t("mergeIntro")}</p>
-        <ul className="list-disc pl-6 text-base text-ink">
-          <li>{t("mergeMoves")}</li>
-          <li>{t("mergeKeeps")}</li>
-          <li>{t("mergeLoses")}</li>
-          <li>{t("mergeConflict")}</li>
-        </ul>
-        <form action={mergeExerciseAction} className="flex w-full max-w-md flex-col items-start gap-3">
-          <input type="hidden" name="exerciseId" value={id} />
-          <input type="hidden" name="confirm" value="yes" />
-          <Field label={t("mergeTarget")}>
-            {(control) => (
-              <select {...control} name="targetId" required defaultValue="" className={selectClass}>
-                <option value="" disabled>
-                  {t("mergePlaceholder")}
-                </option>
-                {options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <p className="flex items-start gap-2 text-base font-semibold text-ink">
-            <AlertIcon className="mt-0.5 text-danger" />
-            {t("mergeUndo")}
-          </p>
-          <Button type="submit" variant="secondary">
-            {t("mergeConfirm")}
-          </Button>
-        </form>
-      </div>
-    </details>
+    <ConfirmAction
+      action={mergeExerciseAction}
+      fields={{ exerciseId: id }}
+      cancelLabel={t("cancel")}
+      summaryClass="inline-flex min-h-11 cursor-pointer list-none items-center justify-center rounded-full border-2 border-royal px-6 text-center font-semibold text-royal hover:bg-royal hover:text-surface [&::-webkit-details-marker]:hidden"
+      bodyClass="mt-3 flex flex-col items-start gap-3"
+      formClass="flex w-full max-w-md flex-col items-start gap-3"
+      intro={
+        <>
+          <p className="max-w-prose text-base text-ink">{t("mergeIntro")}</p>
+          <ul className="list-disc pl-6 text-base text-ink">
+            <li>{t("mergeMoves")}</li>
+            <li>{t("mergeKeeps")}</li>
+            <li>{t("mergeLoses")}</li>
+            <li>{t("mergeConflict")}</li>
+          </ul>
+        </>
+      }
+      trigger={<span className="group-open:hidden">{t("merge")}</span>}>
+      <Field label={t("mergeTarget")}>
+        {(control) => (
+          <select {...control} name="targetId" required defaultValue="" className={selectClass}>
+            <option value="" disabled>
+              {t("mergePlaceholder")}
+            </option>
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <p className="flex items-start gap-2 text-base font-semibold text-ink">
+        <AlertIcon className="mt-0.5 text-danger" />
+        {t("mergeUndo")}
+      </p>
+      <Button type="submit" variant="secondary">
+        {t("mergeConfirm")}
+      </Button>
+    </ConfirmAction>
   );
 }
 
@@ -186,23 +188,23 @@ export function OwnActions({ id, usage, mergeOptions }: { id: string; usage: Exe
           </ul>
         </div>
       ) : (
-        <details className="group">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center justify-center rounded-full border-2 border-danger px-6 text-center font-semibold text-danger hover:bg-danger hover:text-surface [&::-webkit-details-marker]:hidden">
-            <TrashIcon className="mr-2.5 group-open:hidden" />
-            <span className="group-open:hidden">{t("delete")}</span>
-            <span className="hidden group-open:inline">{t("cancel")}</span>
-          </summary>
-          <div className="mt-3 flex flex-col items-start gap-3">
-            <p className="max-w-prose text-base text-ink">{t("deleteQuestion")}</p>
-            <form action={deleteExerciseAction}>
-              <input type="hidden" name="exerciseId" value={id} />
-              <input type="hidden" name="confirm" value="yes" />
-              <Button type="submit" variant="danger">
-                {t("deleteConfirm")}
-              </Button>
-            </form>
-          </div>
-        </details>
+        <ConfirmAction
+          action={deleteExerciseAction}
+          fields={{ exerciseId: id }}
+          cancelLabel={t("cancel")}
+          summaryClass="inline-flex min-h-11 cursor-pointer list-none items-center justify-center rounded-full border-2 border-danger px-6 text-center font-semibold text-danger hover:bg-danger hover:text-surface [&::-webkit-details-marker]:hidden"
+          bodyClass="mt-3 flex flex-col items-start gap-3"
+          intro={<p className="max-w-prose text-base text-ink">{t("deleteQuestion")}</p>}
+          trigger={
+            <>
+              <TrashIcon className="mr-2.5 group-open:hidden" />
+              <span className="group-open:hidden">{t("delete")}</span>
+            </>
+          }>
+          <Button type="submit" variant="danger">
+            {t("deleteConfirm")}
+          </Button>
+        </ConfirmAction>
       )}
     </div>
   );

@@ -35,6 +35,7 @@ describe("the confirmation before removing a row of performed data", () => {
     const html = render("button");
     expect(html).toContain('name="setId" value="s1"');
     expect(html).toContain('name="workoutLogId" value="l1"');
+    expect(html).toContain('name="confirm" value="yes"');
     expect(html).toMatch(/<button type="submit"[^>]*>Yes, remove<\/button>/);
     expect(html).toMatch(/group-open:inline">Cancel</);
     expect(html).toContain("It cannot be undone.");

@@ -239,9 +239,14 @@ describe("saveEstimateAction", () => {
 });
 
 describe("deleteMaxAction", () => {
+  it.each([{}, { confirm: "no" }])("removes nothing without the confirmation (%o)", async (extra) => {
+    await deleteMaxAction(form({ maxId: ids.max, ...extra })).catch(() => undefined);
+    expect(callsOn("one_rep_maxes", "delete")).toHaveLength(0);
+  });
+
   it("removes only a row of the signed in person", async () => {
     queue("one_rep_maxes", { data: [{ id: ids.max }] });
-    await deleteMaxAction(form({ maxId: ids.max }));
+    await deleteMaxAction(form({ maxId: ids.max, confirm: "yes" }));
     expect(callsOn("one_rep_maxes", "eq").map((call) => call.args)).toEqual([
       ["id", ids.max],
       ["user_id", ids.user],
@@ -252,12 +257,12 @@ describe("deleteMaxAction", () => {
 
   it("reports when nothing was removed, for example a row of someone else", async () => {
     queue("one_rep_maxes", { data: [] });
-    await deleteMaxAction(form({ maxId: ids.max }));
+    await deleteMaxAction(form({ maxId: ids.max, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/maxes?error=delete_failed", locale: "es" });
   });
 
   it("ignores an id that is not an id", async () => {
-    await deleteMaxAction(form({ maxId: "all" }));
+    await deleteMaxAction(form({ maxId: "all", confirm: "yes" }));
     expect(mocks.recorded).toHaveLength(0);
   });
 });

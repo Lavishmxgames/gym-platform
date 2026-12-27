@@ -185,8 +185,8 @@ describe("the daily log", () => {
   it("gives each action a name that says which entry it is for", () => {
     const html = board("en");
     expect(html).toContain('aria-label="Edit Rolled oats"');
-    expect(html).toContain('aria-label="Remove Rolled oats"');
-    expect(html).toContain('aria-label="Remove 250 ml of water"');
+    expect(html).toContain('<span class="sr-only">Remove Rolled oats</span>');
+    expect(html).toContain('<span class="sr-only">Remove 250 ml of water</span>');
   });
 
   describe("hidden values are not drawn", () => {

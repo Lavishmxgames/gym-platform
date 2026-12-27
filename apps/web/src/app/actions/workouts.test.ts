@@ -426,15 +426,20 @@ describe("startWorkoutAction", () => {
 });
 
 describe("deleteSetAction", () => {
+  it.each([{}, { confirm: "no" }])("removes nothing without the confirmation (%o)", async (extra) => {
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log, ...extra })).catch(() => undefined);
+    expect(callsOn("set_logs", "delete")).toHaveLength(0);
+  });
+
   it("ignores ids that are not UUIDs", async () => {
-    await deleteSetAction(form({ setId: "1 OR 1=1", workoutLogId: ids.log }));
-    await deleteSetAction(form({ setId: ids.set, workoutLogId: "nope" }));
+    await deleteSetAction(form({ setId: "1 OR 1=1", workoutLogId: ids.log, confirm: "yes" }));
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: "nope", confirm: "yes" }));
     expect(mocks.recorded).toHaveLength(0);
   });
 
   it("removes only the set that was asked for and refreshes the screen", async () => {
     queue("set_logs", { data: [{ id: ids.set }] });
-    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log, confirm: "yes" }));
     expect(callsOn("set_logs", "delete")).toHaveLength(1);
     expect(callsOn("set_logs", "eq")[0]?.args).toEqual(["id", ids.set]);
     expect(mocks.revalidatePath).toHaveBeenCalledWith(`/es/app/log/${ids.log}`);
@@ -443,19 +448,19 @@ describe("deleteSetAction", () => {
 
   it("says so when nothing was removed, for example a set of someone else", async () => {
     queue("set_logs", { data: [] });
-    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=delete_failed`, locale: "es" });
   });
 
   it("says so when the database fails", async () => {
     queue("set_logs", { error: { code: "57P01" } });
-    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=delete_failed`, locale: "es" });
   });
 
   it("maps the refusal of a set of a finished workout (migration 0034) to its own safe answer", async () => {
     queue("set_logs", { error: { code: "55000", message: "set_of_finished_workout: a set of a finished workout cannot be deleted", details: "secret detail", hint: "secret hint" } });
-    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledTimes(1);
     // Only a fixed code goes to the address, nothing of the message, the details or the hint
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=set_finished`, locale: "es" });
@@ -464,13 +469,13 @@ describe("deleteSetAction", () => {
 
   it("does not take another error with the same code for the refusal: it stays the generic failure", async () => {
     queue("set_logs", { error: { code: "55000", message: "a finished workout cannot be reopened" } });
-    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: `/app/log/${ids.log}?error=delete_failed`, locale: "es" });
   });
 
   it("sends the person to login without a session", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
-    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log }));
+    await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/login", locale: "es" });
     expect(callsOn("set_logs", "delete")).toHaveLength(0);
   });
