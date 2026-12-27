@@ -89,11 +89,11 @@ Español: [admin-access.es.md](admin-access.es.md)
 
 | Dashboard | What it controls | Second factor (checked by the owner, date) | No shared account (checked by the owner, date) |
 | --- | --- | --- | --- |
-| Supabase | The database, sign in settings, the Admin API, backups, the SQL editor where roles can be changed | | |
-| Vercel | Deployments, environment variables, domains | | |
-| GitHub | The repository, branch protection, Actions, secrets, who can merge | | |
-| Email | The mailbox that owns the other accounts and receives their recovery messages | | |
-| Brevo | The sender of sign in and reset emails, its API key | | |
-| Cloudflare Turnstile | The CAPTCHA keys and its settings | | |
+| Supabase | The database, sign in settings, the Admin API, backups, the SQL editor where roles can be changed | yes, 2026-12-27 | yes, 2026-12-27 |
+| Vercel | Deployments, environment variables, domains | yes, 2026-12-27 | yes, 2026-12-27 |
+| GitHub | The repository, branch protection, Actions, secrets, who can merge | yes, 2026-12-27 | yes, 2026-12-27 |
+| Email | The mailbox that owns the other accounts and receives their recovery messages | yes, 2026-12-27 | yes, 2026-12-27 |
+| Brevo | The sender of sign in and reset emails, its API key | yes, 2026-12-27 | yes, 2026-12-27 |
+| Cloudflare Turnstile | The CAPTCHA keys and its settings | yes, 2026-12-27 | yes, 2026-12-27 |
 
 * The email account is the key to every other one, because recovery messages go there. Give it a second factor first
