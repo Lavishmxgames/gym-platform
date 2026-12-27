@@ -90,11 +90,11 @@ English: [admin-access.md](admin-access.md)
 
 | Panel | Qué controla | Segundo factor (comprobado por la persona dueña, fecha) | Sin cuenta compartida (comprobado por la persona dueña, fecha) |
 | --- | --- | --- | --- |
-| Supabase | La base de datos, los ajustes de inicio de sesión, la API de administración, las copias y el editor SQL donde se pueden cambiar roles | | |
-| Vercel | Los despliegues, las variables de entorno y los dominios | | |
-| GitHub | El repositorio, la protección de ramas, Actions, los secretos y quién puede fusionar | | |
-| Correo | El buzón que es dueño de las otras cuentas y recibe sus mensajes de recuperación | | |
-| Brevo | El remitente de los correos de inicio de sesión y recuperación y su clave de API | | |
-| Cloudflare Turnstile | Las claves del CAPTCHA y sus ajustes | | |
+| Supabase | La base de datos, los ajustes de inicio de sesión, la API de administración, las copias y el editor SQL donde se pueden cambiar roles | sí, 2026-12-27 | sí, 2026-12-27 |
+| Vercel | Los despliegues, las variables de entorno y los dominios | sí, 2026-12-27 | sí, 2026-12-27 |
+| GitHub | El repositorio, la protección de ramas, Actions, los secretos y quién puede fusionar | sí, 2026-12-27 | sí, 2026-12-27 |
+| Correo | El buzón que es dueño de las otras cuentas y recibe sus mensajes de recuperación | sí, 2026-12-27 | sí, 2026-12-27 |
+| Brevo | El remitente de los correos de inicio de sesión y recuperación y su clave de API | sí, 2026-12-27 | sí, 2026-12-27 |
+| Cloudflare Turnstile | Las claves del CAPTCHA y sus ajustes | sí, 2026-12-27 | sí, 2026-12-27 |
 
 * La cuenta de correo es la llave de todas las demás, porque los mensajes de recuperación llegan ahí. Ponle segundo factor primero
