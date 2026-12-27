@@ -97,7 +97,9 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     const soon = locale === "es" ? "Pronto" : "Soon";
     const available = locale === "es" ? "Disponible" : "Available";
     expect(out.match(new RegExp(`data-status="soon"[^>]*><svg[\\s\\S]*?</svg>${soon}<`, "g"))).toHaveLength(2);
-    expect(out.match(new RegExp(`data-status="available"[^>]*><svg[\\s\\S]*?</svg>${available}<`, "g"))!.length).toBeGreaterThanOrEqual(3);
+    // What exists carries no badge: only what is not built yet is marked
+    expect(out).not.toContain("data-status=\"available\"");
+    expect(out).not.toContain(available);
   });
 
   it("keeps the Private pilot eyebrow and the not medical advice line", async () => {
@@ -163,6 +165,16 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     for (const card of cards) expect(card.match(/<li\b/g)).toHaveLength(3);
   });
 
+  it("closes with the items, the two Soon cards, the data cards and a final sign up, and the bands read in order", async () => {
+    const out = await render(locale);
+    const h2 = [...out.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((match) => match[1]);
+    expect(h2).toHaveLength(6);
+    expect(out.match(/<li class="[^"]*border-dashed[^"]*"/g)).toHaveLength(2);
+    const final = out.slice(out.indexOf('aria-labelledby="final-title"'), out.indexOf("</section>", out.indexOf('aria-labelledby="final-title"')));
+    expect(final.match(/<a [^>]*href="\/signup"/g)).toHaveLength(1);
+    expect(out.indexOf("final-title")).toBeGreaterThan(out.indexOf(locale === "es" ? "Tus datos son tuyos." : "Your data is yours."));
+  });
+
   it("explains the steps as a real sequence: an ordered list of three, numbered for the eye and not for the reader", async () => {
     const out = await render(locale);
     const list = out.match(/<ol\b[\s\S]*?<\/ol>/)?.[0] ?? "";
@@ -173,13 +185,13 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
 describe.each(["es", "en"] as const)("the photos of the home page (%s)", (locale) => {
   const publicDir = join(import.meta.dirname, "..", "..", "..", "public");
 
-  it("shows two full width photos, the first with priority and the second lazy, each with size, srcSet and a short alt", async () => {
+  it("shows three full width photos, the first with priority and the others lazy, each with size, srcSet and a short alt", async () => {
     const out = await render(locale);
     const imgs = out.match(/<img\b[^>]*>/g) ?? [];
-    expect(imgs).toHaveLength(2);
+    expect(imgs).toHaveLength(3);
     expect(imgs[0]).toContain('loading="eager"');
     expect(imgs[0]).toContain('fetchPriority="high"');
-    expect(imgs[1]).toContain('loading="lazy"');
+    for (const img of imgs.slice(1)) expect(img).toContain('loading="lazy"');
     for (const img of imgs) {
       expect(img).toMatch(/\swidth="960"/);
       expect(img).toMatch(/\sheight="1440"/);
@@ -190,7 +202,7 @@ describe.each(["es", "en"] as const)("the photos of the home page (%s)", (locale
       expect(alt.length).toBeGreaterThan(10);
       expect(alt.length).toBeLessThan(120);
     }
-    expect(new Set(imgs.map((img) => img.match(/\salt="([^"]+)"/)![1])).size).toBe(2);
+    expect(new Set(imgs.map((img) => img.match(/\salt="([^"]+)"/)![1])).size).toBe(3);
   });
 
   it("puts text over a photo only in the hero, never over the second one", async () => {
@@ -213,7 +225,7 @@ describe.each(["es", "en"] as const)("the photos of the home page (%s)", (locale
   it("references only files that exist, in the three widths", async () => {
     const out = await render(locale);
     const urls = [...out.matchAll(/\/images\/home\/[a-z-]+-\d+\.webp/g)].map((match) => match[0]);
-    expect(new Set(urls).size).toBe(6);
+    expect(new Set(urls).size).toBe(9);
     for (const url of urls) expect(existsSync(join(publicDir, url)), url).toBe(true);
   });
 });
