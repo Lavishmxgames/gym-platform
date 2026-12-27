@@ -99,7 +99,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
       </div>
 
       <div className="flex flex-col gap-1">
-        <h3 className="text-focus compact:text-focus-lg font-bold tracking-tight text-surface [overflow-wrap:anywhere] [text-wrap:balance]">{workout.title}</h3>
+        <h3 className="text-session compact:text-session-lg font-bold tracking-tight text-surface [overflow-wrap:anywhere] [text-wrap:balance]">{workout.title}</h3>
         {summary ? <p className="text-base text-tint">{summary}</p> : null}
         {week.fromStart ? null : <p className="text-sm text-tint">{t("firstWeekNote")}</p>}
       </div>

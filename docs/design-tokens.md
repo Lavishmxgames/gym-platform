@@ -55,8 +55,8 @@ These are in the `@theme inline` block and point to a palette token.
 | `text-title` | 30/34 | page title |
 | `text-title-md` | 36/40 | page title from 640 px |
 | `text-title-lg` | 40/44 | page title from 1024 px |
-| `text-focus` | 32/36 | title of the workout card on Today, below 400 px |
-| `text-focus-lg` | 40/44 | title of the workout card on Today, from 400 px |
+| `text-session` | 32/36 | title of the workout card on Today, below 400 px |
+| `text-session-lg` | 40/44 | title of the workout card on Today, from 400 px |
 | `text-section` | 22/28 | section title |
 | `text-card` | 18/24 | card title |
 | `text-figure` | 26/28 | the prescription as a number |

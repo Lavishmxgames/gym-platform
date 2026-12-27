@@ -55,8 +55,8 @@ Están en el bloque `@theme inline` y apuntan a un token de la paleta.
 | `text-title` | 30/34 | título de página |
 | `text-title-md` | 36/40 | título de página desde 640 px |
 | `text-title-lg` | 40/44 | título de página desde 1024 px |
-| `text-focus` | 32/36 | título de la tarjeta del entrenamiento en Hoy, bajo 400 px |
-| `text-focus-lg` | 40/44 | título de la tarjeta del entrenamiento en Hoy, desde 400 px |
+| `text-session` | 32/36 | título de la tarjeta del entrenamiento en Hoy, bajo 400 px |
+| `text-session-lg` | 40/44 | título de la tarjeta del entrenamiento en Hoy, desde 400 px |
 | `text-section` | 22/28 | título de sección |
 | `text-card` | 18/24 | título de tarjeta |
 | `text-figure` | 26/28 | la prescripción como número |
