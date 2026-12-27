@@ -31,7 +31,7 @@ Español: [0050-long-aerobic-sets.es.md](0050-long-aerobic-sets.es.md)
 
 ## Consequences
 
-* The app still limits sets to 3600 seconds and 2000 meters until the log form and the importer change (next parts of issue 193)
+* A performed set now takes the new ceilings in the log form. A plan still stops at 3600 seconds and 2000 meters in the app until the importer changes (part 3 of issue 193)
 * The type change rewrites `set_logs` under a short exclusive lock
 * A plan cannot prescribe more than 30 km in one line. Raising it needs wider columns and new function code
 * Rollback is in the header of migration `0052_long_aerobic_sets`, and it is safe only before longer values are logged

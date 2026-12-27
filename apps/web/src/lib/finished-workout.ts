@@ -1,4 +1,4 @@
-import { comparisonSource, displayWeight, formatWeight, groupOf, isBackdatedLog, type GroupMember, type ComparisonSource, type ExerciseLoadSource, type PrescriptionSnapshot, type WeightUnit } from "@gym/shared";
+import { comparisonSource, displayWeight, formatWeight, groupOf, isBackdatedLog, type GroupMember, type ComparisonSource, type ExerciseLoadSource, type PrescriptionSnapshot, type WeightUnit, formatDuration } from "@gym/shared";
 import { z } from "zod";
 import { prescribedBarInUnit, prescriptionParts, snapshotParts, type Translate } from "@/lib/prescription";
 import type { LineRow, PlannedWorkoutRow } from "@/lib/program-data";
@@ -105,7 +105,8 @@ const isNoteLine = (line: { sets: number | null; reps_min: number | null }) => l
 
 /** The set as it was recorded: `12 reps`, `45 s`, `20 m`. A load follows only when the unit is known. Never recomputed */
 function performedSet(set: SetRow, unit: WeightUnit | null, t: Translate): PerformedSetView {
-  const value = set.reps === null ? "" : t(`performed.${set.measure}`, { value: set.reps });
+  const amount = set.reps === null ? "" : t(`performed.${set.measure}`, { value: set.reps });
+  const value = set.duration_seconds != null ? `${amount} · ${formatDuration(set.duration_seconds)}` : amount;
   let load: string | null = null;
   if (unit !== null && set.load_kg !== null) {
     const entered = set.entered_value !== null && set.entered_unit !== null ? { value: set.entered_value, unit: set.entered_unit } : undefined;

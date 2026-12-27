@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSetRecord, dayInTimeZone, setInputSchema, type SetInput } from "./workout";
+import { buildSetRecord, dayInTimeZone, formatDuration, setInputSchema, type SetInput } from "./workout";
 
 const ids = {
   log: "00000000-0000-4000-8000-000000000001",
@@ -16,6 +16,7 @@ const input = (overrides: Partial<SetInput> = {}): SetInput => ({
   measure: "reps",
   weight: { value: 100, unit: "kg" },
   rpe: 8,
+  durationSeconds: null,
   ...overrides,
 });
 
@@ -29,8 +30,11 @@ describe("setInputSchema", () => {
     for (const bad of [
       input({ reps: 0 }),
       input({ reps: 201 }),
-      input({ reps: 3601, measure: "seconds" }),
-      input({ reps: 2001, measure: "meters" }),
+      input({ reps: 86401, measure: "seconds" }),
+      input({ reps: 500001, measure: "meters" }),
+      input({ reps: 5, measure: "reps", durationSeconds: 60 }),
+      input({ reps: 5000, measure: "meters", durationSeconds: 0 }),
+      input({ reps: 5000, measure: "meters", durationSeconds: 86401 }),
       input({ measure: "minutes" as never }),
       input({ workoutExerciseId: "x' OR '1'='1" }),
       input({ reps: 2.5 }),
@@ -199,6 +203,14 @@ describe("buildSetRecord", () => {
     const built = buildSetRecord(input({ weight: null, barId: ids.bar }), { weightKg: 20 }, 1);
     if (!built.ok) throw new Error("expected a record");
     expect(built.record).toMatchObject({ load_kg: null, bar_id: null, bar_kg: null, entered_value: null, entered_unit: null });
+  });
+
+  it("keeps the time of a long run with its distance", () => {
+    const run = input({ reps: 5200, measure: "meters", durationSeconds: 1745, weight: null, barId: null });
+    expect(setInputSchema.safeParse(run).success).toBe(true);
+    const built = buildSetRecord(run, null, 1);
+    expect(built.ok && built.record).toMatchObject({ reps: 5200, duration_seconds: 1745, measure: "meters" });
+    expect([formatDuration(1745), formatDuration(5), formatDuration(3723)]).toEqual(["29:05", "0:05", "1:02:03"]);
   });
 
   it("only writes the columns of the set and never an owner", () => {

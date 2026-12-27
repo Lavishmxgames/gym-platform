@@ -17,6 +17,7 @@ import {
   type LineComparison,
   type PerformedSet,
   type WeightUnit,
+  formatDuration,
 } from "@gym/shared";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -91,7 +92,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
   const [setsResult, exercisesResult, barsResult, profileResult] = await Promise.all([
     supabase
       .from("set_logs")
-      .select("id, exercise_id, workout_exercise_id, planned_line_id, measure, set_number, reps, load_kg, bar_kg, entered_value, entered_unit, rpe, load_rule")
+      .select("id, exercise_id, workout_exercise_id, planned_line_id, measure, set_number, reps, duration_seconds, load_kg, bar_kg, entered_value, entered_unit, rpe, load_rule")
       .eq("workout_log_id", id)
       .order("created_at")
       .order("set_number")
@@ -123,6 +124,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
       category: exercise.category,
       defaultBarId: exercise.default_bar_id,
       defaultMeasure: exercise.default_measure,
+      equipment: exercise.equipment,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 
@@ -204,7 +206,8 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
 
   /** `5`, `45 s` or `20 m`, with the weight when the set has one. A set without load is a bodyweight set, unless its exercise is loaded externally, or is a bike or a rope: then only the amount, with its unit */
   function setText(set: SetRow): string {
-    const value = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
+    const amount = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
+    const value = set.duration_seconds != null ? `${amount} · ${formatDuration(set.duration_seconds)}` : amount;
     const exercise = exerciseOf(set.exercise_id);
     if (set.load_kg === null && (usesExternalLoad(exercise, set.load_rule) || takesNoLoad(exercise, set.load_rule))) return set.reps !== null && set.measure === "reps" ? t("repsOnly", { value: set.reps }) : value;
     return `${value} × ${set.load_kg === null ? t("bodyweight") : weightText(set)}`;

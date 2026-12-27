@@ -1,7 +1,22 @@
 import { z } from "zod";
-import { MEASURE_CEILING, prescriptionMeasures, type PrescriptionMeasure } from "./program";
+import { prescriptionMeasures, type PrescriptionMeasure } from "./program";
 import { resolveBarLoad, weightModeSchema } from "./bar-load";
 import { weightInputSchema, type WeightUnit } from "./weight";
+
+/**
+ * The highest amount a performed set can hold: 200 reps, 24 hours or 500 km. Same as the database (ADR 0050). A plan still stops at
+ * `MEASURE_CEILING`, the importer changes in the next part of issue 193
+ */
+export const LOGGED_CEILING: Record<PrescriptionMeasure, number> = { reps: 200, seconds: 86400, meters: 500000 };
+
+/** `29:05`, or `1:02:03` from one hour on */
+export function formatDuration(totalSeconds: number): string {
+  const two = (value: number) => String(value).padStart(2, "0");
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
+}
 
 /** One set as a person enters it. The weight is the total on the bar, the bar included, unless `weightMode` says plates only. */
 export const setInputSchema = z.object({
@@ -12,13 +27,17 @@ export const setInputSchema = z.object({
   workoutExerciseId: z.uuid().nullable().default(null),
   /** What `reps` counts. For a linked set the server compares it with the measure of the line. */
   measure: z.enum(prescriptionMeasures).default("reps"),
-  reps: z.number().int().min(1).max(3600),
+  reps: z.number().int().min(1).max(LOGGED_CEILING.meters),
+  /** The time of a distance, optional and only for a set in meters */
+  durationSeconds: z.number().int().min(1).max(LOGGED_CEILING.seconds).nullable().default(null),
   /** Null only for a bodyweight line, the server refuses it anywhere else. */
   weight: weightInputSchema.nullable(),
   /** `total` (the default): the weight includes the bar. `plates`: the weight is only the plates and the bar is added. */
   weightMode: weightModeSchema.optional(),
   rpe: z.number().min(1).max(10).multipleOf(0.5).nullable(),
-}).refine((set) => set.reps <= MEASURE_CEILING[set.measure], { path: ["reps"], message: "above the ceiling of the measure" });
+})
+  .refine((set) => set.reps <= LOGGED_CEILING[set.measure], { path: ["reps"], message: "above the ceiling of the measure" })
+  .refine((set) => set.durationSeconds === null || set.measure === "meters", { path: ["durationSeconds"], message: "a time goes with a distance" });
 
 export type SetInput = z.infer<typeof setInputSchema>;
 
@@ -39,6 +58,8 @@ export type SetRecord = {
   measure: PrescriptionMeasure;
   /** Only on a set linked to a prescription line */
   workout_exercise_id?: string;
+  /** Only on a distance with its time */
+  duration_seconds?: number;
 };
 
 export type BuiltSet =
@@ -51,13 +72,17 @@ export type BuiltSet =
  * shown as 135 lb and never as 135.01 lb. A total lighter than the bar is rejected.
  */
 export function buildSetRecord(
-  input: SetInput,
+  input: Omit<SetInput, "durationSeconds"> & { durationSeconds?: number | null },
   bar: { weightKg: number } | null,
   setNumber: number,
 ): BuiltSet {
   // The measure is always written, so a set counted in seconds is never read as repetitions. The link is written
   // only for a linked set, nothing else of the prescription is copied
-  const link = { measure: input.measure, ...(input.workoutExerciseId ? { workout_exercise_id: input.workoutExerciseId } : {}) };
+  const link = {
+    measure: input.measure,
+    ...(input.workoutExerciseId ? { workout_exercise_id: input.workoutExerciseId } : {}),
+    ...(input.durationSeconds != null ? { duration_seconds: input.durationSeconds } : {}),
+  };
   if (input.weight === null) {
     // Bodyweight: no load, no bar
     return {

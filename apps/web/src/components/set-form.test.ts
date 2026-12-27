@@ -322,3 +322,88 @@ describe("a starting weight keeps its unit (issue 344)", () => {
     expect(control("weightValue").value).toBe("");
   });
 });
+
+describe("the time of a distance", () => {
+  it("is asked only for a set in meters, in both languages", () => {
+    form("en");
+    expect(control("durationMinutes")).toBeNull();
+    form("es", { measure: "meters", suggestedReps: 2000, weightOptional: true });
+    expect(labelOf("durationMinutes")).toBe("Minutos");
+    expect(labelOf("durationSecs")).toBe("Segundos");
+    expect(control("reps").getAttribute("max")).toBe("500000");
+    expect(hidden("durationMinutes")).toBe(false);
+  });
+});
+
+describe("the time of a distance (issue 193)", () => {
+  const run = { id: ids.squat, name: "Long run", category: "conditioning", defaultBarId: null, defaultMeasure: "meters" as const, equipment: "bodyweight" };
+  const other = { id: ids.line, name: "Recovery run", category: "conditioning", defaultBarId: null, defaultMeasure: "meters" as const, equipment: "bodyweight" };
+  const free = () => show("en", createElement(SetForm, { workoutLogId: ids.log, exercises: [run, other], bars, unit: "kg" }));
+  const submit = () => act(async () => void host.querySelector("form")!.requestSubmit());
+  const times = () => [control("durationMinutes").value, control("durationSecs").value];
+
+  it("is cleared once the set is saved, and kept when it was not", async () => {
+    free();
+    type("durationMinutes", "1");
+    type("durationSecs", "20");
+    mocks.addSet.mockResolvedValueOnce({ error: "invalid_input" });
+    await submit();
+    expect(times()).toEqual(["1", "20"]);
+    mocks.addSet.mockResolvedValueOnce({ saved: true });
+    await submit();
+    expect(times()).toEqual(["", ""]);
+  });
+
+  it("is cleared when the exercise changes", () => {
+    free();
+    type("durationMinutes", "29");
+    act(() => {
+      const select = host.querySelector<HTMLSelectElement>('select[name="exerciseId"]')!;
+      select.value = ids.line;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(times()).toEqual(["", ""]);
+  });
+
+  it("is not sent when it makes no sense, and the form says why", async () => {
+    free();
+    type("durationSecs", "75");
+    await submit();
+    expect(mocks.addSet).not.toHaveBeenCalled();
+    expect(host.textContent).toContain(en.Log.errors.invalid_time);
+  });
+
+  it("marks the weight of a free run as optional", () => {
+    free();
+    expect(labelOf("weightValue")).toBe("Total weight (kg, optional)");
+    expect(control("weightValue").required).toBe(false);
+  });
+});
+
+describe("a typed weight and a distance (issue 193)", () => {
+  const squat = { id: ids.squat, name: "Squat", category: "strength", defaultBarId: null, equipment: "barbell" };
+  const run = { id: ids.line, name: "Long run", category: "conditioning", defaultBarId: null, defaultMeasure: "meters" as const, equipment: "bodyweight" };
+  const choose = (name: string, value: string) =>
+    act(() => {
+      const select = host.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!;
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  const free = (exercises: (typeof squat | typeof run)[]) => show("en", createElement(SetForm, { workoutLogId: ids.log, exercises, bars, unit: "kg" }));
+
+  it("does not follow into a run, so it is not stored unnoticed", () => {
+    free([squat, run]);
+    type("weightValue", "100");
+    choose("exerciseId", ids.line);
+    expect(control("weightValue").value).toBe("");
+  });
+
+  it("is cleared when the measure turns into a distance that needs none, and kept otherwise", () => {
+    free([{ ...squat, category: "conditioning" }]);
+    type("weightValue", "40");
+    choose("measure", "seconds");
+    expect(control("weightValue").value).toBe("40");
+    choose("measure", "meters");
+    expect(control("weightValue").value).toBe("");
+  });
+});

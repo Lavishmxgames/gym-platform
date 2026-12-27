@@ -35,6 +35,7 @@ export const setRowSchema = z.object({
   measure: z.enum(["reps", "seconds", "meters"]),
   set_number: z.number().int(),
   reps: z.number().int().nullable(),
+  duration_seconds: z.number().int().nullish(),
   load_kg: numeric.nullable(),
   bar_kg: numeric.nullable(),
   entered_value: numeric.nullable(),
