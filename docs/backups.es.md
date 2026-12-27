@@ -144,7 +144,7 @@ Preparación:
 Orden. Importa por las llaves foráneas, los triggers y los permisos. **El paso 4 siempre se hace**, aunque el paso 3 falle a la mitad.
 
 1. Usuarios de `auth` primero, solo los datos de dos tablas. La estructura de `auth` no se restaura, porque la trae el proyecto nuevo con su propia versión de GoTrue y sobrescribirla lo rompe
-   * `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore --no-owner --data-only --dbname "$NEW_URL" -n auth -t users -t identities`
+   * `gpg --decrypt --pinentry-mode loopback <archivo> | PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt" pg_restore --no-owner --data-only --dbname "$NEW_URL" -n auth -t users -t identities`
    * La forma `-t auth.users` sin `-n auth` sale con código 0 y no restaura nada. No la uses
    * Comprueba después con `select count(*) from auth.users`
    * Las sesiones y los tokens de refresco no se restauran, así que cada persona vuelve a iniciar sesión
@@ -158,7 +158,7 @@ Orden. Importa por las llaves foráneas, los triggers y los permisos. **El paso 
    * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;`
    * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;`
 3. Nuestros esquemas, estructura y datos
-   * `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore --no-owner --dbname "$NEW_URL" -n app -n drizzle -n public`
+   * `gpg --decrypt --pinentry-mode loopback <archivo> | PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt" pg_restore --no-owner --dbname "$NEW_URL" -n app -n drizzle -n public`
    * Errores esperados y sin importancia: tres `permission denied to change default privileges` (`ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin`, que el proyecto nuevo ya tiene)
    * El comando sale con código 1 por esos errores. Lee cualquier otro error antes de seguir
    * Las políticas de seguridad por fila y los permisos viven en el volcado de `public` y `app`, así que se restauran aquí

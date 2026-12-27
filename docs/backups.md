@@ -144,7 +144,7 @@ Preparation:
 Order. It matters because of foreign keys, triggers and grants. **Step 4 always runs**, even if step 3 fails halfway.
 
 1. Users of `auth` first, the data of two tables only. The structure of `auth` is not restored, because the new project brings it with its own GoTrue version and overwriting it breaks it
-   * `gpg --decrypt --pinentry-mode loopback <file> | pg_restore --no-owner --data-only --dbname "$NEW_URL" -n auth -t users -t identities`
+   * `gpg --decrypt --pinentry-mode loopback <file> | PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt" pg_restore --no-owner --data-only --dbname "$NEW_URL" -n auth -t users -t identities`
    * The form `-t auth.users` without `-n auth` exits with code 0 and restores nothing. Do not use it
    * Check afterwards with `select count(*) from auth.users`
    * Sessions and refresh tokens are not restored, so everyone signs in again
@@ -158,7 +158,7 @@ Order. It matters because of foreign keys, triggers and grants. **Step 4 always 
    * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;`
    * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;`
 3. Our schemas, structure and data
-   * `gpg --decrypt --pinentry-mode loopback <file> | pg_restore --no-owner --dbname "$NEW_URL" -n app -n drizzle -n public`
+   * `gpg --decrypt --pinentry-mode loopback <file> | PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt" pg_restore --no-owner --dbname "$NEW_URL" -n app -n drizzle -n public`
    * Expected and harmless errors: three `permission denied to change default privileges` (`ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin`, which the new project already has)
    * The command exits with code 1 because of those errors. Read any other error before moving on
    * The row level security policies and the grants live in the dump of `public` and `app`, so they are restored here

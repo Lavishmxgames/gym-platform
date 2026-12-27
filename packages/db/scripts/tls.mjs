@@ -16,14 +16,20 @@ const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
  * Only a database on this machine connects without TLS
  */
 export function drizzleCredentials(text) {
-  const url = new URL(text);
-  if (LOOPBACK.has(url.hostname)) return { url: text };
-  return {
-    host: url.hostname,
-    port: Number(url.port || 5432),
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-    database: decodeURIComponent(url.pathname.replace(/^\//, "")) || "postgres",
-    ssl: supabaseTls(),
-  };
+  let url;
+  let user;
+  let password;
+  let database;
+  try {
+    url = new URL(text);
+    user = decodeURIComponent(url.username);
+    password = decodeURIComponent(url.password);
+    database = decodeURIComponent(url.pathname.replace(/^\//, "")) || "postgres";
+  } catch {
+    // Never the original error: it can hold the URL
+    throw new Error("DATABASE_URL cannot be parsed, percent encode the special characters of the password");
+  }
+  // A ?host= in the URL wins over its host name, so it must not pass as this machine
+  if (LOOPBACK.has(url.hostname) && !url.searchParams.has("host")) return { url: text };
+  return { host: url.hostname, port: Number(url.port || 5432), user, password, database, ssl: supabaseTls() };
 }
