@@ -45,10 +45,13 @@ function Options({ onDark = false, search }: Props & { search: { get(name: strin
           replace
           lang={value}
           aria-current={value === locale ? "true" : undefined}
-          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3.5 text-sm no-underline ${value === locale ? `font-bold ${tone.active}` : `font-semibold ${tone.other}`}`}
+          // Choosing the current language does nothing: a reload would drop an error message or the next page of the second factor
+          onClick={value === locale ? (event) => event.preventDefault() : undefined}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3.5 text-sm no-underline ${value === locale ? `font-bold forced-colors:underline ${tone.active}` : `font-semibold ${tone.other}`}`}
         >
-          <span aria-hidden="true">{value.toUpperCase()}</span>
-          <span className="sr-only">{t(value)}</span>
+          {/* The visible code is part of the name, so voice control finds "ES" (WCAG 2.5.3) */}
+          <span>{value.toUpperCase()}</span>
+          <span className="sr-only">, {t(value)}</span>
         </Link>
       ))}
     </div>

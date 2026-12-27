@@ -97,7 +97,7 @@ describe.each(["es", "en"] as const)("the consent screen (%s)", (locale) => {
     expect(markup).toMatch(/<a href="\/privacy"[^>]*target="_blank"[^>]*rel="noopener"/);
     expect(markup).toContain(`(${(locale === "es" ? es : en).Auth.consentNewTab})`);
     // No text that promises a new tab outside the link that opens one
-    expect(markup.replace(/<span class="sr-only">[^<]*<\/span>/g, "")).not.toMatch(/new tab|pesta/i);
+    expect(markup.replace(/<a href="\/privacy"[\s\S]*?<\/a>/, "")).not.toMatch(/new tab|pesta/i);
   });
 
   it("posts, never gets: nothing can travel in the address", async () => {

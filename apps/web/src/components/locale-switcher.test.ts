@@ -31,9 +31,9 @@ describe("LocaleSwitcher", () => {
     expect(links(html)).toHaveLength(2);
     expect(spanish).toContain('href="/es/privacy"');
     expect(english).toContain('href="/en/privacy"');
-    // Each language is named in its own language, and the visible code is not read on its own
-    expect(spanish).toMatch(/lang="es".*<span aria-hidden="true">ES<\/span><span class="sr-only">Español<\/span>/);
-    expect(english).toMatch(/lang="en".*<span aria-hidden="true">EN<\/span><span class="sr-only">English<\/span>/);
+    // Each language is named in its own language, and the visible code is part of the name
+    expect(spanish).toMatch(/lang="es".*<span>ES<\/span><span class="sr-only">, (<!-- -->)?Español<\/span>/);
+    expect(english).toMatch(/lang="en".*<span>EN<\/span><span class="sr-only">, (<!-- -->)?English<\/span>/);
     const [current, other] = locale === "es" ? [spanish, english] : [english, spanish];
     expect(current).toContain('aria-current="true"');
     expect(current).toContain("font-bold");
@@ -42,8 +42,8 @@ describe("LocaleSwitcher", () => {
 
   it("keeps the allowed banners of the page and drops anything else", () => {
     page.path = "/login";
-    page.query = "reset=1&token=abc";
-    expect(links(render("es"))[1]).toContain('href="/en/login?reset=1"');
+    page.query = "reset=1&signedout=all&token=abc";
+    expect(links(render("es"))[1]).toContain('href="/en/login?reset=1&amp;signedout=all"');
   });
 
   it("gives each option a 44 px target and has colours for a dark surface", () => {
