@@ -74,6 +74,7 @@ Español: [security.es.md](security.es.md)
 
 * `.env.example` documents the variables. Real values are never committed and `.env*` files are ignored
 * Secret scanning with gitleaks on every pull request, push to main and weekly (`.github/workflows/security.yml`)
+* The repository is public, so GitHub secret scanning and push protection are on too
 * Dependency audit at high severity (`pnpm audit --audit-level high`) on the same triggers
 * Dependabot for npm and GitHub Actions, with minor and patch updates grouped in one PR per ecosystem. Exact pins of ADR 0033 stay out of the group
 * The dependency policy is in ADR 0033
@@ -284,7 +285,6 @@ Español: [security.es.md](security.es.md)
 
 ## Not available on the current plan
 
-* GitHub native secret scanning and push protection need a paid plan for private repositories. gitleaks covers the gap
 * `main` is protected by a GitHub ruleset: only the owner merges into it, through pull requests and squash merge
 * Automatic backups need a paid Supabase plan. Local encrypted backups are the replacement, see [backups.md](backups.md)
 

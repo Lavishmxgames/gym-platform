@@ -1,5 +1,5 @@
 import { captchaTokenSchema, turnstileSiteKeySchema } from "@gym/shared";
-import { TURNSTILE_ORIGIN } from "./csp";
+import { TURNSTILE_ORIGIN } from "./turnstile-origin";
 
 /**
  * Optional Cloudflare Turnstile CAPTCHA, see ADR 0020. It is on only when NEXT_PUBLIC_TURNSTILE_SITE_KEY is set, and

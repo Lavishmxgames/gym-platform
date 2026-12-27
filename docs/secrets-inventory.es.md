@@ -40,11 +40,13 @@ English: [secrets-inventory.md](secrets-inventory.md)
 ## Qué comprueba la prueba
 
 * Ningún nombre `NEXT_PUBLIC_` parece secreto: no puede contener service role, secret, private, password, token ni database url
+* Ningún módulo que cargue un archivo de cliente, directa o indirectamente, lee una variable que no sea pública. Las acciones de servidor y los tipos no se siguen, no envían código
+* `packages/shared` no lee ninguna variable de entorno
 * Ningún archivo de `apps/web/src` nombra el service role, la clave secreta ni `DATABASE_URL`
 * Un archivo marcado `"use client"`, esté donde esté la directiva antes del código, usa `process.env` solo con un literal `NEXT_PUBLIC_` o `NODE_ENV`. Las claves dinámicas y la desestructuración fallan. No importa el cliente de Supabase del servidor
 * Una llamada de registro nunca imprime valores de `process.env`
 * Límites:
-  * Una librería solo de servidor que lee un secreto y la importa un archivo de cliente no está cubierta
+  * Las importaciones de los archivos de cliente se siguen por la app y se leen como texto. No se ve una importación escrita de otra forma ni un paquete que lea un secreto
   * La revisión de registros es una heurística, solo ve llamadas `console.*` en una sola sentencia
   * No revisa los paneles reales de Vercel ni de Supabase, ni el historial de git
 * `CSP_ENFORCE` y `NUTRITION_ENABLED` son solo de servidor, pero son banderas y no secretos
