@@ -36,6 +36,26 @@ const walk = (dir: string, prefix: string) => {
 };
 walk(import.meta.dirname, "");
 
+// Takes out the elements marked data-example, with their children, found by counting the open and close tags of the same name
+const withoutExamples = (html: string) => {
+  let out = html;
+  for (let at = out.indexOf('data-example="true"'); at >= 0; at = out.indexOf('data-example="true"')) {
+    const start = out.lastIndexOf("<", at);
+    const tag = out.slice(start + 1).match(/^[a-z]+/)![0];
+    let depth = 0;
+    let end = start;
+    for (const match of out.slice(start).matchAll(new RegExp(`<(/?)${tag}\\b[^>]*>`, "g"))) {
+      depth += match[1] ? -1 : 1;
+      if (depth === 0) {
+        end = start + match.index! + match[0].length;
+        break;
+      }
+    }
+    out = out.slice(0, start) + out.slice(end);
+  }
+  return out;
+};
+
 describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
   it("has exactly one h1 and the landmarks: header, labelled navs, main and footer", async () => {
     const out = await render(locale);
@@ -77,7 +97,7 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     const soon = locale === "es" ? "Pronto" : "Soon";
     const available = locale === "es" ? "Disponible" : "Available";
     expect(out.match(new RegExp(`data-status="soon"[^>]*><svg[\\s\\S]*?</svg>${soon}<`, "g"))).toHaveLength(2);
-    expect(out.match(new RegExp(`data-status="available"[^>]*><svg[\\s\\S]*?</svg>${available}<`, "g"))!.length).toBeGreaterThanOrEqual(4);
+    expect(out.match(new RegExp(`data-status="available"[^>]*><svg[\\s\\S]*?</svg>${available}<`, "g"))!.length).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the Private pilot eyebrow and the not medical advice line", async () => {
@@ -114,13 +134,41 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     expect(out).not.toMatch(/<form\b|<script\b/);
   });
 
-  it("claims no invented figures and no medical promise", async () => {
-    const text = (await render(locale)).replace(/<[^>]*>/g, " ");
+  it("claims no invented figures and no medical promise, outside the two marked examples", async () => {
+    const text = withoutExamples(await render(locale)).replace(/<span aria-hidden="true"[^>]*>[^<]*<\/span>/g, "").replace(/<[^>]*>/g, " ");
     // The only digits allowed are the section numbers, 1RM and the 14 days of the check-in window
     expect(text.replace(/\b0[123]\b|\b1RM\b|\b14\b/g, "").match(/\d+/g)).toBeNull();
     expect(text).not.toMatch(/%|testimon|diagnos|\bcure\b|\bcura\b/i);
   });
-});
+
+  it("marks the phone and the comparison as examples with invented data", async () => {
+    const out = await render(locale);
+    expect(out.match(/data-example="true"/g)).toHaveLength(2);
+    const phone = out.match(/<div data-example="true" role="img" aria-label="([^"]+)"/)?.[1] ?? "";
+    expect(phone).toContain(locale === "es" ? "datos inventados" : "invented data");
+    expect(out).toContain(locale === "es" ? "Ejemplo con datos inventados" : "Example with invented data");
+    // The drawing has no control of its own: nothing to focus, so the one filled button of the page stays the sign up
+    const drawing = out.slice(out.indexOf('role="img"'), out.indexOf("</section>", out.indexOf('role="img"')));
+    expect(drawing).not.toMatch(/<(a|button|input|select)\b/);
+  });
+
+  it("keeps prescribed and performed in two separate cards, the prescribed one first", async () => {
+    const out = await render(locale);
+    const cards = out.match(/<section class="[^"]*">[\s\S]*?<\/section>/g)!.filter((card) => /Prescrito|Prescribed|Realizado|Performed/.test(card));
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toMatch(locale === "es" ? /Prescrito/ : /Prescribed/);
+    expect(cards[0]).not.toMatch(locale === "es" ? /Realizado/ : /Performed/);
+    expect(cards[1]).toMatch(locale === "es" ? /Realizado/ : /Performed/);
+    expect(cards[1]).not.toMatch(locale === "es" ? /Prescrito/ : /Prescribed/);
+    for (const card of cards) expect(card.match(/<li\b/g)).toHaveLength(3);
+  });
+
+  it("explains the steps as a real sequence: an ordered list of three, numbered for the eye and not for the reader", async () => {
+    const out = await render(locale);
+    const list = out.match(/<ol\b[\s\S]*?<\/ol>/)?.[0] ?? "";
+    expect(list.match(/<li\b/g)).toHaveLength(3);
+    expect(list.match(/aria-hidden="true"/g)).toHaveLength(3);
+  });});
 
 describe.each(["es", "en"] as const)("the photos of the home page (%s)", (locale) => {
   const publicDir = join(import.meta.dirname, "..", "..", "..", "public");

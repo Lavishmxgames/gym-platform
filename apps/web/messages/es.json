@@ -26,31 +26,6 @@
         "dumbbellRack": "Un estante de mancuernas oscuras en un gimnasio"
       }
     },
-    "train": {
-      "number": "01",
-      "name": "Entrena",
-      "title": "Lo que la rutina pide y lo que tú hiciste, por separado.",
-      "planned": {
-        "label": "Prescrito",
-        "title": "El plan de tu rutina",
-        "text": "Series, repeticiones y carga que pide tu rutina. Nunca se mezclan con lo que anotas al entrenar."
-      },
-      "done": {
-        "label": "Realizado",
-        "title": "Tus series reales",
-        "text": "Lo que hiciste, tal como lo hiciste, para ver tu progreso sin maquillaje."
-      },
-      "max": {
-        "label": "Tu máximo",
-        "title": "1RM",
-        "text": "Guarda tu máximo de una repetición y corrígelo cuando haga falta, sin perder el historial."
-      },
-      "progress": {
-        "label": "Progreso",
-        "title": "Gráfica y tabla",
-        "text": "Cada ejercicio muestra cómo avanzan tus series realizadas, con los valores escritos junto a la gráfica."
-      }
-    },
     "log": {
       "number": "02",
       "name": "Registra",
@@ -92,7 +67,96 @@
     },
     "headline": "Entrena con un plan. Anota lo que haces.",
     "bands": {
-      "today": "Abres Hoy y sabes qué toca."
+      "today": "Abres Hoy y sabes qué toca.",
+      "compare": "Lo prescrito y lo realizado, por separado."
+    },
+    "steps": {
+      "title": "Así se entrena con ella",
+      "open": {
+        "title": "Abres Hoy",
+        "text": "Ves la sesión que toca, con series, repeticiones y la carga que pide tu rutina."
+      },
+      "log": {
+        "title": "Anotas lo que hiciste",
+        "text": "Cada serie tal como la hiciste. Lo que pide tu rutina y lo que hiciste nunca se mezclan."
+      },
+      "progress": {
+        "title": "Ves tu progreso",
+        "text": "Una gráfica por ejercicio, con los valores escritos al lado."
+      }
+    },
+    "phone": {
+      "label": "Ejemplo de la pantalla Hoy de la app, con datos inventados",
+      "title": "Entrenamiento de hoy",
+      "block": "Bloque base, semana 3",
+      "session": "Fuerza A",
+      "exercises": {
+        "squat": {
+          "name": "Sentadilla trasera",
+          "sets": "4 × 6"
+        },
+        "bench": {
+          "name": "Press de banca",
+          "sets": "3 × 8"
+        },
+        "row": {
+          "name": "Remo con barra",
+          "sets": "3 × 10"
+        }
+      },
+      "start": "Empezar entrenamiento",
+      "week": "Esta semana",
+      "weekSentence": "2 de 5 días de entrenamiento hechos",
+      "checkin": "Check-in de hoy",
+      "checkinHint": "Un minuto",
+      "checkinDo": "Hacer"
+    },
+    "compare": {
+      "label": "Lo prescrito y lo realizado, un ejemplo",
+      "example": "Ejemplo",
+      "caption": "Ejemplo con datos inventados. En la app, cada lado vive en su propio lugar y nunca se mezclan.",
+      "planned": {
+        "label": "Prescrito",
+        "title": "Lo que pide tu rutina",
+        "rows": {
+          "squat": {
+            "name": "Sentadilla trasera",
+            "note": "Serie por serie",
+            "value": "4 × 6 · 82,5 kg"
+          },
+          "bench": {
+            "name": "Press de banca",
+            "note": "Serie por serie",
+            "value": "3 × 8 · 60 kg"
+          },
+          "row": {
+            "name": "Remo con barra",
+            "note": "Serie por serie",
+            "value": "3 × 10 · 50 kg"
+          }
+        }
+      },
+      "done": {
+        "label": "Realizado",
+        "title": "Lo que hiciste",
+        "rows": {
+          "squat": {
+            "name": "Sentadilla trasera",
+            "note": "Una serie con menos carga",
+            "value": "4 × 6 · 80 kg"
+          },
+          "bench": {
+            "name": "Press de banca",
+            "note": "La última serie no salió",
+            "value": "3 × 7 · 60 kg"
+          },
+          "row": {
+            "name": "Remo con barra",
+            "note": "Como estaba previsto",
+            "value": "3 × 10 · 50 kg"
+          }
+        }
+      }
     }
   },
   "LocaleSwitcher": {
