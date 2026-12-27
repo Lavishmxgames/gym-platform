@@ -109,6 +109,10 @@ EN
 * Cada revisión se anota en la página de Notion "Boletin de ciberseguridad" con fuentes y acciones concretas
 * El espacio de Notion es privado
 * Las acciones que necesitan código se vuelven issues con la etiqueta `type: security`
+* Los reportes se reciben, priorizan y corrigen como dice [docs/vulnerability-triage.es.md](docs/vulnerability-triage.es.md)
+* Toda corrección de seguridad llega con una prueba de regresión que falla sin ella, en el mismo pull request
+  * El flujo Policy hace fallar un pull request `type: security` o `fix(security)` que cambia código y ninguna prueba
+  * Una corrección que no se puede probar explica por qué en el cuerpo, en una línea que empieza con `Sin prueba de regresión:` o `No regression test:`
 * Las GitHub Actions se fijan a un SHA de commit completo, con la versión en un comentario
 * Las versiones nuevas de dependencias esperan 24 horas antes de instalarse, ver `minimumReleaseAge` en `pnpm-workspace.yaml`
 
