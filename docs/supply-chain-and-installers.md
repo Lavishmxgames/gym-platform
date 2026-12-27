@@ -26,7 +26,7 @@ Español: [supply-chain-and-installers.es.md](supply-chain-and-installers.es.md)
 
 * Set `serverActions.bodySizeLimit` explicitly in `apps/web/next.config` to a value that matches the largest import. Today the framework default applies and the zod limits already cap each field
 * Add a test that every server action reading a `file` field has a size cap in its schema
-* Both items are for the owner to schedule. No gap was found that needed an urgent fix
+* Both items are tracked in [issue 227](https://github.com/Lavishmxgames/gym-platform/issues/227). No gap was found that needed an urgent fix
 
 ## 2. Scripts that download or run code
 
@@ -52,6 +52,7 @@ Español: [supply-chain-and-installers.es.md](supply-chain-and-installers.es.md)
 ## 4. Integrity measures that exist
 
 * Lockfile committed, installed with `--frozen-lockfile` in CI
+* The Supabase root certificate in `packages/db/certs` was downloaded from the address Supabase publishes and compared with the chain its pooler serves. `packages/db/src/tls.test.ts` pins its fingerprint, see [ADR 0049](adr/0049-verified-tls-for-every-connection.md)
 * `minimumReleaseAge` of 1,440 minutes in `pnpm-workspace.yaml`, and a `cooldown` of 1 day in Dependabot
 * Install scripts denied by default, each exception has a written reason
 * Overrides for known advisories, with the reason in comments
