@@ -39,11 +39,6 @@ const CLASSIFIED: Record<string, { kind: Kind; reason?: string; expect?: Expecta
     expect: { returns: ["boolean"], apiCanRun: true, noWrite: true },
   },
   "app.own_exercise_use(p_exercise uuid)": { kind: "caller" },
-  "app.phase_in_program(phase uuid, prog uuid)": {
-    kind: "exception",
-    reason: "boolean check on ids the caller already holds, used in a WITH CHECK, returns no row and no column",
-    expect: { returns: ["boolean"], apiCanRun: true, noWrite: true },
-  },
   "app.program_of_section(sid uuid)": { kind: "caller" },
   "app.program_of_week(wid uuid)": { kind: "caller" },
   "app.program_of_workout(wid uuid)": { kind: "caller" },

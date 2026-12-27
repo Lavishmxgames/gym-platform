@@ -1,0 +1,29 @@
+-- app.phase_in_program answers with the rows the caller can read (issue 152, docs/backdoors.md section 10).
+--
+-- WHY. The helper is SECURITY DEFINER and returns a yes or no about two ids the caller passes, so it answers about rows the caller cannot read.
+-- As SECURITY INVOKER it fails closed. The trial of section 10 found no recursion and no refused legitimate update.
+--
+-- WHAT. One ALTER FUNCTION. The body and `SET search_path = ''` do not change. No table, policy or grant changes.
+-- The helper is used by the policies program_weeks_refs_insert and program_weeks_refs_update, and public.create_program goes through the first.
+-- app.log_links_ok stays SECURITY DEFINER on purpose (section 10).
+--
+-- ORDER. No app change depends on it, it can be applied before or after any deploy.
+--
+-- AGENTS DO NOT APPLY THIS FILE (docs/migrations.md). The owner rehearses it on gym-QAE, audits it and applies it to gym-dev before the merge.
+--
+-- AUDIT BEFORE APPLYING (flags only, no personal data). Expected: true, {search_path=""}
+--   SELECT prosecdef, proconfig FROM pg_proc WHERE oid = 'app.phase_in_program(uuid,uuid)'::regprocedure;
+--
+-- AUDIT AFTER APPLYING. Same query, expected: false, {search_path=""}
+--
+-- REHEARSAL ON gym-QAE, with disposable synthetic accounts:
+--   1. The owner creates a routine with phases, in the app or with public.create_program. It must work
+--   2. The owner and a coach with the training scope who created it point a week to one of its phases. 1 row each
+--   3. A phase of another program is refused by row level security
+--   4. On a program with many weeks, run EXPLAIN ANALYZE of an update and of a read of program_weeks, before and after, and keep the times:
+--      each written row now evaluates the select policy of program_phases
+--
+-- ROLLBACK NOTE. In one transaction:
+--   ALTER FUNCTION app.phase_in_program(uuid, uuid) SECURITY DEFINER;
+
+ALTER FUNCTION app.phase_in_program(uuid, uuid) SECURITY INVOKER;

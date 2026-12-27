@@ -45,7 +45,6 @@ const SECURITY_DEFINER: Record<string, Entry> = {
   "app.line_fits_log": { kind: "policy-helper-session", migration: "0014", reason: "Checks that a planned line fits the log of the session user. Used by a check of set_logs" },
   "app.user_of_workout_log": { kind: "policy-helper-session", migration: "0001", reason: "Owner of a workout log, only when the session may see it. Used by policies" },
   "app.log_links_ok": { kind: "policy-helper-id", migration: "0014", reason: "Boolean about two ids. Runs as owner so the policy of the log table is not applied twice. Open ids are random uuids" },
-  "app.phase_in_program": { kind: "policy-helper-id", migration: "0001", reason: "Boolean about two ids. Used by policies" },
   "app.program_of_section": { kind: "policy-helper-gated", migration: "0001", reason: "Maps a section id to its program id, NULL unless the caller can read the program. Used by policies" },
   "app.program_of_week": { kind: "policy-helper-gated", migration: "0001", reason: "Maps a week id to its program id, NULL unless the caller can read the program. Used by policies" },
   "app.program_of_workout": { kind: "policy-helper-gated", migration: "0001", reason: "Maps a workout id to its program id, NULL unless the caller can read the program. Used by policies" },

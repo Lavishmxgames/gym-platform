@@ -181,6 +181,7 @@ Lista para pegar en la página de Notion "Boletin de ciberseguridad":
 * Recomendación: pasar `app.phase_in_program` a `SECURITY INVOKER` y mantener `app.log_links_ok` como `SECURITY DEFINER`
 * Decisión de hoy: aquí no se escribe ninguna migración. Una migración que toca un ayudante de políticas de tablas de datos de salud necesita el ensayo en gym-QAE y la auditoría por el flujo de la persona dueña en [migrations.es.md](migrations.es.md)
 * Riesgo aceptado mientras ambas sigan como `SECURITY DEFINER`: cada una es un sí o no para un par de ids que pasa quien llama. La respuesta es un bit para ids imposibles de adivinar, y nunca una fila. Los controles son los permisos (solo authenticated, ver `function-grants.test.ts`), el `search_path = ''`, la clasificación en `definer-scope.test.ts` y `backdoors.test.ts`, y las pruebas de comportamiento de `definer-helpers.test.ts`
+* La migración 0054 está escrita y sin aplicar: la decisión de arriba y los pasos de abajo siguen hasta que la persona dueña la ensaye
 * Seguimiento para la persona dueña, si acepta la recomendación:
   * abrir un issue de migración que ejecute `ALTER FUNCTION app.phase_in_program(uuid, uuid) SECURITY INVOKER`, con una nota de reversa que la devuelva a `SECURITY DEFINER`. `ALTER FUNCTION` conserva `SET search_path = ''` y es transaccional
   * el ayudante se usa también en la política de INSERT `program_weeks_refs_insert`, y `public.create_program` (invoker, migraciones 0011 y 0013) inserta una fase y luego una semana que apunta a ella. La prueba cubrió ambas

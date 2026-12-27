@@ -4,7 +4,8 @@ import { asUser, createTestDb } from "./testing/pglite";
 
 // Behaviour of the two boolean definer helpers of issue 152: app.phase_in_program (migration 0001) and app.log_links_ok (0014).
 // Each one answers a yes or no about a pair of ids that the caller passes, and is used in a restrictive UPDATE WITH CHECK policy
-// (program_weeks_refs_update and workout_logs_links_update). Today both are SECURITY DEFINER, so the answer does not depend on who asks.
+// (program_weeks_refs_update and workout_logs_links_update). log_links_ok is SECURITY DEFINER, so its answer does not depend on who asks. phase_in_program is
+// SECURITY INVOKER since migration 0054.
 // This file describes that behaviour, with invented people and rows, and then the update that must pass and the update that must be
 // refused on the tables that use them. It is the base of the invoker trial recorded in docs/backdoors.md: the same file has to pass
 // if a helper is ever changed, or the change is not safe.
@@ -161,8 +162,11 @@ afterAll(async () => {
   await db.close();
 });
 
-describe("app.phase_in_program answers the same for every caller", () => {
-  it.each(PEOPLE)("%s: a real pair is true, a foreign pair is false", async (_name, user) => {
+describe("app.phase_in_program answers from what the caller can read (SECURITY INVOKER, migration 0054)", () => {
+  const readers = PEOPLE.filter(([name]) => name === "owner" || name === "coach with training");
+  const others = PEOPLE.filter(([name]) => name !== "owner" && name !== "coach with training");
+
+  it.each(readers)("%s: a real pair is true, a foreign pair is false", async (_name, user) => {
     expect(await phaseIn(user, phaseA, programA)).toBe(true);
     expect(await phaseIn(user, phaseCarol, programCarol)).toBe(true);
     // A phase of another program, a program of another phase, and a pair of random ids
@@ -172,19 +176,18 @@ describe("app.phase_in_program answers the same for every caller", () => {
     expect(await phaseIn(user, randomA, programA)).toBe(false);
   });
 
+  it.each(others)("%s: false for a real pair too, the phase cannot be read", async (_name, user) => {
+    expect((await asPerson(user, "SELECT id FROM public.program_phases WHERE id = $1", [phaseA])).rows).toHaveLength(0);
+    expect(await phaseIn(user, phaseA, programA)).toBe(false);
+    expect(await phaseIn(user, phaseCarol, programCarol)).toBe(false);
+  });
+
   it("is false for a missing id, never null", async () => {
     expect(await phaseIn(alice, null, programA)).toBe(false);
     expect(await phaseIn(alice, phaseA, null)).toBe(false);
     expect(await phaseIn(alice, null, null)).toBe(false);
   });
 
-  it("is not blocked by the policies of program_phases: the stranger and the revoked coach get true for a real pair", async () => {
-    // The stranger cannot read the phase, and still gets the answer of the owner. This is what DEFINER does today
-    expect((await asPerson(bob, "SELECT id FROM public.program_phases WHERE id = $1", [phaseA])).rows).toHaveLength(0);
-    expect((await asPerson(frank, "SELECT id FROM public.program_phases WHERE id = $1", [phaseA])).rows).toHaveLength(0);
-    expect(await phaseIn(bob, phaseA, programA)).toBe(true);
-    expect(await phaseIn(frank, phaseA, programA)).toBe(true);
-  });
 });
 
 describe("app.log_links_ok answers the same for every caller", () => {

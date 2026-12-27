@@ -181,6 +181,7 @@ Ready to paste into the Notion page "Boletin de ciberseguridad":
 * Recommendation: switch `app.phase_in_program` to `SECURITY INVOKER`, keep `app.log_links_ok` as `SECURITY DEFINER`
 * Decision today: no migration is written here. A migration that touches a policy helper of health data tables needs the rehearsal on gym-QAE and the audit through the owner flow in [migrations.md](migrations.md)
 * Accepted risk while both stay `SECURITY DEFINER`: each one is a yes or no for a pair of ids the caller passes. The answer is one bit for ids that cannot be guessed, and never a row. The controls are the grants (authenticated only, see `function-grants.test.ts`), the `search_path = ''`, the classification in `definer-scope.test.ts` and `backdoors.test.ts`, and the behaviour tests of `definer-helpers.test.ts`
+* Migration 0054 is written and not yet applied: the decision above and the steps below stand until the owner rehearses it
 * Follow up for the owner, if the recommendation is accepted:
   * open a migration issue that runs `ALTER FUNCTION app.phase_in_program(uuid, uuid) SECURITY INVOKER`, with a rollback note that sets it back to `SECURITY DEFINER`. `ALTER FUNCTION` keeps `SET search_path = ''` and is transactional
   * the helper is used by the INSERT policy `program_weeks_refs_insert` too, and `public.create_program` (invoker, migrations 0011 and 0013) inserts a phase and then a week that points to it. The trial covered both
