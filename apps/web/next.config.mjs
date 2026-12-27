@@ -19,6 +19,10 @@ const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@gym/shared"],
   poweredByHeader: false,
+  // The largest request of a server action is a routine import: a file of 200,000 bytes, up to as many again for the line
+  // breaks a form adds, and the decisions, 100,000 characters of up to 3 bytes each. This is above that and below the 1 MB
+  // default (issue 227)
+  experimental: { serverActions: { bodySizeLimit: "800kb" } },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
