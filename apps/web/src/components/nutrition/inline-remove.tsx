@@ -26,6 +26,7 @@ export function InlineRemove({ action, fields, question, label }: Props) {
       fields={fields}
       cancelLabel={t("cancel")}
       summaryClass={`${summaryLinkClass} min-w-11 list-none justify-center [&::-webkit-details-marker]:hidden`}
+      groupLabel={question}
       formClass="flex flex-wrap items-center gap-3"
       trigger={
         <span className="group-open:hidden">

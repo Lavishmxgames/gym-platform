@@ -246,7 +246,7 @@ export async function mergeExerciseAction(formData: FormData): Promise<void> {
   const parsed = mergeExerciseInputSchema.safeParse({ exerciseId: exerciseId.data, targetId: field(formData, "targetId"), confirm: field(formData, "confirm") });
   if (!parsed.success) {
     // Which part was wrong: the confirmation, or the choice of the public exercise
-    back(field(formData, "confirm") !== "yes" ? "confirm_needed" : "target_invalid");
+    back(isConfirmed(formData) ? "target_invalid" : "confirm_needed");
     return;
   }
 

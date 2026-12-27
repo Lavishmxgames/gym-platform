@@ -429,6 +429,7 @@ describe("deleteSetAction", () => {
   it.each([{}, { confirm: "no" }])("removes nothing without the confirmation (%o)", async (extra) => {
     await deleteSetAction(form({ setId: ids.set, workoutLogId: ids.log, ...extra })).catch(() => undefined);
     expect(callsOn("set_logs", "delete")).toHaveLength(0);
+    expect(JSON.stringify(mocks.redirect.mock.calls)).toContain("error=delete_failed");
   });
 
   it("ignores ids that are not UUIDs", async () => {

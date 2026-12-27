@@ -17,6 +17,7 @@ export function ConfirmAction({
   bodyClass,
   formClass,
   intro,
+  groupLabel,
   children,
 }: {
   action: (formData: FormData) => void | Promise<void>;
@@ -29,6 +30,8 @@ export function ConfirmAction({
   bodyClass?: string;
   formClass?: string;
   intro?: ReactNode;
+  /** The question, read by a screen reader when the focus reaches the Yes */
+  groupLabel?: string;
   children: ReactNode;
 }) {
   return (
@@ -39,7 +42,7 @@ export function ConfirmAction({
       </summary>
       <div className={bodyClass}>
         {intro}
-        <form action={action} className={formClass}>
+        <form action={action} role={groupLabel ? "group" : undefined} aria-label={groupLabel} className={formClass}>
           {Object.entries(fields).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}

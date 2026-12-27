@@ -38,6 +38,7 @@ export function ConfirmRemove({
       summaryClass={look === "text" ? summaryTextButtonClass : buttonTriggerClass}
       className="group flex flex-col items-end gap-2"
       bodyClass="flex flex-col items-end gap-3"
+      groupLabel={question}
       intro={<p className="max-w-prose text-base text-ink">{question}</p>}
       trigger={
         <span className="group-open:hidden">

@@ -347,6 +347,7 @@ describe("deleteCheckInAction", () => {
   it.each([{}, { confirm: "no" }])("removes nothing without the confirmation (%o)", async (extra) => {
     await deleteCheckInAction(form({ checkInId: ids.checkIn, ...extra })).catch(() => undefined);
     expect(callsOn("daily_check_ins", "delete")).toHaveLength(0);
+    expect(JSON.stringify(mocks.redirect.mock.calls)).toContain("error=delete_failed");
   });
 
   it("removes only a row of the signed in person", async () => {

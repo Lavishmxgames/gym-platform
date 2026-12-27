@@ -186,6 +186,7 @@ describe("the daily log", () => {
     const html = board("en");
     expect(html).toContain('aria-label="Edit Rolled oats"');
     expect(html).toContain('<span class="sr-only">Remove Rolled oats</span>');
+    expect(html).toContain('name="confirm" value="yes"');
     expect(html).toContain('<span class="sr-only">Remove 250 ml of water</span>');
   });
 

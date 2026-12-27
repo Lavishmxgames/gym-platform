@@ -242,6 +242,7 @@ describe("deleteMaxAction", () => {
   it.each([{}, { confirm: "no" }])("removes nothing without the confirmation (%o)", async (extra) => {
     await deleteMaxAction(form({ maxId: ids.max, ...extra })).catch(() => undefined);
     expect(callsOn("one_rep_maxes", "delete")).toHaveLength(0);
+    expect(JSON.stringify(mocks.redirect.mock.calls)).toContain("error=delete_failed");
   });
 
   it("removes only a row of the signed in person", async () => {
