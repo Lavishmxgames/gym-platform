@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { asUser, createTestDb } from "./testing/pglite";
 
-// Behaviour of the two boolean definer helpers of issue 152: app.phase_in_program (migration 0001) and app.log_links_ok (0014).
+// Behaviour of the two boolean helpers of issue 152: app.phase_in_program (migration 0001) and app.log_links_ok (0014).
 // Each one answers a yes or no about a pair of ids that the caller passes, and is used in a restrictive UPDATE WITH CHECK policy
 // (program_weeks_refs_update and workout_logs_links_update). log_links_ok is SECURITY DEFINER, so its answer does not depend on who asks. phase_in_program is
 // SECURITY INVOKER since migration 0054.
@@ -342,6 +342,12 @@ describe("the INSERT path of app.phase_in_program: program_weeks_refs_insert and
     const added = await asPerson(alice, "INSERT INTO public.program_weeks (program_id, phase_id, week_number) VALUES ($1, $2, 7)", [programA, phaseA]);
     expect(added.affectedRows).toBe(1);
     await db.exec(`DELETE FROM public.program_weeks WHERE program_id = '${programA}' AND week_number = 7`);
+  });
+
+  it("lets a coach with training insert a week with a phase in the program the coach created", async () => {
+    const added = await asPerson(carol, "INSERT INTO public.program_weeks (program_id, phase_id, week_number) VALUES ($1, $2, 9)", [programCarol, phaseCarol]);
+    expect(added.affectedRows).toBe(1);
+    await db.exec(`DELETE FROM public.program_weeks WHERE program_id = '${programCarol}' AND week_number = 9`);
   });
 
   it("refuses a week that points to a phase of another program or to an unknown phase", async () => {

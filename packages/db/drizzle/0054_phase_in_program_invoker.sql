@@ -16,12 +16,13 @@
 --
 -- AUDIT AFTER APPLYING. Same query, expected: false, {search_path=""}
 --
--- REHEARSAL ON gym-QAE, with disposable synthetic accounts:
+-- REHEARSAL ON gym-QAE, with disposable synthetic accounts. Run steps 2 to 4 through the API, or as authenticated with the claims of the person:
+-- as postgres in the SQL editor row level security is bypassed and nothing is proven. Check m_migrations_applied first (see the journal issue)
 --   1. The owner creates a routine with phases, in the app or with public.create_program. It must work
 --   2. The owner and a coach with the training scope who created it point a week to one of its phases. 1 row each
 --   3. A phase of another program is refused by row level security
---   4. On a program with many weeks, run EXPLAIN ANALYZE of an update and of a read of program_weeks, before and after, and keep the times:
---      each written row now evaluates the select policy of program_phases
+--   4. On a program with many weeks, run EXPLAIN ANALYZE of an insert and of an update of program_weeks, before and after, and keep the times:
+--      each written row now evaluates the select policy of program_phases. A read does not call the function
 --
 -- ROLLBACK NOTE. In one transaction:
 --   ALTER FUNCTION app.phase_in_program(uuid, uuid) SECURITY DEFINER;
