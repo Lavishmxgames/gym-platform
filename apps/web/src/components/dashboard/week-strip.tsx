@@ -62,8 +62,17 @@ function NoProgram({ startsOn }: { startsOn: string | null }) {
   );
 }
 
-// The fill of the bar: one fixed class for each count of days, never a `style` attribute (ADR 0008). Seven days at most
-const fillWidth = ["w-0", "w-1/7", "w-2/7", "w-3/7", "w-4/7", "w-5/7", "w-6/7", "w-full"] as const;
+// The fill of the bar: one fixed class for each pair of days done and days planned, never a `style` attribute (ADR 0008). Seven days at most
+const fillWidth: string[][] = [
+  ["w-0"],
+  ["w-0", "w-full"],
+  ["w-0", "w-1/2", "w-full"],
+  ["w-0", "w-1/3", "w-2/3", "w-full"],
+  ["w-0", "w-1/4", "w-2/4", "w-3/4", "w-full"],
+  ["w-0", "w-1/5", "w-2/5", "w-3/5", "w-4/5", "w-full"],
+  ["w-0", "w-1/6", "w-2/6", "w-3/6", "w-4/6", "w-5/6", "w-full"],
+  ["w-0", "w-1/7", "w-2/7", "w-3/7", "w-4/7", "w-5/7", "w-6/7", "w-full"],
+];
 
 // The seven marks of proposal B: done is a filled royal dot, today a navy ring, the rest hollow. The shape of the outline tells
 // the rest apart (dashed is still to come, solid gray is missed, a faint one is rest) and the caption below says it in words
@@ -92,7 +101,7 @@ function Days({ days, done, total }: { days: WeekModel["days"]; done: number; to
     <div className="flex flex-col gap-3">
       {total > 0 ? (
         <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-labelledby="week-subtitle" className="h-2 w-full overflow-hidden rounded-full bg-tint">
-          <div data-week-fill className={`h-full rounded-full bg-royal ${fillWidth[Math.min(7, Math.max(0, done))]}`} />
+          <div data-week-fill className={`h-full rounded-full bg-royal ${fillWidth[Math.min(7, total)]?.[Math.min(done, total)] ?? "w-0"}`} />
         </div>
       ) : null}
       <ol aria-label={t("listLabel")} className="grid grid-cols-7 gap-1">

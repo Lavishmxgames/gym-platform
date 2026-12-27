@@ -348,7 +348,7 @@ describe("the week strip", () => {
     expect(bar).toContain('aria-valuenow="1"');
     expect(bar).toContain('aria-labelledby="week-subtitle"');
     expect(html).toContain('id="week-subtitle"');
-    expect(html).toContain("w-1/7");
+    expect(html).toContain("w-1/5");
   });
 
   it("fills the bar with a fixed class for each count and leaves it out when no day is planned", () => {
