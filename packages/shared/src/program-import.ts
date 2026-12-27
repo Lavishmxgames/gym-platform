@@ -106,12 +106,15 @@ function problem(ctx: Ctx, path: Path, code: string, message: string, values: Re
   ctx.addIssue({ code: "custom", path, message, params: { code, ...values } });
 }
 
+/** Only an outer bound, five digits. The ceiling of each measure is checked with the measure of the exercise, so the message names the right one */
+const AMOUNT_TYPED_MAX = 99999;
+
 /** What one exercise asks for in one week. Which load field is required depends on the load type of the exercise. */
 export const progressionStepSchema = z
   .object({
     sets: int(1, 100).optional(),
     // One number, or a range [min, max]. The unit is the measure of the exercise
-    reps: z.union([int(1, 3600), z.tuple([int(1, 3600), int(1, 3600)])]).optional(),
+    reps: z.union([int(1, AMOUNT_TYPED_MAX), z.tuple([int(1, AMOUNT_TYPED_MAX), int(1, AMOUNT_TYPED_MAX)])]).optional(),
     // Free text prescription for what is not sets of reps, for example "10 min", "5 x 40 m @ 130 kg" or "as available"
     text: text(120).optional(),
     percent1rm: z.number().gt(0).max(120).optional(),

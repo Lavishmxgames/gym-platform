@@ -125,7 +125,7 @@ function toSeconds(text: string): number | null {
 
 /** `8` or `6-8` */
 function toReps(text: string): number | [number, number] | null {
-  const match = /^(\d{1,4})(?:[ \t]*[-–][ \t]*(\d{1,4}))?$/.exec(text);
+  const match = /^(\d{1,5})(?:[ \t]*[-–][ \t]*(\d{1,5}))?$/.exec(text);
   if (!match) return null;
   return match[2] === undefined ? Number(match[1]) : [Number(match[1]), Number(match[2])];
 }
@@ -522,7 +522,7 @@ export function readRoutineMarkdown(text: string, locale: ImportLocale): Markdow
         const head = (cut < 0 ? segment : segment.slice(0, cut)).trim();
         const tail = cut < 0 ? "" : segment.slice(cut + 1).trim();
         const marker = cut < 0 ? "" : segment[cut]!;
-        const match = /^(\d{1,3})[ \t]*[x×][ \t]*(\d{1,4})(?:[ \t]*[-–][ \t]*(\d{1,4}))?(?:[ \t]*([A-Za-z]{1,10}))?$/.exec(head);
+        const match = /^(\d{1,3})[ \t]*[x×][ \t]*(\d{1,5})(?:[ \t]*[-–][ \t]*(\d{1,5}))?(?:[ \t]*([A-Za-z]{1,10}))?$/.exec(head);
         if (!match) {
           bad("segmentUnknown", { value: shown(segment) });
           continue;

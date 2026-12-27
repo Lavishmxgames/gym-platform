@@ -4,8 +4,8 @@ import { resolveBarLoad, weightModeSchema } from "./bar-load";
 import { weightInputSchema, type WeightUnit } from "./weight";
 
 /**
- * The highest amount a performed set can hold: 200 reps, 24 hours or 500 km. Same as the database (ADR 0050). A plan still stops at
- * `MEASURE_CEILING`, the importer changes in the next part of issue 193
+ * The highest amount a performed set can hold: 200 reps, 24 hours or 500 km. Same as the database (ADR 0050). A plan stops lower,
+ * at `MEASURE_CEILING`
  */
 export const LOGGED_CEILING: Record<PrescriptionMeasure, number> = { reps: 200, seconds: 86400, meters: 500000 };
 

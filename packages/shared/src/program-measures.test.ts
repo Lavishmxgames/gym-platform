@@ -64,10 +64,10 @@ describe("plan validation with the ceilings of the database", () => {
 
   it("accepts 60 seconds and 40 meters and refuses the same numbers over their ceiling", () => {
     expect(ok({ measure: "seconds", repsMin: 60, repsMax: 60 })).toBe(true);
-    expect(ok({ measure: "seconds", repsMin: 3600, repsMax: 3600 })).toBe(true);
-    expect(ok({ measure: "seconds", repsMax: 3601 })).toBe(false);
-    expect(ok({ measure: "meters", repsMin: 2000, repsMax: 2000 })).toBe(true);
-    expect(ok({ measure: "meters", repsMax: 2001 })).toBe(false);
+    expect(ok({ measure: "seconds", repsMin: 28800, repsMax: 28800 })).toBe(true);
+    expect(ok({ measure: "seconds", repsMax: 28801 })).toBe(false);
+    expect(ok({ measure: "meters", repsMin: 30000, repsMax: 30000 })).toBe(true);
+    expect(ok({ measure: "meters", repsMax: 30001 })).toBe(false);
     expect(ok({ measure: "reps", repsMin: 200, repsMax: 200 })).toBe(true);
     expect(ok({ measure: "reps", repsMax: 201 })).toBe(false);
     // Without a measure the line counts reps, so 60 is fine and 300 is not
@@ -136,7 +136,7 @@ describe("plan validation with the ceilings of the database", () => {
     const plan = buildProgramPlan("conditioning_2", "en");
     const ids = new Map(planSlugs(plan).map((slug, index) => [slug, `id-${index}`]));
     const bad = structuredClone(plan);
-    bad.weeks[0]!.workouts[0]!.sections[1]!.exercises[0]!.repsMax = 3000;
+    bad.weeks[0]!.workouts[0]!.sections[1]!.exercises[0]!.repsMax = 30001;
     expect(() => programPlanPayload(bad, ids)).toThrow(/invalid plan at weeks\.0\.workouts\.0\.sections\.1\.exercises\.0\.repsMax/);
     const badCore = structuredClone(plan);
     badCore.weeks[0]!.coreLevel = 11;

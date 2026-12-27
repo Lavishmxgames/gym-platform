@@ -96,6 +96,18 @@ describe("the format, written in different ways", () => {
     expect(first("* Dip | 3 x 8 @ bodyweight").loadType).toBe("bodyweight");
   });
 
+  it("reads a long run or a long ride, five digits included", () => {
+    expect(first("* Run | 1 x 5000 m")).toMatchObject({ measure: "meters", fixed: { sets: 1, reps: 5000 } });
+    expect(first("* Ride | 1 x 20000-30000 m")).toMatchObject({ measure: "meters", fixed: { reps: [20000, 30000] } });
+    expect(first("* Ride | 1 x 28800 s")).toMatchObject({ measure: "seconds", fixed: { reps: 28800 } });
+  });
+
+  it("reads a five digit amount in a progression table", () => {
+    const table = "## Progressions\n\n### t\n\n| week | sets | reps |\n| --- | --- | --- |\n| 1 | 1 | 10000-30000 |\n| 2 | 1 | 20000 |\n";
+    const doc = modelOf(parseRoutineText(`${withBody("* Ride | table t | measure: meters")}\n${table}`, "en"));
+    expect(doc.progressions.t).toMatchObject([{ reps: [10000, 30000] }, { reps: 20000 }]);
+  });
+
   it("reads free text, with or without sets, rest and the other keys", () => {
     expect(first("* Bike | text: 10 min").fixed).toEqual({ text: "10 min" });
     expect(first("* Single | 1 x 1 @ 90% | text: heavy single at the end | rest: 3 min").fixed).toEqual({ sets: 1, reps: 1, percent1rm: 90, text: "heavy single at the end", restSeconds: 180 });

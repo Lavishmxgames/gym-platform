@@ -51,6 +51,22 @@ describe("importing the example", () => {
     expect(lines).toBe(result.lines);
   });
 
+  it("stores a long aerobic amount, up to the ceilings of a plan (ADR 0050)", async () => {
+    const long = structuredClone(example) as { progressions: Record<string, ({ reps?: number } | null)[]> };
+    long.progressions.plank![0]!.reps = 28800;
+    long.progressions.carry![0]!.reps = 30000;
+    const { programId } = await importAs(erin, long);
+    const stored = await count(
+      `SELECT count(*)::int AS n FROM public.workout_exercises e
+         JOIN public.workout_sections s ON s.id = e.section_id
+         JOIN public.workouts w ON w.id = s.workout_id
+         JOIN public.program_weeks k ON k.id = w.program_week_id
+        WHERE k.program_id = $1 AND ((e.measure = 'seconds' AND e.reps_max = 28800) OR (e.measure = 'meters' AND e.reps_max = 30000))`,
+      [programId],
+    );
+    expect(stored).toBeGreaterThanOrEqual(2);
+  });
+
   it("stores the measure, per side, load rule and core level, and the load as a percent", async () => {
     const { programId } = await importAs(frank);
     const rows = await db.query<{ slug: string; measure: string; per_side: boolean; load_rule: string; load_type: string; percent_1rm: number | null; fixed_kg: number | null }>(
