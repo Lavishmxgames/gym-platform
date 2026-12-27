@@ -69,4 +69,4 @@ Español: [README.es.md](README.es.md)
 | 0047 | Key rotation periods and no secret API keys in Supabase | accepted | [EN](0047-key-rotation-and-no-secret-api-keys.md) | [ES](0047-key-rotation-and-no-secret-api-keys.es.md) |
 | 0048 | Vulnerability triage, target times and regression tests | accepted | [EN](0048-vulnerability-triage-and-regression-tests.md) | [ES](0048-vulnerability-triage-and-regression-tests.es.md) |
 | 0049 | Verified TLS for every database connection | accepted | [EN](0049-verified-tls-for-every-connection.md) | [ES](0049-verified-tls-for-every-connection.es.md) |
-| 0050 | Long aerobic sets, distance and time | proposed | [EN](0050-long-aerobic-sets.md) | [ES](0050-long-aerobic-sets.es.md) |
+| 0050 | Long aerobic sets, distance and time | accepted | [EN](0050-long-aerobic-sets.md) | [ES](0050-long-aerobic-sets.es.md) |
