@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // The Stone and royal blue palette lives once, in the `@theme` block of globals.css (ADR 0014). This test reads it from there, so a
@@ -403,5 +403,50 @@ describe("the open workout pages (issue 202)", () => {
     expect(forms.find((form) => form.includes("nested={item.id !== filledLineId}"))).toBeDefined();
     expect(forms.find((form) => form.includes("nested={!isCurrent || item.id !== filledLineId}"))).toBeDefined();
     expect(forms.find((form) => !form.includes("line="))).toContain("nested={hasCurrentForm}");
+  });
+});
+
+describe("motion in the app (ADR 0014 addendum of 2026-12-26, issue 160)", () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : /\.tsx$/.test(entry.name) ? [join(dir, entry.name)] : []));
+  // A class that moves something: scale, translate or rotate on a pointer or focus state, animate, a duration or a transition of a transform property
+  const moves = /(?:^|[\s"'`:])((?:[a-z-]+:)*)(-?(?:scale|translate|rotate)(?:-[xyz])?-[\w./[\]-]+|animate-[\w-]+|duration-[\w-]+|transition-\[[^\]]*(?:scale|translate|transform|opacity)[^\]]*\])/g;
+  const allowed = new Set(["components/ui/button.tsx"]);
+  const sources = walk(import.meta.dirname).filter((file) => !/\.test\.tsx?$/.test(file)).map((file) => ({ rel: relative(import.meta.dirname, file).replaceAll("\\", "/"), text: readFileSync(file, "utf8") }));
+
+  it("uses a class that moves something only in the shared Button, and always behind motion-safe", () => {
+    for (const { rel, text } of sources) {
+      // A fixed rotation of an open `details` (group-open:rotate-180) has no transition: it is a state, not a movement
+      const real = [...text.matchAll(moves)].filter((match) => !/^-?(?:scale|translate|rotate)/.test(match[2]!) || /(?:hover|active|focus|focus-visible|group-hover|peer-hover):/.test(match[1]!));
+      if (real.length === 0) continue;
+      expect(allowed.has(rel), `${rel} has a moving class`).toBe(true);
+      for (const match of real) {
+        if (/^-?(?:scale|translate|rotate)/.test(match[2]!)) expect(match[1], `${rel}: ${match[0]}`).toContain("motion-safe:");
+      }
+    }
+  });
+
+  it("presses the Button with scale 0.97 for 100 ms, and not when it is disabled", () => {
+    const button = sources.find((source) => source.rel === "components/ui/button.tsx")!.text;
+    expect(button).toContain("motion-safe:active:scale-97");
+    expect(button).toContain("motion-safe:disabled:active:scale-100");
+    expect(button).toContain("motion-safe:aria-disabled:active:scale-100");
+    expect(button).toContain("[transition-duration:150ms,150ms,150ms,100ms]");
+    expect(button).toContain("transition-[color,background-color,border-color,scale]");
+  });
+
+  it("fills the week bar once with an individual scale from 0 1, 400 ms, from the left, inside the no-preference guard", () => {
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const guard = plain.lastIndexOf("@media (prefers-reduced-motion: no-preference)");
+    const block = plain.slice(guard);
+    expect(block).toMatch(/@keyframes week-fill\s*\{\s*from\s*\{\s*scale:\s*0 1;\s*\}\s*\}/);
+    expect(block).toContain("transform-origin: left");
+    expect(block).toMatch(/animation:\s*week-fill 400ms cubic-bezier\(0\.23, 1, 0\.32, 1\) both/);
+    expect(block).not.toMatch(/animation-iteration-count:\s*infinite|\binfinite\b/);
+    // The class is outside the guard nowhere: without motion the bar is just full
+    expect(plain.slice(0, guard)).not.toContain(".week-fill");
+    const strip = readFileSync(join(import.meta.dirname, "components/dashboard/week-strip.tsx"), "utf8");
+    expect(strip).toContain("week-fill");
+    expect(strip).not.toMatch(/style=/);
   });
 });

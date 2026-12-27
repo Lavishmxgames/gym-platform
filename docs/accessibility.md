@@ -93,7 +93,7 @@ The app aims at WCAG 2.2 level AA. This page lists the rules in force and says w
 
 * `globals.css` has a `prefers-reduced-motion: reduce` rule that cuts animation and transition time and turns off smooth scrolling
 * All motion lives inside `prefers-reduced-motion: no-preference`, and it only animates `opacity`, `translate` and `scale`. `design-tokens.test.ts` enforces both
-* Motion exists on the public home page only, see ADR 0014. Cards in the app have no hover lift and no transition
+* Motion exists on the public home page and, in the app, in two movements only (ADR 0014 addendum of 2026-12-26): the press of the shared `Button` (`scale` 0.97, 100 ms, never on a disabled or `aria-disabled` control) and the fill of the week bar on Today (`scale`, 400 ms, once for each load). Both sit behind `prefers-reduced-motion: no-preference`, and with reduced motion nothing moves and the bar is simply full. A class scan in `design-tokens.test.ts` fails if a moving class appears anywhere else. Cards in the app have no hover lift and no transition
 
 ## What no test covers
 

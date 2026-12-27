@@ -5,7 +5,9 @@ export type ButtonVariant = "primary" | "accent" | "secondary" | "outline" | "da
 export type ButtonSize = "md" | "lg";
 
 // Every control is at least 44 px tall, the app wide touch target rule of docs/accessibility.md
-const base = "inline-flex min-h-11 items-center justify-center rounded-full px-6 text-center font-semibold no-underline transition-colors";
+// Colours keep their 150 ms ease of always. The press (ADR 0014 addendum of 2026-12-26) moves only the individual `scale`: 0.97 while held, 100 ms ease out,
+// never on a disabled or `aria-disabled` control, and only when the person has not asked for reduced motion (`motion-safe`). The button never changes the layout around it
+const base = "inline-flex min-h-11 items-center justify-center rounded-full px-6 text-center font-semibold no-underline transition-[color,background-color,border-color,scale] [transition-duration:150ms,150ms,150ms,100ms] [transition-timing-function:cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0.4,0,0.2,1),cubic-bezier(0,0,0.2,1)] motion-safe:active:scale-97 motion-safe:disabled:active:scale-100 motion-safe:aria-disabled:active:scale-100";
 
 const variants: Record<ButtonVariant, string> = {
   // Filled, for light surfaces: surface on royal 9.71 to 1

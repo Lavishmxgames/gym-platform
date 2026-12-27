@@ -101,7 +101,7 @@ function Days({ days, done, total }: { days: WeekModel["days"]; done: number; to
     <div className="flex flex-col gap-3">
       {total > 0 ? (
         <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-labelledby="week-subtitle" className="h-2 w-full overflow-hidden rounded-full bg-tint">
-          <div data-week-fill className={`h-full rounded-full bg-royal ${fillWidth[Math.min(7, total)]?.[Math.min(done, total)] ?? "w-0"}`} />
+          <div data-week-fill className={`week-fill h-full rounded-full bg-royal ${fillWidth[Math.min(7, total)]?.[Math.min(done, total)] ?? "w-0"}`} />
         </div>
       ) : null}
       <ol aria-label={t("listLabel")} className="grid grid-cols-7 gap-1">

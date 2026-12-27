@@ -93,7 +93,7 @@ La app busca cumplir WCAG 2.2 nivel AA. Esta página lista las reglas vigentes e
 
 * `globals.css` tiene una regla `prefers-reduced-motion: reduce` que acorta animaciones y transiciones y desactiva el desplazamiento suave
 * Todo el movimiento está dentro de `prefers-reduced-motion: no-preference` y solo anima `opacity`, `translate` y `scale`. `design-tokens.test.ts` exige ambas cosas
-* El movimiento existe solo en la página de inicio pública, ver ADR 0014. Las tarjetas de la app no se elevan al pasar el cursor ni tienen transición
+* El movimiento existe en la página de inicio pública y, en la app, en dos movimientos solamente (apéndice del ADR 0014 del 2026-12-26): la pulsación del `Button` compartido (`scale` 0,97, 100 ms, nunca en un control desactivado o con `aria-disabled`) y el llenado de la barra de la semana en Hoy (`scale`, 400 ms, una vez por carga). Ambos están detrás de `prefers-reduced-motion: no-preference`, y con movimiento reducido nada se mueve y la barra simplemente está llena. Una prueba que revisa las clases en `design-tokens.test.ts` falla si aparece una clase que mueve algo en otro lugar. Las tarjetas de la app no se elevan al pasar el cursor ni tienen transición
 
 ## Lo que ninguna prueba cubre
 
