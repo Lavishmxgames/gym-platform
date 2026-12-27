@@ -23,7 +23,8 @@ type Props = { today: string; lastDay: string };
 export function NutritionImport({ today, lastDay }: Props) {
   const t = useTranslations("Nutrition.import");
   const sentence = useImportErrorText();
-  const [state, formAction, pending] = useActionState<ImportPreviewState, FormData>(previewNutritionImportAction, {});
+  // The previous preview is left out of the request: the action does not read it and it can weigh more than the file
+  const [state, formAction, pending] = useActionState<ImportPreviewState, FormData>((_previous, data) => previewNutritionImportAction({}, data), {});
   const [text, setText] = useState("");
   const [checked, setChecked] = useState<{ text: string; round: number } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; message: string } | null>(null);

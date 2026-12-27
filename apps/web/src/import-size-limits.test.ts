@@ -32,12 +32,18 @@ describe("files read by server actions", () => {
     });
   }
 
+  // useActionState uploads the previous state with each call, and this one holds a whole preview
+  it("does not send the previous preview back with a new file", () => {
+    const form = readFileSync(join(source, "components/nutrition/import-form.tsx"), "utf8");
+    expect(form).toMatch(/previewNutritionImportAction\(\{\}, data\)/);
+  });
+
   it("caps the request above the largest import and at most at the default of the framework", () => {
     const limit = /^(\d+)kb$/.exec(nextConfig.experimental.serverActions.bodySizeLimit);
     const bytes = Number(limit?.[1]) * 1024;
     const largest = Math.max(PROGRAM_IMPORT_MAX_BYTES, NUTRITION_IMPORT_LIMITS.maxBytes);
-    // The file, twice its lines for the breaks a form adds, and the decisions at 3 bytes a character
-    expect(bytes).toBeGreaterThan(largest + 2 * 10_000 + 3 * 100_000);
+    // The file, doubled for the case of all line breaks, and the decisions at 3 bytes a character
+    expect(bytes).toBeGreaterThan(2 * largest + 3 * 100_000);
     expect(bytes).toBeLessThanOrEqual(1024 * 1024);
   });
 });

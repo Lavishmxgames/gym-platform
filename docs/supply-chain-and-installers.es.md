@@ -24,8 +24,8 @@ English: [supply-chain-and-installers.md](supply-chain-and-installers.md)
 
 ### Tamaño de la solicitud
 
-* `serverActions.bodySizeLimit` está fijado en 600 KB en `apps/web/next.config.mjs`, por encima de la importación de rutina más grande y por debajo del valor por defecto de 1 MB
-* `apps/web/src/import-size-limits.test.ts` falla si una acción lee un campo `file` sin límite de longitud, o si aparece una nueva
+* `serverActions.bodySizeLimit` está fijado en 800 KB en `apps/web/next.config.mjs`, por encima de la importación de rutina más grande y por debajo del valor por defecto de 1 MB
+* `apps/web/src/import-size-limits.test.ts` falla si un módulo que lee un campo llamado `file` no le pone `.max(`, o si aparece un módulo nuevo
 
 ## 2. Scripts que descargan o ejecutan código
 

@@ -24,8 +24,8 @@ Español: [supply-chain-and-installers.es.md](supply-chain-and-installers.es.md)
 
 ### Request size
 
-* `serverActions.bodySizeLimit` is set to 600 KB in `apps/web/next.config.mjs`, above the largest routine import and below the 1 MB default
-* `apps/web/src/import-size-limits.test.ts` fails when an action reads a `file` field with no length cap, or when a new one appears
+* `serverActions.bodySizeLimit` is set to 800 KB in `apps/web/next.config.mjs`, above the largest routine import and below the 1 MB default
+* `apps/web/src/import-size-limits.test.ts` fails when a module that reads a field named `file` has no `.max(` on it, or when a new module does
 
 ## 2. Scripts that download or run code
 
