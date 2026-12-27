@@ -11,6 +11,7 @@ English: [setup.md](setup.md)
 * Node 24.x, el campo `engines` de `package.json`
 * El mínimo en CI es la versión exacta de `MIN_NODE` en `scripts/check-node-version.mjs`, hoy 24.24.0. El CI falla con un Node más antiguo
 * Revisa tu versión con `node scripts/check-node-version.mjs`
+* Vercel elige él mismo el parche de Node 24 y su panel solo muestra `24.x`. Cada build ejecuta antes `node scripts/check-node-version.mjs --report`, como la tarea de Turbo `//#node-version`, así que el registro de cada despliegue muestra la versión exacta y un aviso si es menor que `MIN_NODE`. El informe nunca detiene un despliegue
 * pnpm 11.29.0, la versión exacta está en `packageManager` de `package.json`
 * Git
 * Un proyecto de Supabase de desarrollo, pide acceso al equipo
