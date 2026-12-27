@@ -64,6 +64,7 @@ English: [README.md](README.md)
 * [pilot-invitations.md](pilot-invitations.md): Invitaciones del piloto y CAPTCHA. Versión en español: Hecho
 * [check-in.md](check-in.md): Check-in diario. Versión en español: Hecho
 * [exercise-catalog.md](exercise-catalog.md): Catálogo de ejercicios. Versión en español: Hecho
+* [exercise-catalog-gaps.md](exercise-catalog-gaps.md): Huecos del catálogo de ejercicios. Versión en español: Hecho
 * [exercise-library.md](exercise-library.md): Biblioteca de ejercicios. Versión en español: Hecho
 * [exercise-history.md](exercise-history.md): Historial por ejercicio y gráficos de progreso. Versión en español: Hecho
 * [one-rep-max.md](one-rep-max.md): Una repetición máxima y cargas en porcentaje. Versión en español: Hecho

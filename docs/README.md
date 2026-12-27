@@ -64,6 +64,7 @@ Español: [README.es.md](README.es.md)
 * [pilot-invitations.md](pilot-invitations.md): Pilot invitations and CAPTCHA. Spanish counterpart: Done
 * [check-in.md](check-in.md): Daily check-in. Spanish counterpart: Done
 * [exercise-catalog.md](exercise-catalog.md): Exercise catalog. Spanish counterpart: Done
+* [exercise-catalog-gaps.md](exercise-catalog-gaps.md): Exercise catalog gaps. Spanish counterpart: Done
 * [exercise-library.md](exercise-library.md): Exercise library. Spanish counterpart: Done
 * [exercise-history.md](exercise-history.md): Exercise history and progress charts. Spanish counterpart: Done
 * [one-rep-max.md](one-rep-max.md): One rep max and percent loads. Spanish counterpart: Done
