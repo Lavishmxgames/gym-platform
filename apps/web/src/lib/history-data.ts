@@ -16,6 +16,7 @@ export const historyRowSchema = z.object({
   measure: z.enum(["reps", "seconds", "meters"]),
   set_number: z.number().int(),
   reps: z.number().int().nullable(),
+  duration_seconds: z.number().int().nullish(),
   load_kg: z.coerce.number().nullable(),
   entered_value: z.coerce.number().nullable(),
   entered_unit: weightUnitSchema.nullable(),
@@ -30,7 +31,7 @@ export type HistoryRow = z.infer<typeof historyRowSchema>;
 
 /** Columns to ask for. The filter on the owner goes on `workout_logs.user_id`, see the pages. */
 export const HISTORY_COLUMNS =
-  "id, exercise_id, measure, set_number, reps, load_kg, entered_value, entered_unit, rpe, created_at, load_rule, per_side, workout_logs!inner(performed_on)";
+  "id, exercise_id, measure, set_number, reps, duration_seconds, load_kg, entered_value, entered_unit, rpe, created_at, load_rule, per_side, workout_logs!inner(performed_on)";
 
 /**
  * The completed sets of the person, of one exercise or of all, newest day of the workout first, so a past session counts
@@ -57,6 +58,7 @@ export function toHistorySet(row: HistoryRow): HistorySet {
     setNumber: row.set_number,
     measure: row.measure,
     reps: row.reps,
+    durationSeconds: row.duration_seconds ?? null,
     loadKg: row.load_kg,
     enteredValue: row.entered_value,
     enteredUnit: row.entered_unit,

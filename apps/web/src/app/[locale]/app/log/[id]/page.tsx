@@ -32,6 +32,7 @@ import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { summaryButtonClass, summaryLinkClass } from "@/components/ui/text-link";
+import { distanceWeightOptional } from "@/lib/free-measure";
 import { finishSummary } from "@/lib/finish-summary";
 import { restAfterText } from "@/lib/group-text";
 import { lastWeightKey, readLastWeights, type LastWeight } from "@/lib/last-weight";
@@ -232,7 +233,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
             day: formatShortDay(last.day, locale),
           }
         : null;
-    const weightOptional = line.load_type === "bodyweight" || line.load_rule === "added_to_bodyweight";
+    const weightOptional = line.load_type === "bodyweight" || line.load_rule === "added_to_bodyweight" || (line.load_type === "rpe" && distanceWeightOptional(exercise, line.measure));
     // A bodyweight line starts empty: an added weight of another day is only a reference. A line with no weight given on an external
     // load is stored as bodyweight too, and that one does start from the last weight (issue 315)
     const prefill = !weightOptional || usesExternalLoad(exercise, line.load_rule);

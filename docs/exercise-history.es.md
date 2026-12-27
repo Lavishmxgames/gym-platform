@@ -35,6 +35,8 @@ El historial muestra lo que una persona realizó, ejercicio por ejercicio. Lee s
   (estimación, volumen) se redondean a un decimal
 * Una serie con repeticiones y sin carga se lee `bodyweight × 12`, o `12 reps` en un ejercicio con carga externa, una bicicleta o una cuerda, también cuando la serie no tiene regla de carga guardada, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
 * Las distancias están en metros tal como se guardan. No se aplica `distance_unit` del perfil
+* Una distancia que guardó su tiempo se lee `5000 m · 29:05 · 5:49 /km`: distancia, tiempo y ritmo por kilómetro. El ritmo se calcula al mostrarlo y no se guarda. Del tiempo y del
+  ritmo no sale ningún récord, gráfico ni comparación ([ADR 0050](adr/0050-long-aerobic-sets.md))
 
 ## Reglas de los números
 

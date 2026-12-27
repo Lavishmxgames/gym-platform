@@ -104,7 +104,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
 * El entrenamiento debe ser de la propia persona y seguir abierto
 * La medida siempre se escribe. Una serie contada en segundos nunca se lee como repeticiones
 * Una línea de peso corporal, o una línea cuya regla de carga es añadido al peso corporal, se puede guardar con el peso vacío o en cero. La serie no guarda carga ni barra. Cualquier otra
-  serie necesita un peso mayor que cero, salvo una serie libre en metros de un ejercicio de acondicionamiento, de peso corporal o de bici, como una carrera, que también se puede guardar sin peso
+  serie necesita un peso mayor que cero, salvo una serie en metros de un ejercicio de acondicionamiento, de peso corporal o de bici, como una carrera, que también se puede guardar sin peso, sea libre o de una línea prevista que solo pide un esfuerzo
 * Una serie guardada sin peso se lee "peso corporal", salvo en un ejercicio con carga externa, una bicicleta o una cuerda, donde se lee solo la cantidad, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
 * Un peso tan pequeño que se redondea a cero kilogramos se rechaza
 * Las restricciones de la base de datos se cumplen incluso con una llamada directa con un token: cantidad de 1 a 200 repeticiones (86400 segundos, 500000 metros, una rutina se detiene en 28800 y 30000, ver [ADR 0050](adr/0050-long-aerobic-sets.md)), tiempo solo en una serie en metros, carga de 0 a 2000 kg y nunca
