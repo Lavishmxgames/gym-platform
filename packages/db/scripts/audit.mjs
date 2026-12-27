@@ -2,10 +2,11 @@
 // Read only audit of a real database (issue 151, docs/catalog-audit.md). The owner runs it, no agent does, and it does not run in CI.
 //   pnpm --filter @gym/db db:audit:dev [-- --detail]
 //   pnpm --filter @gym/db db:audit:qae [-- --detail]
-// It does two things in one read only transaction that ends in a rollback:
+// It does three things in one read only transaction that ends in a rollback:
 //   1. m_migrations_applied: the migrations of drizzle/meta/_journal.json against drizzle.__drizzle_migrations. A missing one fails.
 //      This is the check that would have caught the attempt limit code deployed before its migration (0049).
-//   2. the catalog checks of scripts/audit-catalog.sql, the same statement the owner can run with psql.
+//   2. n_storage_buckets_private: no bucket of Supabase Storage is public and storage.objects has no policy (ADR 0039, issue 40).
+//   3. the catalog checks of scripts/audit-catalog.sql, the same statement the owner can run with psql.
 // Output: one line per check as `check_id|status`. With --detail a third column holds counts and object names, never row data.
 // It never reads a table of the application. It never prints the URL or the password. The exit code is 1 when any check fails.
 // Credentials: DATABASE_URL of the target, from the env file of the owner (see db:migrate:dev). The URL must name the project of the target.
@@ -13,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
 import { checkBackupDatabaseUrl, TARGETS } from "./backup-common.mjs";
-import { formatRows, judgeMigrations, selectOnly, summarize } from "./audit-common.mjs";
+import { formatRows, judgeMigrations, readBuckets, selectOnly, summarize } from "./audit-common.mjs";
 
 const stop = (message) => {
   console.error(`audit: ${message}`);
@@ -43,8 +44,9 @@ try {
       const [table] = await tx`select to_regclass('drizzle.__drizzle_migrations') is not null as present`;
       const applied = table.present ? await tx`select created_at from drizzle.__drizzle_migrations` : [];
       const migrations = table.present ? judgeMigrations(journal, applied) : { check_id: "m_migrations_applied", status: "fail", detail: "the table drizzle.__drizzle_migrations does not exist" };
+      const buckets = await readBuckets(tx);
       const catalog = await tx.unsafe(catalogSql);
-      rows = [migrations, ...catalog.map((row) => ({ check_id: row.check_id, status: row.status, detail: row.detail }))];
+      rows = [migrations, buckets, ...catalog.map((row) => ({ check_id: row.check_id, status: row.status, detail: row.detail }))];
       throw ROLLBACK;
     })
     .catch((error) => {

@@ -36,6 +36,38 @@ export function judgeMigrations(journal, applied) {
   return { check_id: "m_migrations_applied", status: entries.length > 0 && missing.length === 0 ? "pass" : "fail", detail };
 }
 
+/**
+ * Supabase Storage against ADR 0039 (issue 40): no bucket is public and, while the app stores no files, storage.objects has no policy,
+ * so a private bucket cannot be opened by one. It reads only the configuration, never a file. It fails when the table is missing,
+ * when this role cannot read it or when row level security would hide rows, so an empty read cannot pass.
+ */
+export async function readBuckets(sql) {
+  // Looked up in pg_catalog first: to_regclass and a select without the rights would abort the transaction of the whole audit
+  const [found] = await sql`
+    select has_schema_privilege(n.oid, 'USAGE') and has_table_privilege(c.oid, 'SELECT') as allowed, row_security_active(c.oid) as hidden
+    from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'storage' and c.relname = 'buckets'`;
+  const table = { present: Boolean(found), allowed: found?.allowed ?? false, hidden: found?.hidden ?? null };
+  if (!table.present || !table.allowed || table.hidden) return judgeBuckets(table, [], []);
+  const buckets = await sql`select id, public from storage.buckets order by id`;
+  const policies = await sql`select policyname from pg_catalog.pg_policies where schemaname = 'storage' and tablename = 'objects' order by 1`;
+  return judgeBuckets(table, buckets, policies);
+}
+
+export function judgeBuckets(table, buckets, policies) {
+  const row = (status, detail) => ({ check_id: "n_storage_buckets_private", status, detail });
+  if (!table?.present) return row("fail", "the table storage.buckets does not exist");
+  if (!table.allowed) return row("fail", "this role has no right to read storage.buckets");
+  if (table.hidden) return row("fail", "row level security hides the buckets from this role");
+  const names = (values) => values.slice(0, 10).map((value) => String(value).replace(/[\p{Cc}|]/gu, "?")).join(", ");
+  // Only an explicit false is private
+  const open = buckets.filter((bucket) => bucket.public !== false).map((bucket) => bucket.id);
+  const detail =
+    `buckets ${buckets.length}, public ${open.length}${open.length ? ` (${names(open)})` : ""}, ` +
+    `object policies ${policies.length}${policies.length ? ` (${names(policies.map((policy) => policy.policyname))})` : ""}`;
+  return row(open.length || policies.length ? "fail" : "pass", detail);
+}
+
 /** One line per check. Without detail only the id and the status, as the owner reports them (docs/catalog-audit.md, section 5) */
 export function formatRows(rows, withDetail = false) {
   return rows.map((row) => (withDetail ? `${row.check_id}|${row.status}|${row.detail}` : `${row.check_id}|${row.status}`));
