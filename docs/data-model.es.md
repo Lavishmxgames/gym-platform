@@ -329,7 +329,7 @@ erDiagram
 * Ejemplos: peso de 20 a 500 kg en `body_metrics` (el CHECK se agregó `NOT VALID`, así que solo se revisan las filas nuevas)
 * Más ejemplos: carga de 0 a 2000 kg en `set_logs`
 * Barras: mayor que 0 y hasta 100 kg en `bars` y `workout_exercises.bar_kg`, de 0 a 100 kg en `set_logs.bar_kg`, porcentaje del 1RM mayor que 0 y hasta 120
-* Repeticiones: hasta 200 para `reps`, 3600 para `seconds` y 2000 para `meters`. Series hasta 100. RPE de 1 a 10. Descanso de 0 a 7200 segundos
+* Cantidad prescrita: hasta 200 para `reps`, 28800 para `seconds` y 30000 para `meters`. Cantidad realizada: hasta 200, 86400 y 500000 ([ADR 0050](adr/0050-long-aerobic-sets.md)). Series hasta 100. RPE de 1 a 10. Descanso de 0 a 7200 segundos
 * La lista completa de restricciones CHECK está en `schema.ts`
 
 ### Límites de frecuencia en la base de datos

@@ -388,8 +388,8 @@ export const workoutExercises = pgTable("workout_exercises", {
     // A percent of zero or above 120 cannot be turned into a load, the page would fail on it
     check("workout_exercises_percent_range", sql`${t.percent1rm} IS NULL OR (${t.percent1rm} > 0 AND ${t.percent1rm} <= 120)`),
     check("workout_exercises_sets_range", sql`${t.sets} IS NULL OR ${t.sets} BETWEEN 1 AND 100`),
-    // The ceiling depends on the measure: 200 reps, one hour, or two kilometers
-    check("workout_exercises_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
+    // The ceiling depends on the measure: 200 reps, eight hours, or 30 km (issue 193, ADR 0050)
+    check("workout_exercises_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 28800 ELSE 30000 END)) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 28800 ELSE 30000 END)) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
     check("workout_exercises_fixed_kg_range", sql`${t.fixedKg} IS NULL OR (${t.fixedKg} >= 0 AND ${t.fixedKg} <= 2000)`),
     check("workout_exercises_rpe_range", sql`${t.targetRpe} IS NULL OR ${t.targetRpe} BETWEEN 1 AND 10`),
     check("workout_exercises_rest_range", sql`${t.restSeconds} IS NULL OR ${t.restSeconds} BETWEEN 0 AND 7200`),
@@ -524,7 +524,10 @@ export const setLogs = pgTable(
     // The id of the program line the set answered, kept with no foreign key so it survives a deleted line or program.
     // `workout_exercise_id` becomes null then, this copy does not. Only the trigger writes it (migration 0016)
     plannedLineId: uuid("planned_line_id"),
-    reps: smallint("reps"),
+    // Integer and not smallint: a long bike ride passes 32767 meters (issue 193)
+    reps: integer("reps"),
+    // The time taken for a distance. Only a set measured in meters may have it, `reps` then holds the distance
+    durationSeconds: integer("duration_seconds"),
     loadKg: kg("load_kg"),
     barId: uuid("bar_id").references(() => bars.id, { onDelete: "set null" }),
     barKg: kg("bar_kg"),
@@ -538,8 +541,9 @@ export const setLogs = pgTable(
     // Two sets of the same exercise in a workout can never share a number
     unique("set_logs_number_unique").on(t.workoutLogId, t.exerciseId, t.setNumber),
     check("set_logs_set_number_positive", sql`${t.setNumber} > 0`),
-    // The ceiling depends on the measure, like in the prescription: 200 reps, one hour, or two kilometers
-    check("set_logs_reps_range", sql`${t.reps} IS NULL OR ${t.reps} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)`),
+    // Sanity ceilings for what was done: 200 reps, 24 hours, or 500 km (ADR 0050)
+    check("set_logs_reps_range", sql`${t.reps} IS NULL OR ${t.reps} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 86400 ELSE 500000 END)`),
+    check("set_logs_duration", sql`${t.durationSeconds} IS NULL OR (${t.measure} = 'meters' AND ${t.reps} IS NOT NULL AND ${t.durationSeconds} BETWEEN 1 AND 86400)`),
     check("set_logs_load_range", sql`${t.loadKg} IS NULL OR (${t.loadKg} >= 0 AND ${t.loadKg} <= 2000)`),
     check("set_logs_bar_range", sql`${t.barKg} IS NULL OR (${t.barKg} >= 0 AND ${t.barKg} <= 100)`),
     check("set_logs_load_covers_bar", sql`${t.loadKg} IS NULL OR ${t.barKg} IS NULL OR ${t.loadKg} >= ${t.barKg}`),
@@ -596,7 +600,7 @@ export const workoutLogPrescriptions = pgTable(
     primaryKey({ name: "workout_log_prescriptions_pk", columns: [t.workoutLogId, t.workoutExerciseId] }),
     check("workout_log_prescriptions_order_range", sql`${t.lineOrder} BETWEEN 1 AND 1000`),
     check("workout_log_prescriptions_sets_range", sql`${t.sets} IS NULL OR ${t.sets} BETWEEN 1 AND 100`),
-    check("workout_log_prescriptions_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 3600 ELSE 2000 END)) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
+    check("workout_log_prescriptions_reps_range", sql`(${t.repsMin} IS NULL OR ${t.repsMin} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 28800 ELSE 30000 END)) AND (${t.repsMax} IS NULL OR ${t.repsMax} BETWEEN 1 AND (CASE ${t.measure} WHEN 'reps' THEN 200 WHEN 'seconds' THEN 28800 ELSE 30000 END)) AND (${t.repsMin} IS NULL OR ${t.repsMax} IS NULL OR ${t.repsMin} <= ${t.repsMax})`),
     check("workout_log_prescriptions_percent_range", sql`${t.percent1rm} IS NULL OR (${t.percent1rm} > 0 AND ${t.percent1rm} <= 120)`),
     check("workout_log_prescriptions_fixed_range", sql`${t.fixedKg} IS NULL OR (${t.fixedKg} >= 0 AND ${t.fixedKg} <= 2000)`),
     check("workout_log_prescriptions_rpe_range", sql`${t.targetRpe} IS NULL OR ${t.targetRpe} BETWEEN 1 AND 10`),

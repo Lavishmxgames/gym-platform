@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asUser, createTestDb } from "./testing/pglite";
+import { asSession } from "./testing/session";
 
 // Logging against a planned session (issue 53). The link from a log to a workout and from a set to a prescription
 // line is decided by the database: a forged id, a line of another workout, another exercise or another measure is refused.
@@ -241,13 +242,46 @@ describe("the measure on a performed set", () => {
     expect(row.rows[0]?.measure).toBe("reps");
   });
 
-  it("keeps the ceiling of each measure: 200 reps, 3600 seconds, 2000 meters", async () => {
+  it("keeps the ceiling of each measure: 200 reps, 24 hours, 500 km", async () => {
     const log = await startLog(alice, null);
     await expect(addSet(alice, log, { line: null, exercise: squat, reps: 201 })).rejects.toThrow(check);
-    await expect(addSet(alice, log, { line: null, exercise: squat, measure: "seconds", reps: 3601 })).rejects.toThrow(check);
-    await expect(addSet(alice, log, { line: null, exercise: squat, measure: "meters", reps: 2001 })).rejects.toThrow(check);
-    await expect(addSet(alice, log, { line: null, exercise: squat, measure: "seconds", reps: 3600 })).resolves.toBeTruthy();
-    await expect(addSet(alice, log, { line: null, exercise: squat, measure: "meters", reps: 2000 })).resolves.toBeTruthy();
+    await expect(addSet(alice, log, { line: null, exercise: squat, measure: "seconds", reps: 86401 })).rejects.toThrow(check);
+    await expect(addSet(alice, log, { line: null, exercise: squat, measure: "meters", reps: 500001 })).rejects.toThrow(check);
+    await expect(addSet(alice, log, { line: null, exercise: squat, measure: "seconds", reps: 86400 })).resolves.toBeTruthy();
+    await expect(addSet(alice, log, { line: null, exercise: squat, measure: "meters", reps: 500000 })).resolves.toBeTruthy();
+  });
+
+  it("keeps the time of a distance, only for a set in meters", async () => {
+    const log = await startLog(alice, null);
+    await addSet(alice, log, { line: null, exercise: squat, measure: "meters", reps: 5200 });
+    const time = (value: number) => q(alice, "UPDATE public.set_logs SET duration_seconds = $2 WHERE workout_log_id = $1", [log, value]);
+    await time(1745);
+    const row = await db.query<{ reps: number; duration_seconds: number }>("SELECT reps, duration_seconds FROM public.set_logs WHERE workout_log_id = $1", [log]);
+    expect(row.rows).toEqual([{ reps: 5200, duration_seconds: 1745 }]);
+    await expect(time(0)).rejects.toThrow(check);
+    await expect(time(86401)).rejects.toThrow(check);
+    await expect(q(alice, "UPDATE public.set_logs SET reps = NULL WHERE workout_log_id = $1", [log])).rejects.toThrow(check);
+    await expect(q(alice, "UPDATE public.set_logs SET measure = 'seconds' WHERE workout_log_id = $1", [log])).rejects.toThrow(check);
+    // The row policies do not change: another person sees and writes nothing
+    const other = await q(bob, "UPDATE public.set_logs SET duration_seconds = 60 WHERE workout_log_id = $1 RETURNING id", [log]);
+    expect(other.rows).toEqual([]);
+    // A coach with an accepted link and the training scope reads the time, as the rest of the set, and writes nothing
+    const read = await q(coach, "SELECT duration_seconds FROM public.set_logs WHERE workout_log_id = $1", [log]);
+    expect(read.rows).toEqual([{ duration_seconds: 1745 }]);
+    const byCoach = await q(coach, "UPDATE public.set_logs SET duration_seconds = 60 WHERE workout_log_id = $1 RETURNING id", [log]);
+    expect(byCoach.rows).toEqual([]);
+    // The export asks for a recent password sign in
+    const exported = await asSession(db, alice, () => db.query<{ doc: unknown }>("SELECT public.export_my_data() AS doc"));
+    expect(JSON.stringify(exported.rows[0]!.doc)).toContain('"duration_seconds":1745');
+  });
+
+  it("refuses a time on a new set that is not in meters", async () => {
+    const log = await startLog(alice, null);
+    await addSet(alice, log, { line: null, exercise: squat });
+    await expect(q(alice, "UPDATE public.set_logs SET duration_seconds = 60 WHERE workout_log_id = $1", [log])).rejects.toThrow(check);
+    await expect(
+      q(alice, "INSERT INTO public.set_logs (workout_log_id, exercise_id, set_number, measure, reps, duration_seconds) VALUES ($1, $2, 2, 'reps', 5, 60)", [log, squat]),
+    ).rejects.toThrow(check);
   });
 });
 

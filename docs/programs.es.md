@@ -141,7 +141,7 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 ## Medidas, lados y reglas de carga
 
 * Cada línea tiene una medida (`reps`, `seconds`, `meters`), `per_side` y una regla de carga (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`)
-* Topes: 200 repeticiones, 3600 segundos, 2000 metros (`MEASURE_CEILING`)
+* Topes: 200 repeticiones, 3600 segundos, 2000 metros (`MEASURE_CEILING`). Es el límite de la app, la base de datos permite más, ver [ADR 0050](adr/0050-long-aerobic-sets.md)
 * `programPlanSchema` revisa el plan antes de enviarlo: series de 1 a 100, la cantidad hasta el tope de su medida, mínimo no mayor que el máximo, esfuerzo de 1 a 10, descanso hasta 7200,
   nivel de core de 1 a 10
 * Una semana puede llevar un nivel de core (1 a 10), que se muestra en la página del programa

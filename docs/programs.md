@@ -137,7 +137,7 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 ## Measures, sides and load rules
 
 * Each line has a measure (`reps`, `seconds`, `meters`), `per_side`, and a load rule (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`)
-* Ceilings: 200 reps, 3600 seconds, 2000 meters (`MEASURE_CEILING`)
+* Ceilings: 200 reps, 3600 seconds, 2000 meters (`MEASURE_CEILING`). This is the app limit, the database allows more, see [ADR 0050](adr/0050-long-aerobic-sets.md)
 * `programPlanSchema` checks the plan before it is sent: sets 1 to 100, the amount up to the ceiling of its measure, minimum not above maximum, effort 1 to 10, rest up to 7200, core level 1 to 10
 * A week can carry a core level (1 to 10), shown on the program page
 * A plan that fails this check is not sent and the action answers `save_failed`
