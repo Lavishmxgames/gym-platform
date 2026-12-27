@@ -71,3 +71,13 @@ jobs:
           [ -n "$MILESTONE" ] || { echo "Missing milestone"; fail=1; }
           [ "$fail" = 0 ] || echo "Copy the labels and the milestone from the issue the PR closes."
           exit $fail
+
+      - name: Regression test on security fixes
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-regression-test.mjs

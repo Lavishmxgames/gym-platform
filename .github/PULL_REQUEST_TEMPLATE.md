@@ -9,6 +9,7 @@
 ## Pruebas
 
 * Cómo se verificó
+* Si corrige un fallo de seguridad: qué prueba falla sin la corrección
 
 ## Notas
 
@@ -26,6 +27,7 @@ Closes #
 ## Testing
 
 * How it was verified
+* For a security fix: which test fails without it
 
 ## Notes
 
