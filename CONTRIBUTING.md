@@ -57,6 +57,7 @@ Español: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 ## Branches
 
 * `feat/short-name`, `fix/short-name`, `chore/short-name`, `docs/short-name`
+* A `docs/` branch is never deployed by Vercel, so use it for documents only
 * Work from an issue
 * `main` is protected by a GitHub ruleset: only the owner merges into it. Changes go through pull requests and are squash merged
 * `.github/CODEOWNERS` lists the owner of every path

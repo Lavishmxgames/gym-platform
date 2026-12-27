@@ -15,6 +15,10 @@ English: [environments.md](environments.md)
 * Vercel lee `vercel.json` desde el Root Directory del proyecto, que debe ser `apps/web`. Compruébalo al enlazar un proyecto nuevo de Vercel y mantén también `fra1` en los ajustes del proyecto
 * Vercel Production: gym-dev. El proyecto de Vercel está enlazado al repositorio `Lavishmxgames/gym-platform` desde el 2026-12-24 y Production sigue la rama `main`
 * Vercel Preview: gym-QAE. la protección de despliegues está activa en Preview
+* Vercel omite el build cuando todo lo cambiado desde el último despliegue correcto de la rama es documentación: `*.md`, `docs/` y `.claude/` (`scripts/vercel-ignore-build.mjs`). Solo se omiten builds de Preview, Production siempre construye. Ante la duda construye, también al redesplegar el mismo commit y si el último despliegue quedó a más de unos 10 commits. Tras cambiar una variable de Preview, redespliega el último despliegue construido y no uno omitido
+* El primer despliegue de una rama construye, porque no hay con qué comparar. Las ramas `docs/**` nunca se despliegan, así que no pongas código en ellas
+* Un build omitido sigue contando en la cuota de despliegues de Vercel. Solo la regla `docs/**` evita el despliegue
+* Necesita "Enable access to System Environment Variables" activo en el proyecto de Vercel. Sin eso todos los builds corren
 * La versión de Node en Vercel es 24.x
 * Supabase envía los correos de autenticación con un SMTP propio, Brevo
 * El plan de Supabase es Free y no tiene respaldos automáticos. Se usan respaldos locales cifrados, ver [backups.md](backups.md) y el ADR 0031

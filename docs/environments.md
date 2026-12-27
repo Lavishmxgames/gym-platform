@@ -15,6 +15,10 @@ Español: [environments.es.md](environments.es.md)
 * Vercel reads `vercel.json` from the project Root Directory, which must be `apps/web`. Check it when you link a new Vercel project, and keep `fra1` in the project settings too
 * Vercel Production: gym-dev. The Vercel project is linked to the repository `Lavishmxgames/gym-platform` since 2026-12-24 and Production tracks `main`
 * Vercel Preview: gym-QAE. deployment protection is on for Preview
+* Vercel skips the build when everything since the last successful deployment of the branch is documentation: `*.md`, `docs/` and `.claude/` (`scripts/vercel-ignore-build.mjs`). Only Preview builds are skipped, Production always builds. Any doubt builds, also a redeploy of the same commit, and a last deployment more than about 10 commits back. After changing a Preview variable, redeploy the last built deployment and not a skipped one
+* The first deployment of a branch builds, since there is nothing to compare with. Branches named `docs/**` are never deployed, so do not put code in them
+* A skipped build still counts in the deployment quota of Vercel. Only the `docs/**` rule avoids the deployment itself
+* It needs "Enable access to System Environment Variables" on in the Vercel project. Without it every build runs
 * The Vercel Node setting is 24.x
 * Supabase sends authentication emails through a custom SMTP provider, Brevo
 * The Supabase plan is Free and has no automatic backups. Encrypted local backups are used, see [backups.md](backups.md) and ADR 0031

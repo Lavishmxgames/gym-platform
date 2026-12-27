@@ -57,6 +57,7 @@ English: [CONTRIBUTING.md](CONTRIBUTING.md)
 ## Ramas
 
 * `feat/nombre-corto`, `fix/nombre-corto`, `chore/nombre-corto`, `docs/nombre-corto`
+* Vercel nunca despliega una rama `docs/`, así que úsala solo para documentos
 * Se trabaja a partir de un issue
 * `main` está protegida por un ruleset de GitHub: solo la persona dueña fusiona en ella. Los cambios van por pull requests y se fusionan con squash
 * `.github/CODEOWNERS` indica la persona responsable de cada ruta
