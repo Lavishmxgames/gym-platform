@@ -63,14 +63,15 @@ Español: [catalog-audit.es.md](catalog-audit.es.md)
 * Do it first on gym-QAE, then on gym-dev. Use your own terminal, never paste the connection string anywhere
 * Needs `psql` installed. The file `packages/db/.env.qae.local` (or `.env.dev.local`) must hold `DATABASE_URL`, the Session pooler string, port 5432. See [environments.md](environments.md)
 * The string is passed to `psql` as an argument, so other users of the same computer could see it in the process list while it runs. Run it on your own machine
+* Before running `psql`, from the repository root, verify the server: `export PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt"`
 * Never send the output to a file inside the repository
 
 1. Open a terminal in the repository folder
    * Shortest way: `pnpm --filter @gym/db db:audit:qae` (then `db:audit:dev`). It runs the same SELECT inside a read only transaction that is rolled back, and it adds two checks: `m_migrations_applied`, which fails when a migration of the repository is not applied, and `n_storage_buckets_private`, which fails when a bucket of Supabase Storage is public or `storage.objects` has a policy (ADR 0039). It prints `check_id|status` and exits with 1 on any fail. Add `-- --detail` to see the detail column on your screen only. It needs no `psql`. The steps below run only the SQL file by hand: the two checks `m_` and `n_` run only through `db:audit`
 2. Run it on gym-QAE. Node reads the file as plain settings and does not run it as shell code, so prefer this one:
-   * `node --env-file=packages/db/.env.qae.local -e "process.exit(require('node:child_process').spawnSync('psql',[process.env.DATABASE_URL,'-X','-q','-A','-t','-v','ON_ERROR_STOP=1','-f','packages/db/scripts/audit-catalog.sql'],{stdio:'inherit'}).status ?? 1)" | cut -d'|' -f1,2`
+   * `node --env-file=packages/db/.env.qae.local -e "process.exit(require('node:child_process').spawnSync('psql',[process.env.DATABASE_URL,'-X','-q','-A','-t','-v','ON_ERROR_STOP=1','-f','packages/db/scripts/audit-catalog.sql'],{env:{...process.env,PGSSLMODE:'verify-full',PGSSLROOTCERT:'packages/db/certs/supabase-prod-ca-2021.crt'},stdio:'inherit'}).status ?? 1)" | cut -d'|' -f1,2`
 3. Or with the shell. The parentheses keep `DATABASE_URL` out of your session when it ends. This runs the file as shell code, so use it only with a file you wrote yourself:
-   * `( set -a; . packages/db/.env.qae.local; psql "$DATABASE_URL" -X -q -A -t -v ON_ERROR_STOP=1 -f packages/db/scripts/audit-catalog.sql | cut -d'|' -f1,2 )`
+   * `( set -a; . packages/db/.env.qae.local; export PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt"; psql "$DATABASE_URL" -X -q -A -t -v ON_ERROR_STOP=1 -f packages/db/scripts/audit-catalog.sql | cut -d'|' -f1,2 )`
 4. You get one line per check as `check_id|status` (25 today). The `cut` hides the detail column. Nothing is written in the database
 5. To count only the fails, replace `| cut -d'|' -f1,2` with `| grep -c '|fail|'` at the end of the same command. It prints one number and no detail. It must be 0
 6. Read the first line, `a0_scope_floor`, before anything else

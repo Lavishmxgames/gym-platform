@@ -45,6 +45,7 @@ Conexión:
 
 * El script lee `DATABASE_URL` de `packages/db/.env.dev.local` (`.env.qae.local` para QAE)
 * Usa el puerto 5432 (pooler de sesión o conexión directa)
+* La conexión es `verify-full` contra `packages/db/certs/supabase-prod-ca-2021.crt`, ver el [ADR 0049](adr/0049-verified-tls-for-every-connection.md)
 * El pooler de transacciones, puerto 6543, no sirve para `pg_dump`. El script se detiene antes de conectar
 * El script también rechaza una URL con parámetros de consulta, y una URL que no apunte al proyecto del destino
 * La contraseña de la base llega a `pg_dump` solo por las variables `PG*` de ese proceso hijo, nunca por argumentos ni por archivo
@@ -134,6 +135,7 @@ Preparación:
 * Ensaya en un proyecto vacío, nunca encima de gym-dev. Si algo sale mal, se borra el proyecto y se repite
 * Crea el proyecto nuevo en la misma región, hoy `eu-central-1` (ver [environments.es.md](environments.es.md)), y guarda su contraseña de base
 * Arma una URL de conexión en tu terminal, con el puerto 5432: `export NEW_URL='postgresql://postgres.<ref>:<contraseña>@<host>:5432/postgres'`. No la escribas en archivos ni en el repositorio
+* En la misma terminal, desde la raíz del repositorio, verifica el servidor: `export PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt"`
 * Descifra siempre a una tubería, nunca a un archivo: `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore ...`
 * `gpg` pide la frase de paso en la terminal en cada paso. El archivo se lee dos veces, en los pasos 1 y 3
 * Un proyecto nuevo ya trae los roles `anon`, `authenticated`, `service_role`, `supabase_auth_admin` y las extensiones `pgcrypto` y `uuid-ossp`
@@ -142,7 +144,7 @@ Preparación:
 Orden. Importa por las llaves foráneas, los triggers y los permisos. **El paso 4 siempre se hace**, aunque el paso 3 falle a la mitad.
 
 1. Usuarios de `auth` primero, solo los datos de dos tablas. La estructura de `auth` no se restaura, porque la trae el proyecto nuevo con su propia versión de GoTrue y sobrescribirla lo rompe
-   * `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore --no-owner --data-only --dbname "$NEW_URL" -n auth -t users -t identities`
+   * `gpg --decrypt --pinentry-mode loopback <archivo> | PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt" pg_restore --no-owner --data-only --dbname "$NEW_URL" -n auth -t users -t identities`
    * La forma `-t auth.users` sin `-n auth` sale con código 0 y no restaura nada. No la uses
    * Comprueba después con `select count(*) from auth.users`
    * Las sesiones y los tokens de refresco no se restauran, así que cada persona vuelve a iniciar sesión
@@ -156,7 +158,7 @@ Orden. Importa por las llaves foráneas, los triggers y los permisos. **El paso 
    * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;`
    * `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;`
 3. Nuestros esquemas, estructura y datos
-   * `gpg --decrypt --pinentry-mode loopback <archivo> | pg_restore --no-owner --dbname "$NEW_URL" -n app -n drizzle -n public`
+   * `gpg --decrypt --pinentry-mode loopback <archivo> | PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/packages/db/certs/supabase-prod-ca-2021.crt" pg_restore --no-owner --dbname "$NEW_URL" -n app -n drizzle -n public`
    * Errores esperados y sin importancia: tres `permission denied to change default privileges` (`ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin`, que el proyecto nuevo ya tiene)
    * El comando sale con código 1 por esos errores. Lee cualquier otro error antes de seguir
    * Las políticas de seguridad por fila y los permisos viven en el volcado de `public` y `app`, así que se restauran aquí

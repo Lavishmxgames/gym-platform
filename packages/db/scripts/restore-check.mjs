@@ -19,6 +19,7 @@ import { GPG_FLAGS, checkBackupDatabaseUrl, checkTestVarForTarget, childEnv, fai
 import { runDecryptPipeline } from "./backup-pipeline.mjs";
 import { SUPABASE_ROLES, judgeRestore, parseRestoreArgs, parseRestoreErrors } from "./restore-common.mjs";
 import { readSummary } from "./restore-summary.mjs";
+import { supabaseTls } from "./tls.mjs";
 
 const MEMORY = "/dev/shm";
 const PREFIX = "gym-restore-";
@@ -133,7 +134,7 @@ try {
 
   let source = null;
   if (compare) {
-    const remote = postgres(sourceUrl, { max: 1, ssl: "require", connect_timeout: 30, onnotice: () => {} });
+    const remote = postgres(sourceUrl, { max: 1, ssl: supabaseTls(), connect_timeout: 30, onnotice: () => {} });
     try {
       source = await remote.begin("isolation level repeatable read read only", (tx) => readSummary(tx));
     } finally {

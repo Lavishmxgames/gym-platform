@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
 import { checkQaeDatabaseUrl, checkQaeOptions, E2E_MARKER_KEY, isE2eEmail, planAccountDeletion } from "./qae-only.mjs";
+import { supabaseTls } from "./tls.mjs";
 
 const here = import.meta.dirname;
 // QAE_ENV_FILE points to the file from another checkout or worktree, where the git-ignored file is not copied
@@ -32,7 +33,7 @@ export function connectQae() {
   if (!url) fail("DATABASE_URL is not set and packages/db/.env.qae.local was not found. It must point to gym-QAE");
   const text = checkQaeDatabaseUrl(url);
   if (!text.ok) fail(`refusing to run, ${text.reason}`);
-  const sql = postgres(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
+  const sql = postgres(url, { max: 1, connect_timeout: 15, ssl: supabaseTls(), onnotice: () => {} });
   const parsed = checkQaeOptions(sql.options);
   if (!parsed.ok) fail(`refusing to run, ${parsed.reason}`);
   return sql;

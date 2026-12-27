@@ -15,6 +15,7 @@ import { join } from "node:path";
 import postgres from "postgres";
 import { checkBackupDatabaseUrl, TARGETS } from "./backup-common.mjs";
 import { formatRows, judgeMigrations, readBuckets, selectOnly, summarize } from "./audit-common.mjs";
+import { supabaseTls } from "./tls.mjs";
 
 const stop = (message) => {
   console.error(`audit: ${message}`);
@@ -35,7 +36,7 @@ const journal = JSON.parse(readFileSync(join(root, "drizzle", "meta", "_journal.
 const catalogSql = selectOnly(readFileSync(join(root, "scripts", "audit-catalog.sql"), "utf8"));
 
 const ROLLBACK = Symbol("rollback");
-const sql = postgres(process.env.DATABASE_URL, { max: 1, connect_timeout: 30, ssl: "require", onnotice: () => {} });
+const sql = postgres(process.env.DATABASE_URL, { max: 1, connect_timeout: 30, ssl: supabaseTls(), onnotice: () => {} });
 let rows = [];
 try {
   await sql

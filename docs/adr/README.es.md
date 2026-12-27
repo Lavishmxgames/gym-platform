@@ -69,3 +69,4 @@ English: [README.md](README.md)
 | 0046 | Límite de frecuencia de las escrituras, aplicado en la base de datos | propuesto | [EN](0046-write-rate-limit-in-the-database.md) | [ES](0046-write-rate-limit-in-the-database.es.md) |
 | 0047 | Frecuencia de rotación de claves y sin claves secretas de API en Supabase | aceptado | [EN](0047-key-rotation-and-no-secret-api-keys.md) | [ES](0047-key-rotation-and-no-secret-api-keys.es.md) |
 | 0048 | Triaje de vulnerabilidades, plazos objetivo y pruebas de regresión | aceptado | [EN](0048-vulnerability-triage-and-regression-tests.md) | [ES](0048-vulnerability-triage-and-regression-tests.es.md) |
+| 0049 | TLS verificado en toda conexión a la base de datos | aceptado | [EN](0049-verified-tls-for-every-connection.md) | [ES](0049-verified-tls-for-every-connection.es.md) |

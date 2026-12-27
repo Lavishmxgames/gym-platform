@@ -53,7 +53,7 @@ describe("checkBackupDatabaseUrl", () => {
 describe("pgEnvFromUrl", () => {
   it("splits the URL into PG variables and decodes the password", () => {
     const env = pgEnvFromUrl(`postgresql://postgres.${QAE}:p%40ss%2Fw@aws-0-eu-west-1.pooler.supabase.com:6543/postgres`);
-    expect(env).toMatchObject({ PGUSER: `postgres.${QAE}`, PGPASSWORD: "p@ss/w", PGPORT: "6543", PGDATABASE: "postgres", PGSSLMODE: "require" });
+    expect(env).toMatchObject({ PGUSER: `postgres.${QAE}`, PGPASSWORD: "p@ss/w", PGPORT: "6543", PGDATABASE: "postgres", PGSSLMODE: "verify-full", PGSSLROOTCERT: expect.stringMatching(/supabase-prod-ca-2021\.crt$/) });
   });
 });
 

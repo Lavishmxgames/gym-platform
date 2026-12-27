@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { QAE_REF, DEV_REF } from "./qae-only.mjs";
+import { SUPABASE_CA_FILE } from "./tls.mjs";
 
 export const TARGETS = { dev: DEV_REF, qae: QAE_REF };
 export const MIN_PASSPHRASE_LENGTH = 12;
@@ -44,7 +45,8 @@ export function pgEnvFromUrl(text) {
     PGUSER: decodeURIComponent(url.username),
     PGPASSWORD: decodeURIComponent(url.password),
     PGDATABASE: decodeURIComponent(url.pathname.replace(/^\//, "")) || "postgres",
-    PGSSLMODE: "require",
+    PGSSLMODE: "verify-full",
+    PGSSLROOTCERT: SUPABASE_CA_FILE,
   };
 }
 
