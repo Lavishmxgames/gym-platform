@@ -71,6 +71,7 @@ English: [README.md](README.md)
 * [programs.md](programs.md): Programas de entrenamiento. Versión en español: Hecho
 * [workout-log.md](workout-log.md): Registro de entrenamientos. Versión en español: Hecho
 * [nutrition.md](nutrition.md): Nutrición. Versión en español: Hecho
+* [evidence-photo-food-estimate.md](evidence-photo-food-estimate.md): Evidencia sobre estimar comida a partir de una foto. Versión en español: Hecho
 * [nutrition-copy-review.md](nutrition-copy-review.md): Revisión de textos de nutrición para la persona con conocimiento de salud. Versión en español: Hecho
 * [nutrition-design-note.md](nutrition-design-note.md): Nota de diseño de nutrición y auditoría de criterios de las issues 209 y 210. Versión en español: Hecho
 * [nutrition-reviewer-brief.md](nutrition-reviewer-brief.md): Guía breve para la persona revisora de salud de nutrición. Versión en español: Hecho
