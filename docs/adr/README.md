@@ -58,7 +58,7 @@ Español: [README.es.md](README.es.md)
 | 0036 | Program status and dates change only through functions | accepted | [EN](0036-program-status-only-through-functions.md) | [ES](0036-program-status-only-through-functions.es.md) |
 | 0037 | Optional cycle tracking with owner only data and coach grants per field | accepted | [EN](0037-cycle-tracking.md) | [ES](0037-cycle-tracking.es.md) |
 | 0038 | Phases, batches and lanes | accepted | [EN](0038-phases-batches-and-lanes.md) | [ES](0038-phases-batches-and-lanes.es.md) |
-| 0039 | Storage buckets are private by default | proposed | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
+| 0039 | Storage buckets are private by default | accepted | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
 | 0040 | New device notice, proposal and why it is not built yet | accepted | [EN](0040-new-device-notice.md) | [ES](0040-new-device-notice.es.md) |
 | 0041 | TOTP second factor for coach and admin, required for the two roles and optional for athletes | accepted | [EN](0041-totp-second-factor-for-coach-and-admin.md) | [ES](0041-totp-second-factor-for-coach-and-admin.es.md) |
 | 0042 | Erasure log for restores, what we keep after an erasure | proposed | [EN](0042-erasure-log-for-restores.md) | [ES](0042-erasure-log-for-restores.es.md) |

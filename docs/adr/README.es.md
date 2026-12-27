@@ -59,7 +59,7 @@ English: [README.md](README.md)
 | 0036 | El estado y las fechas de un programa solo cambian por funciones | aceptado | [EN](0036-program-status-only-through-functions.md) | [ES](0036-program-status-only-through-functions.es.md) |
 | 0037 | Seguimiento opcional del ciclo con datos solo de la persona y permisos al entrenador por campo | aceptado | [EN](0037-cycle-tracking.md) | [ES](0037-cycle-tracking.es.md) |
 | 0038 | Fases, tandas y carriles | aceptado | [EN](0038-phases-batches-and-lanes.md) | [ES](0038-phases-batches-and-lanes.es.md) |
-| 0039 | Los buckets de almacenamiento son privados por defecto | propuesto | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
+| 0039 | Los buckets de almacenamiento son privados por defecto | aceptado | [EN](0039-storage-buckets-private-by-default.md) | [ES](0039-storage-buckets-private-by-default.es.md) |
 | 0040 | Aviso de dispositivo nuevo, propuesta y por qué aún no se construye | aceptado | [EN](0040-new-device-notice.md) | [ES](0040-new-device-notice.es.md) |
 | 0041 | Segundo factor TOTP para coach y administración, obligatorio para los dos roles y opcional para quien entrena | aceptado | [EN](0041-totp-second-factor-for-coach-and-admin.md) | [ES](0041-totp-second-factor-for-coach-and-admin.es.md) |
 | 0042 | Registro de borrados para restauraciones, qué conservamos tras un borrado | propuesto | [EN](0042-erasure-log-for-restores.md) | [ES](0042-erasure-log-for-restores.es.md) |

@@ -2,7 +2,7 @@
 
 Español: [0039-storage-buckets-private-by-default.es.md](0039-storage-buckets-private-by-default.es.md)
 
-* Status: proposed
+* Status: accepted by the owner on 2026-12-27
 * Date: 2026-12-26
 
 ## Context
@@ -30,7 +30,7 @@ Español: [0039-storage-buckets-private-by-default.es.md](0039-storage-buckets-p
 * The test reads text outside SQL comments, so an ADR is cited in a string literal, for example `COMMENT ON SCHEMA storage IS 'ADR 0040'`
 * If a `supabase/config.toml` with buckets ever appears, the test must scan it too
 * The list of real buckets in the Supabase dashboard is checked by the owner, because the repository cannot see it
-* This ADR stays `proposed` until the owner has checked the dashboard listing
+* Checked on 2026-12-27 with `db:audit` on gym-QAE and gym-dev: no public bucket and no policy on `storage.objects`
 * While the app stores no files, `db:audit` also fails on any policy of `storage.objects`. The first bucket changes that check together with its policies and tests
 
 ## Consequences
