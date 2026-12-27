@@ -58,6 +58,8 @@ describe("paceSecondsPerKm", () => {
   it("is the time over the distance in kilometers, to the nearest second", () => {
     expect(paceSecondsPerKm({ measure: "meters", reps: 5000, durationSeconds: 1745 })).toBe(349);
     expect(paceSecondsPerKm({ measure: "meters", reps: 400, durationSeconds: 90 })).toBe(225);
+    // 300.5 rounds up
+    expect(paceSecondsPerKm({ measure: "meters", reps: 2000, durationSeconds: 601 })).toBe(301);
   });
 
   it("is nothing without a distance with its time", () => {

@@ -299,7 +299,7 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
     measure: formData.get("measure") ?? undefined,
     reps: toNumber(formData.get("reps")),
     durationSeconds: toDuration(formData.get("durationMinutes"), formData.get("durationSecs")),
-    // An empty weight, or a zero, is a set without load. Only a bodyweight line, or one added to the body weight,
+    // An empty weight, or a zero, is a set without load. Only a bodyweight line, one added to the body weight, or a run of an effort line or of no line
     // allows it. Anything else is refused below
     weight: weightValue === null || weightValue === 0 ? null : { value: weightValue, unit: formData.get("weightUnit") },
     // Missing means the total on the bar, as before the selector. Anything else but the two modes is refused
@@ -333,11 +333,11 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
   if (!workout) return { error: "invalid_input" };
   if (workout.ended_at) return { error: "workout_finished" };
 
+  // A set without a weight that only the kind of exercise can allow, read below
+  let weightDependsOnExercise = freeWithoutWeight;
   // A set linked to a prescription line must belong to the planned workout of this log, repeat its exercise and
   // its measure. The database refuses the same, this gives the person a clear answer first. The values of the
   // line are never copied, only the link
-  // A set without a weight that only the kind of exercise can allow, read below
-  let weightDependsOnExercise = freeWithoutWeight;
   if (input.workoutExerciseId) {
     if (!workout.workout_id) return { error: "invalid_input" };
     const { data: line, error: lineError } = await supabase

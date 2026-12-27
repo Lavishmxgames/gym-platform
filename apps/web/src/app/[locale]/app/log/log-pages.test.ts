@@ -544,6 +544,12 @@ describe("workout page and the last logged weight (issue 313)", () => {
     });
   }
 
+  it("asks for no weight on an effort run and does not start from an old one (issue 193)", async () => {
+    const run = line({ id: squatLine, exercise_id: squat, measure: "meters", load_type: "rpe", percent_1rm: null, target_rpe: 6 });
+    arrangeLast(run, { data: [lastRow({})] }, { category: "conditioning", equipment: "machine" });
+    expect(await option()).toMatchObject({ suggestedWeight: null, weightOptional: true, lastWeight: { status: "found", prefill: false } });
+  });
+
   it("reads no last weight for a note inside a group, which has no form", async () => {
     const group = (position: number) => ({ group_label: "A", group_position: position, group_rounds: 3, group_rest_seconds: null });
     const lines = [
