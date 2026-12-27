@@ -26,31 +26,6 @@
         "dumbbellRack": "A rack of dark dumbbells in a gym"
       }
     },
-    "train": {
-      "number": "01",
-      "name": "Train",
-      "title": "What the routine asks and what you did, kept apart.",
-      "planned": {
-        "label": "Prescribed",
-        "title": "The plan of your routine",
-        "text": "Sets, reps and load that your routine asks for. They never mix with what you log while training."
-      },
-      "done": {
-        "label": "Performed",
-        "title": "Your real sets",
-        "text": "What you did, exactly as you did it, so you see your progress with no makeup."
-      },
-      "max": {
-        "label": "Your max",
-        "title": "1RM",
-        "text": "Save your one rep max and correct it when needed, without losing the history."
-      },
-      "progress": {
-        "label": "Progress",
-        "title": "Chart and table",
-        "text": "Each exercise shows how your performed sets move, with the values written next to the chart."
-      }
-    },
     "log": {
       "number": "02",
       "name": "Log",
@@ -92,7 +67,96 @@
     },
     "headline": "Train with a plan. Write down what you do.",
     "bands": {
-      "today": "You open Today and know what is next."
+      "today": "You open Today and know what is next.",
+      "compare": "What is prescribed and what you did, kept apart."
+    },
+    "steps": {
+      "title": "How you train with it",
+      "open": {
+        "title": "You open Today",
+        "text": "You see the session that is due, with sets, repetitions and the load your routine asks for."
+      },
+      "log": {
+        "title": "You write down what you did",
+        "text": "Every set as you did it. What your routine asks for and what you did are never mixed."
+      },
+      "progress": {
+        "title": "You see your progress",
+        "text": "One chart per exercise, with the values written beside it."
+      }
+    },
+    "phone": {
+      "label": "Example of the Today screen of the app, with invented data",
+      "title": "Today's workout",
+      "block": "Base block, week 3",
+      "session": "Strength A",
+      "exercises": {
+        "squat": {
+          "name": "Back squat",
+          "sets": "4 × 6"
+        },
+        "bench": {
+          "name": "Bench press",
+          "sets": "3 × 8"
+        },
+        "row": {
+          "name": "Barbell row",
+          "sets": "3 × 10"
+        }
+      },
+      "start": "Start workout",
+      "week": "This week",
+      "weekSentence": "2 of 5 training days done",
+      "checkin": "Today's check-in",
+      "checkinHint": "One minute",
+      "checkinDo": "Do it"
+    },
+    "compare": {
+      "label": "What is prescribed and what you did, an example",
+      "example": "Example",
+      "caption": "Example with invented data. In the app, each side lives in its own place and they are never mixed.",
+      "planned": {
+        "label": "Prescribed",
+        "title": "What your routine asks for",
+        "rows": {
+          "squat": {
+            "name": "Back squat",
+            "note": "Set by set",
+            "value": "4 × 6 · 82.5 kg"
+          },
+          "bench": {
+            "name": "Bench press",
+            "note": "Set by set",
+            "value": "3 × 8 · 60 kg"
+          },
+          "row": {
+            "name": "Barbell row",
+            "note": "Set by set",
+            "value": "3 × 10 · 50 kg"
+          }
+        }
+      },
+      "done": {
+        "label": "Performed",
+        "title": "What you did",
+        "rows": {
+          "squat": {
+            "name": "Back squat",
+            "note": "One set with less load",
+            "value": "4 × 6 · 80 kg"
+          },
+          "bench": {
+            "name": "Bench press",
+            "note": "The last set did not work",
+            "value": "3 × 7 · 60 kg"
+          },
+          "row": {
+            "name": "Barbell row",
+            "note": "As planned",
+            "value": "3 × 10 · 50 kg"
+          }
+        }
+      }
     }
   },
   "LocaleSwitcher": {

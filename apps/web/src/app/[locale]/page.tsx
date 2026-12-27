@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { CompareExample, PhoneExample } from "@/components/home-examples";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,13 +15,12 @@ const bandTitle = "font-display text-[clamp(2rem,6vw,4.5rem)] font-bold leading-
 const sectionTitle = "max-w-3xl font-display text-[clamp(2.1rem,5vw,3.75rem)] font-bold leading-[1.05] tracking-[-0.01em]";
 const sectionHead = "flex flex-col gap-3 border-t-2 border-ink pt-5";
 const cardTitle = "font-display text-2xl font-semibold tracking-[-0.01em]";
-const bigCardTitle = "font-display text-3xl font-semibold tracking-[-0.01em]";
 const cardText = "text-base leading-relaxed";
 const footerLink = "inline-flex min-h-11 items-center text-base text-surface underline hover:text-surface";
 // The gym photos, see docs/image-credits.md. Every file exists in 480, 960 and 1440 px wide, all 2:3 portrait
 const PHOTO_FILES = { barbellRack: "gym-barbell-rack", dumbbellFloor: "gym-dumbbell-floor" } as const;
 const PHOTO_WIDTHS = [480, 960, 1440] as const;
-const TRAIN_CARDS = ["planned", "done", "max", "progress"] as const;
+const STEPS = ["open", "log", "progress"] as const;
 
 // Plain img and not next/image: next/image writes style="color:transparent" and the CSP of ADR 0008 allows no style attribute.
 // The files are already optimized, so srcSet points at them. The box has a fixed height, so the layout shift stays at 0
@@ -90,30 +90,44 @@ export default async function HomePage() {
             <h2 className={bandTitle}>{t("bands.today")}</h2>
           </div>
         </div>
+        <section aria-labelledby="steps-title" className="bg-stone">
+          <div className={`${container} grid items-center gap-12 py-14 md:grid-cols-2 sm:py-20`}>
+            <div className="flex flex-col gap-8">
+              <h2 id="steps-title" className="font-display text-[clamp(1.75rem,3.5vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] [text-wrap:balance]">
+                {t("steps.title")}
+              </h2>
+              <ol className="flex flex-col gap-6">
+                {STEPS.map((key, index) => (
+                  <li key={key} className="flex gap-4">
+                    <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-royal font-display text-base font-bold text-surface">
+                      {index + 1}
+                    </span>
+                    <div className="flex flex-col gap-1">
+                      <h3 className="font-display text-xl font-semibold tracking-tight">{t(`steps.${key}.title`)}</h3>
+                      <p className={cardText}>{t(`steps.${key}.text`)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <PhoneExample t={t} />
+          </div>
+        </section>
+
         <Photo file={PHOTO_FILES.dumbbellFloor} alt={t("photos.alt.dumbbellFloor")} className="block h-[clamp(16rem,42vw,32rem)] w-full object-cover" />
 
-        <div className={container}>
-          <section aria-labelledby="entrena-title" className="reveal flex flex-col gap-8 pb-10 pt-14 sm:pb-16 sm:pt-24">
-            <div className={sectionHead}>
-              <p className={`${eyebrow} text-royal`}>
-                {t("train.number")} {t("train.name")}
-              </p>
-              <h2 id="entrena-title" className={sectionTitle}>
-                {t("train.title")}
-              </h2>
-              <StatusBadge status="available">{available}</StatusBadge>
-            </div>
-            <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))]">
-              {TRAIN_CARDS.map((key) => (
-                <Card key={key} tone={key === "planned" ? "navy" : "surface"}>
-                  <p className={eyebrow}>{t(`train.${key}.label`)}</p>
-                  <h3 className={`${bigCardTitle} ${key === "planned" ? "text-surface" : "text-ink"}`}>{t(`train.${key}.title`)}</h3>
-                  <p className={cardText}>{t(`train.${key}.text`)}</p>
-                </Card>
-              ))}
-            </div>
-          </section>
 
+        <div className="on-dark bg-royal text-surface">
+          <div className={`${container} py-8 sm:py-10`}>
+            <h2 className={bandTitle}>{t("bands.compare")}</h2>
+          </div>
+        </div>
+        <section aria-label={t("compare.label")} className={`${container} flex flex-col gap-4 py-14 sm:py-20`}>
+          <CompareExample t={t} />
+          <p className="text-sm">{t("compare.caption")}</p>
+        </section>
+
+        <div className={container}>
           <section aria-labelledby="registra-title" className="reveal flex flex-col gap-8 py-10 sm:py-16">
             <div className={sectionHead}>
               <p className={`${eyebrow} text-royal`}>
