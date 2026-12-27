@@ -487,6 +487,11 @@
     },
     "finishedNotice": "Entrenamiento terminado",
     "unknownExercise": "Ejercicio desconocido",
+    "duration": {
+      "legend": "Tiempo (opcional)",
+      "minutes": "Minutos",
+      "seconds": "Segundos"
+    },
     "measureChoice": "Se cuenta en",
     "measures": {
       "reps": "Repeticiones",

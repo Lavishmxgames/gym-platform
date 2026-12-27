@@ -322,3 +322,15 @@ describe("a starting weight keeps its unit (issue 344)", () => {
     expect(control("weightValue").value).toBe("");
   });
 });
+
+describe("the time of a distance", () => {
+  it("is asked only for a set in meters, in both languages", () => {
+    form("en");
+    expect(control("durationMinutes")).toBeNull();
+    form("es", { measure: "meters", suggestedReps: 2000, weightOptional: true });
+    expect(labelOf("durationMinutes")).toBe("Minutos");
+    expect(labelOf("durationSecs")).toBe("Segundos");
+    expect(control("reps").getAttribute("max")).toBe("500000");
+    expect(hidden("durationMinutes")).toBe(false);
+  });
+});

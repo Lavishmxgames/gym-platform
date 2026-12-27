@@ -1,6 +1,6 @@
 "use client";
 
-import { barInUnit, convertTypedWeight, formatWeight, MAX_TYPED_WEIGHT, MEASURE_CEILING, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
+import { barInUnit, convertTypedWeight, formatWeight, LOGGED_CEILING, MAX_TYPED_WEIGHT, prescriptionMeasures, resolveBarLoad, suggestionForMode, type PrescriptionMeasure, type WeightMode, type WeightUnit } from "@gym/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { addSetAction, type SetState } from "@/app/actions/workouts";
@@ -201,7 +201,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
           type="number"
           inputMode="numeric"
           min={1}
-          max={MEASURE_CEILING[measure]}
+          max={LOGGED_CEILING[measure]}
           step={1}
           required
           defaultValue={line?.suggestedReps ?? undefined}
@@ -210,6 +210,32 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
       )}
     </Field>
   );
+
+  // The time of a distance. Both fields are optional: empty means only the distance is kept
+  const timeFields =
+    measure === "meters" ? (
+      <fieldset className="grid grid-cols-2 gap-3 sm:max-w-xs">
+        <legend className={`${helpClass} mb-1`}>{t("duration.legend")}</legend>
+        {(["minutes", "seconds"] as const).map((part) => (
+          <Field key={part} label={t(`duration.${part}`)} describedBy={statusId}>
+            {(control) => (
+              <input
+                {...control}
+                name={part === "minutes" ? "durationMinutes" : "durationSecs"}
+                aria-invalid={invalid ? true : undefined}
+                autoComplete="off"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={part === "minutes" ? 1440 : 59}
+                step={1}
+                className={inputClass}
+              />
+            )}
+          </Field>
+        ))}
+      </fieldset>
+    ) : null;
 
   // On a planned line the unit select is folded away, so the label of the weight says the unit
   const weightField = (
@@ -310,6 +336,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
           {weightField}
           {save}
         </div>
+        {timeFields}
         {/* The total and the bar stay in view, so what will be stored is never a surprise (ADR 0026) */}
         {summary}
         {status}
@@ -368,6 +395,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
         {weightField}
         {unitField}
       </div>
+      {timeFields}
       {effortField}
       {summary}
       {status}

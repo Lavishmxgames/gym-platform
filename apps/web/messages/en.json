@@ -487,6 +487,11 @@
     },
     "finishedNotice": "Workout finished",
     "unknownExercise": "Unknown exercise",
+    "duration": {
+      "legend": "Time (optional)",
+      "minutes": "Minutes",
+      "seconds": "Seconds"
+    },
     "measureChoice": "Counted in",
     "measures": {
       "reps": "Reps",

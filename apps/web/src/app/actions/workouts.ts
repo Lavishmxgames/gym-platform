@@ -271,6 +271,16 @@ export async function startPlannedWorkoutAction(formData: FormData): Promise<voi
   redirect({ href: `/app/log/${data.id}`, locale });
 }
 
+/** Minutes and seconds as one time, null when both are empty. Anything else that does not make sense is NaN, which the schema refuses */
+function toDuration(minutes: FormDataEntryValue | null, seconds: FormDataEntryValue | null): number | null {
+  const m = toNullableNumber(minutes);
+  const s = toNullableNumber(seconds);
+  if (m === null && s === null) return null;
+  const whole = (value: number, max: number) => Number.isInteger(value) && value >= 0 && value <= max;
+  if (!whole(m ?? 0, 1440) || !whole(s ?? 0, 59)) return Number.NaN;
+  return (m ?? 0) * 60 + (s ?? 0);
+}
+
 /**
  * Adds a set to a workout. The weight of the bar is read from the database and never taken from the
  * browser, and the owner is never sent: row level security derives it from the workout.
@@ -287,6 +297,7 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
     workoutExerciseId: toNullableText(formData.get("workoutExerciseId")),
     measure: formData.get("measure") ?? undefined,
     reps: toNumber(formData.get("reps")),
+    durationSeconds: toDuration(formData.get("durationMinutes"), formData.get("durationSecs")),
     // An empty weight, or a zero, is a set without load. Only a bodyweight line, or one added to the body weight,
     // allows it. Anything else is refused below
     weight: weightValue === null || weightValue === 0 ? null : { value: weightValue, unit: formData.get("weightUnit") },
