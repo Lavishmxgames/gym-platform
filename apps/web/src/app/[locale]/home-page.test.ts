@@ -9,7 +9,6 @@ import es from "../../../messages/es.json";
 
 const current = vi.hoisted(() => ({ locale: "es", messages: {} as object }));
 
-vi.mock("next/font/google", () => ({ Playfair_Display: () => ({ variable: "playfair-variable" }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/components/locale-switcher", () => ({ LocaleSwitcher: () => createElement("div", { "data-testid": "locale-switcher" }) }));
 vi.mock("next-intl/server", () => ({
@@ -46,16 +45,14 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     expect(out.match(/<footer\b/g)).toHaveLength(1);
     expect(out).toMatch(/<main id="main-content" tabindex="-1"/);
     const navs = [...out.matchAll(/<nav\b[^>]*>/g)].map((match) => match[0]);
-    expect(navs.length).toBeGreaterThanOrEqual(3);
+    expect(navs.length).toBeGreaterThanOrEqual(2);
     for (const nav of navs) expect(nav).toMatch(/aria-label="[^"]+"/);
     expect(new Set(navs).size).toBe(navs.length);
   });
 
-  it("has an anchor target for every anchor link, and every id once", async () => {
+  it("has no anchor links, and every id once", async () => {
     const out = await render(locale);
-    const anchors = [...out.matchAll(/href="#([^"]+)"/g)].map((match) => match[1]!);
-    expect([...anchors].sort()).toEqual(["datos", "entrena", "registra"]);
-    for (const id of anchors) expect(out.match(new RegExp(`\\sid="${id}"`, "g")), id).toHaveLength(1);
+    expect(out).not.toMatch(/href="#/);
     const ids = [...out.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -75,22 +72,6 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     expect(out.match(/href="\/privacy"/g)!.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("has the pause control as a real labelled checkbox before the strip, and the copy hidden from assistive tech", async () => {
-    const out = await render(locale);
-    const box = out.match(/<input\b[^>]*type="checkbox"[^>]*>/)?.[0] ?? "";
-    expect(box).toContain('id="pause-motion"');
-    expect(box).toContain("marquee-toggle");
-    expect(out).toMatch(/<label for="pause-motion"[^>]*>[^<]+<\/label>/);
-    // The checkbox and the viewport are siblings, which the CSS selector `~` needs: no element is opened between them
-    const between = out.slice(out.indexOf(box) + box.length, out.indexOf('<div class="marquee-viewport'));
-    expect(between).toMatch(/^<label [^>]*>[^<]+<\/label>$/);
-    const hidden = out.match(/<ul aria-hidden="true"[^>]*>[\s\S]*?<\/ul>/g) ?? [];
-    expect(hidden).toHaveLength(1);
-    expect(hidden[0]).toContain("marquee-copy-clone");
-    const real = out.match(/<ul class="marquee-list[^"]*">[\s\S]*?<\/ul>/)?.[0] ?? "";
-    expect(real.match(/<li\b/g)).toHaveLength(hidden[0]!.match(/<li\b/g)!.length);
-  });
-
   it("marks what is coming with Soon and what exists with Available, each with an icon and a word", async () => {
     const out = await render(locale);
     const soon = locale === "es" ? "Pronto" : "Soon";
@@ -105,17 +86,26 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     expect(out).toContain(locale === "es" ? "No sustituye el consejo de una persona profesional de la salud" : "does not replace the advice of a health professional");
   });
 
-  it("sets the headline in the display serif, with one italic word, and reads as one sentence", async () => {
+  it("has a headline that reads as one sentence, in the display face, and one filled button in the hero", async () => {
     const out = await render(locale);
     const h1 = out.match(/<h1[ >][^>]*>([\s\S]*?)<\/h1>/)!;
-    expect(h1[0]).toContain("font-display-serif");
-    expect(h1[1]).toMatch(/<em class="font-display-serif-italic[^"]*italic[^"]*">(datos|data)<\/em>/);
-    expect(h1[1]).not.toContain("font-display ");
-    const sentence = h1[1]!.replace(/<br\s*\/?>/g, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-    expect(sentence).toBe(locale === "es" ? "Entrena con calma. Registra con datos." : "Train with calm. Log with data.");
-    // Every h2 and h3 of the page is serif too, and nothing else is
-    for (const heading of out.match(/<h[23][ >][^>]*>/g) ?? []) expect(heading, heading).toContain("font-display-serif");
-    expect(out).toContain("playfair-variable");
+    expect(h1[0]).toContain("font-display");
+    expect(h1[0]).not.toMatch(/serif/);
+    expect(h1[1]!.replace(/<[^>]*>/g, "").trim()).toBe(locale === "es" ? "Entrena con un plan. Anota lo que haces." : "Train with a plan. Write down what you do.");
+    const hero = out.slice(out.indexOf('aria-labelledby="home-title"'), out.indexOf("</section>"));
+    expect(hero.match(/<a [^>]*href="\/signup"/g)).toHaveLength(1);
+    expect(hero).not.toMatch(/href="\/login"/);
+    // Every heading of the page uses the display face, the page has no serif
+    for (const heading of out.match(/<h[123][ >][^>]*>/g) ?? []) expect(heading, heading).toContain("font-display");
+    expect(out).not.toMatch(/playfair|serif/i);
+  });
+
+  it("has the headings in order: one h1, then bands and sections as h2, cards as h3", async () => {
+    const out = await render(locale);
+    const levels = [...out.matchAll(/<h([1-6])[ >]/g)].map((match) => Number(match[1]));
+    expect(levels[0]).toBe(1);
+    for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!, "a level is never skipped").toBeLessThanOrEqual(1);
+    expect(out).toContain(locale === "es" ? "Abres Hoy y sabes qué toca." : "You open Today and know what is next.");
   });
 
   it("has no inline style attribute, no form and no script, so the CSP and the form rule hold", async () => {
@@ -132,35 +122,50 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
   });
 });
 
-describe.each(["es", "en"] as const)("the photo band of the home page (%s)", (locale) => {
+describe.each(["es", "en"] as const)("the photos of the home page (%s)", (locale) => {
   const publicDir = join(import.meta.dirname, "..", "..", "..", "public");
 
-  it("sits between the marquee and the train section, with six photos, lazy, with size, srcSet and a short alt", async () => {
+  it("shows two full width photos, the first with priority and the second lazy, each with size, srcSet and a short alt", async () => {
     const out = await render(locale);
-    const band = out.slice(out.indexOf('aria-label="' + (locale === "es" ? "Fotos del gimnasio" : "Gym photos") + '"'), out.indexOf('id="entrena"'));
-    expect(out.indexOf("marquee-viewport")).toBeLessThan(out.indexOf(locale === "es" ? "Fotos del gimnasio" : "Gym photos"));
-    const imgs = band.match(/<img\b[^>]*>/g) ?? [];
-    expect(imgs).toHaveLength(6);
+    const imgs = out.match(/<img\b[^>]*>/g) ?? [];
+    expect(imgs).toHaveLength(2);
+    expect(imgs[0]).toContain('loading="eager"');
+    expect(imgs[0]).toContain('fetchPriority="high"');
+    expect(imgs[1]).toContain('loading="lazy"');
     for (const img of imgs) {
       expect(img).toMatch(/\swidth="960"/);
       expect(img).toMatch(/\sheight="1440"/);
-      expect(img).toContain('loading="lazy"');
-      expect(img).toMatch(/sizes="[^"]+"/);
+      expect(img).toContain('sizes="100vw"');
       expect(img).toMatch(/srcSet="[^"]*480w[^"]*960w[^"]*1440w"/);
       expect(img).not.toMatch(/\sstyle=/);
       const alt = img.match(/\salt="([^"]+)"/)?.[1] ?? "";
       expect(alt.length).toBeGreaterThan(10);
       expect(alt.length).toBeLessThan(120);
     }
-    expect(new Set(imgs.map((img) => img.match(/\salt="([^"]+)"/)![1])).size).toBe(6);
-    // No text over photos: the list items hold only the image
-    for (const li of band.match(/<li\b[\s\S]*?<\/li>/g) ?? []) expect(li.replace(/<img\b[^>]*>/, "").replace(/<[^>]*>/g, "").trim()).toBe("");
+    expect(new Set(imgs.map((img) => img.match(/\salt="([^"]+)"/)![1])).size).toBe(2);
+  });
+
+  it("puts text over a photo only in the hero, never over the second one", async () => {
+    const out = await render(locale);
+    const heroEnd = out.indexOf("</section>");
+    expect(out.indexOf("<img")).toBeLessThan(heroEnd);
+    expect(out.indexOf("<img", out.indexOf("<img") + 5)).toBeGreaterThan(heroEnd);
+    // The second photo stands alone: no wrapper with text around it
+    const second = out.match(/<img\b[^>]*loading="lazy"[^>]*>/)![0];
+    expect(second).toContain("w-full");
+    expect(out.slice(out.indexOf(second) - 12, out.indexOf(second))).not.toMatch(/<[a-z]+[^>]*>$/);
+  });
+
+  it("gives the hero a navy gradient under the text, as a decoration hidden from assistive tech", async () => {
+    const out = await render(locale);
+    const gradient = out.match(/<div aria-hidden="true" class="[^"]*bg-linear-to-t[^"]*"/)?.[0] ?? "";
+    expect(gradient).toContain("from-navy/95");
   });
 
   it("references only files that exist, in the three widths", async () => {
     const out = await render(locale);
     const urls = [...out.matchAll(/\/images\/home\/[a-z-]+-\d+\.webp/g)].map((match) => match[0]);
-    expect(new Set(urls).size).toBe(18);
+    expect(new Set(urls).size).toBe(6);
     for (const url of urls) expect(existsSync(join(publicDir, url)), url).toBe(true);
   });
 });
@@ -204,26 +209,17 @@ describe("the committed home photos", () => {
   });
 });
 
-describe("the display serif stays on the public home page", () => {
+describe("the public home page has no serif and no moving strip", () => {
   const src = join(import.meta.dirname, "..", "..");
-  const files: string[] = [];
-  const walkSrc = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walkSrc(path);
-      else if (/\.(tsx?|css)$/.test(entry.name) && !/\.test\.ts$/.test(entry.name)) files.push(path);
-    }
-  };
-  walkSrc(src);
+  const read = (file: string) => readFileSync(join(src, file), "utf8");
 
-  it("is used and declared only by the home page and the stylesheet that defines the utility", () => {
-    const users = files.filter((file) => /font-display-serif|Playfair|playfair/.test(readFileSync(file, "utf8"))).map((file) => file.slice(src.length + 1).replaceAll("\\", "/"));
-    expect(users.sort()).toEqual(["app/[locale]/page.tsx", "app/globals.css"]);
+  it("declares no serif font, in the page, the layout or the stylesheet", () => {
+    for (const file of ["app/[locale]/page.tsx", "app/[locale]/layout.tsx", "app/globals.css"]) expect(read(file), file).not.toMatch(/Playfair|playfair|font-display-serif/);
+    expect(read("app/[locale]/layout.tsx")).toContain("Space_Grotesk");
   });
 
-  it("is not declared in the global layout, so the app screens do not download it", () => {
-    const layout = readFileSync(join(import.meta.dirname, "layout.tsx"), "utf8");
-    expect(layout).not.toMatch(/Playfair|playfair/);
-    expect(layout).toContain("Space_Grotesk");
+  it("has no marquee, rise or drift motion left in the stylesheet", () => {
+    const css = read("app/globals.css");
+    expect(css).not.toMatch(/marquee|@keyframes rise|\.rise\b|@keyframes drift|\.blob\b/);
   });
 });

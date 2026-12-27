@@ -43,7 +43,6 @@ These are in the `@theme inline` block and point to a palette token.
 ## Fonts
 
 * `--font-sans`: Inter, for text. `--font-display`: Space Grotesk, for `h1` to `h4`. Both are loaded by `next/font` in the locale layout and hosted by the app
-* `--font-display-serif`: Playfair Display, for the headings of the public home page only. The page declares it, so the app does not download it
 
 ## Type scale
 

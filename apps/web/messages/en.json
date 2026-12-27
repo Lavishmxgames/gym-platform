@@ -7,27 +7,16 @@
     "title": "Gym Platform",
     "login": "Sign in",
     "signup": "Create account",
-    "loginLong": "I already have an account",
     "privacyLink": "Privacy notice",
     "mainNav": "Main",
     "footerNav": "Footer",
-    "anchorsLabel": "Go to a section",
-    "goTo": "Go to",
-    "anchors": {
-      "train": "Train",
-      "log": "Log",
-      "data": "Your data"
-    },
     "eyebrow": "Private pilot",
-    "headlineA": "Train with calm.",
-    "headlineB": "Log with <em>data</em>.",
-    "lead": "Training routines, a record of what you do, a quiet daily check-in and your health data always under your control.",
+    "lead": "Routines, logging and progress in one place, with your health data under your control.",
     "status": {
       "available": "Available",
       "soon": "Soon"
     },
     "photos": {
-      "label": "Gym photos",
       "alt": {
         "dumbbellFloor": "A dumbbell on a wooden floor seen from above, with two sneakers at the edges",
         "barbellRack": "A rack of barbells with weights in a gym",
@@ -35,18 +24,6 @@
         "platesBox": "Barbell plates on the floor of a training box with window light",
         "machinesTeal": "A dark teal gym with machines reflected in a mirror",
         "dumbbellRack": "A rack of dark dumbbells in a gym"
-      }
-    },
-    "marquee": {
-      "label": "What it offers",
-      "pause": "Pause the motion of this strip",
-      "items": {
-        "routines": "Routines",
-        "logging": "Workout logging",
-        "max": "Your 1RM",
-        "checkin": "Daily check-in",
-        "progress": "Progress",
-        "yourData": "Your data is yours"
       }
     },
     "train": {
@@ -112,6 +89,10 @@
     "footer": {
       "tagline": "A private pilot project.",
       "notMedical": "It does not replace the advice of a health professional."
+    },
+    "headline": "Train with a plan. Write down what you do.",
+    "bands": {
+      "today": "You open Today and know what is next."
     }
   },
   "LocaleSwitcher": {
@@ -993,7 +974,11 @@
       "anyMuscle": "All muscles",
       "originLabel": "Origin"
     },
-    "origin": { "all": "All", "public": "Public", "own": "Own" },
+    "origin": {
+      "all": "All",
+      "public": "Public",
+      "own": "Own"
+    },
     "results": "{count, plural, one {# result} other {# results}}",
     "own": "Own",
     "public": "Public",
@@ -1007,7 +992,12 @@
     "retry": "Try again",
     "truncated": "There are more exercises than can be searched at once. Use a filter to narrow the list.",
     "deleted": "Exercise deleted.",
-    "pagination": { "label": "Exercise pages", "previous": "Previous", "next": "Next", "pageOf": "Page {page} of {pages}" },
+    "pagination": {
+      "label": "Exercise pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}"
+    },
     "category": {
       "strength": "Strength",
       "plyometric": "Plyometrics",
@@ -1113,18 +1103,18 @@
       "deleteConfirm": "Yes, delete",
       "deleteBlocked": "It cannot be deleted while it is in use, so nothing is lost from your routines, logs or maxes:",
       "merge": "Merge into a public exercise",
-    "mergeIntro": "Use this when your exercise is the same movement as a public one. Pick the public exercise to keep:",
-    "mergeMoves": "Your routine lines, maxes, logged sets and workout records move to the public exercise.",
-    "mergeKeeps": "Nothing you logged changes: reps, loads and dates stay exactly as they are.",
-    "mergeLoses": "Your own names, descriptions and defaults (measure and how the load is read) are removed and the public ones are used.",
-    "mergeConflict": "If a workout has sets of both exercises with the same number, nothing is merged and you will be told.",
-    "mergeTarget": "Public exercise to keep",
-    "mergePlaceholder": "Choose an exercise",
-    "mergeUndo": "This cannot be undone.",
-    "mergeConfirm": "Yes, merge into the selected exercise",
-    "mergeUnavailable": "We could not load the public exercises, so merging is not available right now.",
-    "merged": "Merged. Your history now points to this exercise.",
-    "errors": {
+      "mergeIntro": "Use this when your exercise is the same movement as a public one. Pick the public exercise to keep:",
+      "mergeMoves": "Your routine lines, maxes, logged sets and workout records move to the public exercise.",
+      "mergeKeeps": "Nothing you logged changes: reps, loads and dates stay exactly as they are.",
+      "mergeLoses": "Your own names, descriptions and defaults (measure and how the load is read) are removed and the public ones are used.",
+      "mergeConflict": "If a workout has sets of both exercises with the same number, nothing is merged and you will be told.",
+      "mergeTarget": "Public exercise to keep",
+      "mergePlaceholder": "Choose an exercise",
+      "mergeUndo": "This cannot be undone.",
+      "mergeConfirm": "Yes, merge into the selected exercise",
+      "mergeUnavailable": "We could not load the public exercises, so merging is not available right now.",
+      "merged": "Merged. Your history now points to this exercise.",
+      "errors": {
         "in_use": "Not deleted: the exercise is used in your routines, logs or maxes.",
         "delete_failed": "We could not delete the exercise. Please try again.",
         "confirm_needed": "Confirm to delete the exercise.",
@@ -1153,8 +1143,18 @@
       "defaultMeasure": "Measure by default",
       "defaultLoadRule": "How the load is read by default",
       "noDefault": "No default",
-      "measure": { "reps": "Reps", "seconds": "Seconds", "meters": "Meters" },
-      "loadRule": { "total": "Total", "per_dumbbell": "Per dumbbell", "combined": "Both dumbbells added", "added_to_bodyweight": "Added to body weight", "sled": "Sled load" },
+      "measure": {
+        "reps": "Reps",
+        "seconds": "Seconds",
+        "meters": "Meters"
+      },
+      "loadRule": {
+        "total": "Total",
+        "per_dumbbell": "Per dumbbell",
+        "combined": "Both dumbbells added",
+        "added_to_bodyweight": "Added to body weight",
+        "sled": "Sled load"
+      },
       "create": "Create exercise",
       "save": "Save changes",
       "cancel": "Cancel",
@@ -1796,18 +1796,34 @@
       "title": "Sleep and effort",
       "subtitle": "What you wrote in your check-in, as you wrote it. Only you can see it.",
       "periodLabel": "Period of sleep and effort",
-      "periodShort": { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year" },
-      "periodName": { "1m": "the last month", "3m": "the last 3 months", "6m": "the last 6 months", "1y": "the last year" },
+      "periodShort": {
+        "1m": "1 month",
+        "3m": "3 months",
+        "6m": "6 months",
+        "1y": "1 year"
+      },
+      "periodName": {
+        "1m": "the last month",
+        "3m": "the last 3 months",
+        "6m": "the last 6 months",
+        "1y": "the last year"
+      },
       "hours": "Hours slept",
       "effort": "Effort of the session",
-      "metricName": { "hours": "hours slept", "effort": "effort of the session" },
+      "metricName": {
+        "hours": "hours slept",
+        "effort": "effort of the session"
+      },
       "hoursValue": "{value, number} h",
       "effortValue": "{value, number} of 10",
       "qualityValue": "{value, number} of 5",
       "latest": "{day}",
       "chartLabelHours": "Hours slept over {period}: {count} entries, from {low} to {high}",
       "chartLabelEffort": "Effort of the session over {period}: {count} entries, from {low} to {high}",
-      "minRange": { "hours": "2 h", "effort": "3 steps" },
+      "minRange": {
+        "hours": "2 h",
+        "effort": "3 steps"
+      },
       "range": "{count} entries in {period}, from {low} to {high}. The scale is never less than {minRange} tall, so a small change does not look big. The segments join each entry with the next, with no smoothing.",
       "notEnough": "Fewer than two entries of {metric} in {period}, so no line is drawn.",
       "emptyTitle": "Not enough check-ins yet",
@@ -2104,11 +2120,11 @@
         "invalid_file": "The file has problems. Check the list.",
         "rejected": "The service did not accept the file. Check the values and try again.",
         "limit_menus": "You reached the maximum of saved menus. Remove one in Menus to save another.",
-      "limit_foods": "You reached the maximum of own foods or portions. Remove some in My foods and try again.",
-      "limit_targets": "You reached the maximum of target rows. Remove some in Targets and try again.",
-      "limit_reached": "You reached a maximum of what can be saved. Check the file or write to the person who gave you pilot access.",
-      "session_expired": "Your session ended. Sign in again and try again.",
-      "duplicate_draft": "A draft with this name was just saved. If you want another, wait a few minutes or change the name in the file.",
+        "limit_foods": "You reached the maximum of own foods or portions. Remove some in My foods and try again.",
+        "limit_targets": "You reached the maximum of target rows. Remove some in Targets and try again.",
+        "limit_reached": "You reached a maximum of what can be saved. Check the file or write to the person who gave you pilot access.",
+        "session_expired": "Your session ended. Sign in again and try again.",
+        "duplicate_draft": "A draft with this name was just saved. If you want another, wait a few minutes or change the name in the file.",
         "unresolved": "Choose what to do with the marked foods before saving.",
         "not_confirmed": "Tick the box to use these targets.",
         "no_targets": "The file has no targets.",

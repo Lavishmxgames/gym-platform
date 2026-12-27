@@ -43,7 +43,6 @@ Están en el bloque `@theme inline` y apuntan a un token de la paleta.
 ## Tipografías
 
 * `--font-sans`: Inter, para el texto. `--font-display`: Space Grotesk, para `h1` a `h4`. Ambas las carga `next/font` en el diseño del idioma y las aloja la app
-* `--font-display-serif`: Playfair Display, solo para los títulos de la página de inicio pública. La página la declara, así que la app no la descarga
 
 ## Escala tipográfica
 
