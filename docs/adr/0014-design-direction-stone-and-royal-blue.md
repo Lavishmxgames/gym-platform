@@ -563,7 +563,7 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 
 ## Addendum 2026-12-26: Today in proposal B, Focus, and motion on Today (issue 160)
 
-* Status: proposed. The owner approves it by merging this PR, and no screen is built before that. The owner chose proposal B after comparing three mockups (A polish, B focus, C data) on a phone
+* Status: accepted on 2026-12-26 by the owner, who merged PR 182. The layout of Today (PR 184) and the motion (PR 185) follow it. The owner chose proposal B after comparing three mockups (A polish, B focus, C data) on a phone
 * Order of work: this ADR, then one PR for the layout of Today, then one PR for the motion. Each one repeats the layout shift measure of issue 160 on mobile and desktop and runs the worst case data check in es and en
 * This addendum amends "Motion policy", the line "None of them has a hover lift or a transition", and the reading of the lines that say the app stays still: "The screens of the app stay still" in the Summary, "Calm, no motion" in Next steps and "No motion on these screens" in the access screens. They read with the two exceptions below. The rule of what may move does not change: only `translate`, `scale` and `opacity`
 

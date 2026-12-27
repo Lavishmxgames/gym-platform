@@ -1186,7 +1186,7 @@ describe("privacy and safety of the reads", () => {
     // Its nonce: React writes it with the nonce Next.js reads from the Content-Security-Policy header that proxy.ts sets on the request (ADR 0008)
     expect(html.replace(/<script>addEventListener\("submit"(?:(?!<\/script>)[\s\S])*?\$\$reactFormReplay[\s\S]*?<\/script>/, "")).not.toContain("<script");
     expect(html).not.toMatch(/\sstyle=/);
-    // The only transition is the colour change of the shared Button on hover, which was already there
-    expect(html).not.toMatch(/animate|card-lift|transition-(?!colors)/);
+    // The only transition is the colour change of the shared Button on hover plus its press (`scale`, ADR 0014 addendum of 2026-12-26)
+    expect(html).not.toMatch(/animate|card-lift|transition-(?!\[color,background-color,border-color,scale\]|duration:|timing-function:)/);
   });
 });
