@@ -33,5 +33,5 @@ English: [image-credits.md](image-credits.md)
 
 * `img` simple con `srcSet` y `sizes`, carga diferida, ancho y alto definidos. No se usa `next/image` porque escribe un atributo `style` que la CSP del ADR 0008 no permite
 * El texto alternativo es corto, en `es` y `en`, en `Home.photos` de los archivos de mensajes. Las fotos aportan contexto, por eso no se marcan como decorativas
-* Desde el issue 203 la página muestra tres de las seis fotos a todo el ancho: el rack de barras en la portada (carga con prioridad, con el titular sobre un degradado navy) y la mancuerna en el suelo bajo la primera banda. Las otras fotos siguen en la carpeta para los siguientes pasos del rediseño
+* Desde el issue 203 la página muestra tres de las seis fotos a todo el ancho: el rack de barras en la portada (carga con prioridad, con el titular sobre un degradado navy) y la mancuerna en el suelo tras los pasos y las poleas en blanco y negro antes de la banda de progreso. Las otras fotos siguen en la carpeta para los siguientes pasos del rediseño
 * El proxy deja pasar `/images/home/*.webp` sin redirección de idioma. Antes, las fotos respondían con una redirección a una página que no existe y nunca se veían

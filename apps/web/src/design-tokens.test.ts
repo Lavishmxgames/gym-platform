@@ -222,31 +222,16 @@ describe("the base styles", () => {
     expect(plain).toMatch(/\.on-dark\s*\{[^}]*--focus-ring:\s*var\(--color-surface\)/);
   });
 
-  it("keeps all motion inside prefers-reduced-motion: no-preference, and the scroll driven part inside @supports", () => {
+  it("keeps all motion inside prefers-reduced-motion: no-preference", () => {
     expect(motionStart).toBeGreaterThan(0);
     // Every keyframes block is after the start of the motion block
     for (const match of plain.matchAll(/@keyframes/g)) expect(match.index).toBeGreaterThan(motionStart);
-    const motion = plain.slice(motionStart);
-    const supports = motion.slice(motion.indexOf("@supports"));
-    expect(supports).toContain("(animation-timeline: view())");
-    expect(supports).toContain("(animation-range: entry)");
-    expect(supports).toContain("@keyframes reveal");
-    // The scroll driven rules are not outside the @supports block
-    expect(motion.slice(0, motion.indexOf("@supports"))).not.toContain("animation-timeline");
-  });
-
-  it("writes animation-timeline after the animation shorthand, which would reset it", () => {
-    const rules = [...plain.matchAll(/\{([^{}]*animation-timeline[^{}]*)\}/g)];
-    expect(rules.length).toBeGreaterThan(0);
-    for (const rule of rules) {
-      const body = rule[1]!;
-      expect(body.indexOf("animation:")).toBeGreaterThanOrEqual(0);
-      expect(body.indexOf("animation-timeline")).toBeGreaterThan(body.indexOf("animation:"));
-    }
+    // The home page has no scroll driven or looping motion left
+    expect(plain).not.toMatch(/animation-timeline|@keyframes reveal|\.reveal\b|infinite/);
   });
 
   it("animates only translate, scale and opacity", () => {
-    const keyframes = [...plain.matchAll(/@keyframes\s+\w+\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((match) => match[1]!);
+    const keyframes = [...plain.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((match) => match[1]!);
     expect(keyframes.length).toBeGreaterThan(0);
     for (const body of keyframes) {
       for (const property of body.matchAll(/([a-z-]+)\s*:/g)) expect(["opacity", "translate", "scale"]).toContain(property[1]);

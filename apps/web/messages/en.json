@@ -26,31 +26,8 @@
         "dumbbellRack": "A rack of dark dumbbells in a gym"
       }
     },
-    "log": {
-      "number": "02",
-      "name": "Log",
-      "title": "A short log each day, no noise.",
-      "checkin": {
-        "title": "Daily check-in",
-        "text": "Sleep, effort, discomfort and digestive tolerance. If you forget a day, you can fill it in up to 14 days back."
-      },
-      "weight": {
-        "title": "Your weight, at your pace",
-        "text": "One weight per week, in kilos or pounds. A discreet reminder shows only when a week goes by without one."
-      },
-      "review": {
-        "title": "Weekly review with AI",
-        "text": "A review of your week with the help of artificial intelligence."
-      },
-      "nutrition": {
-        "title": "Nutrition",
-        "text": "Goals and a food log, with the same care for your data."
-      }
-    },
     "data": {
-      "number": "03",
-      "name": "Your data",
-      "title": "They are yours. Take them or delete them whenever you want.",
+      "label": "Your data",
       "export": {
         "title": "Export everything",
         "text": "A file with your profile, your workouts and your records, whenever you ask."
@@ -68,7 +45,9 @@
     "headline": "Train with a plan. Write down what you do.",
     "bands": {
       "today": "You open Today and know what is next.",
-      "compare": "What is prescribed and what you did, kept apart."
+      "compare": "What is prescribed and what you did, kept apart.",
+      "progress": "Your progress, in plain sight.",
+      "data": "Your data is yours."
     },
     "steps": {
       "title": "How you train with it",
@@ -157,6 +136,34 @@
           }
         }
       }
+    },
+    "soon": {
+      "review": {
+        "title": "Weekly review with AI",
+        "text": "A review of your week with the help of artificial intelligence."
+      },
+      "nutrition": {
+        "title": "Nutrition",
+        "text": "Goals and a food log, with the same care for your data."
+      }
+    },
+    "items": {
+      "label": "What else it does",
+      "checkin": {
+        "title": "One check-in a day",
+        "text": "Sleep, effort, aches and digestive tolerance, in one minute. If you forget a day, you complete it up to 14 days back."
+      },
+      "max": {
+        "title": "Your max and your charts",
+        "text": "Save your 1RM and correct it when needed, without losing the history. Each exercise shows in a chart with its values written out."
+      },
+      "weight": {
+        "title": "Your weight, at your pace",
+        "text": "One weight a week, in kilos or pounds. A discreet notice shows only if a week goes by without logging it."
+      }
+    },
+    "final": {
+      "title": "Try it in the private pilot."
     }
   },
   "LocaleSwitcher": {

@@ -165,38 +165,16 @@ main:focus {
 }
 
 /*
- * Motion of the public home page, and only there: the app screens stay calm, see ADR 0014.
- * Everything is inside `prefers-reduced-motion: no-preference`, so the default is a static page. Only `opacity`,
- * `translate` and `scale` move. The scroll driven part is inside `@supports`, with `animation-timeline` written after
- * the `animation` shorthand (the shorthand resets it), and content is visible by default: a browser without support,
- * such as Firefox today, shows everything with no effect and no polyfill.
+ * Motion of the public home page, and only there: the app screens stay calm, see ADR 0014. Only the lift of the cards on hover is left,
+ * inside `prefers-reduced-motion: no-preference`. The moving strip, the entrances and the drift were removed with the redesign of issue 203.
  */
 @media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-
   .card-lift {
     transition: translate 0.25s ease;
   }
 
   .card-lift:hover {
     translate: 0 -4px;
-  }
-
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes reveal {
-      from {
-        opacity: 0;
-        translate: 0 48px;
-      }
-    }
-
-    .reveal {
-      animation: reveal auto linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 55%;
-    }
   }
 }
 
