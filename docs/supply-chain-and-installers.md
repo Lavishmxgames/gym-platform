@@ -26,7 +26,7 @@ Español: [supply-chain-and-installers.es.md](supply-chain-and-installers.es.md)
 
 * Set `serverActions.bodySizeLimit` explicitly in `apps/web/next.config` to a value that matches the largest import. Today the framework default applies and the zod limits already cap each field
 * Add a test that every server action reading a `file` field has a size cap in its schema
-* Both items are for the owner to schedule. No gap was found that needed an urgent fix
+* Both items are tracked in [issue 227](https://github.com/Lavishmxgames/gym-platform/issues/227). No gap was found that needed an urgent fix
 
 ## 2. Scripts that download or run code
 

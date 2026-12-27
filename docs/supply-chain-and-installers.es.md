@@ -26,7 +26,7 @@ English: [supply-chain-and-installers.md](supply-chain-and-installers.md)
 
 * Fijar `serverActions.bodySizeLimit` de forma explícita en `apps/web/next.config` con un valor acorde a la importación más grande. Hoy se aplica el valor por defecto del framework y los límites de zod ya acotan cada campo
 * Añadir una prueba que exija un tope de tamaño en el esquema de toda server action que lea un campo `file`
-* Ambos puntos los programa la persona dueña. No se encontró ninguna brecha que pidiera una corrección urgente
+* Ambos puntos se siguen en el [issue 227](https://github.com/Lavishmxgames/gym-platform/issues/227). No se encontró ninguna brecha que pidiera una corrección urgente
 
 ## 2. Scripts que descargan o ejecutan código
 
