@@ -37,6 +37,7 @@ const walk = (dir: string, prefix: string) => {
 walk(import.meta.dirname, "");
 
 // Takes out the elements marked data-example, with their children, found by counting the open and close tags of the same name
+const withoutFaq = (html: string) => html.replace(/<section aria-labelledby="faq-title"[\s\S]*?<\/section>/, "");
 const withoutExamples = (html: string) => {
   let out = html;
   for (let at = out.indexOf('data-example="true"'); at >= 0; at = out.indexOf('data-example="true"')) {
@@ -96,7 +97,7 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     const out = await render(locale);
     const soon = locale === "es" ? "Pronto" : "Soon";
     const available = locale === "es" ? "Disponible" : "Available";
-    expect(out.match(new RegExp(`data-status="soon"[^>]*><svg[\\s\\S]*?</svg>${soon}<`, "g"))).toHaveLength(2);
+    expect(out.match(new RegExp(`data-status="soon"[^>]*><svg[\\s\\S]*?</svg>${soon}<`, "g"))).toHaveLength(1);
     // What exists carries no badge: only what is not built yet is marked
     expect(out).not.toContain("data-status=\"available\"");
     expect(out).not.toContain(available);
@@ -140,12 +141,14 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     const text = withoutExamples(await render(locale)).replace(/<span aria-hidden="true"[^>]*>[^<]*<\/span>/g, "").replace(/<[^>]*>/g, " ");
     // The only digits allowed are the section numbers, 1RM and the 14 days of the check-in window
     expect(text.replace(/\b0[123]\b|\b1RM\b|\b14\b/g, "").match(/\d+/g)).toBeNull();
-    expect(text).not.toMatch(/%|testimon|diagnos|\bcure\b|\bcura\b/i);
+    // The answer to "does it replace a professional" says there is no diagnosis, so the questions are left out of this check
+    expect(text.replace(/<[^>]*>/g, " ")).not.toMatch(/%|testimon|\bcure\b|\bcura\b/i);
+    expect(withoutFaq(await render(locale)).replace(/<[^>]*>/g, " ")).not.toMatch(/diagnos/i);
   });
 
   it("marks the phone and the comparison as examples with invented data", async () => {
     const out = await render(locale);
-    expect(out.match(/data-example="true"/g)).toHaveLength(2);
+    expect(out.match(/data-example="true"/g)).toHaveLength(5);
     const phone = out.match(/<div data-example="true" role="img" aria-label="([^"]+)"/)?.[1] ?? "";
     expect(phone).toContain(locale === "es" ? "datos inventados" : "invented data");
     expect(out).toContain(locale === "es" ? "Ejemplo con datos inventados" : "Example with invented data");
@@ -165,11 +168,11 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
     for (const card of cards) expect(card.match(/<li\b/g)).toHaveLength(3);
   });
 
-  it("closes with the items, the two Soon cards, the data cards and a final sign up, and the bands read in order", async () => {
+  it("closes with the mosaic, the data cards, the questions and a final sign up, and the bands read in order", async () => {
     const out = await render(locale);
     const h2 = [...out.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((match) => match[1]);
-    expect(h2).toHaveLength(7);
-    expect(out.match(/<li class="[^"]*border-dashed[^"]*"/g)).toHaveLength(2);
+    expect(h2).toHaveLength(9);
+    expect(out.match(/<article class="[^"]*border-dashed[^"]*"/g)).toHaveLength(1);
     const final = out.slice(out.indexOf('aria-labelledby="final-title"'), out.indexOf("</section>", out.indexOf('aria-labelledby="final-title"')));
     expect(final.match(/<a [^>]*href="\/signup"/g)).toHaveLength(1);
     expect(out.indexOf("final-title")).toBeGreaterThan(out.indexOf(locale === "es" ? "Tus datos son tuyos." : "Your data is yours."));
@@ -185,24 +188,24 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
 describe.each(["es", "en"] as const)("the photos of the home page (%s)", (locale) => {
   const publicDir = join(import.meta.dirname, "..", "..", "..", "public");
 
-  it("shows three full width photos, the first with priority and the others lazy, each with size, srcSet and a short alt", async () => {
+  it("shows three full width photos and one mosaic photo, the first with priority and the others lazy, each with size, srcSet and a short alt", async () => {
     const out = await render(locale);
     const imgs = out.match(/<img\b[^>]*>/g) ?? [];
-    expect(imgs).toHaveLength(3);
+    expect(imgs).toHaveLength(4);
     expect(imgs[0]).toContain('loading="eager"');
     expect(imgs[0]).toContain('fetchPriority="high"');
     for (const img of imgs.slice(1)) expect(img).toContain('loading="lazy"');
     for (const img of imgs) {
       expect(img).toMatch(/\swidth="960"/);
       expect(img).toMatch(/\sheight="1440"/);
-      expect(img).toContain('sizes="100vw"');
+      expect(img).toMatch(/sizes="(\(min-width: 768px\) 66vw, )?100vw"/);
       expect(img).toMatch(/srcSet="[^"]*480w[^"]*960w[^"]*1440w"/);
       expect(img).not.toMatch(/\sstyle=/);
       const alt = img.match(/\salt="([^"]+)"/)?.[1] ?? "";
       expect(alt.length).toBeGreaterThan(10);
       expect(alt.length).toBeLessThan(120);
     }
-    expect(new Set(imgs.map((img) => img.match(/\salt="([^"]+)"/)![1])).size).toBe(3);
+    expect(new Set(imgs.map((img) => img.match(/\salt="([^"]+)"/)![1])).size).toBe(4);
   });
 
   it("puts text over a photo only in the hero, never over the second one", async () => {
@@ -225,7 +228,7 @@ describe.each(["es", "en"] as const)("the photos of the home page (%s)", (locale
   it("references only files that exist, in the three widths", async () => {
     const out = await render(locale);
     const urls = [...out.matchAll(/\/images\/home\/[a-z-]+-\d+\.webp/g)].map((match) => match[0]);
-    expect(new Set(urls).size).toBe(9);
+    expect(new Set(urls).size).toBe(12);
     for (const url of urls) expect(existsSync(join(publicDir, url)), url).toBe(true);
   });
 });
@@ -268,9 +271,9 @@ describe.each(["es", "en"] as const)("the demo video of the home page (%s)", (lo
     const details = section.match(/<details\b[\s\S]*?<\/details>/)?.[0] ?? "";
     expect(details).toContain("min-h-11");
     expect(details.replace(/<[^>]*>/g, " ")).toContain(locale === "es" ? "Abres Hoy" : "You open Today");
-    // The video comes after the progress band and before the three items
+    // The video comes after the progress band and before the mosaic
     expect(out.indexOf("<video")).toBeGreaterThan(out.indexOf(locale === "es" ? "Tu progreso, a la vista." : "Your progress, in plain sight."));
-    expect(out.indexOf("<video")).toBeLessThan(out.indexOf(locale === "es" ? "Un check-in al día" : "One check-in a day"));
+    expect(out.indexOf("<video")).toBeLessThan(out.indexOf(locale === "es" ? "Todo lo que necesitas para entrenar" : "Everything you need to train"));
   });
 
   it("has the four files, within the budget, and no metadata that could name a person or a place", () => {

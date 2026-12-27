@@ -1,10 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { DemoVideo } from "@/components/home-demo";
 import { CompareExample, PhoneExample } from "@/components/home-examples";
+import { Faq, Mosaic } from "@/components/home-mosaic";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Link } from "@/i18n/navigation";
 
 // The public home page, see ADR 0014 and its addendum of 2026-12-27 (issue 203). It only claims what exists today: what is not built carries the badge "Soon".
@@ -12,15 +12,12 @@ import { Link } from "@/i18n/navigation";
 
 const container = "mx-auto w-full max-w-[1160px] px-5 sm:px-8 lg:px-12";
 const bandTitle = "font-display text-[clamp(2rem,6vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.03em] [text-wrap:balance]";
-const cardTitle = "font-display text-2xl font-semibold tracking-[-0.01em]";
 const cardText = "text-base leading-relaxed";
 const footerLink = "inline-flex min-h-11 items-center text-base text-surface underline hover:text-surface";
 // The gym photos, see docs/image-credits.md. Every file exists in 480, 960 and 1440 px wide, all 2:3 portrait
 const PHOTO_FILES = { barbellRack: "gym-barbell-rack", dumbbellFloor: "gym-dumbbell-floor", pulleys: "gym-pulleys-bw" } as const;
 const PHOTO_WIDTHS = [480, 960, 1440] as const;
 const STEPS = ["open", "log", "progress"] as const;
-const ITEMS = ["checkin", "max", "weight"] as const;
-const SOON = ["review", "nutrition"] as const;
 const DATA = ["export", "erase"] as const;
 
 // Plain img and not next/image: next/image writes style="color:transparent" and the CSP of ADR 0008 allows no style attribute.
@@ -44,7 +41,6 @@ function Photo({ file, alt, priority = false, className }: { file: string; alt: 
 
 export default async function HomePage() {
   const t = await getTranslations("Home");
-  const soon = t("status.soon");
 
   return (
     <div>
@@ -136,25 +132,7 @@ export default async function HomePage() {
 
         <DemoVideo t={t} className={`${container} grid items-center gap-10 pt-14 sm:pt-20 md:grid-cols-2 md:gap-16`} />
 
-        <section aria-label={t("items.label")} className={`${container} flex flex-col gap-8 py-14 sm:py-20`}>
-          <ul className="grid gap-5 md:grid-cols-3">
-            {ITEMS.map((key) => (
-              <Card key={key} level="secondary" as="li">
-                <h3 className="font-display text-2xl font-semibold tracking-tight">{t(`items.${key}.title`)}</h3>
-                <p className={`${cardText} text-gray`}>{t(`items.${key}.text`)}</p>
-              </Card>
-            ))}
-          </ul>
-          <ul className="grid gap-5 md:grid-cols-2">
-            {SOON.map((key) => (
-              <Card key={key} tone="dashed" as="li">
-                <StatusBadge status="soon">{soon}</StatusBadge>
-                <h3 className={cardTitle}>{t(`soon.${key}.title`)}</h3>
-                <p className={cardText}>{t(`soon.${key}.text`)}</p>
-              </Card>
-            ))}
-          </ul>
-        </section>
+        <Mosaic t={t} className={`${container} flex flex-col gap-10 py-14 sm:py-20`} />
 
         <div className="on-dark bg-royal text-surface">
           <div className={`${container} py-8 sm:py-10`}>
@@ -174,6 +152,8 @@ export default async function HomePage() {
             {t("data.privacyCta")}
           </Link>
         </section>
+
+        <Faq t={t} className={`${container} grid gap-8 py-14 sm:py-20 md:grid-cols-[1fr_1.4fr] md:gap-16`} />
 
         <section aria-labelledby="final-title" className="on-dark bg-navy text-surface">
           <div className={`${container} flex flex-col items-start gap-6 py-14 sm:py-20`}>
