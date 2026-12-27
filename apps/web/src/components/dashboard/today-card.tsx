@@ -142,7 +142,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         {action.kind === "start" ? (
-          <form action={startPlannedWorkoutAction}>
+          <form action={startPlannedWorkoutAction} className="w-full sm:w-auto">
             <input type="hidden" name="workoutId" value={workout.id} />
             <input type="hidden" name="programId" value={workout.programId} />
             <Button type="submit" variant="accent" className="w-full sm:w-auto">
