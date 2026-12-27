@@ -3,7 +3,7 @@
 English: [0014-design-direction-stone-and-royal-blue.md](0014-design-direction-stone-and-royal-blue.md)
 
 * Estado: aceptado el 2026-11-15, el dueño revisó las pantallas en un teléfono real y las aprobó. La revisión con lector de pantalla y en más dispositivos sigue como trabajo continuo
-* Enmendado por: sus propias adendas del 2026-11-29 (un solo botón relleno en el entrenamiento abierto, y terminar desde arriba y desde Hoy) y del 2026-12-26 (Hoy en la propuesta B y movimiento en Hoy, propuesta)
+* Enmendado por: sus propias adendas del 2026-11-29 (un solo botón relleno en el entrenamiento abierto, y terminar desde arriba y desde Hoy) del 2026-12-26 (Hoy en la propuesta B y movimiento en Hoy, aceptada) y del 2026-12-27 (Hoy en escritorio, propuesta)
 
 ## Resumen
 
@@ -48,3 +48,9 @@ English: [0014-design-direction-stone-and-royal-blue.md](0014-design-direction-s
 * Todo lo demás sigue quieto: sin entradas animadas en secciones o tarjetas, sin elevación al pasar el cursor, nada en bucle, nada en gráficos ni en formularios, salvo el pulsado del botón de envío, y ninguna biblioteca de animación
 * Reglas: solo `translate`, `scale` y `opacity`, la regla que ya existe y que esta adenda no cambia, siempre dentro de `prefers-reduced-motion: no-preference` (la regla global de `globals.css` para `reduce` queda como segunda red), ningún movimiento oculta ni retrasa un aviso ni mezcla lo prescrito con lo realizado, y el salto de diseño de Hoy debe seguir en 0. Un test de escaneo de clases comprueba que el movimiento solo aparece donde se permite
 * Se deja fuera a propósito que la fila del check-in se recoja al guardar: el formulario guarda en su propia página y Hoy la dibuja de nuevo el servidor al llegar, así que no hay fila que recoger. Requeriría transiciones de vista, una decisión posterior
+* Adenda 2026-12-27, Hoy en escritorio (issue 200). Estado: propuesta, el dueño la aprueba al fusionar este PR y no se construye nada antes. La propuesta B se dibujó y se construyó para el teléfono, y el escritorio conservó la cuadrícula de "Today grid". Hay una maqueta lado a lado, con datos inventados, en el artefacto privado "Hoy en escritorio: ahora y propuesta"
+* No cambia: los bloques, textos, datos, orden del DOM, los puntos de quiebre (768 y 1180 px), las columnas 7 y 5 desde 1180 px, el único botón relleno, las reglas de movimiento y todo lo que hay bajo 768 px
+* Semana, desde 768 px: la barra, las siete marcas y la frase van dentro de una tarjeta `secondary` (borde de 1 px, radio de 24 px), para que la columna derecha pese igual que las filas de "Falta por hacer". El título y la frase de la semana quedan sobre el fondo y la barra conserva su `aria-labelledby`. Bajo 768 px sigue sin tarjeta
+* Datos clave, desde 768 px: una sola tarjeta `secondary` con los tres datos en tres columnas separadas por líneas verticales de 1 px, en vez de tres tarjetas que se estiran y dejan espacio vacío. Cada dato conserva su etiqueta, valor, contexto y enlaces, y sigue fallando por separado. Quien oculta su peso (ADR 0017) ve dos columnas. Bajo 768 px siguen siendo tres tarjetas
+* Se deja fuera a propósito dar 8 columnas a la tarjeta del entrenamiento: la columna derecha quedaría en unos 290 px a 1280 px y las filas de "Falta por hacer" se apretarían
+* Sin radio, color, token, texto, migración ni dependencia nuevos. El salto de diseño de Hoy debe seguir en 0, medido a 768, 1024 y 1280 px, y se revisa el peor caso de datos en es y en

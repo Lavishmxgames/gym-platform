@@ -4,7 +4,7 @@ Español: [0014-design-direction-stone-and-royal-blue.es.md](0014-design-directi
 
 * Status: accepted on 2026-11-15, the owner reviewed the screens on a real phone and approved them. Screen reader review and a check on more devices stay as ongoing work
 * Date: 2026-11-08
-* Amended by: its own addenda 2026-11-29 (one filled button in the open workout, and finishing from the top and from Today) and 2026-12-26 (Today in proposal B and motion on Today, proposed)
+* Amended by: its own addenda 2026-11-29 (one filled button in the open workout, and finishing from the top and from Today) 2026-12-26 (Today in proposal B and motion on Today, accepted) and 2026-12-27 (Today on desktop, proposed)
 
 ## Summary
 
@@ -588,3 +588,12 @@ This amends "Motion policy" (motion only on the public home page) and the line "
 * Rules: only `translate`, `scale` and `opacity`, the rule that already stands in "Motion policy", in `docs/accessibility.md` and in `design-tokens.test.ts`, which this addendum does not change. Always inside `@media (prefers-reduced-motion: no-preference)`, and the global rule of `globals.css` for `reduce` stays as a second net. No motion hides or delays a warning, and none mixes prescribed with performed data. The layout shift of Today must stay at 0, which is why nothing moves layout
 * Left out on purpose: collapsing the check-in row after it is saved. The check-in form saves in place on its own page and Today is drawn again by the server on arrival, so there is no row to collapse. It would need view transitions, a later decision
 * A class scan test, like the one of `design-tokens.test.ts`, checks that motion classes appear only in the allowed places and always inside the no-preference guard
+
+## Addendum 2026-12-27: Today on desktop (issue 200)
+
+* Status: proposed. The owner approves it by merging this PR, and nothing is built before that. It follows the addendum of 2026-12-26: proposal B was drawn and built for a phone, and the desktop kept the grid of "Today grid" with the new block contents. A side by side mockup, with invented data, is in the owner only artifact "Hoy en escritorio: ahora y propuesta"
+* What does not change: the blocks, copy, data, DOM order (workout, still to do, week, key data), the breakpoints (768 and 1180 px), the 7 and 5 columns from 1180 px, the one filled button, the motion rules and every size under 768 px
+* Week, from 768 px: the progress bar, the seven marks and the sentence sit inside a `secondary` card (1 px border, 24 px radius, the padding of the card), so the right column has the same weight as the rows of "Still to do". The title and the sentence of the week stay above the card, on the background, and the bar keeps its `aria-labelledby`. Below 768 px it stays bare, as in the addendum of 2026-12-26
+* Key data, from 768 px: one `secondary` card with the three facts in three columns split by 1 px vertical hairlines, instead of three cards that stretch to the same height and leave empty space in the shortest. Each fact keeps its label, value, line of context and links, and still fails on its own. A person who hides their weight (ADR 0017) gets two columns. Below 768 px they stay three separate cards
+* Left out on purpose: giving the workout card 8 columns. The right column would be about 290 px wide at 1280 px and the rows of "Still to do" (title, chip, help line and a 44 px link) would be squeezed. It can be revisited if those rows change
+* No new radius, color, token, text, migration or dependency. Layout shift of Today must stay at 0, measured at 768, 1024 and 1280 px, and the worst case data check runs in es and en. The class scan tests of `design-tokens.test.ts` stay as they are
