@@ -27,7 +27,9 @@ export function atLeast(version, minimum) {
 export function verdict(version, minimum, report) {
   if (atLeast(version, minimum)) return { code: 0, message: null };
   const message = `Node.js ${version} is older than ${minimum}, which has security fixes. Update Node.js.`;
-  return report ? { code: 0, message: `WARNING ${message}` } : { code: 1, message };
+  // The report is a heads up, not an order: on Vercel we do not choose the patch, so it only says what it saw and that the build goes on
+  if (report) return { code: 0, message: `WARNING: Node.js ${version} is below the minimum ${minimum} (security fixes). The build continues.` };
+  return { code: 1, message };
 }
 
 // Only run the check when the file is executed directly, so a test can import `atLeast`

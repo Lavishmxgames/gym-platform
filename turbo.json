@@ -1,8 +1,8 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
-    "//#node-version": { "cache": false },
-    "build": { "dependsOn": ["^build", "//#node-version"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
+    "//#node-version:report": { "cache": false, "inputs": ["$TURBO_ROOT$/scripts/check-node-version.mjs"] },
+    "build": { "dependsOn": ["^build", "//#node-version:report"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
     "lint": {},
     "typecheck": { "dependsOn": ["^typecheck"] },
     "test": { "env": ["PRIVACY_NOTICE_FINAL"] },
