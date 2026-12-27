@@ -768,36 +768,37 @@ describe("Still to do", () => {
 describe("the week strip", () => {
   const week = (html: string) => region(html, "week-title");
 
-  it("lists seven days with an icon and a word for the state of each, today marked and named", async () => {
+  it("lists seven days with a dot and a word for the state of each, today marked and named", async () => {
     fullSeed();
     const html = week(await page());
     const cells = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) => match[0]);
     expect(cells).toHaveLength(7);
     expect(html.match(/aria-current="date"/g)).toHaveLength(1);
     expect(html).toContain('aria-label="Week"');
-    // Every cell has an icon and a word that assistive technology reads
+    // Every cell has a dot and a word that assistive technology reads
     for (const cell of cells) {
-      expect(cell).toContain("<svg");
+      expect(cell).toContain("size-5 rounded-full");
       expect(cell).toContain('class="sr-only"');
     }
-    const spoken = cells.map((cell) => text(cell).replace(/^\s*\S+\s+\d+\s+/, "").replace(/\s+([,.])/g, "$1").trim());
+    const spoken = cells.map((cell) => text(cell).replace(/^\s*\S+\s+/, "").replace(/\s+([,.])/g, "$1").trim());
     expect(spoken[0]).toBe("Monday 2, Done, Strength B");
     expect(spoken[2]).toBe("Wednesday 4, Partial, Strength A");
     expect(spoken[1]).toBe("Tuesday 3, Rest");
     expect(spoken[6]).toBe("Sunday 8, Rest");
-    // Shape: a filled light blue day with a check, a dashed outline with a clock for what is still to come
-    expect(cells[0]).toContain("bg-tint");
+    // Shape (proposal B): a filled royal dot for a done day, a ring for the rest, and a bar that counts the done days
+    expect(cells[0]).toContain("bg-royal");
+    expect(html).toContain('aria-valuenow="1"');
     expect(text(html)).toContain("1 of 2 training days done");
     expect(text(html)).toContain("Monday Strength B, done. Today Strength A.");
   });
 
-  it("shows Missed with another icon than Pending, and Today as a pending day", async () => {
+  it("shows Missed with another dot than Pending, and Today as a pending day", async () => {
     startSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [] }] });
     const html = week(await page());
     const cells = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) => match[1]!);
     expect(text(cells[0]!)).toContain("Not done");
     expect(text(cells[2]!)).toContain("Today");
-    expect(cells[0]!.match(/<path d="([^"]*)"/)?.[1]).not.toBe(cells[2]!.match(/<path d="([^"]*)"/)?.[1]);
+    expect(cells[0]!.match(/size-5 rounded-full ([^"]*)"/)?.[1]).not.toBe(cells[2]!.match(/size-5 rounded-full ([^"]*)"/)?.[1]);
     startSeed({ workout_logs: [{ data: [] }, { data: [] }, { data: [] }] });
     expect(text(week(await page("es")))).toContain("Sin hacer");
   });

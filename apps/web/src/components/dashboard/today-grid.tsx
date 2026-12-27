@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  * to do, week, key data) and it is also the visual order in every size: the grid only places the blocks, it never reorders them. The gaps are the rhythm of `Page`.
  * It draws no data: the page passes the four blocks.
  */
-export const gridClass = "grid grid-cols-1 items-start gap-7 sm:gap-8 md:grid-cols-2 lg:gap-10 wide:grid-cols-12 wide:gap-x-8";
+export const gridClass = "grid grid-cols-1 items-start gap-6 sm:gap-8 md:grid-cols-2 lg:gap-10 wide:grid-cols-12 wide:gap-x-8";
 export const areaClass = {
   today: "min-w-0 md:col-span-2 md:row-start-1 wide:col-span-7 wide:row-span-2",
   todo: "min-w-0 md:col-start-1 md:row-start-2 wide:col-span-5 wide:col-start-8 wide:row-start-1",

@@ -247,7 +247,7 @@ describe("Section", () => {
     const out = html(createElement(Section, { id: "week", title: "This week", subtitle: "1 of 4", children: createElement("p", null, "content") }));
     expect(out).toMatch(/^<section aria-labelledby="week-title"/);
     expect(out).toMatch(/<h2 id="week-title"[^>]*text-section[^>]*>This week<\/h2>/);
-    expect(out).toMatch(/<p class="text-sm text-gray">1 of 4<\/p>/);
+    expect(out).toMatch(/<p id="week-subtitle" class="text-sm text-gray">1 of 4<\/p>/);
     expect(out.indexOf("<h2")).toBeLessThan(out.indexOf("content"));
     expect(out).not.toContain("bg-");
   });

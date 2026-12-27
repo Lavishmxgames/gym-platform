@@ -7,12 +7,12 @@ import { TextLink } from "@/components/ui/text-link";
 import type { Loaded, TodoModel } from "./types";
 
 // The title and the chip are always stacked, never wrapped: a wrap decided by the width of the font moves the card when the font loads
-// Rows of the card: a hairline between them, none at the ends because the card has its own border
-const rowClass = "flex min-h-18 items-center gap-4 py-3 first:pt-0 last:pb-0";
+// Compact rows of proposal B (ADR 0014 addendum 2026-12-26): each one is a secondary surface with a 1 px border and the only 16 px radius
+const rowClass = "flex min-h-18 items-center gap-4 rounded-2xl border border-gray/25 bg-surface px-4 py-3 text-ink";
 
 /**
  * "Still to do": the check-in of today, pending or done, and the weekly weight reminder only when it is due and the person
- * has not chosen to hide their weight (ADR 0017). A card of the secondary level with hairlines between its rows, so it lines up with the week next to it. The reminder rule is `weightReminderDue`
+ * has not chosen to hide their weight (ADR 0017). Compact rows of the secondary level, one box each, 8 px apart. The reminder rule is `weightReminderDue`
  * of packages/shared, the same one the check-in page uses: the page calls it and passes the answer here.
  */
 export function TodoList({ model }: { model: Loaded<TodoModel> }) {
@@ -34,8 +34,7 @@ function Rows({ model }: { model: TodoModel }) {
     </li>
   );
   return (
-    <Card level="secondary">
-      <ul className="flex flex-col divide-y divide-gray/25">
+    <ul className="flex flex-col gap-2">
         {checkIn.ok ? (
           <li className={rowClass}>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -63,7 +62,6 @@ function Rows({ model }: { model: TodoModel }) {
             <TextLink href="/app/check-in">{t("weightDo")}</TextLink>
           </li>
         ) : null}
-      </ul>
-    </Card>
+    </ul>
   );
 }

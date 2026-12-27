@@ -55,6 +55,8 @@ These are in the `@theme inline` block and point to a palette token.
 | `text-title` | 30/34 | page title |
 | `text-title-md` | 36/40 | page title from 640 px |
 | `text-title-lg` | 40/44 | page title from 1024 px |
+| `text-session` | 32/36 | title of the workout card on Today, below 400 px |
+| `text-session-lg` | 40/44 | title of the workout card on Today, from 400 px |
 | `text-section` | 22/28 | section title |
 | `text-card` | 18/24 | card title |
 | `text-figure` | 26/28 | the prescription as a number |
@@ -68,6 +70,7 @@ These are in the `@theme inline` block and point to a palette token.
 * Radius in `apps/web/src/components/ui/card.tsx`: 28 px for the primary card, 24 px for the secondary card
 * Radius in `apps/web/src/components/ui/field.tsx`: 14 px for fields. Buttons are `rounded-full`
 * One breakpoint is added: `wide` at 73.75rem, for the twelve column Today grid. A token keeps its variant after `md:`
+* One breakpoint more: `compact` at 25rem (400 px), for the title of the workout card on Today (ADR 0014 addendum of 2026-12-26)
 * Other breakpoints are the Tailwind defaults
 
 ## How the tests enforce it
