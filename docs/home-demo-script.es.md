@@ -1,6 +1,8 @@
+English: [home-demo-script.md](home-demo-script.md)
+
 # Video de demostración de la página de inicio: guion
 
-Issue 204. Las decisiones están en la adenda del ADR 0014 de 2026-12-27 (video de demostración). Versión en inglés: `home-demo-script.md`.
+Issue 204. Las decisiones están en la adenda del ADR 0014 de 2026-12-27 (video de demostración).
 
 ## Objetivo
 

@@ -1,6 +1,8 @@
+Español: [home-demo-script.es.md](home-demo-script.es.md)
+
 # Home page demo video: script
 
-Issue 204. Decisions are in the ADR 0014 addendum of 2026-12-27 (demo video). Spanish version: `home-demo-script.es.md`.
+Issue 204. Decisions are in the ADR 0014 addendum of 2026-12-27 (demo video).
 
 ## Goal
 
