@@ -51,7 +51,7 @@ export default async function HomePage() {
               {t("title")}
             </Link>
             <div className="flex flex-wrap items-center gap-3">
-              <LocaleSwitcher />
+              <LocaleSwitcher onDark />
               <Button href="/login" variant="outline">
                 {t("login")}
               </Button>

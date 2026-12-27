@@ -25,7 +25,7 @@ vi.mock("next-intl/server", async () => {
     getTranslations: async (namespace: string) => createTranslator({ locale: mocks.locale, messages: mocks.locale === "es" ? es : en, namespace } as never) as unknown,
   };
 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/app/actions/auth", () => ({ signOutAction: async () => undefined }));
 vi.mock("@/app/actions/account", () => ({ eraseAccountAction: async () => ({}) }));
 vi.mock("@/app/actions/consent", () => ({ recordConsentAction: async () => ({}) }));
@@ -97,7 +97,7 @@ describe.each(["es", "en"] as const)("the consent screen (%s)", (locale) => {
     expect(markup).toMatch(/<a href="\/privacy"[^>]*target="_blank"[^>]*rel="noopener"/);
     expect(markup).toContain(`(${(locale === "es" ? es : en).Auth.consentNewTab})`);
     // No text that promises a new tab outside the link that opens one
-    expect(markup.replace(/<span class="sr-only">[^<]*<\/span>/, "")).not.toMatch(/new tab|pesta/i);
+    expect(markup.replace(/<span class="sr-only">[^<]*<\/span>/g, "")).not.toMatch(/new tab|pesta/i);
   });
 
   it("posts, never gets: nothing can travel in the address", async () => {

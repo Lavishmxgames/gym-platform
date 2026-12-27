@@ -196,7 +196,7 @@
   "LocaleSwitcher": {
     "label": "Idioma",
     "es": "Español",
-    "en": "Inglés"
+    "en": "English"
   },
   "Auth": {
     "signedOutEverywhere": "Cerraste sesión en todos los dispositivos. Inicia sesión para continuar.",
