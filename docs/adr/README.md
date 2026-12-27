@@ -67,3 +67,4 @@ Español: [README.es.md](README.es.md)
 | 0045 | Do not force row level security on the tables | accepted | [EN](0045-do-not-force-row-level-security.md) | [ES](0045-do-not-force-row-level-security.es.md) |
 | 0046 | Rate limit of writes, enforced in the database | proposed | [EN](0046-write-rate-limit-in-the-database.md) | [ES](0046-write-rate-limit-in-the-database.es.md) |
 | 0047 | Key rotation periods and no secret API keys in Supabase | accepted | [EN](0047-key-rotation-and-no-secret-api-keys.md) | [ES](0047-key-rotation-and-no-secret-api-keys.es.md) |
+| 0048 | Vulnerability triage, target times and regression tests | accepted | [EN](0048-vulnerability-triage-and-regression-tests.md) | [ES](0048-vulnerability-triage-and-regression-tests.es.md) |
