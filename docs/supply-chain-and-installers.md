@@ -52,6 +52,7 @@ Español: [supply-chain-and-installers.es.md](supply-chain-and-installers.es.md)
 ## 4. Integrity measures that exist
 
 * Lockfile committed, installed with `--frozen-lockfile` in CI
+* The Supabase root certificate in `packages/db/certs` was downloaded from the address Supabase publishes and compared with the chain its pooler serves. `packages/db/src/tls.test.ts` pins its fingerprint, see [ADR 0049](adr/0049-verified-tls-for-every-connection.md)
 * `minimumReleaseAge` of 1,440 minutes in `pnpm-workspace.yaml`, and a `cooldown` of 1 day in Dependabot
 * Install scripts denied by default, each exception has a written reason
 * Overrides for known advisories, with the reason in comments

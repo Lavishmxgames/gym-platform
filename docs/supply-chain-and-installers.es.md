@@ -52,6 +52,7 @@ English: [supply-chain-and-installers.md](supply-chain-and-installers.md)
 ## 4. Medidas de integridad que existen
 
 * Lockfile en el repositorio, instalado con `--frozen-lockfile` en CI
+* El certificado raíz de Supabase en `packages/db/certs` se descargó de la dirección que publica Supabase y se comparó con la cadena que sirve su pooler. `packages/db/src/tls.test.ts` fija su huella, ver el [ADR 0049](adr/0049-verified-tls-for-every-connection.md)
 * `minimumReleaseAge` de 1.440 minutos en `pnpm-workspace.yaml`, y un `cooldown` de 1 día en Dependabot
 * Scripts de instalación denegados por defecto, cada excepción tiene un motivo escrito
 * Overrides para avisos conocidos, con el motivo en comentarios
