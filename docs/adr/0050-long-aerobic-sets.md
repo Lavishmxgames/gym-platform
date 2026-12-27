@@ -2,7 +2,7 @@
 
 Español: [0050-long-aerobic-sets.es.md](0050-long-aerobic-sets.es.md)
 
-* Status: proposed
+* Status: accepted by the owner on 2026-12-27
 * Date: 2026-12-27
 
 ## Context
