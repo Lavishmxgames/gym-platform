@@ -99,7 +99,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
       </div>
 
       <div className="flex flex-col gap-1">
-        <h3 className="text-title-md font-bold tracking-tight text-surface [overflow-wrap:anywhere]">{workout.title}</h3>
+        <h3 className="text-focus compact:text-focus-lg font-bold tracking-tight text-surface [overflow-wrap:anywhere] [text-wrap:balance]">{workout.title}</h3>
         {summary ? <p className="text-base text-tint">{summary}</p> : null}
         {week.fromStart ? null : <p className="text-sm text-tint">{t("firstWeekNote")}</p>}
       </div>
@@ -112,7 +112,7 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
             if (entry.kind === "line") {
               return (
                 <li key={entry.line.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-tint/30 py-3">
-                  <LineRow line={entry.line} tone="dark" />
+                  <LineRow line={entry.line} tone="dark" marker />
                 </li>
               );
             }
@@ -145,14 +145,14 @@ function WorkoutCard({ model, workout, program, week }: { model: TodayModel; wor
           <form action={startPlannedWorkoutAction}>
             <input type="hidden" name="workoutId" value={workout.id} />
             <input type="hidden" name="programId" value={workout.programId} />
-            <Button type="submit" variant="accent">
+            <Button type="submit" variant="accent" className="w-full sm:w-auto">
               <StatusIcon state="active" className="mr-2.5" />
               {t("start")}
             </Button>
           </form>
         ) : null}
         {(action.kind === "continue" || action.kind === "other") && open ? (
-          <Button href={`/app/log/${open.id}`} variant="accent">
+          <Button href={`/app/log/${open.id}`} variant="accent" className="w-full sm:w-auto">
             <StatusIcon state="active" className="mr-2.5" />
             {action.kind === "continue" ? t("continue") : t("continueOther")}
           </Button>
@@ -189,11 +189,12 @@ function StateText({ action, open, workoutTotal }: { action: TodayModel["action"
 }
 
 /** The name and the prescription of a line. On the navy card the text is light, inside a group it sits on a light surface */
-function LineRow({ line, tone }: { line: TodayLine; tone: "dark" | "light" }) {
+function LineRow({ line, tone, marker = false }: { line: TodayLine; tone: "dark" | "light"; marker?: boolean }) {
   const dark = tone === "dark";
   return (
     <>
       <span className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold [overflow-wrap:anywhere] ${dark ? "" : "text-ink"}`}>
+        {marker ? <span aria-hidden="true" className="size-2 shrink-0 self-center rounded-full bg-sky" /> : null}
         {line.position ? <PositionTag label={line.position.label} position={line.position.position} /> : null}
         <span className="min-w-0">{line.name}</span>
       </span>

@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { BlockError } from "@/components/ui/block-error";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/section";
-import { StatusIcon, type IconState } from "@/components/ui/status-chip";
+import { type IconState } from "@/components/ui/status-chip";
 import { TextLink } from "@/components/ui/text-link";
 import { formatShortDay } from "@/lib/format";
 import type { DayStatus } from "@/lib/dashboard-data";
@@ -46,7 +46,7 @@ export function WeekStrip({ model }: { model: Loaded<WeekModel> }) {
       title={t("week.title")}
       subtitle={week.hasProgram ? (planned.length > 0 ? t("week.subtitle", { done, total: planned.length }) : t("week.subtitleNone")) : undefined}
       link={week.hasProgram && week.programId ? { href: `/app/programs/${week.programId}`, label: t("week.link") } : undefined}>
-      {week.hasProgram ? <Days days={week.days} /> : <NoProgram startsOn={week.startsOn ?? null} />}
+      {week.hasProgram ? <Days days={week.days} done={done} total={planned.length} /> : <NoProgram startsOn={week.startsOn ?? null} />}
     </Section>
   );
 }
@@ -62,7 +62,21 @@ function NoProgram({ startsOn }: { startsOn: string | null }) {
   );
 }
 
-function Days({ days }: { days: WeekModel["days"] }) {
+// The fill of the bar: one fixed class for each count of days, never a `style` attribute (ADR 0008). Seven days at most
+const fillWidth = ["w-0", "w-1/7", "w-2/7", "w-3/7", "w-4/7", "w-5/7", "w-6/7", "w-full"] as const;
+
+// The seven marks of proposal B: done is a filled royal dot, today a navy ring, the rest hollow. The shape of the outline tells
+// the rest apart (dashed is still to come, solid gray is missed, a faint one is rest) and the caption below says it in words
+const dotStyles: Record<DayStatus, string> = {
+  done: "bg-royal",
+  partial: "border-2 border-royal",
+  missed: "border-2 border-gray",
+  today: "border-[3px] border-navy",
+  pending: "border-2 border-dashed border-navy",
+  rest: "border border-gray/25",
+};
+
+function Days({ days, done, total }: { days: WeekModel["days"]; done: number; total: number }) {
   const t = useTranslations("Dashboard.week");
   const locale = useLocale();
   const list = new Intl.ListFormat(locale, { type: "conjunction", style: "long" });
@@ -76,16 +90,18 @@ function Days({ days }: { days: WeekModel["days"] }) {
     });
   return (
     <div className="flex flex-col gap-3">
+      {total > 0 ? (
+        <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-labelledby="week-subtitle" className="h-2 w-full overflow-hidden rounded-full bg-tint">
+          <div data-week-fill className={`h-full rounded-full bg-royal ${fillWidth[Math.min(7, Math.max(0, done))]}`} />
+        </div>
+      ) : null}
       <ol aria-label={t("listLabel")} className="grid grid-cols-7 gap-1">
         {days.map((entry) => (
-          <li key={entry.day} aria-current={entry.isToday ? "date" : undefined} className={`flex min-h-19 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1.5 ${cellStyles[entry.status]} ${entry.isToday ? todayRing : ""}`}>
-            <span aria-hidden="true" className="text-sm font-semibold leading-4">
+          <li key={entry.day} aria-current={entry.isToday ? "date" : undefined} className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-1.5">
+            <span aria-hidden="true" className={`text-sm font-semibold leading-4 ${entry.isToday ? "text-navy" : "text-gray"}`}>
               {entry.narrow}
             </span>
-            <span aria-hidden="true" className="font-display text-xl font-bold leading-[22px]">
-              {entry.number}
-            </span>
-            <StatusIcon state={icons[entry.status]} />
+            <span aria-hidden="true" className={`size-5 rounded-full ${dotStyles[entry.status]}`} />
             <span className="sr-only">
               {t("dayLabel", { name: entry.name, number: entry.number })}, {t(entry.status)}
               {entry.titles.length > 0 ? `, ${list.format(entry.titles)}` : ""}

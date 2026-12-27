@@ -55,6 +55,8 @@ Están en el bloque `@theme inline` y apuntan a un token de la paleta.
 | `text-title` | 30/34 | título de página |
 | `text-title-md` | 36/40 | título de página desde 640 px |
 | `text-title-lg` | 40/44 | título de página desde 1024 px |
+| `text-focus` | 32/36 | título de la tarjeta del entrenamiento en Hoy, bajo 400 px |
+| `text-focus-lg` | 40/44 | título de la tarjeta del entrenamiento en Hoy, desde 400 px |
 | `text-section` | 22/28 | título de sección |
 | `text-card` | 18/24 | título de tarjeta |
 | `text-figure` | 26/28 | la prescripción como número |
@@ -68,6 +70,7 @@ Están en el bloque `@theme inline` y apuntan a un token de la paleta.
 * Radios en `apps/web/src/components/ui/card.tsx`: 28 px para la tarjeta principal, 24 px para la secundaria
 * Radio en `apps/web/src/components/ui/field.tsx`: 14 px para los campos. Los botones son `rounded-full`
 * Se agrega un punto de corte: `wide` en 73,75rem, para la cuadrícula de doce columnas de Hoy. Al ser un token, su variante queda después de `md:`
+* Otro punto de corte: `compact` en 25rem (400 px), para el título de la tarjeta del entrenamiento en Hoy (apéndice del ADR 0014 del 2026-12-26)
 * Los demás puntos de corte son los predeterminados de Tailwind
 
 ## Cómo lo hacen cumplir las pruebas

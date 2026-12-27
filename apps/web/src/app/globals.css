@@ -26,6 +26,12 @@
 
   /* One breakpoint more, for the twelve column Today grid of proposal E (issue 132). It is a token so its variant sorts after `md:` */
   --breakpoint-wide: 73.75rem;
+  /* The card title of Today in proposal B (ADR 0014 addendum 2026-12-26, issue 160): 32/36 on a phone, 40/44 from 400 px of width. `compact` is the 400 px breakpoint */
+  --breakpoint-compact: 25rem;
+  --text-focus: 2rem;
+  --text-focus--line-height: 2.25rem;
+  --text-focus-lg: 2.5rem;
+  --text-focus-lg--line-height: 2.75rem;
 
   /* Type scale of the page anatomy, ADR 0014 "Page anatomy" (issue 132). Page title 30/34, 36/40 from 640 px, 40/44 from 1024 px;
      section 22/28; card 18/24; figure (the prescription as a number) 26; row name 17/22. Text is `text-base` (16/24) and support

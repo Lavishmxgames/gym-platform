@@ -179,13 +179,23 @@ describe("the type scale of the page anatomy (ADR 0014, issue 132)", () => {
   const lines = Object.fromEntries([...themeBlock.matchAll(/--text-([a-z]+(?:-[a-z]+)*)--line-height:\s*([0-9.]+)rem\s*;/g)].map((match) => [match[1]!, Number(match[2]) * 16]));
 
   it("is 30/34, 36/40 and 40/44 for the title, 22/28 for a section, 18/24 for a card, 26 for the prescription and 17/22 for a row name", () => {
-    expect(themeSizes).toEqual({ title: 30, "title-md": 36, "title-lg": 40, section: 22, card: 18, figure: 26, row: 17 });
-    expect(lines).toEqual({ title: 34, "title-md": 40, "title-lg": 44, section: 28, card: 24, figure: 28, row: 22 });
+    const { focus, "focus-lg": focusLg, ...page } = themeSizes;
+    const { focus: focusLine, "focus-lg": focusLgLine, ...pageLines } = lines;
+    expect(page).toEqual({ title: 30, "title-md": 36, "title-lg": 40, section: 22, card: 18, figure: 26, row: 17 });
+    expect(pageLines).toEqual({ title: 34, "title-md": 40, "title-lg": 44, section: 28, card: 24, figure: 28, row: 22 });
+    expect([focus, focusLine, focusLg, focusLgLine]).toEqual([32, 36, 40, 44]);
+  });
+
+  it("names the card title of Today (addendum of 2026-12-26): 32/36 on a phone, 40/44 from the 400 px breakpoint, in the workout card only", () => {
+    expect(themeBlock).toMatch(/--breakpoint-compact:\s*25rem\s*;/);
+    const card = readFileSync(new URL("./components/dashboard/today-card.tsx", import.meta.url), "utf8");
+    expect(card).toContain("text-focus compact:text-focus-lg");
+    for (const file of ["components/ui/page-header.tsx", "components/dashboard/todo-list.tsx", "components/dashboard/week-strip.tsx"]) expect(readFileSync(new URL(`./${file}`, import.meta.url), "utf8")).not.toContain("text-focus");
   });
 
   it("keeps every size at 14 px or more, and keeps the line heights of the headings even", () => {
     for (const size of Object.values(themeSizes)) expect(size).toBeGreaterThanOrEqual(14);
-    for (const name of ["title", "title-md", "title-lg", "section", "card"]) expect(lines[name]! % 2).toBe(0);
+    for (const name of ["title", "title-md", "title-lg", "focus", "focus-lg", "section", "card"]) expect(lines[name]! % 2).toBe(0);
   });
 
   it("never uses a text size under 14 px in the new components: no text-xs and no pixel size below 14", () => {

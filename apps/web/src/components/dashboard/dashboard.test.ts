@@ -266,12 +266,16 @@ describe("Still to do", () => {
     expect(checkInFailed.match(/We could not load this block/g)).toHaveLength(1);
   });
 
-  it("is a card of the secondary level with a hairline between rows, not a quiet list", () => {
+  it("is compact rows of the secondary surface, one box each with a 1 px border and a 16 px radius, not a quiet list (proposal B)", () => {
     const ok = <T,>(value: T) => ({ ok: true as const, value });
     const html = render(createElement(TodoList, { model: ok({ checkIn: ok(false), weight: ok({ due: true, last: null }) }) }));
-    expect(html).toMatch(/<div class="[^"]*rounded-3xl[^"]*border-gray\/25[^"]*bg-surface/);
-    expect(html).toContain("divide-y");
+    const rows = html.match(/<li class="[^"]*rounded-2xl[^"]*border border-gray\/25[^"]*bg-surface[^"]*"/g) ?? [];
+    expect(rows).toHaveLength(2);
+    expect(html).not.toContain("divide-y");
+    expect(html).not.toContain("rounded-3xl");
     expect(html).not.toContain("border-t border-gray/25 text-gray");
+    // The chip stays in each row: a state never relies on colour alone
+    expect(plain(html)).toContain("Pending");
   });
 
   it("stacks the title and the chip of every row, so the height does not depend on the width of the font", () => {
@@ -327,16 +331,31 @@ describe("the week strip", () => {
     statuses.map((status, index) => ({ day: `2026-11-0${index + 2}`, name: `Day${index}`, narrow: "D", number: index + 2, isToday: index === 2, status, titles: status === "rest" ? [] : [`Title${index}`] }));
   const strip = (model: WeekModel, locale: "en" | "es" = "en") => render(createElement(WeekStrip, { model: { ok: true, value: model } }), locale);
 
-  it("gives each state its own icon and a word, and the six non rest states differ in shape too", () => {
+  it("gives each day a word and a dot whose shape differs, a progressbar named by the sentence of the week, and no style attribute", () => {
     const html = strip({ hasProgram: true, programId: "p1", days: days(["done", "partial", "today", "missed", "pending", "rest", "rest"]) });
     const cells = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) => match[1]!);
     expect(cells).toHaveLength(7);
-    const paths = cells.map((cell) => cell.match(/<path d="([^"]*)"/)?.[1]);
-    // done, partial, missed and rest have each their icon, today and pending share the clock
-    expect(new Set(paths).size).toBe(5);
     for (const word of ["Done", "Partial", "Today", "Not done", "Pending", "Rest"]) expect(plain(html)).toContain(word);
     expect(html).toContain("border-dashed");
     expect(html.match(/aria-current="date"/g)).toHaveLength(1);
+    // Done is the only filled dot, today a navy ring
+    expect(html.match(/size-5 rounded-full bg-royal/g)).toHaveLength(1);
+    expect(html).toContain("border-[3px] border-navy");
+    expect(html).not.toMatch(/style=/);
+    const bar = html.match(/<div role="progressbar"[^>]*>/)?.[0] ?? "";
+    expect(bar).toContain('aria-valuemin="0"');
+    expect(bar).toContain('aria-valuemax="5"');
+    expect(bar).toContain('aria-valuenow="1"');
+    expect(bar).toContain('aria-labelledby="week-subtitle"');
+    expect(html).toContain('id="week-subtitle"');
+    expect(html).toContain("w-1/7");
+  });
+
+  it("fills the bar with a fixed class for each count and leaves it out when no day is planned", () => {
+    const all = strip({ hasProgram: true, programId: "p1", days: days(["done", "done", "done", "done", "done", "done", "done"]) });
+    expect(all).toContain("w-full");
+    const none = strip({ hasProgram: true, programId: "p1", days: days(["rest", "rest", "rest", "rest", "rest", "rest", "rest"]) });
+    expect(none).not.toContain("progressbar");
   });
 
   it("has an empty state with a link when there is no program, and says when it starts", () => {
