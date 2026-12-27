@@ -33,3 +33,5 @@ Español: [image-credits.es.md](image-credits.es.md)
 
 * Plain `img` with `srcSet` and `sizes`, lazy loading, width and height set. `next/image` is not used because it writes a `style` attribute that the CSP of ADR 0008 does not allow
 * Alt text is short, in `es` and `en`, under `Home.photos` in the messages files. The photos add context, so they are not marked as decorative
+* Since issue 203 the page shows three of the six photos at full width: the barbell rack in the hero (loaded with priority, with the headline over a navy gradient) and the dumbbell on the floor under the first band. The other photos stay in the folder for the next steps of the redesign
+* The proxy lets `/images/home/*.webp` through without a locale redirect. Before this, the photos answered with a redirect to a page that does not exist and never showed

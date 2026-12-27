@@ -7,27 +7,16 @@
     "title": "Gym Platform",
     "login": "Entrar",
     "signup": "Crear cuenta",
-    "loginLong": "Ya tengo cuenta",
     "privacyLink": "Aviso de privacidad",
     "mainNav": "Principal",
     "footerNav": "Pie de página",
-    "anchorsLabel": "Ir a una sección",
-    "goTo": "Ir a",
-    "anchors": {
-      "train": "Entrena",
-      "log": "Registra",
-      "data": "Tus datos"
-    },
     "eyebrow": "Piloto privado",
-    "headlineA": "Entrena con calma.",
-    "headlineB": "Registra con <em>datos</em>.",
-    "lead": "Rutinas de entrenamiento, el registro de lo que haces, un check-in diario sin ruido y tus datos de salud siempre bajo tu control.",
+    "lead": "Rutinas, registro y progreso en un solo lugar, con tus datos de salud bajo tu control.",
     "status": {
       "available": "Disponible",
       "soon": "Pronto"
     },
     "photos": {
-      "label": "Fotos del gimnasio",
       "alt": {
         "dumbbellFloor": "Una mancuerna sobre un piso de madera vista desde arriba, con dos tenis a los lados",
         "barbellRack": "Un rack con barras y discos en un gimnasio",
@@ -35,18 +24,6 @@
         "platesBox": "Discos de pesas en el piso de un box de entrenamiento con luz de ventana",
         "machinesTeal": "Un gimnasio oscuro de tonos verde azulado con máquinas reflejadas en un espejo",
         "dumbbellRack": "Un estante de mancuernas oscuras en un gimnasio"
-      }
-    },
-    "marquee": {
-      "label": "Lo que ofrece",
-      "pause": "Pausar el movimiento de esta franja",
-      "items": {
-        "routines": "Rutinas",
-        "logging": "Registro de entrenamientos",
-        "max": "Tu 1RM",
-        "checkin": "Check-in diario",
-        "progress": "Progreso",
-        "yourData": "Tus datos son tuyos"
       }
     },
     "train": {
@@ -112,6 +89,10 @@
     "footer": {
       "tagline": "Proyecto en piloto privado.",
       "notMedical": "No sustituye el consejo de una persona profesional de la salud."
+    },
+    "headline": "Entrena con un plan. Anota lo que haces.",
+    "bands": {
+      "today": "Abres Hoy y sabes qué toca."
     }
   },
   "LocaleSwitcher": {
@@ -321,7 +302,7 @@
         "dateOnly": "{day}",
         "untitled": "Entrenamiento libre",
         "open": "Ver este entrenamiento",
-      "seeHistory": "Ver el historial",
+        "seeHistory": "Ver el historial",
         "emptyTitle": "Aún ninguno",
         "emptyText": "Tu primer entrenamiento terminado aparecerá aquí.",
         "emptyLink": "Ver tus rutinas"
@@ -993,7 +974,11 @@
       "anyMuscle": "Todos los músculos",
       "originLabel": "Origen"
     },
-    "origin": { "all": "Todos", "public": "Públicos", "own": "Propios" },
+    "origin": {
+      "all": "Todos",
+      "public": "Públicos",
+      "own": "Propios"
+    },
     "results": "{count, plural, one {# resultado} other {# resultados}}",
     "own": "Propio",
     "public": "Público",
@@ -1007,7 +992,12 @@
     "retry": "Intentar de nuevo",
     "truncated": "Hay más ejercicios de los que se pueden buscar a la vez. Usa un filtro para acotar la lista.",
     "deleted": "Ejercicio eliminado.",
-    "pagination": { "label": "Páginas de ejercicios", "previous": "Anterior", "next": "Siguiente", "pageOf": "Página {page} de {pages}" },
+    "pagination": {
+      "label": "Páginas de ejercicios",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "Página {page} de {pages}"
+    },
     "category": {
       "strength": "Fuerza",
       "plyometric": "Pliometría",
@@ -1113,18 +1103,18 @@
       "deleteConfirm": "Sí, eliminar",
       "deleteBlocked": "No se puede eliminar mientras se use, así no se pierde nada de tus rutinas, registros ni máximos:",
       "merge": "Unir con un ejercicio público",
-    "mergeIntro": "Úsalo cuando tu ejercicio es el mismo movimiento que uno público. Elige el ejercicio público que se queda:",
-    "mergeMoves": "Tus líneas de rutina, máximos, series registradas y registros de entrenamientos pasan al ejercicio público.",
-    "mergeKeeps": "Nada de lo que registraste cambia: repeticiones, cargas y fechas quedan exactamente igual.",
-    "mergeLoses": "Tus nombres, descripciones y valores por defecto (medida y cómo se lee la carga) propios se eliminan y se usan los públicos.",
-    "mergeConflict": "Si un entrenamiento tiene series de los dos ejercicios con el mismo número, no se une nada y te avisamos.",
-    "mergeTarget": "Ejercicio público que se queda",
-    "mergePlaceholder": "Elige un ejercicio",
-    "mergeUndo": "No se puede deshacer.",
-    "mergeConfirm": "Sí, unir con el ejercicio elegido",
-    "mergeUnavailable": "No pudimos cargar los ejercicios públicos, así que unir no está disponible ahora.",
-    "merged": "Unido. Tu historial ahora apunta a este ejercicio.",
-    "errors": {
+      "mergeIntro": "Úsalo cuando tu ejercicio es el mismo movimiento que uno público. Elige el ejercicio público que se queda:",
+      "mergeMoves": "Tus líneas de rutina, máximos, series registradas y registros de entrenamientos pasan al ejercicio público.",
+      "mergeKeeps": "Nada de lo que registraste cambia: repeticiones, cargas y fechas quedan exactamente igual.",
+      "mergeLoses": "Tus nombres, descripciones y valores por defecto (medida y cómo se lee la carga) propios se eliminan y se usan los públicos.",
+      "mergeConflict": "Si un entrenamiento tiene series de los dos ejercicios con el mismo número, no se une nada y te avisamos.",
+      "mergeTarget": "Ejercicio público que se queda",
+      "mergePlaceholder": "Elige un ejercicio",
+      "mergeUndo": "No se puede deshacer.",
+      "mergeConfirm": "Sí, unir con el ejercicio elegido",
+      "mergeUnavailable": "No pudimos cargar los ejercicios públicos, así que unir no está disponible ahora.",
+      "merged": "Unido. Tu historial ahora apunta a este ejercicio.",
+      "errors": {
         "in_use": "No se eliminó: el ejercicio se usa en tus rutinas, registros o máximos.",
         "delete_failed": "No pudimos eliminar el ejercicio. Inténtalo de nuevo.",
         "confirm_needed": "Confirma para eliminar el ejercicio.",
@@ -1153,8 +1143,18 @@
       "defaultMeasure": "Medida por defecto",
       "defaultLoadRule": "Cómo se lee la carga por defecto",
       "noDefault": "Sin valor por defecto",
-      "measure": { "reps": "Repeticiones", "seconds": "Segundos", "meters": "Metros" },
-      "loadRule": { "total": "Total", "per_dumbbell": "Por mancuerna", "combined": "Suma de ambas mancuernas", "added_to_bodyweight": "Sumado al peso corporal", "sled": "Carga del trineo" },
+      "measure": {
+        "reps": "Repeticiones",
+        "seconds": "Segundos",
+        "meters": "Metros"
+      },
+      "loadRule": {
+        "total": "Total",
+        "per_dumbbell": "Por mancuerna",
+        "combined": "Suma de ambas mancuernas",
+        "added_to_bodyweight": "Sumado al peso corporal",
+        "sled": "Carga del trineo"
+      },
       "create": "Crear ejercicio",
       "save": "Guardar cambios",
       "cancel": "Cancelar",
@@ -1796,18 +1796,34 @@
       "title": "Sueño y esfuerzo",
       "subtitle": "Lo que anotaste en tu check-in, tal como lo anotaste. Solo tú lo ves.",
       "periodLabel": "Periodo de sueño y esfuerzo",
-      "periodShort": { "1m": "1 mes", "3m": "3 meses", "6m": "6 meses", "1y": "1 año" },
-      "periodName": { "1m": "el último mes", "3m": "los últimos 3 meses", "6m": "los últimos 6 meses", "1y": "el último año" },
+      "periodShort": {
+        "1m": "1 mes",
+        "3m": "3 meses",
+        "6m": "6 meses",
+        "1y": "1 año"
+      },
+      "periodName": {
+        "1m": "el último mes",
+        "3m": "los últimos 3 meses",
+        "6m": "los últimos 6 meses",
+        "1y": "el último año"
+      },
       "hours": "Horas de sueño",
       "effort": "Esfuerzo de la sesión",
-      "metricName": { "hours": "horas de sueño", "effort": "esfuerzo de la sesión" },
+      "metricName": {
+        "hours": "horas de sueño",
+        "effort": "esfuerzo de la sesión"
+      },
       "hoursValue": "{value, number} h",
       "effortValue": "{value, number} de 10",
       "qualityValue": "{value, number} de 5",
       "latest": "{day}",
       "chartLabelHours": "Horas de sueño en {period}: {count} registros, de {low} a {high}",
       "chartLabelEffort": "Esfuerzo de la sesión en {period}: {count} registros, de {low} a {high}",
-      "minRange": { "hours": "2 h", "effort": "3 pasos" },
+      "minRange": {
+        "hours": "2 h",
+        "effort": "3 pasos"
+      },
       "range": "{count} registros en {period}, de {low} a {high}. La escala nunca baja de {minRange} de alto, para que un cambio pequeño no parezca grande. Los segmentos unen cada registro con el siguiente, sin suavizar.",
       "notEnough": "Menos de dos registros de {metric} en {period}, así que no se dibuja la línea.",
       "emptyTitle": "Aún faltan check-ins",
@@ -2104,11 +2120,11 @@
         "invalid_file": "El archivo tiene problemas. Revisa la lista.",
         "rejected": "El servicio no aceptó el archivo. Revisa los valores e intenta de nuevo.",
         "limit_menus": "Llegaste al máximo de menús guardados. Quita uno en Menús para guardar otro.",
-      "limit_foods": "Llegaste al máximo de alimentos propios o de porciones. Quita alguno en Mis alimentos y vuelve a intentar.",
-      "limit_targets": "Llegaste al máximo de filas de objetivos. Quita alguna en Objetivos y vuelve a intentar.",
-      "limit_reached": "Llegaste a un máximo de lo que se puede guardar. Revisa el archivo o escribe a quien te dio el acceso al piloto.",
-      "session_expired": "Tu sesión terminó. Inicia sesión de nuevo y vuelve a intentar.",
-      "duplicate_draft": "Un borrador con este nombre se acaba de guardar. Si quieres otro, espera unos minutos o cambia el nombre en el archivo.",
+        "limit_foods": "Llegaste al máximo de alimentos propios o de porciones. Quita alguno en Mis alimentos y vuelve a intentar.",
+        "limit_targets": "Llegaste al máximo de filas de objetivos. Quita alguna en Objetivos y vuelve a intentar.",
+        "limit_reached": "Llegaste a un máximo de lo que se puede guardar. Revisa el archivo o escribe a quien te dio el acceso al piloto.",
+        "session_expired": "Tu sesión terminó. Inicia sesión de nuevo y vuelve a intentar.",
+        "duplicate_draft": "Un borrador con este nombre se acaba de guardar. Si quieres otro, espera unos minutos o cambia el nombre en el archivo.",
         "unresolved": "Elige qué hacer con los alimentos marcados antes de guardar.",
         "not_confirmed": "Marca la casilla para usar estos objetivos.",
         "no_targets": "El archivo no trae objetivos.",

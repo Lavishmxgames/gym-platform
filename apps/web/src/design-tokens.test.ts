@@ -33,7 +33,7 @@ const PAIRS: Pair[] = [
   { text: "surface", on: "navy", use: "hero, dark cards, outline buttons", documented: 15.07 },
   { text: "stone", on: "navy", use: "hero lead, eyebrow, prescribed card" },
   { text: "sky", on: "navy", use: "details on dark", documented: 7.06 },
-  { text: "ink", on: "sky", use: "badges, accent buttons, marquee strip", documented: 7.9 },
+  { text: "ink", on: "sky", use: "badges, accent buttons", documented: 7.9 },
   { text: "royal", on: "tint", use: "light labels", documented: 8.38 },
   { text: "tint", on: "navy", use: "light labels on dark", documented: 13.01 },
   { text: "ink", on: "surface", use: "card titles" },
@@ -82,7 +82,7 @@ const PAIRS: Pair[] = [
   { text: "surface", on: "navy", use: "initials of the avatar on the light top bar, brand and name on the mobile top bar" },
   { text: "surface", on: "royal", use: "avatar button when the account page is the current one, on the mobile top bar" },
   { text: "ink", on: "surface", use: "name of the section in the light top bar" },
-  { text: "royal", on: "sky", use: "focus ring on the marquee strip, a control and not text", large: true },
+  { text: "royal", on: "sky", use: "focus ring on a sky control, a control and not text", large: true },
   { text: "sky", on: "royal", use: "decorative only, never text", large: true, documented: 4.55 },
 ];
 
@@ -233,8 +233,6 @@ describe("the base styles", () => {
     expect(supports).toContain("@keyframes reveal");
     // The scroll driven rules are not outside the @supports block
     expect(motion.slice(0, motion.indexOf("@supports"))).not.toContain("animation-timeline");
-    // The copy only shows with motion
-    expect(motion).toMatch(/\.marquee-list\.marquee-copy-clone\s*\{\s*display:\s*flex/);
   });
 
   it("writes animation-timeline after the animation shorthand, which would reset it", () => {
@@ -254,13 +252,6 @@ describe("the base styles", () => {
       for (const property of body.matchAll(/([a-z-]+)\s*:/g)) expect(["opacity", "translate", "scale"]).toContain(property[1]);
     }
     for (const transition of plain.matchAll(/transition:\s*([^;]+);/g)) expect(transition[1]).toMatch(/^(translate|opacity|scale)\b/);
-  });
-
-  it("keeps the marquee static by default: the pause control and the copy are hidden outside the motion block", () => {
-    const outside = plain.slice(0, motionStart);
-    // The copy needs the same specificity as .marquee-list (which sets display: flex) or the list would win
-    expect(outside.indexOf(".marquee-list.marquee-copy-clone")).toBeGreaterThanOrEqual(0);
-    expect(outside).toMatch(/\.marquee-pause,\s*\.marquee-list\.marquee-copy-clone\s*\{\s*display:\s*none/);
   });
 });
 
@@ -294,16 +285,6 @@ describe("the classes the design components use", () => {
       }
     }
     expect(checked).toBeGreaterThan(10);
-  });
-
-  it("puts sky only on decoration that hides on narrow screens and from assistive tech, never under text", () => {
-    const source = readFileSync(join(import.meta.dirname, "app/[locale]/page.tsx"), "utf8");
-    const decorative = [...source.matchAll(/<div\b[^>]*\bbg-sky\b[^>]*\/>/g)].map((match) => match[0]);
-    expect(decorative.length).toBeGreaterThan(0);
-    for (const tag of decorative) {
-      expect(tag).toContain('aria-hidden="true"');
-      expect(tag).toMatch(/max-(lg|xl):hidden/);
-    }
   });
 });
 

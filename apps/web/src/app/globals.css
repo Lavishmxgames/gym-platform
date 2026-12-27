@@ -64,9 +64,6 @@
   /* The fonts are loaded by next/font in the locale layout, which sets these two variables on <html> */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  /* Display serif of the public home page only: its variables are set by the page, nowhere else, see ADR 0014 */
-  --font-display-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
-  --font-display-serif-italic: var(--font-playfair-italic), var(--font-playfair), Georgia, serif;
 }
 
 /*
@@ -174,82 +171,9 @@ main:focus {
  * the `animation` shorthand (the shorthand resets it), and content is visible by default: a browser without support,
  * such as Firefox today, shows everything with no effect and no polyfill.
  */
-/* Static by default: the pause control and the aria-hidden copy are hidden, the list wraps and is plain text */
-.marquee-pause,
-.marquee-list.marquee-copy-clone {
-  display: none;
-}
-
-.marquee-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2.5rem;
-  padding-block: 1.125rem;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      translate: 0 28px;
-    }
-  }
-
-  .rise {
-    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-  }
-
-  .rise-2 {
-    animation-delay: 0.12s;
-  }
-
-  .rise-3 {
-    animation-delay: 0.24s;
-  }
-
-  .rise-4 {
-    animation-delay: 0.36s;
-  }
-
-  /* The strip: two identical copies, the track moves half of its width and starts over without a jump */
-  @keyframes marquee {
-    to {
-      translate: -50% 0;
-    }
-  }
-
-  .marquee-pause {
-    display: inline-flex;
-  }
-
-  .marquee-list.marquee-copy-clone {
-    display: flex;
-  }
-
-  /* Both copies have the same width, with the gap after the last item, so half of the track is exactly one copy */
-  .marquee-list {
-    flex-shrink: 0;
-    flex-wrap: nowrap;
-    padding-right: 2.5rem;
-  }
-
-  .marquee-viewport {
-    overflow: hidden;
-  }
-
-  .marquee-track {
-    display: flex;
-    width: max-content;
-    animation: marquee 45s linear infinite;
-  }
-
-  /* The checkbox is a sibling that comes before the viewport, so a plain selector can pause the strip */
-  .marquee-toggle:checked ~ .marquee-viewport .marquee-track {
-    animation-play-state: paused;
   }
 
   .card-lift {
@@ -272,21 +196,6 @@ main:focus {
       animation: reveal auto linear backwards;
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
-    }
-
-    @keyframes drift {
-      from {
-        translate: 0 -70px;
-      }
-      to {
-        translate: 0 70px;
-      }
-    }
-
-    .blob {
-      animation: drift auto linear both;
-      animation-timeline: view();
-      animation-range: cover;
     }
   }
 }
