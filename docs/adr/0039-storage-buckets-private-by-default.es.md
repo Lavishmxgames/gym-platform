@@ -2,7 +2,7 @@
 
 English: [0039-storage-buckets-private-by-default.md](0039-storage-buckets-private-by-default.md)
 
-* Estado: propuesto
+* Estado: aceptado por la persona dueña el 2026-12-27
 
 ## Resumen
 
@@ -11,4 +11,4 @@ English: [0039-storage-buckets-private-by-default.md](0039-storage-buckets-priva
 ## Decisión
 
 * Mientras la app no guarde archivos, `db:audit` falla también con cualquier política de `storage.objects`. El primer bucket cambia esa comprobación junto con sus políticas y pruebas
-* Ningún bucket se crea público sin un ADR. Un bucket con datos personales siempre es privado, con políticas por persona en `storage.objects` y enlaces firmados de corta duración. Una prueba revisa las migraciones y falla ante un bucket público sin ADR citado. Sigue propuesto hasta que el propietario revise el listado del panel, y si aparece un `supabase/config.toml` con buckets, la prueba debe revisarlo también
+* Ningún bucket se crea público sin un ADR. Un bucket con datos personales siempre es privado, con políticas por persona en `storage.objects` y enlaces firmados de corta duración. Una prueba revisa las migraciones y falla ante un bucket público sin ADR citado. Revisado el 2026-12-27 con `db:audit` en gym-QAE y gym-dev: ningún bucket público y ninguna política en `storage.objects`. Si aparece un `supabase/config.toml` con buckets, la prueba debe revisarlo también
