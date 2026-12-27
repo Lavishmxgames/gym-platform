@@ -111,7 +111,7 @@ export const progressionStepSchema = z
   .object({
     sets: int(1, 100).optional(),
     // One number, or a range [min, max]. The unit is the measure of the exercise
-    reps: z.union([int(1, 3600), z.tuple([int(1, 3600), int(1, 3600)])]).optional(),
+    reps: z.union([int(1, MEASURE_CEILING.meters), z.tuple([int(1, MEASURE_CEILING.meters), int(1, MEASURE_CEILING.meters)])]).optional(),
     // Free text prescription for what is not sets of reps, for example "10 min", "5 x 40 m @ 130 kg" or "as available"
     text: text(120).optional(),
     percent1rm: z.number().gt(0).max(120).optional(),

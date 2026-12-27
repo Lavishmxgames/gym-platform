@@ -106,22 +106,22 @@ export type ProgramPlan = {
   weeks: PlannedWeek[];
 };
 
-/** The highest value a line or a set can hold for each measure: 200 reps, one hour, or two kilometers. Same as the database. */
-export const MEASURE_CEILING: Record<PrescriptionMeasure, number> = { reps: 200, seconds: 3600, meters: 2000 };
+/** The highest value a prescribed line can hold for each measure: 200 reps, eight hours, or 30 kilometers. Same as the database (ADR 0050). */
+export const MEASURE_CEILING: Record<PrescriptionMeasure, number> = { reps: 200, seconds: 28800, meters: 30000 };
 
 const planInt = (min: number, max: number) => z.number().int().min(min).max(max);
 
 /**
  * One prescribed line, checked before it is sent to `create_program`. The amount is counted in the measure of the
- * line, so a 60 second plank is valid, while 300 reps or 3000 meters are not.
+ * line, so a 5000 meter run is valid, while 300 reps or 40000 meters are not.
  */
 export const plannedExerciseSchema = z
   .object({
     slug: z.string().min(1).max(140),
     position: planInt(1, 30),
     sets: planInt(1, 100).nullable(),
-    repsMin: planInt(1, MEASURE_CEILING.seconds).nullable(),
-    repsMax: planInt(1, MEASURE_CEILING.seconds).nullable(),
+    repsMin: planInt(1, MEASURE_CEILING.meters).nullable(),
+    repsMax: planInt(1, MEASURE_CEILING.meters).nullable(),
     loadType: z.enum(["percent_1rm", "fixed_kg", "bodyweight", "rpe"]),
     percent1rm: z.number().gt(0).max(120).nullable(),
     fixedKg: z.number().min(0).max(2000).nullable(),

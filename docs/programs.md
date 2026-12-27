@@ -137,7 +137,7 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 ## Measures, sides and load rules
 
 * Each line has a measure (`reps`, `seconds`, `meters`), `per_side`, and a load rule (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`)
-* Ceilings: 200 reps, 3600 seconds, 2000 meters (`MEASURE_CEILING`). This is the app limit, the database allows more, see [ADR 0050](adr/0050-long-aerobic-sets.md)
+* Ceilings: 200 reps, 28800 seconds, 30000 meters (`MEASURE_CEILING`). The database holds the same ones, see [ADR 0050](adr/0050-long-aerobic-sets.md)
 * `programPlanSchema` checks the plan before it is sent: sets 1 to 100, the amount up to the ceiling of its measure, minimum not above maximum, effort 1 to 10, rest up to 7200, core level 1 to 10
 * A week can carry a core level (1 to 10), shown on the program page
 * A plan that fails this check is not sent and the action answers `save_failed`
@@ -164,7 +164,7 @@ A program is a plan of weeks, sessions and exercise lines. The interface calls i
 * Per person: 20 programs, counting manual and coach programs
 * Per program: 60 weeks, 60 phases, 3000 lines
 * Per week: 14 sessions. Per session: 12 sections. Per section: 30 lines
-* Percent above 0 and up to 120, sets 1 to 100, reps 1 to 200 (3600 seconds, 2000 meters), effort 1 to 10, rest up to 7200 seconds, weekday 1 to 7
+* Percent above 0 and up to 120, sets 1 to 100, reps 1 to 200 (28800 seconds, 30000 meters), effort 1 to 10, rest up to 7200 seconds, weekday 1 to 7
 * A reached cap and a value out of range both raise code 23514. A cap message starts with `limit_reached:`. The app shows "limit reached" or "value out of range"
 * A plan above 600000 bytes is refused with `limit_reached: plan too large`
 * The caps run under advisory locks, so two requests at once cannot both pass

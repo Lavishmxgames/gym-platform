@@ -141,7 +141,7 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 ## Medidas, lados y reglas de carga
 
 * Cada línea tiene una medida (`reps`, `seconds`, `meters`), `per_side` y una regla de carga (`total`, `per_dumbbell`, `combined`, `added_to_bodyweight`, `sled`)
-* Topes: 200 repeticiones, 3600 segundos, 2000 metros (`MEASURE_CEILING`). Es el límite de la app, la base de datos permite más, ver [ADR 0050](adr/0050-long-aerobic-sets.md)
+* Topes: 200 repeticiones, 28800 segundos, 30000 metros (`MEASURE_CEILING`). La base de datos tiene los mismos, ver [ADR 0050](adr/0050-long-aerobic-sets.md)
 * `programPlanSchema` revisa el plan antes de enviarlo: series de 1 a 100, la cantidad hasta el tope de su medida, mínimo no mayor que el máximo, esfuerzo de 1 a 10, descanso hasta 7200,
   nivel de core de 1 a 10
 * Una semana puede llevar un nivel de core (1 a 10), que se muestra en la página del programa
@@ -169,7 +169,7 @@ Un programa es un plan de semanas, sesiones y líneas de ejercicio. La interfaz 
 * Por persona: 20 programas, contando los manuales y los de un entrenador
 * Por programa: 60 semanas, 60 fases, 3000 líneas
 * Por semana: 14 sesiones. Por sesión: 12 secciones. Por sección: 30 líneas
-* Porcentaje mayor que 0 y hasta 120, series de 1 a 100, repeticiones de 1 a 200 (3600 segundos, 2000 metros), esfuerzo de 1 a 10, descanso hasta 7200 segundos, día de la semana de 1 a 7
+* Porcentaje mayor que 0 y hasta 120, series de 1 a 100, repeticiones de 1 a 200 (28800 segundos, 30000 metros), esfuerzo de 1 a 10, descanso hasta 7200 segundos, día de la semana de 1 a 7
 * Un tope alcanzado y un valor fuera de rango dan el mismo código 23514. El mensaje de un tope empieza con `limit_reached:`. La app muestra "límite alcanzado" o "valor fuera de rango"
 * Un plan de más de 600000 bytes se rechaza con `limit_reached: plan too large`
 * Los topes corren con bloqueos consultivos, así que dos solicitudes a la vez no pueden pasar las dos

@@ -117,8 +117,8 @@ describe("programImportSchema", () => {
   });
 
   it("allows more reps when the measure is seconds or meters, with its own ceiling", () => {
-    expect(programImportSchema.safeParse(broken("progressions.plank.0.reps", 3600)).success).toBe(true);
-    rejects(broken("progressions.plank.0.reps", 3601));
+    expect(programImportSchema.safeParse(broken("progressions.plank.0.reps", 28800)).success).toBe(true);
+    rejects(broken("progressions.plank.0.reps", 28801));
     rejects(broken("progressions.squat.0.reps", 500));
   });
 
