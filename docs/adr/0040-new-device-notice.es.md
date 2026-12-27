@@ -2,7 +2,7 @@
 
 English: [0040-new-device-notice.md](0040-new-device-notice.md)
 
-* Estado: aceptado por la persona dueña el 2026-12-26. Se aprueba la opción B. La construcción espera la decisión del remitente (issue 142) y una migración revisada por la persona dueña
+* Estado: aceptado por la persona dueña el 2026-12-26. Se aprueba la opción B. La mitad de la base de datos está construida en la migración 0053 (issue 123), a la espera de que la persona dueña la ensaye y la aplique. La mitad del correo espera la decisión del remitente (issue 142)
 
 ## Resumen
 

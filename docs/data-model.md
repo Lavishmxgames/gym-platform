@@ -88,6 +88,7 @@ Español: [data-model.es.md](data-model.es.md)
 * `erasure_tombstones`: the opaque `user_id` and `erased_at` of every erased account, nothing else. No foreign key. Written only by `erase_my_account()`, purged by `purge_erasure_tombstones()` (migration 0048, [ADR 0042](adr/0042-erasure-log-for-restores.md))
 * `auth_throttle`: keyed hashes of an email or an address with counters of failed sign ins and recovery requests, migration 0049. No link to a person, no policy, no grant
 * `write_throttle`: one row per person and bucket with a count of writes, the start of a 10 minute window and the last transaction that counted, migration 0050 ([ADR 0046](adr/0046-write-rate-limit-in-the-database.md)). `user_id` with cascade, so an erasure removes it. No policy, no grant, not part of the export
+* `known_devices` and `device_secrets`: the browser families a person signed in from, for the new device notice, migration 0053 ([ADR 0040](adr/0040-new-device-notice.md)). `known_devices` holds a salted SHA-256 hash and the first date, never the user agent, an IP or a place, at most 20 per person. `device_secrets` holds the random salt and the time of the last notice, in a table of its own so the salt is never beside the hashes. `user_id` with cascade, so an erasure removes both. Left out of the export on purpose: a hash and a salt tell the person nothing
 
 ### Enums
 
@@ -219,6 +220,7 @@ erDiagram
 * `erasure_tombstones`: row level security enabled, not forced. Admin reads. Nobody writes through the API. Anon has nothing
 * `auth_throttle`: no policy and no grant. Only `check_auth_throttle` and `record_auth_failure` touch it
 * `write_throttle`: no policy and no grant. Only the trigger function `app.limit_write_rate` touches it
+* `known_devices` and `device_secrets`: no policy and no grant. Only the function `public.register_device` touches them, for the session person
 
 ### Policy rules
 

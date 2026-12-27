@@ -47,6 +47,8 @@ export const MATRIX: Record<string, Entry> = {
   workouts: { rule: "coach", scope: "training", health: true },
   // Not health data, still personal: they follow the same matrix
   auth_attempts: { rule: "closed", health: false, why: "counters of failed password checks, reached only through definer functions" },
+  known_devices: { rule: "closed", health: false, why: "salted hashes of browser families, only through register_device" },
+  device_secrets: { rule: "closed", health: false, why: "per person salt and last notice time, only through register_device" },
   write_throttle: { rule: "closed", health: false, why: "per person write counters (migration 0050), reached only by the trigger function app.limit_write_rate" },
   auth_throttle: { rule: "closed", health: false, why: "hashed keys and failure counters of sign in, reached only through definer functions" },
   bars: { rule: "owner", health: false, why: "names and weights of the bars of a person, equipment and no body value", allowColumns: ["weight_kg"] },

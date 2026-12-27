@@ -59,6 +59,7 @@ const SECURITY_DEFINER: Record<string, Entry> = {
   "public.finish_program": { kind: "own-data-rpc", migration: "0026", reason: "Atomic finish of an own program" },
   "public.begin_export_attempt": { kind: "own-data-rpc", migration: "0022", reason: "Counts the exports of the session user, 3 per hour. Writes the private auth_attempts table" },
   "public.begin_password_attempt": { kind: "own-data-rpc", migration: "0019", reason: "Counts the password attempts of the session user. Writes the private auth_attempts table" },
+  "public.register_device": { kind: "own-data-rpc", migration: "0053", reason: "Records a salted hash of the browser family of the session person and says whether a new device notice may go out (ADR 0040). Takes no user id, writes only the private tables known_devices and device_secrets, closed to anon" },
   "public.pending_coach_requests": { kind: "own-data-rpc", migration: "0009", reason: "Lists the requests addressed to the session user as a coach, with no email" },
   "public.record_privacy_consent": { kind: "own-data-rpc", migration: "0031", reason: "Stores the consent date with the database clock on the own profile. The column has no grant for the API" },
   "public.erase_my_account": { kind: "own-data-rpc", migration: "0022", reason: "Erases the own account. Password proof and fresh sign in, the last admin is kept (ADR 0011). Since 0048 it also writes the id and date to the erasure log (ADR 0042)" },

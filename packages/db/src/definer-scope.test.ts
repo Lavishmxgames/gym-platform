@@ -56,6 +56,7 @@ const CLASSIFIED: Record<string, { kind: Kind; reason?: string; expect?: Expecta
   "public.activate_program(p_program uuid, p_starts_on date)": { kind: "caller" },
   "public.admin_support_profiles(p_limit integer, p_offset integer)": { kind: "caller" },
   "public.begin_export_attempt()": { kind: "caller" },
+  "public.register_device(p_family text)": { kind: "caller" },
   "public.begin_password_attempt(p_action text)": { kind: "caller" },
   "public.check_auth_throttle(p_action text, p_account_key text, p_client_key text)": {
     kind: "exception",
