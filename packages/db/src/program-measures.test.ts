@@ -84,12 +84,12 @@ describe("new prescription columns", () => {
   it("keep a ceiling that depends on the measure", async () => {
     await expect(insertLine(alice, "measure, reps_max", ["reps", 201])).rejects.toThrow(check);
     await expect(insertLine(alice, "measure, reps_min", ["reps", 201])).rejects.toThrow(check);
-    await expect(insertLine(alice, "measure, reps_min", ["seconds", 3601])).rejects.toThrow(check);
-    await expect(insertLine(alice, "measure, reps_min", ["meters", 2001])).rejects.toThrow(check);
-    await insertLine(alice, "measure, reps_max", ["seconds", 3600]);
-    await expect(insertLine(alice, "measure, reps_max", ["seconds", 3601])).rejects.toThrow(check);
-    await insertLine(alice, "measure, reps_max", ["meters", 2000]);
-    await expect(insertLine(alice, "measure, reps_max", ["meters", 2001])).rejects.toThrow(check);
+    await expect(insertLine(alice, "measure, reps_min", ["seconds", 28801])).rejects.toThrow(check);
+    await expect(insertLine(alice, "measure, reps_min", ["meters", 30001])).rejects.toThrow(check);
+    await insertLine(alice, "measure, reps_max", ["seconds", 28800]);
+    await expect(insertLine(alice, "measure, reps_max", ["seconds", 28801])).rejects.toThrow(check);
+    await insertLine(alice, "measure, reps_max", ["meters", 30000]);
+    await expect(insertLine(alice, "measure, reps_max", ["meters", 30001])).rejects.toThrow(check);
   });
 
   it("still refuse zero, negatives and a minimum above the maximum", async () => {

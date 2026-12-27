@@ -105,7 +105,7 @@ The workout log records what a person did. It is separate from the program, whic
 * A bodyweight line, or a line whose load rule is added to body weight, can be saved with the weight blank or zero. The set then stores no load and no bar. Any other set needs a weight above zero
 * A set saved with no weight reads "bodyweight", except on an externally loaded exercise, a bike or a rope, where it reads only the amount, see [programs.md](programs.md#lines-with-no-weight-given)
 * A weight so small that it rounds to zero kilograms is rejected
-* Database checks hold even for a direct call with a token: amount 1 to 200 reps (3600 seconds, 2000 meters), load 0 to 2000 kg and never lighter than the bar, bar 0 to 100 kg, effort 1 to
+* Database checks hold even for a direct call with a token: amount 1 to 200 reps (86400 seconds, 500000 meters, the app still stops at 3600 and 2000, see [ADR 0049](adr/0049-long-aerobic-sets.md)), a time only on a set in meters, load 0 to 2000 kg and never lighter than the bar, bar 0 to 100 kg, effort 1 to
   10, typed value above zero
 * The exercise picker in the free set form is a select grouped by category. It reads up to 1000 exercises ordered by slug, and the page sorts them by name in code. It has no search. Search is in the library, see
   [exercise-library.md](exercise-library.md)

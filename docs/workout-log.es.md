@@ -107,7 +107,7 @@ El registro de entrenamientos guarda lo que una persona hizo. Está separado del
   serie necesita un peso mayor que cero
 * Una serie guardada sin peso se lee "peso corporal", salvo en un ejercicio con carga externa, una bicicleta o una cuerda, donde se lee solo la cantidad, ver [programs.es.md](programs.es.md#líneas-sin-peso-indicado)
 * Un peso tan pequeño que se redondea a cero kilogramos se rechaza
-* Las restricciones de la base de datos se cumplen incluso con una llamada directa con un token: cantidad de 1 a 200 repeticiones (3600 segundos, 2000 metros), carga de 0 a 2000 kg y nunca
+* Las restricciones de la base de datos se cumplen incluso con una llamada directa con un token: cantidad de 1 a 200 repeticiones (86400 segundos, 500000 metros, la app todavía se detiene en 3600 y 2000, ver [ADR 0049](adr/0049-long-aerobic-sets.md)), tiempo solo en una serie en metros, carga de 0 a 2000 kg y nunca
   menor que la barra, barra de 0 a 100 kg, esfuerzo de 1 a 10, valor escrito mayor que cero
 * El selector de ejercicio del formulario de serie libre es una lista agrupada por categoría. Lee hasta 1000 ejercicios ordenados por slug, y la página los ordena por nombre en código. No tiene búsqueda. La búsqueda está en la biblioteca,
   ver [exercise-library.es.md](exercise-library.es.md)
