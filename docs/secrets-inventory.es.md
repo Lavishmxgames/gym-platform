@@ -6,11 +6,11 @@ English: [secrets-inventory.md](secrets-inventory.md)
 * Solo nombres. Aquí nunca se escriben valores reales
 * Lugares y configuración: [environments.es.md](environments.es.md). Pasos cortos de rotación: [runbooks.es.md](runbooks.es.md)
 * Triaje y avisos: [vulnerability-triage.es.md](vulnerability-triage.es.md). Política: [SECURITY.es.md](../SECURITY.es.md)
-* Las frecuencias de rotación son una propuesta para que el dueño la confirme. Aún no están decididas
+* La persona dueña decidió las frecuencias de rotación el 2026-12-27 y cuentan desde esa fecha, ver [ADR 0047](adr/0047-key-rotation-and-no-secret-api-keys.es.md)
 
 ## Inventario
 
-| Nombre | Tipo | Dónde vive | Quién la usa | Rotación (propuesta) |
+| Nombre | Tipo | Dónde vive | Quién la usa | Rotación |
 | --- | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Pública | Vercel, `apps/web/.env.local` | Navegador y servidor, `apps/web/src/lib/supabase/env.ts` | Solo si cambia el proyecto |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Pública | Vercel, `apps/web/.env.local` | Navegador y servidor. La seguridad a nivel de fila protege los datos | Si se expone un secreto relacionado, o cada año |
@@ -18,7 +18,7 @@ English: [secrets-inventory.md](secrets-inventory.md)
 | Clave secreta de Turnstile | Secreta | Solo el panel de Supabase. Nunca en el repositorio ni en Vercel | Supabase Auth, para validar el CAPTCHA | Cada 12 meses, o si se expone |
 | `DATABASE_URL` | Secreta | `packages/db/.env.dev.local`, `packages/db/.env.qae.local` | Migraciones, respaldos, scripts de datos de prueba. Nunca la app web | Cada 6 meses, o si se expone |
 | `CONCURRENCY_DATABASE_URL`, `EXPORT_TIMING_DATABASE_URL` | Secretas, cadenas de conexión con contraseña | Terminal del dueño, solo bases desechables o de prueba | `packages/db/scripts` | Bases desechables, rota o borra junto con ellas |
-| Service role o clave secreta de Supabase | Secreta | No se usa. No la crees | Nadie | No aplica. Bórrala si existe |
+| Service role o clave secreta de Supabase | Secreta | No se usa. No hay ninguna en gym-dev ni en gym-QAE desde el 2026-12-27, y las claves antiguas están desactivadas | Nadie | No aplica. Bórrala si aparece |
 | Credenciales SMTP de Brevo | Secreta | Panel de Supabase, SMTP propio | Supabase Auth, para enviar correos | Cada 12 meses, o si se expone |
 | `AUTH_THROTTLE_SECRET` | Secreto, servidor | Vercel Producción y Preview, archivo de entorno local (opcional) | `apps/web/src/lib/auth-throttle.ts`, claves de los límites de intentos, ADR 0044 | Cada 12 meses, o si se expone. Rotarlo solo reinicia los contadores |
 | `CSP_ENFORCE` | Bandera, servidor | Vercel, archivo de entorno local | `apps/web/src/lib/csp.ts` | No es secreta, sin rotación |
@@ -111,9 +111,8 @@ English: [secrets-inventory.md](secrets-inventory.md)
 
 ## Comprobaciones del dueño
 
-* El repositorio no las verifica y ningún agente puede verificarlas
-* Confirma en Vercel que los valores reales no son públicos y que ningún secreto usa un nombre `NEXT_PUBLIC_`
-* Confirma en Supabase que no se creó un service role ni una clave secreta, y dónde viven el secreto de Turnstile y la clave SMTP
-* Confirma que los despliegues de Preview están protegidos
-* Anota la fecha de la última rotación de cada clave y confirma o cambia las frecuencias de arriba
-* Registra el resultado en el boletín
+* El repositorio no las verifica y ningún agente puede verificarlas. Repítelas con cada rotación
+* Última vez: 2026-12-27, por la persona dueña. Todas pasaron
+* Vercel: solo las variables del inventario, y ningún secreto usa un nombre `NEXT_PUBLIC_`
+* Supabase, gym-dev y gym-QAE: sin clave secreta de API y claves antiguas desactivadas. El secreto de Turnstile y la clave SMTP viven solo en el panel de Supabase
+* Los despliegues de Preview de Vercel piden iniciar sesión (Standard Protection)

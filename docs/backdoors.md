@@ -152,7 +152,7 @@ Ready to paste into the Notion page "Boletin de ciberseguridad":
 
 * Only the owner can read or change these. The repository cannot show them
 * [ ] Supabase dashboard, gym-dev and gym-QAE: Organization and Project members, and their roles. Remove anyone who should not be there
-* [ ] Supabase, Project Settings, API keys: confirm no secret or service role key exists, or is stored anywhere. Confirm which legacy keys are disabled
+* [x] Supabase, Project Settings, API keys: no secret key exists and the legacy keys are disabled, gym-dev and gym-QAE, 2026-12-27 (ADR 0047)
 * [ ] Supabase, Data API settings: "Exposed schemas" lists only `public`. The `app` schema must not be exposed, because `authenticated` can execute its functions
 * [ ] Supabase, Authentication: confirm no user with an unknown email, and the list of admins in `profiles` is what you expect (`SELECT id, role FROM public.profiles WHERE role <> 'user'` in the SQL editor, then `role_audit`)
 * [ ] Supabase, Database, Roles: no custom role was added by hand. Only the Supabase ones

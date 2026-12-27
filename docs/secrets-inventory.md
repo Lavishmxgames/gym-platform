@@ -6,11 +6,11 @@ Español: [secrets-inventory.es.md](secrets-inventory.es.md)
 * Names only. Real values are never written here
 * Places and setup: [environments.md](environments.md). Short rotation steps: [runbooks.md](runbooks.md)
 * Triage and notices: [vulnerability-triage.md](vulnerability-triage.md). Policy: [SECURITY.md](../SECURITY.md)
-* Rotation cadences are a proposal for the owner to confirm. They are not decided yet
+* Rotation periods were decided by the owner on 2026-12-27 and count from that date, see [ADR 0047](adr/0047-key-rotation-and-no-secret-api-keys.md)
 
 ## Inventory
 
-| Name | Kind | Lives in | Used by | Rotation (proposal) |
+| Name | Kind | Lives in | Used by | Rotation |
 | --- | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Public | Vercel, `apps/web/.env.local` | Browser and server, `apps/web/src/lib/supabase/env.ts` | Only if the project changes |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Vercel, `apps/web/.env.local` | Browser and server. Row level security protects the data | On exposure of a related secret, or yearly |
@@ -18,7 +18,7 @@ Español: [secrets-inventory.es.md](secrets-inventory.es.md)
 | Turnstile secret key | Secret | Supabase dashboard only. Never in the repository, never in Vercel | Supabase Auth, to check the CAPTCHA | Every 12 months, or on exposure |
 | `DATABASE_URL` | Secret | `packages/db/.env.dev.local`, `packages/db/.env.qae.local` | Migrations, backups, seed scripts. Never the web app | Every 6 months, or on exposure |
 | `CONCURRENCY_DATABASE_URL`, `EXPORT_TIMING_DATABASE_URL` | Secret, connection strings with a password | Shell of the owner, throwaway or test databases only | `packages/db/scripts` | Throwaway databases, rotate or delete with them |
-| Supabase service role or secret key | Secret | Not used. Do not create it | Nobody | Not applicable. Delete it if one exists |
+| Supabase service role or secret key | Secret | Not used. None exists on gym-dev or gym-QAE since 2026-12-27, and the legacy keys are disabled | Nobody | Not applicable. Delete it if one appears |
 | Brevo SMTP credentials | Secret | Supabase dashboard, custom SMTP | Supabase Auth, to send emails | Every 12 months, or on exposure |
 | `AUTH_THROTTLE_SECRET` | Secret, server | Vercel Production and Preview, local env file (optional) | `apps/web/src/lib/auth-throttle.ts`, keys of the attempt limits, ADR 0044 | Every 12 months, or on exposure. Rotating it only resets the counters |
 | `CSP_ENFORCE` | Flag, server | Vercel, local env file | `apps/web/src/lib/csp.ts` | Not a secret, no rotation |
@@ -111,9 +111,8 @@ Español: [secrets-inventory.es.md](secrets-inventory.es.md)
 
 ## Owner checks
 
-* These are not verified by the repository and no agent can verify them
-* Confirm in Vercel that the real values are not public, and no secret uses a `NEXT_PUBLIC_` name
-* Confirm in Supabase that no service role or secret key was created, and where the Turnstile secret and SMTP key live
-* Confirm that Preview deployments are protected
-* Write the date of each last rotation, and confirm or change the cadences above
-* Log the result in the bulletin
+* The repository cannot verify these and no agent can. Run them again with each rotation
+* Last run: 2026-12-27, by the owner. All passed
+* Vercel: only the variables of the inventory, and no secret uses a `NEXT_PUBLIC_` name
+* Supabase, gym-dev and gym-QAE: no secret API key, legacy keys disabled. The Turnstile secret and the SMTP key live only in the Supabase dashboard
+* Vercel Preview deployments require sign in (Standard Protection)
