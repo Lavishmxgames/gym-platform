@@ -351,6 +351,14 @@ describe("the week strip", () => {
     expect(html).toContain("w-1/5");
   });
 
+  it("sits in a secondary card from 768 px and stays bare below it (ADR 0014 addendum of 2026-12-27)", () => {
+    const html = strip({ hasProgram: true, programId: "p1", days: days(["done", "partial", "today", "missed", "pending", "rest", "rest"]) });
+    const wrapper = html.match(/<div class="flex flex-col gap-3([^"]*)"><div role="progressbar"/)?.[1] ?? "";
+    for (const token of ["md:rounded-3xl", "md:border", "md:border-gray/25", "md:bg-surface", "md:p-6"]) expect(wrapper.split(" ")).toContain(token);
+    // Nothing of the card applies below 768 px: every class of it has the md prefix
+    expect(wrapper.trim().split(/\s+/).every((name) => name.startsWith("md:"))).toBe(true);
+  });
+
   it("fills the bar with a fixed class for each count and leaves it out when no day is planned", () => {
     const all = strip({ hasProgram: true, programId: "p1", days: days(["done", "done", "done", "done", "done", "done", "done"]) });
     expect(all).toContain("w-full");
@@ -386,6 +394,20 @@ describe("the key data", () => {
     ...over,
   });
   const key = (value: KeyDataModel, locale: "en" | "es" = "en") => render(createElement(KeyData, { model: value }), locale);
+
+  it("is three cards up to 767 px and one card with hairlines from 768 px, with two columns when the weight is hidden (ADR 0014 addendum of 2026-12-27)", () => {
+    const html = key(model());
+    const list = html.match(/<ul class="([^"]*)"/)?.[1] ?? "";
+    for (const token of ["md:overflow-hidden", "md:rounded-3xl", "md:border", "md:border-gray/25", "md:bg-surface", "md:gap-0", "sm:grid-cols-3"]) expect(list.split(" ")).toContain(token);
+    const tiles = html.match(/<li class="([^"]*)"/g) ?? [];
+    expect(tiles).toHaveLength(3);
+    // Each tile is still its own card below 768 px and loses box, fill and three sides above it, so only a left hairline is left, none on the first
+    for (const tile of tiles) for (const token of ["rounded-3xl", "border-gray/25", "bg-surface", "md:rounded-none", "md:border-y-0", "md:border-r-0", "md:bg-transparent", "md:first:border-l-0"]) expect(tile).toContain(token);
+    const hidden = key(model({ weight: null }));
+    expect(hidden.match(/<li class=/g)).toHaveLength(2);
+    expect(hidden).toContain("sm:grid-cols-2");
+    expect(hidden).not.toContain("sm:grid-cols-3");
+  });
 
   for (const locale of ["en", "es"] as const) {
     it(`gives each empty tile a name and a next step (${locale})`, () => {

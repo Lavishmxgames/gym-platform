@@ -97,8 +97,9 @@ function Days({ days, done, total }: { days: WeekModel["days"]; done: number; to
       const state = entry.status === "done" || entry.status === "partial" || entry.status === "missed" ? t(entry.status).toLocaleLowerCase(locale) : null;
       return state ? t("captionDayState", { name: entry.name, titles, state }) : t("captionDay", { name: entry.name, titles });
     });
+  // From 768 px the bar, the marks and the sentence sit in a secondary card (ADR 0014 addendum of 2026-12-27), so the right column weighs as much as the rows of Still to do
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 md:rounded-3xl md:border md:border-gray/25 md:bg-surface md:p-6">
       {total > 0 ? (
         <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-labelledby="week-subtitle" className="h-2 w-full overflow-hidden rounded-full bg-tint">
           <div data-week-fill className={`week-fill h-full rounded-full bg-royal ${fillWidth[Math.min(7, total)]?.[Math.min(done, total)] ?? "w-0"}`} />
