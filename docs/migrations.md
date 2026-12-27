@@ -20,6 +20,7 @@ Español: [migrations.es.md](migrations.es.md)
 1. Generate the migration
    * Change `src/schema.ts` and run `pnpm db:generate`
    * For policies and functions run `pnpm exec drizzle-kit generate --custom --name=my_change`
+   * After generating, check that its `when` in `drizzle/meta/_journal.json` is the newest one. An older date is skipped without an error, see `migration-journal.test.ts`
 2. Write the header at the top of the SQL file. Use the headers of 0040 and 0041 as the model:
    * Why and what the migration does
    * An audit to run before applying, with counts and flags only and no personal data
