@@ -137,31 +137,6 @@
         }
       }
     },
-    "soon": {
-      "review": {
-        "title": "Revisión semanal con IA",
-        "text": "Una revisión de tu semana con apoyo de inteligencia artificial."
-      },
-      "nutrition": {
-        "title": "Nutrición",
-        "text": "Objetivos y registro de comidas, con el mismo cuidado por tus datos."
-      }
-    },
-    "items": {
-      "label": "Qué más hace",
-      "checkin": {
-        "title": "Un check-in al día",
-        "text": "Sueño, esfuerzo, molestias y tolerancia digestiva, en un minuto. Si olvidas un día, lo completas hasta 14 días atrás."
-      },
-      "max": {
-        "title": "Tu máximo y tus gráficas",
-        "text": "Guarda tu 1RM y corrígelo cuando haga falta, sin perder el historial. Cada ejercicio se ve en una gráfica con sus valores escritos."
-      },
-      "weight": {
-        "title": "Tu peso, a tu ritmo",
-        "text": "Un peso por semana, en kilos o libras. Un aviso discreto aparece solo si pasa una semana sin registrarlo."
-      }
-    },
     "final": {
       "title": "Pruébala en el piloto privado."
     },
@@ -175,6 +150,47 @@
       "fallback": "Tu navegador no reproduce este video. La transcripción está debajo.",
       "transcriptSummary": "Leer la transcripción",
       "transcript": "Abres Hoy y ves la sesión que toca. Un botón empieza el entrenamiento. Anotas cada serie tal como la hiciste, aunque sea distinta del plan. Puedes añadir un ejercicio que no estaba en el plan, y queda aparte de los prescritos. Terminas el entrenamiento y abres Progreso: una gráfica por ejercicio, con los valores escritos al lado."
+    },
+    "mosaic": {
+      "title": "Todo lo que necesitas para entrenar, en un solo lugar.",
+      "photo": {
+        "title": "Entrena con tu rutina",
+        "text": "Hoy te dice qué toca y tú anotas lo que de verdad hiciste."
+      },
+      "today": {
+        "title": "Hoy",
+        "text": "La sesión, las series y el peso prescrito.",
+        "label": "Ejemplo de una sesión de la app, con datos inventados"
+      },
+      "progress": {
+        "title": "Tu progreso",
+        "text": "Una línea por ejercicio, con sus valores escritos.",
+        "label": "Ejemplo de una gráfica de progreso, con datos inventados"
+      },
+      "checkin": {
+        "title": "Check-in y peso",
+        "text": "Un minuto al día y un peso por semana, en kilos o libras.",
+        "label": "Ejemplo del recuadro del check-in, con datos inventados"
+      },
+      "soon": {
+        "title": "Revisión con IA y nutrición",
+        "text": "La revisión semanal con inteligencia artificial y el registro de comidas llegarán más adelante."
+      }
+    },
+    "faq": {
+      "title": "Lo que suelen preguntar.",
+      "who": {
+        "q": "¿Quién la puede usar?",
+        "a": "Por ahora es un piloto privado con cinco personas cercanas. Quien quiera entrar pide acceso y se le crea una cuenta."
+      },
+      "data": {
+        "q": "¿Qué pasa con mis datos?",
+        "a": "Son tuyos. Solo tú ves tus entrenamientos y un entrenador solo ve lo que tú le permites. Puedes exportarlos o borrar tu cuenta cuando quieras."
+      },
+      "professional": {
+        "q": "¿Sustituye a un profesional?",
+        "a": "No. Registra y ordena tu entrenamiento, pero no da diagnósticos ni sustituye a una persona entrenadora, médica o nutricionista."
+      }
     }
   },
   "LocaleSwitcher": {

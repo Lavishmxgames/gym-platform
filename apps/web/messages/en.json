@@ -137,31 +137,6 @@
         }
       }
     },
-    "soon": {
-      "review": {
-        "title": "Weekly review with AI",
-        "text": "A review of your week with the help of artificial intelligence."
-      },
-      "nutrition": {
-        "title": "Nutrition",
-        "text": "Goals and a food log, with the same care for your data."
-      }
-    },
-    "items": {
-      "label": "What else it does",
-      "checkin": {
-        "title": "One check-in a day",
-        "text": "Sleep, effort, aches and digestive tolerance, in one minute. If you forget a day, you complete it up to 14 days back."
-      },
-      "max": {
-        "title": "Your max and your charts",
-        "text": "Save your 1RM and correct it when needed, without losing the history. Each exercise shows in a chart with its values written out."
-      },
-      "weight": {
-        "title": "Your weight, at your pace",
-        "text": "One weight a week, in kilos or pounds. A discreet notice shows only if a week goes by without logging it."
-      }
-    },
     "final": {
       "title": "Try it in the private pilot."
     },
@@ -175,6 +150,47 @@
       "fallback": "Your browser does not play this video. The transcript is below.",
       "transcriptSummary": "Read the transcript",
       "transcript": "You open Today and see the session that is due. One button starts the workout. You write down each set as you did it, even if it differs from the plan. You can add an exercise that was not in the plan, and it is kept apart from the prescribed ones. You finish the workout and open Progress: a chart per exercise, with the values written next to it."
+    },
+    "mosaic": {
+      "title": "Everything you need to train, in one place.",
+      "photo": {
+        "title": "Train with your routine",
+        "text": "Today tells you what is next and you write down what you really did."
+      },
+      "today": {
+        "title": "Today",
+        "text": "The session, the sets and the prescribed weight.",
+        "label": "Example of a session in the app, with invented data"
+      },
+      "progress": {
+        "title": "Your progress",
+        "text": "One line per exercise, with its values written out.",
+        "label": "Example of a progress chart, with invented data"
+      },
+      "checkin": {
+        "title": "Check-in and weight",
+        "text": "One minute a day and one weight a week, in kilos or pounds.",
+        "label": "Example of the check-in tile, with invented data"
+      },
+      "soon": {
+        "title": "AI review and nutrition",
+        "text": "The weekly review with artificial intelligence and the food log are coming later."
+      }
+    },
+    "faq": {
+      "title": "What people usually ask.",
+      "who": {
+        "q": "Who can use it?",
+        "a": "For now it is a private pilot with five close people. Whoever wants in asks for access and gets an account."
+      },
+      "data": {
+        "q": "What happens with my data?",
+        "a": "They are yours. Only you see your workouts and a coach only sees what you allow. You can export them or erase your account whenever you want."
+      },
+      "professional": {
+        "q": "Does it replace a professional?",
+        "a": "No. It records and organizes your training, but it gives no diagnosis and does not replace a coach, doctor or nutritionist."
+      }
     }
   },
   "LocaleSwitcher": {
