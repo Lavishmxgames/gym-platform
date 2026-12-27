@@ -7,7 +7,7 @@
     "test": { "env": ["PRIVACY_NOTICE_FINAL"] },
     "@gym/db#test": {
       "env": ["PRIVACY_NOTICE_FINAL"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/web/src/**", "$TURBO_ROOT$/apps/web/e2e/**", "$TURBO_ROOT$/apps/web/*.{ts,mjs}", "$TURBO_ROOT$/packages/shared/src/**", "$TURBO_ROOT$/scripts/**", "$TURBO_ROOT$/docs/**"]
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/web/src/**", "$TURBO_ROOT$/apps/web/e2e/**", "$TURBO_ROOT$/apps/web/*.{ts,js,mjs,cjs}", "$TURBO_ROOT$/packages/shared/src/**", "$TURBO_ROOT$/scripts/**", "$TURBO_ROOT$/docs/**"]
     }
   }
 }
