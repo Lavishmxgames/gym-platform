@@ -164,6 +164,17 @@
     },
     "final": {
       "title": "Pruébala en el piloto privado."
+    },
+    "demo": {
+      "file": "demo-es",
+      "lang": "es",
+      "title": "Míralo en acción",
+      "text": "Cómo se anota una serie, cómo se añade un ejercicio al entrenamiento abierto y dónde se ve el progreso. Se grabó con datos inventados.",
+      "videoLabel": "Video de demostración de la app, sin sonido, con datos inventados",
+      "captionsLabel": "Español",
+      "fallback": "Tu navegador no reproduce este video. La transcripción está debajo.",
+      "transcriptSummary": "Leer la transcripción",
+      "transcript": "Abres Hoy y ves la sesión que toca. Un botón empieza el entrenamiento. Anotas cada serie tal como la hiciste, aunque sea distinta del plan. Puedes añadir un ejercicio que no estaba en el plan, y queda aparte de los prescritos. Terminas el entrenamiento y abres Progreso: una gráfica por ejercicio, con los valores escritos al lado."
     }
   },
   "LocaleSwitcher": {

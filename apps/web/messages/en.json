@@ -164,6 +164,17 @@
     },
     "final": {
       "title": "Try it in the private pilot."
+    },
+    "demo": {
+      "file": "demo-en",
+      "lang": "en",
+      "title": "See it in action",
+      "text": "How a set is logged, how an exercise is added to the open workout and where progress shows. It was recorded with invented data.",
+      "videoLabel": "Demo video of the app, without sound, with invented data",
+      "captionsLabel": "English",
+      "fallback": "Your browser does not play this video. The transcript is below.",
+      "transcriptSummary": "Read the transcript",
+      "transcript": "You open Today and see the session that is due. One button starts the workout. You write down each set as you did it, even if it differs from the plan. You can add an exercise that was not in the plan, and it is kept apart from the prescribed ones. You finish the workout and open Progress: a chart per exercise, with the values written next to it."
     }
   },
   "LocaleSwitcher": {

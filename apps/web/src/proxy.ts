@@ -42,5 +42,5 @@ export const config = {
   // The dot exception is only for the known public files: the manifests, the icons, favicon and robots.
   // Any other path with a dot, like /es/app/log/x.y, goes through the proxy, see docs/security.md
   matcher:
-    "/((?!(?:api|auth|trpc|_next|_vercel)(?:/|$)|(?:(?:es|en)/)?manifest[.]webmanifest$|icons/[^/]+[.]png$|images/home/[^/]+[.]webp$|favicon[.]ico$|robots[.]txt$).*)",
+    "/((?!(?:api|auth|trpc|_next|_vercel)(?:/|$)|(?:(?:es|en)/)?manifest[.]webmanifest$|icons/[^/]+[.]png$|images/home/[^/]+[.]webp$|videos/home/[^/]+[.](?:mp4|webm|vtt|webp)$|favicon[.]ico$|robots[.]txt$).*)",
 };

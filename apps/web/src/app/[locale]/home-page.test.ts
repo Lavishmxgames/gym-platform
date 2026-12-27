@@ -168,7 +168,7 @@ describe.each(["es", "en"] as const)("the public home page (%s)", (locale) => {
   it("closes with the items, the two Soon cards, the data cards and a final sign up, and the bands read in order", async () => {
     const out = await render(locale);
     const h2 = [...out.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((match) => match[1]);
-    expect(h2).toHaveLength(6);
+    expect(h2).toHaveLength(7);
     expect(out.match(/<li class="[^"]*border-dashed[^"]*"/g)).toHaveLength(2);
     const final = out.slice(out.indexOf('aria-labelledby="final-title"'), out.indexOf("</section>", out.indexOf('aria-labelledby="final-title"')));
     expect(final.match(/<a [^>]*href="\/signup"/g)).toHaveLength(1);
@@ -227,6 +227,85 @@ describe.each(["es", "en"] as const)("the photos of the home page (%s)", (locale
     const urls = [...out.matchAll(/\/images\/home\/[a-z-]+-\d+\.webp/g)].map((match) => match[0]);
     expect(new Set(urls).size).toBe(9);
     for (const url of urls) expect(existsSync(join(publicDir, url)), url).toBe(true);
+  });
+});
+
+describe.each(["es", "en"] as const)("the demo video of the home page (%s)", (locale) => {
+  const dir = join(import.meta.dirname, "..", "..", "..", "public", "videos", "home");
+  const file = `demo-${locale}`;
+
+  it("uses the native element with controls, no autoplay, no loop and nothing downloaded before play", async () => {
+    const out = await render(locale);
+    const video = out.match(/<video\b[^>]*>/)?.[0] ?? "";
+    expect(video).toContain("controls");
+    expect(video).toContain('preload="none"');
+    expect(video).toContain("playsInline");
+    expect(video).not.toMatch(/autoplay|autoPlay|loop|muted/i);
+    expect(video).toContain(`poster="/videos/home/${file}-poster.webp"`);
+    expect(video).toMatch(/width="390"/);
+    expect(video).toMatch(/height="844"/);
+    expect(video).toMatch(/aria-label="[^"]{10,}"/);
+    expect(out.match(/<video\b/g)).toHaveLength(1);
+    expect(out).not.toMatch(/<script\b/);
+  });
+
+  it("offers WebM and MP4 from our own origin and a captions track that is not on by default", async () => {
+    const out = await render(locale);
+    const video = out.match(/<video\b[\s\S]*?<\/video>/)![0];
+    expect(video).toContain(`<source src="/videos/home/${file}.webm" type="video/webm"/>`);
+    expect(video).toContain(`<source src="/videos/home/${file}.mp4" type="video/mp4"/>`);
+    const track = video.match(/<track\b[^>]*>/)![0];
+    expect(track).toContain('kind="captions"');
+    expect(track).toContain(`srcLang="${locale}"`);
+    expect(track).not.toMatch(/default/i);
+    expect(out).not.toMatch(/https?:\/\/[^"' ]*\.(mp4|webm|vtt)/);
+  });
+
+  it("puts the title, the text and the full transcript under a details element, with a 44 px summary", async () => {
+    const out = await render(locale);
+    const section = out.slice(out.indexOf('aria-labelledby="demo-title"'));
+    expect(section).toMatch(/<h2 id="demo-title"/);
+    const details = section.match(/<details\b[\s\S]*?<\/details>/)?.[0] ?? "";
+    expect(details).toContain("min-h-11");
+    expect(details.replace(/<[^>]*>/g, " ")).toContain(locale === "es" ? "Abres Hoy" : "You open Today");
+    // The video comes after the progress band and before the three items
+    expect(out.indexOf("<video")).toBeGreaterThan(out.indexOf(locale === "es" ? "Tu progreso, a la vista." : "Your progress, in plain sight."));
+    expect(out.indexOf("<video")).toBeLessThan(out.indexOf(locale === "es" ? "Un check-in al día" : "One check-in a day"));
+  });
+
+  it("has the four files, within the budget, and no metadata that could name a person or a place", () => {
+    const sizes = Object.fromEntries(["mp4", "webm", "vtt"].map((ext) => [ext, statSync(join(dir, `${file}.${ext}`)).size]));
+    const poster = statSync(join(dir, `${file}-poster.webp`)).size;
+    expect(sizes.mp4!).toBeLessThanOrEqual(1_500_000);
+    expect(sizes.webm!).toBeLessThanOrEqual(1_500_000);
+    expect(sizes.mp4! + sizes.webm!).toBeLessThanOrEqual(3_000_000);
+    expect(poster).toBeLessThanOrEqual(60_000);
+    const mp4 = readFileSync(join(dir, `${file}.mp4`)).toString("latin1");
+    const webm = readFileSync(join(dir, `${file}.webm`)).toString("latin1");
+    expect(mp4.slice(4, 8)).toBe("ftyp");
+    // No tag with a title, a date, a place or a device (an empty tag list is what the muxer writes), and no audio track
+    for (const marker of ["\u00a9xyz", "\u00a9nam", "\u00a9too", "creation_time", "smhd"]) expect(mp4, `mp4 ${marker}`).not.toContain(marker);
+    expect(webm.slice(0, 4)).toBe("\x1a\x45\xdf\xa3");
+    for (const marker of ["creation_time", "TITLE", "DATE_RECORDED", "GPS"]) expect(webm, `webm ${marker}`).not.toContain(marker);
+  });
+
+  it("has captions as WebVTT whose cues end within the 45 seconds of the budget", () => {
+    const vtt = readFileSync(join(dir, `${file}.vtt`), "utf8");
+    expect(vtt.startsWith("WEBVTT\n")).toBe(true);
+    const ends = [...vtt.matchAll(/-->\s*(\d\d):(\d\d):(\d\d)\.\d{3}/g)].map((match) => Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]));
+    expect(ends.length).toBeGreaterThanOrEqual(5);
+    for (const end of ends) expect(end).toBeLessThanOrEqual(45);
+    // Nothing in the captions that is not in the app today
+    expect(vtt).not.toMatch(/\bIA\b|\bAI\b|nutrici|nutrition/i);
+  });
+});
+
+describe("the policy lets the demo video play", () => {
+  it("writes no media-src, so media falls back to default-src 'self' and nothing outside our origin can play", async () => {
+    const { buildCsp } = await import("@/lib/csp");
+    const csp = buildCsp("abc", { dev: false });
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).not.toMatch(/media-src/);
   });
 });
 

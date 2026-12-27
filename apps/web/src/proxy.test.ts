@@ -104,7 +104,7 @@ describe("proxy matcher", () => {
 
   it("lets the manifest and the icons through without a session and without a locale redirect", () => {
     // These known public files are the only paths with a dot that skip the proxy
-    for (const path of ["/manifest.webmanifest", "/es/manifest.webmanifest", "/en/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/images/home/gym-barbell-rack-960.webp", "/images/home/gym-pulleys-bw-1440.webp"]) {
+    for (const path of ["/manifest.webmanifest", "/es/manifest.webmanifest", "/en/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/images/home/gym-barbell-rack-960.webp", "/images/home/gym-pulleys-bw-1440.webp", "/videos/home/demo-es.mp4", "/videos/home/demo-en.webm", "/videos/home/demo-es.vtt", "/videos/home/demo-en-poster.webp"]) {
       expect(matcher.test(path), path).toBe(false);
     }
   });
@@ -128,6 +128,10 @@ describe("proxy matcher", () => {
       "/icons/sub/icon.png",
       "/icons/icon.svg",
       "/images/home/sub/a.webp",
+      "/videos/home/sub/a.mp4",
+      "/videos/home/a.mov",
+      "/videos/other/a.mp4",
+      "/es/app/videos/home/a.mp4",
       "/images/home/a.png",
       "/images/other/a.webp",
       "/es/app/images/home/a.webp",
