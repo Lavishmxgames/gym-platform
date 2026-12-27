@@ -4,7 +4,7 @@ Español: [0014-design-direction-stone-and-royal-blue.es.md](0014-design-directi
 
 * Status: accepted on 2026-11-15, the owner reviewed the screens on a real phone and approved them. Screen reader review and a check on more devices stay as ongoing work
 * Date: 2026-11-08
-* Amended by: its own addenda 2026-11-29 (one filled button in the open workout, and finishing from the top and from Today)
+* Amended by: its own addenda 2026-11-29 (one filled button in the open workout, and finishing from the top and from Today) and 2026-12-26 (Today in proposal B and motion on Today, proposed)
 
 ## Summary
 
@@ -560,3 +560,30 @@ Tailwind steps of 4 px, only these: 4 (icon and text), 8 (small group), 12 (rows
 * Every Finish button is outlined, so the page and Today keep their one filled button. Finishing asks first in a modal dialog, where "Yes, finish" is filled. The dialog is its own surface
 * The status chip of Today now counts the sets of the open workout. It is the only performed data added to the card, apart from the list of prescribed lines, which does not change
 * The sentence with the exercises that have sets stays as it was. The owner approved the design of these screens
+
+## Addendum 2026-12-26: Today in proposal B, Focus, and motion on Today (issue 160)
+
+* Status: proposed. The owner approves it by merging this PR, and no screen is built before that. The owner chose proposal B after comparing three mockups (A polish, B focus, C data) on a phone
+* Order of work: this ADR, then one PR for the layout of Today, then one PR for the motion. Each one repeats the layout shift measure of issue 160 on mobile and desktop and runs the worst case data check in es and en
+
+### Today in proposal B
+
+* Same blocks, copy, data, states and DOM order as "Today grid" (workout, still to do, week, key data), and the same breakpoints. Only the hierarchy inside the blocks changes
+* Workout card, level `primary`: it keeps its 28 px radius, its lines and its rules (up to 3 lines, a group is never cut, "And N more lines"). The title is 40 px from 400 px of viewport width and 32 px below it. It wraps, balances and never clips, and long names are a case of the worst case check. The lines read as a plain list with a small sky marker. Only what is prescribed is shown
+* The only filled button of the screen stays in this card (Start, Continue, Continue the open workout, or none), full width on a phone, exactly as `todayAction` decides it today
+* Still to do keeps its name and its copy. It becomes compact rows: a `secondary` surface, a 1 px border, a 16 px radius (the only new radius), the title, one line of gray help and the action as a 44 px `TextLink` at the right. The status chip stays in each row, with its icon, word and shape, because states never rely on colour alone. The mockup left the chip out only for space, and the owner can ask for it to go
+* The week is a progress bar plus seven day marks. The bar has `role="progressbar"` with its value and maximum, and the sentence of today ("N of M training days done") stays as the accessible text. Each mark has the day letter and an accessible name with its state. Done is a filled royal dot, today a navy ring and the rest hollow, so colour is never the only signal. The width of the bar comes from a fixed set of width classes, never from a `style` attribute (ADR 0008)
+* The key data block stays where it is, below the week. The mockup left it out to keep the focus, and this addendum does not change it
+* 24 px between blocks on a phone. The weight keeps the preference of hiding it (ADR 0017). What was prescribed and what was performed stay separate and labelled
+* No migration, no new dependency, no inline style and no external font
+
+### Motion on Today and the press of buttons
+
+This amends "Motion policy" (motion only on the public home page) and the line "None of them has a hover lift or a transition". Only these two movements are allowed in the app:
+
+* Press of `Button`: `scale(0.97)` while it is pressed, 100 ms, ease out, `transform` only. `Button` is a shared piece, so it applies on every screen. The colour change on hover stays as it is
+* Fill of the week bar on Today: once for each load of the page, `scaleX` from 0 to its value, 400 ms, `cubic-bezier(0.23, 1, 0.32, 1)`, from the left. The sentence of the week and the day marks are visible from the first frame, and with reduced motion the bar is simply full
+* Everything else stays still: no entrance animation on sections or cards, no hover lift, nothing that loops, no motion on charts, forms or the open workout, and no animation library. Cards keep "no transition"
+* Rules: only `transform` and `opacity`. Always inside `@media (prefers-reduced-motion: no-preference)`, and the global rule of `globals.css` for `reduce` stays as a second net. No motion hides or delays a warning, and none mixes prescribed with performed data. The layout shift of Today must stay at 0, which is why nothing moves layout
+* Left out on purpose: collapsing the check-in row after it is saved. The check-in form saves in place on its own page and Today is drawn again by the server on arrival, so there is no row to collapse. It would need view transitions, a later decision
+* A class scan test, like the one of `design-tokens.test.ts`, checks that motion classes appear only in the allowed places and always inside the no-preference guard

@@ -3,7 +3,7 @@
 English: [0014-design-direction-stone-and-royal-blue.md](0014-design-direction-stone-and-royal-blue.md)
 
 * Estado: aceptado el 2026-11-15, el dueño revisó las pantallas en un teléfono real y las aprobó. La revisión con lector de pantalla y en más dispositivos sigue como trabajo continuo
-* Enmendado por: sus propias adendas del 2026-11-29 (un solo botón relleno en el entrenamiento abierto, y terminar desde arriba y desde Hoy)
+* Enmendado por: sus propias adendas del 2026-11-29 (un solo botón relleno en el entrenamiento abierto, y terminar desde arriba y desde Hoy) y del 2026-12-26 (Hoy en la propuesta B y movimiento en Hoy, propuesta)
 
 ## Resumen
 
@@ -33,3 +33,17 @@ English: [0014-design-direction-stone-and-royal-blue.md](0014-design-direction-s
 * Son WebP en tres anchos, sin metadatos (sin EXIF ni GPS), con carga diferida, ancho y alto, `srcSet`, `sizes` y un texto alternativo corto en es y en, sin texto sobre ellas
 * Se usa `img` simple y no `next/image`, porque `next/image` escribe un atributo `style` y el ADR 0008 no permite ninguno
 * Origen y licencia en `docs/image-credits.es.md`
+
+## Adenda 2026-12-26: Hoy en la propuesta B, Foco, y movimiento en Hoy (issue 160)
+
+* Estado: propuesta. El dueño la aprueba al fusionar este PR, y no se construye ninguna pantalla antes. Eligió la propuesta B tras comparar tres maquetas (A pulido, B foco, C datos) en el teléfono
+* Orden de trabajo: este ADR, luego un PR para el diseño de Hoy y otro para el movimiento. Cada uno repite la medición de saltos de diseño del issue 160 en móvil y escritorio y la prueba de datos de peor caso en es y en
+* Hoy en B: mismos bloques, textos, datos, estados y orden del DOM que en "Today grid", y los mismos puntos de quiebre. Solo cambia la jerarquía dentro de los bloques
+* La tarjeta del entrenamiento (nivel `primary`) conserva su radio de 28 px, sus líneas y sus reglas. El título mide 40 px desde 400 px de ancho y 32 px por debajo, se ajusta y nunca se corta. Solo se muestra lo prescrito. El único botón relleno de la pantalla sigue en esta tarjeta, tal como lo decide `todayAction`
+* Falta por hacer conserva su nombre y sus textos, y pasa a filas compactas: superficie `secondary`, borde de 1 px, radio de 16 px (el único radio nuevo), título, una línea de ayuda gris y la acción como `TextLink` de 44 px a la derecha. La etiqueta de estado se queda en cada fila, con icono, palabra y forma, porque un estado nunca depende solo del color. La maqueta la omitió solo por espacio, y el dueño puede pedir que se quite
+* La semana es una barra de progreso más siete marcas de día. La barra lleva `role="progressbar"` y la frase de hoy ("N de M días de entrenamiento hechos") sigue como texto accesible. Hecho es un punto royal relleno, hoy un aro navy y el resto vacío, así el color nunca es la única señal. El ancho sale de un conjunto fijo de clases, nunca de un atributo `style` (ADR 0008)
+* Los datos clave siguen debajo de la semana, sin cambios. 24 px entre bloques en el teléfono. El peso conserva su preferencia de ocultarlo (ADR 0017). Lo prescrito y lo realizado siguen separados y rotulados. Sin migración, sin dependencias nuevas, sin estilos en línea y sin fuentes externas
+* Movimiento, enmienda de "Motion policy" y de "ninguna tiene transición". En la app solo se permiten dos: el pulsado de `Button` (`scale(0.97)` mientras se pulsa, 100 ms, ease out, en todas las pantallas porque `Button` es compartido) y el llenado de la barra de la semana en Hoy (una vez por carga, `scaleX` de 0 a su valor, 400 ms, desde la izquierda, con la frase y las marcas visibles desde el primer cuadro; con movimiento reducido la barra simplemente está llena)
+* Todo lo demás sigue quieto: sin entradas animadas en secciones o tarjetas, sin elevación al pasar el cursor, nada en bucle, nada en gráficos, formularios o el entrenamiento abierto, y ninguna biblioteca de animación
+* Reglas: solo `transform` y `opacity`, siempre dentro de `prefers-reduced-motion: no-preference` (la regla global de `globals.css` para `reduce` queda como segunda red), ningún movimiento oculta ni retrasa un aviso ni mezcla lo prescrito con lo realizado, y el salto de diseño de Hoy debe seguir en 0. Un test de escaneo de clases comprueba que el movimiento solo aparece donde se permite
+* Se deja fuera a propósito que la fila del check-in se recoja al guardar: el formulario guarda en su propia página y Hoy la dibuja de nuevo el servidor al llegar, así que no hay fila que recoger. Requeriría transiciones de vista, una decisión posterior
