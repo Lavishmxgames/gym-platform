@@ -40,11 +40,13 @@ Español: [secrets-inventory.es.md](secrets-inventory.es.md)
 ## What the test checks
 
 * No `NEXT_PUBLIC_` name looks secret: it must not contain service role, secret, private, password, token or database url
+* No module that a client file loads, directly or through others, reads a variable that is not public. Server actions and types are not followed, they send no code
+* `packages/shared` reads no environment variable
 * No file in `apps/web/src` names the service role, the secret key or `DATABASE_URL`
 * A file marked `"use client"`, wherever the directive sits before the code, uses `process.env` only with a `NEXT_PUBLIC_` literal or `NODE_ENV`. Dynamic keys and destructuring fail. It does not import the server Supabase client
 * A logging call never prints `process.env` values
 * Limits:
-  * A server only library that reads a secret and is imported by a client file is not covered
+  * The imports of client files and of `instrumentation-client.ts` are followed through the app. A package that reads a secret is not seen
   * The logging check is a heuristic, it only sees `console.*` calls on one statement
   * It does not check the live Vercel or Supabase panels, nor git history
 * `CSP_ENFORCE` and `NUTRITION_ENABLED` are server only, but they are flags and not secrets

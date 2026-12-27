@@ -5,10 +5,9 @@
  * `strict-dynamic` lets the scripts that carry the nonce load the Next.js chunks, so no host list is needed.
  */
 
-export const CSP_REPORT_PATH = "/api/csp-report";
+import { TURNSTILE_ORIGIN } from "./turnstile-origin";
 
-/** The only third party host the policy can ever name, see ADR 0020. */
-export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+export const CSP_REPORT_PATH = "/api/csp-report";
 
 export function createNonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
