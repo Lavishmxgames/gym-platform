@@ -22,11 +22,10 @@ Español: [supply-chain-and-installers.es.md](supply-chain-and-installers.es.md)
 | CSP report | `app/api/csp-report/route.ts` | Public JSON | 8 KiB, read as a stream and cut | Only known fields are kept, query strings are dropped, ids are masked, log lines per minute are capped |
 | Encrypted backup restore | `packages/db/scripts/verify.mjs`, `restore-check.mjs` | A local file, owner only, not reachable from the web. The name must match `gym-dev-<date>.dump.gpg` or `gym-qae-<date>.dump.gpg` | Not limited, it is the owner's own file | gpg must end with exit 0, which proves the file is intact. Decrypted data goes into a pipe, never to a file |
 
-### Planned hardening, neutral
+### Request size
 
-* Set `serverActions.bodySizeLimit` explicitly in `apps/web/next.config` to a value that matches the largest import. Today the framework default applies and the zod limits already cap each field
-* Add a test that every server action reading a `file` field has a size cap in its schema
-* Both items are tracked in [issue 227](https://github.com/Lavishmxgames/gym-platform/issues/227). No gap was found that needed an urgent fix
+* `serverActions.bodySizeLimit` is set to 600 KB in `apps/web/next.config.mjs`, above the largest routine import and below the 1 MB default
+* `apps/web/src/import-size-limits.test.ts` fails when an action reads a `file` field with no length cap, or when a new one appears
 
 ## 2. Scripts that download or run code
 

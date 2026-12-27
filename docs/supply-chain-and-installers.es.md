@@ -22,11 +22,10 @@ English: [supply-chain-and-installers.md](supply-chain-and-installers.md)
 | Reporte CSP | `app/api/csp-report/route.ts` | JSON público | 8 KiB, se lee como flujo y se corta | Solo se guardan campos conocidos, se quitan las query strings, se enmascaran los ids y se limitan las líneas de log por minuto |
 | Restauración de copia cifrada | `packages/db/scripts/verify.mjs`, `restore-check.mjs` | Un archivo local, solo de la persona dueña, no accesible desde la web. El nombre debe cumplir `gym-dev-<fecha>.dump.gpg` o `gym-qae-<fecha>.dump.gpg` | Sin límite, es el archivo propio de la persona dueña | gpg debe terminar con código 0, lo que prueba que el archivo está íntegro. Los datos descifrados van a una tubería, nunca a un archivo |
 
-### Refuerzos planificados, neutrales
+### Tamaño de la solicitud
 
-* Fijar `serverActions.bodySizeLimit` de forma explícita en `apps/web/next.config` con un valor acorde a la importación más grande. Hoy se aplica el valor por defecto del framework y los límites de zod ya acotan cada campo
-* Añadir una prueba que exija un tope de tamaño en el esquema de toda server action que lea un campo `file`
-* Ambos puntos se siguen en el [issue 227](https://github.com/Lavishmxgames/gym-platform/issues/227). No se encontró ninguna brecha que pidiera una corrección urgente
+* `serverActions.bodySizeLimit` está fijado en 600 KB en `apps/web/next.config.mjs`, por encima de la importación de rutina más grande y por debajo del valor por defecto de 1 MB
+* `apps/web/src/import-size-limits.test.ts` falla si una acción lee un campo `file` sin límite de longitud, o si aparece una nueva
 
 ## 2. Scripts que descargan o ejecutan código
 
