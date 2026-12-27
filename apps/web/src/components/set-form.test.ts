@@ -379,3 +379,31 @@ describe("the time of a distance (issue 193)", () => {
     expect(control("weightValue").required).toBe(false);
   });
 });
+
+describe("a typed weight and a distance (issue 193)", () => {
+  const squat = { id: ids.squat, name: "Squat", category: "strength", defaultBarId: null, equipment: "barbell" };
+  const run = { id: ids.line, name: "Long run", category: "conditioning", defaultBarId: null, defaultMeasure: "meters" as const, equipment: "bodyweight" };
+  const choose = (name: string, value: string) =>
+    act(() => {
+      const select = host.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!;
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  const free = (exercises: (typeof squat | typeof run)[]) => show("en", createElement(SetForm, { workoutLogId: ids.log, exercises, bars, unit: "kg" }));
+
+  it("does not follow into a run, so it is not stored unnoticed", () => {
+    free([squat, run]);
+    type("weightValue", "100");
+    choose("exerciseId", ids.line);
+    expect(control("weightValue").value).toBe("");
+  });
+
+  it("is cleared when the measure turns into a distance that needs none, and kept otherwise", () => {
+    free([{ ...squat, category: "conditioning" }]);
+    type("weightValue", "40");
+    choose("measure", "seconds");
+    expect(control("weightValue").value).toBe("40");
+    choose("measure", "meters");
+    expect(control("weightValue").value).toBe("");
+  });
+});

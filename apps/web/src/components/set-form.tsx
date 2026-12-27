@@ -185,13 +185,27 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
     follow(mode, barId, next);
   }
 
+  // A weight typed for another set never follows into a distance that can go without one, where it would be stored unnoticed
+  function weightFor(exercise: ExerciseOption | undefined, next: PrescriptionMeasure) {
+    return freeWeightOptional(exercise, next) ? { weight: "", typed: false } : {};
+  }
+
   function chooseExercise(id: string) {
     setExerciseId(id);
     clearTime();
+    const exercise = exercises.find((candidate) => candidate.id === id);
     // A measure the person picked by hand stays, one that only came from a default follows the new exercise
-    setFreeMeasure((current) => measureAfterExerciseChange({ current, touched: measureTouched, next: exercises.find((exercise) => exercise.id === id)?.defaultMeasure }));
+    const next = measureAfterExerciseChange({ current: freeMeasure, touched: measureTouched, next: exercise?.defaultMeasure });
+    setFreeMeasure(next);
     // Each exercise brings its usual bar, the person can still change it
-    setOwn({ ...shown, barId: exercises.find((exercise) => exercise.id === id)?.defaultBarId ?? "" });
+    setOwn({ ...shown, barId: exercise?.defaultBarId ?? "", ...weightFor(exercise, next) });
+  }
+
+  function chooseMeasure(next: PrescriptionMeasure) {
+    setMeasureTouched(true);
+    clearTime();
+    setFreeMeasure(next);
+    setOwn({ ...shown, ...weightFor(exercises.find((candidate) => candidate.id === exerciseId), next) });
   }
 
   const barSelector = <BarSelector bars={bars} unit={weightUnit} mode={mode} onModeChange={chooseMode} barId={barId} onBarChange={chooseBar} helpId={modeHelpId} />;
@@ -414,7 +428,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
       </Field>
       <Field label={t("measureChoice")}>
         {(control) => (
-          <select {...control} name="measure" value={freeMeasure} onChange={(event) => { setMeasureTouched(true); clearTime(); setFreeMeasure(prescriptionMeasures.find((value) => value === event.target.value) ?? "reps"); }} className={selectClass}>
+          <select {...control} name="measure" value={freeMeasure} onChange={(event) => chooseMeasure(prescriptionMeasures.find((value) => value === event.target.value) ?? "reps")} className={selectClass}>
             {prescriptionMeasures.map((value) => (
               <option key={value} value={value}>
                 {t(`measures.${value}`)}
