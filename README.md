@@ -28,6 +28,8 @@ The GitHub milestones are the source of truth. They list the open and closed iss
 * Phase 6, Product
 * Phase 7, Cybersecurity
 * Phase 8, Team and agents
+* Phase 9, Menstrual cycle tracking
+* Phase 10, Evidence and reference data
 
 ## Monorepo layout
 

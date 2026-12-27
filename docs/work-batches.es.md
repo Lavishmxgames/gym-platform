@@ -16,6 +16,8 @@ English: [work-batches.md](work-batches.md)
 * `tanda: seguridad-sesion`: seguridad de las sesiones. Cookies, secuestro de sesión, contraseñas fuertes, acceso de administración, suplantación, phishing y bots
 * `tanda: seguridad-infra`: seguridad de claves, cadena de suministro, transporte, DDoS, ransomware, días cero, ataques al backend e inyección de prompts
 * `tanda: agentes`: definiciones de los agentes, reglas compartidas y el proceso del proyecto
+* `tanda: ciclo`: seguimiento opcional del ciclo menstrual, apagado tras `CYCLE_ENABLED`. Necesita una persona revisora de salud y una legal antes de abrirse
+* `tanda: evidencia`: datos abiertos y evidencia sobre entrenamiento y nutrición. La evidencia es referencia y no da recomendaciones personales
 * `tanda: backlog`: ideas y diseños que esperan aprobación. Nada de aquí empieza sin ella
 * La tanda manda sobre la prioridad: un issue con `priority: high` en `tanda: backlog` espera su aprobación, diga lo que diga su prioridad
 
@@ -29,6 +31,8 @@ English: [work-batches.md](work-batches.md)
 | 2 | `tanda: seguridad-infra` | Claves, cadena de suministro, transporte, inundación de tráfico, respaldos contra ransomware y el proceso de triaje están revisados y documentados |
 | 3 | `tanda: agentes` | Primero las reglas compartidas, luego el agente de QA, los huecos de los otros agentes y el agente de avisos diarios |
 | 3 | `tanda: nutricion` | Se pasa la puerta del piloto de nutrición con una persona revisora de salud y la aprobación del diseño por la persona dueña |
+| Sin fijar | `tanda: ciclo` | Se pasa la puerta del piloto con una persona revisora de salud y una legal antes de activar `CYCLE_ENABLED` |
+| Sin fijar | `tanda: evidencia` | Están decididas las fuentes y licencias, escritos los paquetes de evidencia y revisados por una persona profesional de la salud |
 | Semanal | `tanda: dependencias` | Los pull requests de Dependabot se atienden en un solo espacio, el martes |
 | Al final | `tanda: entrenamiento` | Se cierra lo que queda de entrenamiento |
 | Al final | `tanda: backlog` | Empieza solo con la aprobación de la persona dueña |
