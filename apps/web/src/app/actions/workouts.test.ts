@@ -873,6 +873,26 @@ describe("addSetAction against a planned line", () => {
     expect(callsOn("set_logs", "insert")).toHaveLength(1);
   });
 
+  it("saves a planned run of an effort line without a weight, and no other effort line", async () => {
+    const run = { measure: "meters", reps: "5000", weightValue: "", barId: "" };
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ measure: "meters", load_type: "rpe" }));
+    queue("exercises", { data: { category: "conditioning", equipment: "bodyweight" } });
+    queue("set_logs", { data: [] }, {});
+    expect(await addSetAction({}, linked(run))).toEqual({ saved: true });
+    expect(callsOn("set_logs", "insert")[0]?.args[0]).toMatchObject({ reps: 5000, load_kg: null });
+
+    // A distance of a loaded exercise, and a run whose line names a load, still need their weight
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ measure: "meters", load_type: "rpe" }));
+    queue("exercises", { data: { category: "strength", equipment: "dumbbell" } });
+    expect(await addSetAction({}, linked(run))).toEqual({ error: "invalid_input" });
+    queue("workout_logs", plannedLog);
+    queue("workout_exercises", line({ measure: "meters", load_type: "fixed_kg" }));
+    expect(await addSetAction({}, linked(run))).toEqual({ error: "invalid_input" });
+    expect(callsOn("set_logs", "insert")).toHaveLength(1);
+  });
+
   it("does not allow a free set without weight", async () => {
     expect(await addSetAction({}, setForm({ weightValue: "" }))).toEqual({ error: "invalid_input" });
     expect(mocks.recorded).toHaveLength(0);

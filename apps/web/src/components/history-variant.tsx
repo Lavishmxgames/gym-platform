@@ -1,8 +1,10 @@
 import {
   chartSeries,
   displayWeight,
+  formatDuration,
   formatWeight,
   loadInUnit,
+  paceSecondsPerKm,
   seriesStats,
   setE1rmKg,
   takesNoLoad, usesExternalLoad,
@@ -56,9 +58,11 @@ export function HistoryVariant({ variant, exercise, unit, locale, index }: Props
   // A set without load on an externally loaded exercise (issue 315), a bike or a rope (issue 338) is not a bodyweight set
   const notBodyweight = usesExternalLoad(exercise, variant.loadRule) || takesNoLoad(exercise, variant.loadRule);
 
-  /** `100 kg × 5`, `45 s`, `bodyweight × 12` or `12 reps`. The value typed in the same unit is shown untouched. */
+  /** `5000 m · 29:05 · 5:49 /km` for a distance with its time, `100 kg × 5`, `45 s`, `bodyweight × 12` or `12 reps`. The value typed in the same unit is shown untouched. */
   function setText(set: HistorySet): string {
-    const value = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
+    const amount = set.reps === null ? "" : t(`measureValue.${set.measure}`, { value: set.reps });
+    const pace = paceSecondsPerKm(set);
+    const value = pace === null ? amount : `${amount} · ${formatDuration(set.durationSeconds!)} · ${t("pace", { time: formatDuration(pace) })}`;
     if (set.loadKg === null) {
       if (set.measure !== "reps") return value;
       return notBodyweight && set.reps !== null ? t("repsOnly", { value: set.reps }) : t("bodyweightReps", { value });

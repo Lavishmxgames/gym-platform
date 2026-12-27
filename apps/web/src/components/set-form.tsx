@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FormMessage, helpClass, inputClass, selectClass } from "@/components/ui/field";
 import { summaryLinkClass } from "@/components/ui/text-link";
 import { useGuardedSubmit } from "@/components/use-guarded-submit";
-import { freeWeightOptional, measureAfterExerciseChange } from "@/lib/free-measure";
+import { distanceWeightOptional, measureAfterExerciseChange } from "@/lib/free-measure";
 
 export type ExerciseOption = {
   id: string;
@@ -129,7 +129,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
     if (state.error === "plates_required" || state.error === "weight_below_bar" || (state.error === "invalid_input" && badEffort)) setOpen(true);
   }
   const measure: PrescriptionMeasure = line?.measure ?? freeMeasure;
-  const weightOptional = line ? line.weightOptional : freeWeightOptional(exercises.find((exercise) => exercise.id === exerciseId), measure);
+  const weightOptional = line ? line.weightOptional : distanceWeightOptional(exercises.find((exercise) => exercise.id === exerciseId), measure);
 
   const bar = bars.find((candidate) => candidate.id === barId) ?? null;
   const typed = Number(weight);
@@ -187,7 +187,7 @@ export function SetForm({ workoutLogId, exercises, bars, unit, line, nested = fa
 
   // A weight typed for another set never follows into a distance that can go without one, where it would be stored unnoticed
   function weightFor(exercise: ExerciseOption | undefined, next: PrescriptionMeasure) {
-    return freeWeightOptional(exercise, next) ? { weight: "", typed: false } : {};
+    return distanceWeightOptional(exercise, next) ? { weight: "", typed: false } : {};
   }
 
   function chooseExercise(id: string) {

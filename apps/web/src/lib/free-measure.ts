@@ -9,10 +9,10 @@ export function measureAfterExerciseChange(input: { current: PrescriptionMeasure
 }
 
 /**
- * Whether a free set may be saved without a weight: a distance of a conditioning, bodyweight or bike exercise, such as a run (issue 193).
- * The form and the server use this same rule. Any other free set needs a weight
+ * Whether a set may be saved without a weight: a distance of a conditioning, bodyweight or bike exercise, such as a run (issue 193).
+ * It holds for a free set and for a planned line that asks only for an effort. The form and the server use this same rule
  */
-export function freeWeightOptional(exercise: { category: string; equipment?: string | null | undefined } | undefined, measure: string | undefined): boolean {
+export function distanceWeightOptional(exercise: { category: string; equipment?: string | null | undefined } | undefined, measure: string | undefined): boolean {
   if (!exercise || measure !== "meters") return false;
   return exercise.category === "conditioning" || exercise.equipment === "bodyweight" || exercise.equipment === "bike";
 }

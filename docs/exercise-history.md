@@ -35,6 +35,8 @@ The history shows what a person performed, exercise by exercise. It reads perfor
   rounded to one decimal
 * A set with repetitions and no load reads `bodyweight × 12`, or `12 reps` on an externally loaded exercise, a bike or a rope, also when the set has no stored load rule, see [programs.md](programs.md#lines-with-no-weight-given)
 * Distances are in meters as stored. `distance_unit` of the profile is not applied
+* A distance that saved its time reads `5000 m · 29:05 · 5:49 /km`: distance, time and pace per kilometer. The pace is calculated when shown and is not stored. No record, chart or
+  comparison comes from the time or the pace ([ADR 0050](adr/0050-long-aerobic-sets.md))
 
 ## Rules of the numbers
 

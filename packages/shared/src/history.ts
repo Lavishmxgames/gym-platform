@@ -24,6 +24,8 @@ export type HistorySet = {
   measure: PrescriptionMeasure;
   /** What `measure` counts: repetitions, seconds or meters */
   reps: number | null;
+  /** The time of a distance, only on a set in meters that saved it */
+  durationSeconds?: number | null;
   loadKg: number | null;
   enteredValue: number | null;
   enteredUnit: WeightUnit | null;
@@ -31,6 +33,15 @@ export type HistorySet = {
   loadRule: HistoryLoadRule;
   perSide: boolean;
 };
+
+/**
+ * Seconds per kilometer of a set that saved a distance and its time, to the nearest second. Null for any other set. It is only
+ * shown: no record, comparison or judgement comes from it (ADR 0050).
+ */
+export function paceSecondsPerKm(set: Pick<HistorySet, "measure" | "reps" | "durationSeconds">): number | null {
+  if (set.measure !== "meters" || !set.reps || !set.durationSeconds) return null;
+  return Math.round((set.durationSeconds * 1000) / set.reps);
+}
 
 /** A 1RM estimate only means something for repetitions with a load that is lifted as a whole. Not for time, distance, body weight or a sled. */
 export function e1rmApplies(measure: PrescriptionMeasure, loadRule: HistoryLoadRule): boolean {

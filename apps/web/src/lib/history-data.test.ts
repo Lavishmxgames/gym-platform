@@ -7,6 +7,7 @@ const base = {
   measure: "reps",
   set_number: 1,
   reps: 5,
+  duration_seconds: null,
   load_kg: "102.5",
   entered_value: "102.5",
   entered_unit: "kg",
@@ -22,6 +23,12 @@ describe("historyRowSchema", () => {
     const row = historyRowSchema.parse(base);
     expect(row.load_kg).toBe(102.5);
     expect(row.rpe).toBe(8.5);
+  });
+
+  it("asks for the time of a distance and keeps it", () => {
+    expect(HISTORY_COLUMNS).toContain("duration_seconds");
+    const set = toHistorySet(historyRowSchema.parse({ ...base, measure: "meters", reps: 5000, duration_seconds: 1745 }));
+    expect(set.durationSeconds).toBe(1745);
   });
 
   it("rejects a shape that changed", () => {

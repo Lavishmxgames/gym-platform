@@ -49,6 +49,12 @@ const weighted = [
 ];
 
 describe("HistoryVariant", () => {
+  it("shows distance, time and pace of a run, in both languages, and no time where none was saved", () => {
+    const run = set({ measure: "meters", reps: 5000, durationSeconds: 1745, loadKg: null, enteredValue: null, enteredUnit: null });
+    for (const locale of ["en", "es"] as const) expect(render([run], "kg", locale, { equipment: "bodyweight" })).toContain("5000 m · 29:05 · 5:49 /km");
+    expect(render([{ ...run, durationSeconds: null }], "kg", "en", { equipment: "bodyweight" })).not.toContain("/km");
+  });
+
   it("shows records, three charts and the tables, in kilograms", () => {
     const html = render(weighted);
     expect(html).toContain("Best sets");

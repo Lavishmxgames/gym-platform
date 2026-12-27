@@ -4,7 +4,7 @@ import { buildSetRecord, dayInTimeZone, hasIgnoredLogDay, isAllowedLogDay, isVal
 import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { freeWeightOptional } from "@/lib/free-measure";
+import { distanceWeightOptional } from "@/lib/free-measure";
 import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
@@ -299,7 +299,7 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
     measure: formData.get("measure") ?? undefined,
     reps: toNumber(formData.get("reps")),
     durationSeconds: toDuration(formData.get("durationMinutes"), formData.get("durationSecs")),
-    // An empty weight, or a zero, is a set without load. Only a bodyweight line, or one added to the body weight,
+    // An empty weight, or a zero, is a set without load. Only a bodyweight line, one added to the body weight, or a run of an effort line or of no line
     // allows it. Anything else is refused below
     weight: weightValue === null || weightValue === 0 ? null : { value: weightValue, unit: formData.get("weightUnit") },
     // Missing means the total on the bar, as before the selector. Anything else but the two modes is refused
@@ -333,6 +333,8 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
   if (!workout) return { error: "invalid_input" };
   if (workout.ended_at) return { error: "workout_finished" };
 
+  // A set without a weight that only the kind of exercise can allow, read below
+  let weightDependsOnExercise = freeWithoutWeight;
   // A set linked to a prescription line must belong to the planned workout of this log, repeat its exercise and
   // its measure. The database refuses the same, this gives the person a clear answer first. The values of the
   // line are never copied, only the link
@@ -349,17 +351,21 @@ export async function addSetAction(_previous: SetState, formData: FormData): Pro
       !parsedLine.success ||
       parsedLine.data.workout_sections.workout_id !== workout.workout_id ||
       parsedLine.data.exercise_id !== input.exerciseId ||
-      parsedLine.data.measure !== input.measure ||
-      (input.weight === null && parsedLine.data.load_type !== "bodyweight" && parsedLine.data.load_rule !== "added_to_bodyweight")
+      parsedLine.data.measure !== input.measure
     ) {
       return { error: "invalid_input" };
     }
+    if (input.weight === null && parsedLine.data.load_type !== "bodyweight" && parsedLine.data.load_rule !== "added_to_bodyweight") {
+      // A line that names a weight or a percent still needs one. An effort line may be a run
+      if (parsedLine.data.load_type !== "rpe") return { error: "invalid_input" };
+      weightDependsOnExercise = true;
+    }
   }
 
-  if (freeWithoutWeight) {
+  if (weightDependsOnExercise) {
     const { data: exercise, error } = await supabase.from("exercises").select("category, equipment").eq("id", input.exerciseId).maybeSingle();
     if (error) return { error: failure(error) };
-    if (!freeWeightOptional((exercise as { category: string; equipment: string | null } | null) ?? undefined, input.measure)) return { error: "invalid_input" };
+    if (!distanceWeightOptional((exercise as { category: string; equipment: string | null } | null) ?? undefined, input.measure)) return { error: "invalid_input" };
   }
 
   let bar: { weightKg: number } | null = null;

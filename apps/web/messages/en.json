@@ -1759,6 +1759,7 @@
       "seconds": "{value} s",
       "meters": "{value} m"
     },
+    "pace": "{time} /km",
     "perSide": "each side",
     "loadRules": {
       "total": "total",

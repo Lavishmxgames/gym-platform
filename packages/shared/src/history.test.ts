@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildHistory, chartSeries, compareSets, e1rmApplies, loadInUnit, setE1rmKg, setLoadInUnit, setVolumeKg, type HistorySet } from "./history";
+import { buildHistory, chartSeries, compareSets, e1rmApplies, loadInUnit, paceSecondsPerKm, setE1rmKg, setLoadInUnit, setVolumeKg, type HistorySet } from "./history";
 
 let counter = 0;
 const set = (overrides: Partial<HistorySet> = {}): HistorySet => {
@@ -51,6 +51,22 @@ describe("setE1rmKg and setVolumeKg", () => {
     expect(setVolumeKg(set({ measure: "meters", reps: 20, loadKg: 100 }))).toBeNull();
     expect(setVolumeKg(set({ loadKg: null }))).toBeNull();
     expect(setVolumeKg(set({ loadKg: 0 }))).toBeNull();
+  });
+});
+
+describe("paceSecondsPerKm", () => {
+  it("is the time over the distance in kilometers, to the nearest second", () => {
+    expect(paceSecondsPerKm({ measure: "meters", reps: 5000, durationSeconds: 1745 })).toBe(349);
+    expect(paceSecondsPerKm({ measure: "meters", reps: 400, durationSeconds: 90 })).toBe(225);
+    // 300.5 rounds up
+    expect(paceSecondsPerKm({ measure: "meters", reps: 2000, durationSeconds: 601 })).toBe(301);
+  });
+
+  it("is nothing without a distance with its time", () => {
+    expect(paceSecondsPerKm({ measure: "meters", reps: 5000, durationSeconds: null })).toBeNull();
+    expect(paceSecondsPerKm({ measure: "meters", reps: 5000 })).toBeNull();
+    expect(paceSecondsPerKm({ measure: "meters", reps: null, durationSeconds: 60 })).toBeNull();
+    expect(paceSecondsPerKm({ measure: "seconds", reps: 60, durationSeconds: 60 })).toBeNull();
   });
 });
 
