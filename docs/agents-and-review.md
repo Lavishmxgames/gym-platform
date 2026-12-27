@@ -55,6 +55,15 @@ The roles live in `.claude/agents/*.md`. Each file has a name, a description, a 
   * It never writes to Notion or opens issues: the caller publishes. A finding about our own code is never written down, it goes private
 * All roles follow CONTRIBUTING.md, write comments in Spanish first and then English, and never add attribution to commits, PRs or comments
 
+## Skills
+
+Project skills live in `.claude/skills/<name>/SKILL.md`. They are text and are reviewed like code (`.claude/` has a code owner).
+
+* `gym-ui-craft`: UI craft for `apps/web`. It is subordinate to `CLAUDE.md`, `CONTRIBUTING.md` and ADR 0014, and says so in its precedence section
+* A project skill has no scripts, no hooks and no downloads. A skill that needs any of those goes through an ADR first
+* Third party skills are never copied into this repository. Vet them read only, pin them to a commit and keep them in the user folder of each machine, never updated with `git pull`
+* A skill that changes the design rules changes in the same pull request as the ADR that sets them
+
 ## How an issue flows
 
 * `tech-lead` makes sure the issue is ready, see [work-batches.md](work-batches.md)
