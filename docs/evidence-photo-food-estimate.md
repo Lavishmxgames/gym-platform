@@ -92,6 +92,7 @@ Official pages read on 2026-12-26. Terms and prices change, check them again bef
 * OpenAI: minors need the consent of a parent, and protected health information needs a separate agreement
 * Charging users for the feature is not forbidden in the terms read. The usage policies and data processing agreements were not read
 * [Vercel terms](https://vercel.com/legal/terms): the Hobby plan is only for personal or non commercial use. Charging anyone needs a paid plan
+* Owner decision of 2026-12-26: non commercial use for now. Charging is revisited before the feature is offered to others
 
 ### Rough cost per photo
 

@@ -92,6 +92,7 @@ Páginas oficiales leídas el 2026-12-26. Los términos y precios cambian, hay q
 * OpenAI: las personas menores necesitan permiso de su madre o padre, y la información de salud protegida necesita un acuerdo aparte
 * Los términos leídos no prohíben cobrar a las personas usuarias por la función. No se leyeron las políticas de uso ni los acuerdos de tratamiento de datos
 * [Términos de Vercel](https://vercel.com/legal/terms): el plan Hobby es solo para uso personal o no comercial. Cobrar a alguien exige un plan de pago
+* Decisión de la persona dueña del 2026-12-26: por ahora uso no comercial. El cobro se revisa antes de ofrecer la función a otras personas
 
 ### Costo aproximado por foto
 
