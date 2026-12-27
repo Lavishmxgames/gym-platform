@@ -152,7 +152,7 @@ Lista para pegar en la página de Notion "Boletin de ciberseguridad":
 
 * Solo el dueño puede leer o cambiar esto. El repositorio no lo puede mostrar
 * [ ] Panel de Supabase, gym-dev y gym-QAE: miembros de la organización y del proyecto, y sus roles. Quitar a quien no deba estar
-* [ ] Supabase, Project Settings, API keys: confirmar que no existe una llave secreta o service role, ni guardada en ningún lado. Confirmar qué llaves antiguas están desactivadas
+* [x] Supabase, Project Settings, API keys: no existe ninguna clave secreta y las claves antiguas están desactivadas, gym-dev y gym-QAE, 2026-12-27 (ADR 0047)
 * [ ] Supabase, ajustes de la Data API: "Exposed schemas" lista solo `public`. El esquema `app` no debe exponerse, porque `authenticated` puede ejecutar sus funciones
 * [ ] Supabase, Authentication: confirmar que no hay usuarios con un correo desconocido, y que la lista de admins en `profiles` es la esperada (`SELECT id, role FROM public.profiles WHERE role <> 'user'` en el editor SQL, luego `role_audit`)
 * [ ] Supabase, Database, Roles: no se agregó ningún rol a mano. Solo los de Supabase
