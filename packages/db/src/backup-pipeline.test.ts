@@ -85,6 +85,15 @@ describe.skipIf(gpg === null)("encrypt and decrypt pipelines", () => {
     expect(existsSync(bad)).toBe(false);
   });
 
+  // pg_dump closes its output before it closes its connection, so gpg can end first. Seen on the backup of gym-dev
+  it("waits for a producer that exits after gpg already ended well", async () => {
+    const file = join(dir, "slow-exit.gpg");
+    const slowExit = { cmd: process.execPath, args: ["-e", "process.stdout.write('data',()=>setTimeout(()=>process.exit(0),1000))"], env };
+    const quickConsumer = { cmd: process.execPath, args: ["-e", "process.stdin.once('data',()=>process.exit(0))"], env };
+    const result = await runEncryptPipeline({ producer: slowExit, gpg: quickConsumer, partialPath: file, passphrase: pass() });
+    expect(result).toMatchObject({ ok: true, producerCode: 0, gpgCode: 0 });
+  });
+
   it("deletes the partial file when the producer fails", async () => {
     const file = join(dir, "failed.gpg");
     const result = await runEncryptPipeline({ producer: producer(1, 3), gpg: encryptSpec(file), partialPath: file, passphrase: pass() });
