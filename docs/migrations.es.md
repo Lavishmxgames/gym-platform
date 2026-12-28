@@ -20,6 +20,7 @@ English: [migrations.md](migrations.md)
 1. Genera la migración
    * Cambia `src/schema.ts` y corre `pnpm db:generate`
    * Para políticas y funciones corre `pnpm exec drizzle-kit generate --custom --name=my_change`
+   * Después de generar, comprueba que su `when` en `drizzle/meta/_journal.json` sea el más reciente. Una fecha anterior se salta sin error, ver `migration-journal.test.ts`
 2. Escribe el encabezado al inicio del archivo SQL. Usa los encabezados de 0040 y 0041 como modelo:
    * Por qué y qué hace la migración
    * Una auditoría para correr antes de aplicar, solo con conteos y banderas y sin datos personales
