@@ -1,4 +1,4 @@
-/* global process */
+/* global process, setTimeout, clearTimeout */
 // The two pipelines of the backup scripts, written so that no child can wait forever for another one (issue 227, review of PR 228).
 // Kept apart from backup.mjs and verify.mjs so a test can run them with a synthetic producer and consumer.
 import { spawn } from "node:child_process";
