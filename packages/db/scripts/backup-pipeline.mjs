@@ -5,6 +5,9 @@ import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { feedPassphrase } from "./backup-common.mjs";
 
+// How long pg_dump may take to exit after gpg already read everything, before it is killed so no child waits forever
+const DRAIN_GRACE_MS = 60_000;
+
 const exited = (child) =>
   new Promise((res) => {
     child.on("error", (error) => res({ code: -1, error }));
@@ -50,11 +53,17 @@ export async function runEncryptPipeline({ producer, gpg, partialPath, passphras
     if (end.code !== 0) encrypt.stdin.end();
     return end;
   });
+  let grace;
   const gpgDone = exited(encrypt).then((end) => {
-    if (dump.exitCode === null && !dump.killed) dump.kill();
+    if (dump.exitCode === null && !dump.killed) {
+      if (end.code !== 0) dump.kill();
+      // gpg ended well, so it saw the end of the data: pg_dump closed its output and is still closing its connection. Let it finish
+      else grace = setTimeout(() => dump.kill(), DRAIN_GRACE_MS);
+    }
     return end;
   });
   const [dumpEnd, gpgEnd] = await Promise.all([dumpDone, gpgDone]);
+  clearTimeout(grace);
   for (const [signal, handler] of handlers) process.removeListener(signal, handler);
 
   const ok = dumpEnd.code === 0 && gpgEnd.code === 0;
