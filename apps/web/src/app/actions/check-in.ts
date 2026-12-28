@@ -24,6 +24,7 @@ import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { isRateLimited } from "@/lib/write-limit";
+import { isConfirmed } from "@/lib/confirmed";
 
 export type CheckInState = {
   error?: "consent_required" | "invalid_input" | "save_failed" | "rate_limited" | "unavailable";
@@ -185,6 +186,11 @@ export async function deleteCheckInAction(formData: FormData): Promise<void> {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) {
     redirect({ href: "/login", locale });
+    return;
+  }
+
+  if (!isConfirmed(formData)) {
+    redirect({ href: "/app/check-in?error=delete_failed", locale });
     return;
   }
 

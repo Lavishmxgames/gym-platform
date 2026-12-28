@@ -18,6 +18,7 @@ import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { isRateLimited } from "@/lib/write-limit";
+import { isConfirmed } from "@/lib/confirmed";
 
 export type MaxState = {
   error?: "consent_required" | "invalid_input" | "weight_below_bar" | "plates_required" | "future_date" | "not_estimable" | "not_found" | "already_corrected" | "out_of_range" | "save_failed" | "rate_limited" | "unavailable";
@@ -224,6 +225,11 @@ export async function deleteMaxAction(formData: FormData): Promise<void> {
   const { supabase, user } = await currentUser();
   if (!user) {
     redirect({ href: "/login", locale });
+    return;
+  }
+
+  if (!isConfirmed(formData)) {
+    redirect({ href: "/app/maxes?error=delete_failed", locale });
     return;
   }
 

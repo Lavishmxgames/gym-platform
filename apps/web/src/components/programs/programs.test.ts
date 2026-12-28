@@ -231,7 +231,7 @@ describe("the program page blocks", () => {
     expect(html).toMatch(/<details[^>]*>[\s\S]*<form[^>]*>[\s\S]*name="programId" value="p1"/);
     expect(plain(html)).toContain("Yes, remove Base");
     expect(plain(html)).toContain("Your logged workouts are kept");
-    expect(html).toContain('aria-label="Remove the routine Base"');
+    expect(html).toContain('<span class="sr-only">Remove the routine Base</span>');
     expect(filled(html)).toBe(0);
   });
 });

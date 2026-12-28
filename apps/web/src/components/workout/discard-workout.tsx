@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { discardWorkoutAction } from "@/app/actions/workouts";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { TrashIcon } from "@/components/ui/icons";
 
@@ -28,25 +29,24 @@ export function DiscardWorkout({ logId, sets, tone }: { logId: string; sets: num
   }
 
   return (
-    <details className="group">
-      <summary
-        className={`inline-flex min-h-11 cursor-pointer list-none items-center justify-center rounded-full border-2 px-6 text-center font-semibold [&::-webkit-details-marker]:hidden ${
-          dark ? "border-surface text-surface hover:bg-surface hover:text-navy" : "border-royal text-royal hover:bg-royal hover:text-surface"
-        }`}>
-        <TrashIcon className="mr-2.5 group-open:hidden" />
-        <span className="group-open:hidden">{t("discard")}</span>
-        <span className="hidden group-open:inline">{t("cancel")}</span>
-      </summary>
-      <div className="mt-3 flex flex-col items-start gap-3">
-        <p className={`max-w-prose text-base ${dark ? "text-surface" : "text-ink"}`}>{t("question", { count: sets })}</p>
-        <form action={discardWorkoutAction}>
-          <input type="hidden" name="workoutLogId" value={logId} />
-          <input type="hidden" name="confirm" value="yes" />
-          <Button type="submit" variant={dark ? "outline" : "danger"}>
-            {t("confirm")}
-          </Button>
-        </form>
-      </div>
-    </details>
+    <ConfirmAction
+      action={discardWorkoutAction}
+      fields={{ workoutLogId: logId }}
+      cancelLabel={t("cancel")}
+      summaryClass={`inline-flex min-h-11 cursor-pointer list-none items-center justify-center rounded-full border-2 px-6 text-center font-semibold [&::-webkit-details-marker]:hidden ${
+        dark ? "border-surface text-surface hover:bg-surface hover:text-navy" : "border-royal text-royal hover:bg-royal hover:text-surface"
+      }`}
+      bodyClass="mt-3 flex flex-col items-start gap-3"
+      intro={<p className={`max-w-prose text-base ${dark ? "text-surface" : "text-ink"}`}>{t("question", { count: sets })}</p>}
+      trigger={
+        <>
+          <TrashIcon className="mr-2.5 group-open:hidden" />
+          <span className="group-open:hidden">{t("discard")}</span>
+        </>
+      }>
+      <Button type="submit" variant={dark ? "outline" : "danger"}>
+        {t("confirm")}
+      </Button>
+    </ConfirmAction>
   );
 }

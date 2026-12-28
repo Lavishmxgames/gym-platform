@@ -8,6 +8,7 @@ import { redirect } from "@/i18n/navigation";
 import { deleteFailure, mergeFailure } from "@/lib/exercise-library";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
+import { isConfirmed } from "@/lib/confirmed";
 
 export type ExerciseFormState = {
   error?: "consent_required" | "invalid_input" | "limit_reached" | "not_found" | "save_failed" | "unavailable";
@@ -198,7 +199,7 @@ export async function deleteExerciseAction(formData: FormData): Promise<void> {
     redirect({ href: "/login", locale });
     return;
   }
-  if (field(formData, "confirm") !== "yes") {
+  if (!isConfirmed(formData)) {
     back("confirm_needed");
     return;
   }
@@ -245,7 +246,7 @@ export async function mergeExerciseAction(formData: FormData): Promise<void> {
   const parsed = mergeExerciseInputSchema.safeParse({ exerciseId: exerciseId.data, targetId: field(formData, "targetId"), confirm: field(formData, "confirm") });
   if (!parsed.success) {
     // Which part was wrong: the confirmation, or the choice of the public exercise
-    back(field(formData, "confirm") !== "yes" ? "confirm_needed" : "target_invalid");
+    back(isConfirmed(formData) ? "target_invalid" : "confirm_needed");
     return;
   }
 

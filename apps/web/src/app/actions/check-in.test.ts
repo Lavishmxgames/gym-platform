@@ -344,9 +344,15 @@ describe("saveWeeklyWeightAction", () => {
 });
 
 describe("deleteCheckInAction", () => {
+  it.each([{}, { confirm: "no" }])("removes nothing without the confirmation (%o)", async (extra) => {
+    await deleteCheckInAction(form({ checkInId: ids.checkIn, ...extra })).catch(() => undefined);
+    expect(callsOn("daily_check_ins", "delete")).toHaveLength(0);
+    expect(JSON.stringify(mocks.redirect.mock.calls)).toContain("error=delete_failed");
+  });
+
   it("removes only a row of the signed in person", async () => {
     queue("daily_check_ins", { data: [{ id: ids.checkIn }] });
-    await deleteCheckInAction(form({ checkInId: ids.checkIn }));
+    await deleteCheckInAction(form({ checkInId: ids.checkIn, confirm: "yes" }));
     const eqs = callsOn("daily_check_ins", "eq").map((call) => call.args);
     expect(eqs).toContainEqual(["user_id", ids.user]);
     expect(eqs).toContainEqual(["id", ids.checkIn]);
@@ -356,12 +362,12 @@ describe("deleteCheckInAction", () => {
 
   it("reports when no row matched, for example one of someone else", async () => {
     queue("daily_check_ins", { data: [] });
-    await deleteCheckInAction(form({ checkInId: ids.checkIn }));
+    await deleteCheckInAction(form({ checkInId: ids.checkIn, confirm: "yes" }));
     expect(mocks.redirect).toHaveBeenCalledWith({ href: "/app/check-in?error=delete_failed", locale: "es" });
   });
 
   it("ignores an id that is not a UUID", async () => {
-    await deleteCheckInAction(form({ checkInId: "1 OR 1=1" }));
+    await deleteCheckInAction(form({ checkInId: "1 OR 1=1", confirm: "yes" }));
     expect(mocks.recorded).toHaveLength(0);
   });
 });

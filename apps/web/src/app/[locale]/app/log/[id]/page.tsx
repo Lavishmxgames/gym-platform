@@ -367,6 +367,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                             </span>
                             {cell.set ? (
                               <ConfirmRemove
+                                key={cell.set.id}
                                 action={deleteSetAction}
                                 fields={{ setId: cell.set.id, workoutLogId: logId }}
                                 triggerLabel={t("delete")}
@@ -464,6 +465,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                                         {standing && standing.load !== "unknown" ? ` · ${t("loadStanding", { standing: t(`standing.${standing.load}`) })}` : ""}
                                       </span>
                                       <ConfirmRemove
+                                        key={set.id}
                                         action={deleteSetAction}
                                         fields={{ setId: set.id, workoutLogId: log.data.id }}
                                         triggerLabel={t("delete")}
@@ -521,6 +523,7 @@ export default async function WorkoutPage({ params, searchParams }: Props) {
                       {set.rpe !== null ? ` · RPE ${set.rpe}` : ""}
                     </span>
                     <ConfirmRemove
+                      key={set.id}
                       action={deleteSetAction}
                       fields={{ setId: set.id, workoutLogId: log.data.id }}
                       triggerLabel={t("delete")}

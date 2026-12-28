@@ -9,6 +9,7 @@ import { redirect } from "@/i18n/navigation";
 import { assertConsent, requireConsentForAction } from "@/lib/consent-gate";
 import { createClient } from "@/lib/supabase/server";
 import { isRateLimited } from "@/lib/write-limit";
+import { isConfirmed } from "@/lib/confirmed";
 
 export type StartError = "start_failed" | "open_workout" | "invalid_day" | "day_conflict";
 
@@ -422,6 +423,10 @@ export async function deleteSetAction(formData: FormData): Promise<void> {
     redirect({ href: "/login", locale });
     return;
   }
+  if (!isConfirmed(formData)) {
+    redirect({ href: `/app/log/${logId.data}?error=delete_failed`, locale });
+    return;
+  }
 
   // Row level security only lets the owner remove it, for anyone else no row matches. The database refuses a set of a FINISHED workout
   // (migration 0034, the history is read only), also for a direct call: that gets its own safe answer, nothing else of the error is shown
@@ -486,9 +491,7 @@ export async function discardWorkoutAction(formData: FormData): Promise<void> {
   await requireConsentForAction();
   const logId = idSchema.safeParse(formData.get("workoutLogId"));
   if (!logId.success) return;
-  // One field with the exact value, anything else (no, a repeated field, a file) is not a confirmation
-  const confirmValues = formData.getAll("confirm");
-  const confirmed = confirmValues.length === 1 && confirmValues[0] === "yes";
+  const confirmed = isConfirmed(formData);
 
   const locale = await getLocale();
   const { supabase, user } = await currentUser();

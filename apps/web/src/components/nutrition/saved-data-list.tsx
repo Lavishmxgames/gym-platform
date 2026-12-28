@@ -26,7 +26,7 @@ type Props = {
 /**
  * One list of the page of saved data (issue 226): a name and a date on the left, a delete with an inline second step on the right. It holds no
  * value, no total and no link to a screen that edits (nutrition is off, nothing here is created or changed). The second step is the shared InlineRemove,
- * with its 44 px targets and the focus on No
+ * with its 44 px targets
  */
 export function SavedDataList({ listLabel, rows, action, field, question }: Props) {
   return (
