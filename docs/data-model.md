@@ -264,9 +264,9 @@ erDiagram
 
 ### Helper functions in app (callable by policies and by functions)
 
-* Invoker: `bar_visible`, `exercise_visible`, `food_visible`, `canonical_time_zone`, `profile_today`, `in_check_in_window`, `signed_in_within`, `percent_load_kg`
+* Invoker: `bar_visible`, `exercise_visible`, `food_visible`, `canonical_time_zone`, `profile_today`, `in_check_in_window`, `signed_in_within`, `percent_load_kg`, `phase_in_program` (migration 0054)
 * Definer, so they read tables without recursion: `is_admin`, `is_coach`, `coach_can`, `can_read_program`, `can_write_program`, `program_user`
-* Definer, lookups of a parent: `program_of_week`, `program_of_workout`, `program_of_section`, `program_of_workout_exercise`, `phase_in_program`, `user_of_workout_log`
+* Definer, lookups of a parent: `program_of_week`, `program_of_workout`, `program_of_section`, `program_of_workout_exercise`, `user_of_workout_log`
 * Definer, checks of a log: `line_fits_log`, `log_links_ok`
 * Definer, used by delete and merge of exercises: `own_exercise_use`, `repoint_log_prescriptions` (ADR 0023)
 * Definer: `set_role(target, new_role)`. It checks `is_admin()` itself, so only an admin changes a role
